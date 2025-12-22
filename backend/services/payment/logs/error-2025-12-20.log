@@ -1,0 +1,10 @@
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T09:30:31.331Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T09:30:31.333Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T09:48:21.806Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T09:48:21.809Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T09:57:20.934Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T09:57:20.935Z"}
+{"error":{"entityId":"c17d8d20-a52c-42ee-bd84-7004b45d865d","error":{"clientVersion":"6.19.1","name":"PrismaClientInitializationError"},"shardIndex":2},"level":"error","message":"Shard operation failed","timestamp":"2025-12-20T15:01:39.176Z"}
+{"error":{"error":"\nInvalid `db.merchant.findUnique()` invocation in\n/Users/mac/intelligent-payment/backend/shared/src/middleware/auth.middleware.ts:239:24\n\n  236 async function getMerchant(userId: string) {\n  237   const router = new ShardRouter();\n  238   return router.executeOnShard(userId, async (db) => {\n→ 239     return db.merchant.findUnique(\nCan't reach database server at `ep-twilight-bread-adno2cyi-pooler.c-2.us-east-1.aws.neon.tech:5432`\n\nPlease make sure your database server is running at `ep-twilight-bread-adno2cyi-pooler.c-2.us-east-1.aws.neon.tech:5432`."},"level":"error","message":"Authentication failed","timestamp":"2025-12-20T15:01:39.177Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T15:15:50.347Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2025-12-20T15:15:50.348Z"}

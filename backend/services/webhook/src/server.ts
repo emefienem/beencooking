@@ -1,0 +1,97 @@
+// backend/services/webhook/server.ts
+import express, { Request, Response } from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+import { errorLogger, Logger, requestLogger } from "@shared/logger/logger";
+import { PrismaClient } from "@shared/generated/prisma";
+import {
+  corsOptions,
+  helmetConfig,
+  requestIdMiddleware,
+  requestTracing,
+} from "@shared/middleware/security.middleware";
+import { ShardRouter } from "@shared/database/shard-router";
+import { WebhookConfigService } from "./service/webhook.config.service";
+import { MerchantWebhookController } from "./controller/merchant.webhook.controller";
+import { WebhookIngressController } from "./controller/webhook.ingress";
+
+const prisma = new PrismaClient();
+
+// load environment variables
+dotenv.config();
+
+// ==================== APP INITIALIZATION ====================
+const app = express();
+const PORT = process.env.WEBHOOKPORT || 3003;
+
+let shardRouter: ShardRouter;
+async function initializeService() {
+  try {
+    // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
+    // helmet - Security headers
+    app.use(helmetConfig);
+
+    // request ID tracking
+    app.use(requestIdMiddleware);
+
+    // CORS - Whitelist origins
+    app.use(cors(corsOptions));
+
+    // body parsing with size limits (prevent DOS)
+    app.use(express.json({ limit: "10kb" }));
+    app.use(requestTracing);
+    app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+
+    // request logging
+    app.use(requestLogger);
+
+    // health check
+    app.get("/health", (req: Request, res: Response) => {
+      res.json({
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+      });
+    });
+
+    // initialize database shards
+    shardRouter = new ShardRouter();
+    Logger.info("Database shards initialized");
+    const webhookConfigService = new WebhookConfigService(shardRouter);
+    const merchantWebhookController = new MerchantWebhookController(
+      webhookConfigService,
+      shardRouter
+    );
+    app.use("/api/merchant/webhook", merchantWebhookController.router);
+
+    const webhookIngressController = new WebhookIngressController(shardRouter);
+    app.use("/api/webhook", webhookIngressController.router);
+
+    // Error handling
+    // app.use(errorHandler);
+
+    // ==================== ERROR HANDLER ====================
+    app.use(errorLogger);
+
+    // Start server
+    app.listen(PORT, () => {
+      Logger.info(`Webhook Service running on port ${PORT}`);
+      Logger.info(`📝 Environment: ${process.env.NODE_ENV || "development"}`);
+      Logger.info(`🔒 Security: CORS, Helmet enabled`);
+    });
+  } catch (error) {
+    Logger.error("Failed to initialize service", error);
+    process.exit(1);
+  }
+}
+
+// graceful shutdown
+process.on("SIGTERM", async () => {
+  Logger.info("SIGTERM received, shutting down gracefully");
+
+  if (prisma) await prisma.$disconnect();
+
+  process.exit(0);
+});
+
+initializeService();

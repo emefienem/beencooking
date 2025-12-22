@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "composite": true
+  },
+  "include": [
+    "src/**/*",
+    "../../shared/src/types/**/*",
+    "../merchant/src/service/apikey.service.ts"
+  ],
+  "exclude": ["node_modules", "dist"],
+  "references": [
+    { "path": "../../shared" },
+    { "path": "../webhook" },
+    { "path": "../merchant" }
+  ]
+}

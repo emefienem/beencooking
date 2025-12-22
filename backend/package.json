@@ -1,0 +1,25 @@
+{
+  "name": "intelligent-payment-backend",
+  "private": true,
+  "workspaces": [
+    "services/auth",
+    "services/payment",
+    "services/analytics",
+    "shared"
+  ],
+  "scripts": {
+    "dev:auth": "npm --workspace auth-service run dev",
+    "dev:payment": "npm --workspace payment-service run dev",
+    "dev:analytics": "npm --workspace analytics-service run dev",
+    "dev:shared": "npm --workspace shared run dev",
+    "build": "npm run build -ws",
+    "build:auth": "npm --workspace auth-service run build",
+    "build:payment": "npm --workspace payment-service run build",
+    "build:analytics": "npm --workspace analytics-service run build",
+    "build:shared": "npm --workspace shared run build"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.2.1"
+  }
+}

@@ -1,0 +1,38 @@
+// backend/services/auth/src/types/auth.types.ts
+import { UserRole } from "@shared/generated/prisma";
+
+export interface AuthEvent {
+  id: string;
+  type: string;
+  timestamp: string;
+  version: string;
+  source: string;
+  correlation_id: string;
+  data: any;
+  metadata?: any;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  role: UserRole;
+  businessName?: string;
+  // businessEmail?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+  twoFactorCode?: string;
+  deviceFingerprint?: string;
+  deviceName?: string;
+  deviceType?: string;
+}
+
+export interface TokenPayload {
+  userId: string;
+  email: string;
+  role: UserRole;
+}

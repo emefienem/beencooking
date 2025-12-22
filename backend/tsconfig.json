@@ -1,0 +1,24 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./shared" },
+    { "path": "./services/auth" },
+    { "path": "./services/payment" },
+    { "path": "./services/analytics" },
+    { "path": "./services/webhook" }
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "target": "ES2021",
+    "module": "CommonJS",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["shared/src/*"] // Change from dist/* to src/*
+    },
+    "typeRoots": ["shared/src/types", "node_modules/@types"]
+  }
+}

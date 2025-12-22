@@ -1,0 +1,113 @@
+// backend/services/merchant/src/server.ts
+import express, { Request, Response } from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+// import { RedisClient } from "@shared/database/redis";
+import { ShardRouter } from "@shared/database/shard-router";
+import { MerchantController } from "./controller/merchant";
+import { Logger, errorLogger, requestLogger } from "@shared/logger/logger";
+import {
+  corsOptions,
+  helmetConfig,
+  requestIdMiddleware,
+  requestTracing,
+} from "@shared/middleware/security.middleware";
+import { registerEventHandlers } from "./events/handler";
+
+// load environment variables
+dotenv.config();
+
+// ==================== APP INITIALIZATION ====================
+const app = express();
+const PORT = process.env.MERCHPORT || 3004;
+
+// let redisClient: RedisClient;
+let shardRouter: ShardRouter;
+
+async function initializeService() {
+  try {
+    // initialize database shards
+    shardRouter = new ShardRouter();
+    Logger.info("Database shards initialized");
+
+    // initialize Redis
+    // redisClient = new RedisClient();
+    // await redisClient.connect();
+    // Logger.info("Redis client connected");
+
+    // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
+    // helmet - Security headers
+    app.use(helmetConfig);
+
+    // request ID tracking
+    app.use(requestIdMiddleware);
+
+    // CORS - Whitelist origins
+    app.use(cors(corsOptions));
+
+    // body parsing with size limits (prevent DOS)
+    app.use(express.json({ limit: "10kb" }));
+    app.use(requestTracing);
+    app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+
+    // request logging
+    app.use(requestLogger);
+
+    // health check
+    app.get("/health", (req: Request, res: Response) => {
+      res.json({
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+      });
+    });
+
+    // routes
+    const merchantController = new MerchantController(
+      //   redisClient,
+      shardRouter
+    );
+    app.use("/api/merchant", merchantController.router);
+
+    try {
+      registerEventHandlers();
+      Logger.info("Domain event handlers registered");
+    } catch (error) {
+      Logger.error("Domain event handlers could not be registered", error);
+    }
+
+    // ==================== ERROR HANDLER ====================
+    app.use(errorLogger);
+
+    // Start server
+    app.listen(PORT, () => {
+      Logger.info(`Merchant Service running on port ${PORT}`);
+      Logger.info(`📝 Environment: ${process.env.NODE_ENV || "development"}`);
+      Logger.info(`🔒 Security: CORS, Helmet enabled`);
+    });
+  } catch (error: any) {
+    Logger.error(error);
+    process.exit(1);
+  }
+}
+
+// graceful shutdown
+process.on("SIGTERM", async () => {
+  Logger.info("SIGTERM received, shutting down gracefully");
+
+  //   if (redisClient) await redisClient.disconnect();
+  if (shardRouter) await shardRouter.disconnectAll();
+
+  process.exit(0);
+});
+
+process.on("SIGINT", async () => {
+  Logger.info("SIGINT received, shutting down gracefully");
+
+  //   if (redisClient) await redisClient.disconnect();
+  if (shardRouter) await shardRouter.disconnectAll();
+
+  process.exit(0);
+});
+
+initializeService();
