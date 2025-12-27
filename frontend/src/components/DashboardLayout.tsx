@@ -14,15 +14,18 @@ import {
   Zap,
   RotateCcw,
   Scale,
+  User,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import api from "../api/client";
 import DashboardPage from "../pages/DashboardPage";
 import TransactionsPage from "../pages/TransactionPage";
-import CreatePaymentPage from "../pages/CreatePaymentPage";
+import CreatePaymentPage from "../pages/payments/CreatePaymentPage";
 import DisputesPage from "@/pages/disputes/DisputePage";
 import ApiKeysPage from "@/pages/ApiKeyPage";
 import RefundsPage from "@/pages/RefundPage";
+import ProfilePage from "@/pages/ProfilePage";
+import AnalyticsPage from "@/pages/Analytics";
 
 function DashboardLayout({ merchant }: any) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -66,6 +69,7 @@ function DashboardLayout({ merchant }: any) {
     { id: "dispute", name: "Dispute", icon: Scale },
     { id: "api-keys", name: "API Keys", icon: Key },
     { id: "webhooks", name: "Webhooks", icon: Webhook },
+    { id: "profile", name: "Profile", icon: User },
     { id: "settings", name: "Settings", icon: Settings },
   ];
 
@@ -319,10 +323,12 @@ function DashboardLayout({ merchant }: any) {
           {currentPage === "transactions" && (
             <TransactionsPage merchant={merchant} />
           )}
+          {currentPage === "analytics" && <AnalyticsPage merchant={merchant} />}
           {currentPage === "payment-link" && <CreatePaymentPage />}
           {currentPage === "refunds" && <RefundsPage />}
           {currentPage === "dispute" && <DisputesPage />}
           {currentPage === "api-keys" && <ApiKeysPage />}
+          {currentPage === "profile" && <ProfilePage merchant={merchant} />}
         </div>
       </div>
     </div>

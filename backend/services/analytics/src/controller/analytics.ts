@@ -4,7 +4,11 @@ import {
   transactionQuerySchema,
 } from "../analytics.schema";
 import { Request, Response, Router } from "express";
-import { Environment, TransactionStatus } from "@shared/generated/prisma";
+import {
+  Environment,
+  Prisma,
+  TransactionStatus,
+} from "@shared/generated/prisma";
 import { TransactionDailyStats } from "services/payment/src/types/payment.types";
 import { Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
@@ -164,7 +168,7 @@ export class AnalyticsController {
   ) {
     const { limit = 50, offset = 0, status, startDate, endDate } = options;
 
-    return this.shardRouter.executeOnShard(userId, async (db) => {
+    return this.shardRouter.executeScoped(userId, async (db) => {
       const transactions = await db.transaction.findMany({
         where: {
           merchantId,
@@ -215,7 +219,7 @@ export class AnalyticsController {
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - parseInt(days as string));
 
-      const [summary, daily] = await this.shardRouter.executeOnShard(
+      const [summary, daily] = await this.shardRouter.executeScoped(
         userId,
         async (db) => {
           const stats = await db.transaction.aggregate({
@@ -270,28 +274,36 @@ export class AnalyticsController {
 
   private async getTransactionVolume(req: Request, res: Response) {
     try {
-      const { interval = "hourly", merchantId } = req.query;
+      const { interval = "hourly" } = req.query;
+      const userId = req.user?.userId;
       const pathEnv = req.pathEnvironment;
       const environment: Environment = pathEnv === "live" ? "LIVE" : "TEST";
-      const groupBy =
+      const groupBySql =
         interval === "hourly"
-          ? "DATE_TRUNC('hour', created_at)"
-          : "DATE_TRUNC('day', created_at)";
+          ? Prisma.sql`date_trunc('hour', "created_at")`
+          : Prisma.sql`date_trunc('day', "created_at")`;
 
-      const volumeData = await this.shardRouter.executeOnShard(
-        merchantId as string,
+      const volumeData = await this.shardRouter.executeScoped(
+        userId as string,
         async (db) => {
-          return db.$queryRawUnsafe(`
+          return db.$queryRaw<
+            {
+              time_bucket: Date;
+              count: number;
+              successful: number;
+              failed: number;
+            }[]
+          >(Prisma.sql`
           SELECT 
-            ${groupBy} as time_bucket,
-            COUNT(*)::int as count,
-            SUM(CASE WHEN status = 'SUCCEEDED' THEN 1 ELSE 0 END)::int as successful,
-            SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END)::int as failed
-          FROM transactions
-          WHERE environment=${environment}
-          WHERE created_at >= NOW() - INTERVAL '24 hours'
+            ${groupBySql} AS time_bucket,
+            COUNT(*)::int AS count,
+            SUM(CASE WHEN status = 'SUCCEEDED' THEN 1 ELSE 0 END)::int AS successful,
+            SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END)::int AS failed
+          FROM "transactions"
+          WHERE environment = ${environment}::"Environment"
+            AND "created_at" >= NOW() - INTERVAL '30 days'
           GROUP BY time_bucket
-          ORDER BY time_bucket DESC
+          ORDER BY time_bucket ASC
         `);
         }
       );
@@ -311,7 +323,7 @@ export class AnalyticsController {
       const pathEnv = req.pathEnvironment;
       const environment: Environment = pathEnv === "live" ? "LIVE" : "TEST";
 
-      const breakdown = await this.shardRouter.executeOnShard(
+      const breakdown = await this.shardRouter.executeScoped(
         userId,
         async (db) => {
           return db.transaction.groupBy({
@@ -341,12 +353,20 @@ export class AnalyticsController {
     try {
       const userId = req.user?.userId!;
       const merchantId = req.merchant?.id!;
+      const pathEnv = req.pathEnvironment;
+      const environment: Environment = pathEnv === "live" ? "LIVE" : "TEST";
 
-      const riskDistribution = await this.shardRouter.executeOnShard(
+      const riskDistribution = await this.shardRouter.executeScoped(
         userId,
         async (db) => {
           return db.riskScore.groupBy({
             by: ["level"],
+            where: {
+              paymentIntent: {
+                merchantId,
+                environment,
+              },
+            },
             _count: true,
             _avg: { score: true },
           });

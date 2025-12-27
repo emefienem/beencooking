@@ -101,7 +101,6 @@ const RefundsPage = () => {
        *  data: { refunds, total, limit, offset }
        * }
        */
-      console.log(response);
       const data: RefundListResponse = response.data;
 
       setRefunds(data.refunds);
@@ -181,7 +180,6 @@ const RefundsPage = () => {
         {/* Header */}
         <div className="flex justify-between mb-6">
           <h1 className="text-3xl font-bold flex items-center gap-2">
-            <RefreshCw className="w-7 h-7 text-blue-600" />
             Refunds
           </h1>
 

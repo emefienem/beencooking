@@ -1,4 +1,4 @@
-import type { AxiosInstance } from "axios";
+import type { AxiosInstance, AxiosRequestConfig } from "axios";
 import axios from "axios";
 import type {
   Analytics,
@@ -20,10 +20,18 @@ const ANALYTICS_URL = "http://localhost:3005/api/analytics";
 
 type Environment = "test" | "live";
 
+interface FailedRequest {
+  resolve: (token: string) => void;
+  reject: (error: any) => void;
+}
+
 class ApiClient {
   private axiosInstance: AxiosInstance;
   private currentEnvironment: Environment;
   private merchant: Merchant | null = null;
+
+  private isRefreshing = false;
+  private failedQueue: FailedRequest[] = [];
 
   constructor() {
     // Load environment from localStorage or default to test
@@ -44,20 +52,91 @@ class ApiClient {
     });
 
     // ================= RESPONSE INTERCEPTOR =================
+    // this.axiosInstance.interceptors.response.use(
+    //   (response) => response,
+    //   (error) => {
+    //     if (error.response?.status === 401) {
+    //       localStorage.removeItem("access_token");
+    //       localStorage.removeItem("environment");
+    //       // Redirect to login
+    //       window.location.href = "/login";
+    //     }
+    //     return Promise.reject(error.response?.data || error);
+    //   }
+    // );
     this.axiosInstance.interceptors.response.use(
       (response) => response,
-      (error) => {
-        if (error.response?.status === 401) {
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("environment");
-          // Redirect to login
-          window.location.href = "/login";
-        }
-        return Promise.reject(error.response?.data || error);
-      }
+      (error) => this.handleAuthError(error)
     );
   }
 
+  // ================= TOKEN REFRESH CORE =================
+
+  private processQueue(error: any, token: string | null) {
+    this.failedQueue.forEach((p) => {
+      if (error) p.reject(error);
+      else p.resolve(token!);
+    });
+    this.failedQueue = [];
+  }
+
+  private async handleAuthError(error: any) {
+    const originalRequest: AxiosRequestConfig & { _retry?: boolean } =
+      error.config;
+
+    if (error.response?.status !== 401 || originalRequest._retry) {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    if (this.isRefreshing) {
+      return new Promise((resolve, reject) => {
+        this.failedQueue.push({
+          resolve: (token: string) => {
+            originalRequest.headers!.Authorization = `Bearer ${token}`;
+            resolve(this.axiosInstance(originalRequest));
+          },
+          reject,
+        });
+      });
+    }
+
+    this.isRefreshing = true;
+
+    try {
+      const refreshToken = localStorage.getItem("refresh_token");
+      if (!refreshToken) throw new Error("No refresh token");
+
+      const response = await axios.post(`${AUTH_URL}/refresh`, {
+        refreshToken,
+      });
+
+      const { accessToken, refreshToken: newRefreshToken } = response.data.data;
+
+      localStorage.setItem("access_token", accessToken);
+      localStorage.setItem("refresh_token", newRefreshToken);
+
+      this.processQueue(null, accessToken);
+
+      originalRequest.headers!.Authorization = `Bearer ${accessToken}`;
+      return this.axiosInstance(originalRequest);
+    } catch (err) {
+      this.processQueue(err, null);
+      this.forceLogout();
+      return Promise.reject(err);
+    } finally {
+      this.isRefreshing = false;
+    }
+  }
+
+  private forceLogout() {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    localStorage.removeItem("environment");
+    this.merchant = null;
+    window.location.href = "/login";
+  }
   // ================= ENVIRONMENT MANAGEMENT =================
 
   /**
@@ -218,6 +297,12 @@ class ApiClient {
     );
   };
 
+  cancelPaymentIntent = async (id: string) => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/cancel-intent/${id}`
+    );
+  };
+
   processPayment = async (
     id: string,
     data: {
@@ -334,19 +419,23 @@ class ApiClient {
     return response.data;
   };
 
-  getTransactionVolume = async (interval: "hourly" | "daily" = "daily") => {
-    return this.axiosInstance.get(
+  getTransactionVolume = async (
+    interval: "hourly" | "daily" = "daily"
+  ): Promise<any[]> => {
+    const response = await this.axiosInstance.get(
       `${ANALYTICS_URL}${this.getEnvPrefix()}/merchant/transaction-volume`,
       {
         params: { interval },
       }
     );
+    return response.data.data;
   };
 
   getRevenueBreakdown = async () => {
-    return this.axiosInstance.get(
+    const res = await this.axiosInstance.get(
       `${ANALYTICS_URL}${this.getEnvPrefix()}/merchant/revenue`
     );
+    return res.data.data;
   };
 
   getRiskAnalytics = async () => {

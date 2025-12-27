@@ -9,6 +9,7 @@ export interface User {
 
 export interface Merchant {
   id: string;
+  email: string;
   businessName: string;
   businessEmail?: string;
   businessPhone?: string;
@@ -42,11 +43,19 @@ export interface PaymentIntent {
   environment: "TEST" | "LIVE";
   expiresAt: string;
   createdAt: string;
-  riskScore?: number;
-  riskLevel?: string;
+
+  riskScore: RiskScore;
+
   merchant: {
     businessName: string;
   };
+}
+
+export interface RiskScore {
+  id: string;
+  score: number;
+  level: "LOW" | "MEDIUM" | "HIGH" | "BLOCKED";
+  rulesTriggered: string[];
 }
 
 export interface Transaction {

@@ -1,4 +1,3 @@
-// backend/services/auth/src/service/auth.service.ts
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import speakeasy from "speakeasy";
@@ -8,7 +7,7 @@ import { RedisClient } from "@shared/database/redis";
 import { ShardRouter } from "@shared/database/shard-router";
 import { LoginInput, RegisterInput, TokenPayload } from "../types/auth.types";
 import { AuditLogger, SecurityLogger, Logger } from "@shared/logger/logger";
-import { UserRole } from "@shared/generated/prisma";
+import { GlobalPrisma } from "@shared/database/global-prisma";
 
 export class AuthService {
   private static readonly ACCESS_TOKEN_EXPIRY = "15m";
@@ -28,84 +27,78 @@ export class AuthService {
 
     try {
       const userId = crypto.randomUUID();
-
-      // check if user exists - use shard router
-      const existingUser = await this.shardRouter.executeOnAnyShard(
-        async (db) => {
-          return db.user.findUnique({
-            where: { email },
-          });
-        }
-      );
-
-      if (existingUser) {
-        throw new Error("Email already registered");
-      }
+      const passwordHash = await bcrypt.hash(password, 12);
 
       // Validate merchant requirements
       if (role === "MERCHANT" && !businessName) {
         throw new Error("Business name required for merchants");
       }
 
-      // Hash password
-      const passwordHash = await bcrypt.hash(password, 12);
+      // 1️⃣ CREATE GLOBAL USER (auth credentials)
+      const globalUser = await GlobalPrisma.$transaction(async (tx) => {
+        const existing = await tx.globalUser.findUnique({
+          where: { email },
+        });
 
-      // Create user with related profile - distributed across shards
-      const user = await this.shardRouter.executeOnShard(userId, async (db) => {
-        return db.user.create({
+        if (existing) {
+          throw new Error("Email already registered");
+        }
+
+        return await tx.globalUser.create({
           data: {
             id: userId,
             email,
             passwordHash,
             role,
-            ...(role === "MERCHANT" && {
-              merchant: {
-                create: {
-                  businessName: businessName!,
-                  // businessEmail: businessEmail ?? email,
-                  testBalance: 0,
-                  liveBalance: 0,
-                  kycStatus: "NOT_STARTED",
-                },
-              },
-            }),
-            ...(role === "CUSTOMER" && {
-              customer: {
-                create: {
-                  firstName,
-                  lastName,
-                },
-              },
-            }),
-          },
-          include: {
-            merchant: true,
-            // customer: true,
+            shardKey: userId,
           },
         });
       });
 
-      // Publish event to Kafka
-      // await this.kafkaProducer.publishUserRegistered(
-      //   user.id,
-      //   user.email,
-      //   user.role,
-      //   correlationId
-      // );
+      // 2️⃣ CREATE SHARDED USER (profile data)
+      try {
+        await this.shardRouter.executeScoped(userId, async (db) => {
+          return db.user.create({
+            data: {
+              id: userId,
+              role,
+              ...(role === "MERCHANT" && {
+                merchant: {
+                  create: {
+                    businessName: businessName!,
+                    testBalance: 0,
+                    liveBalance: 0,
+                    kycStatus: "NOT_STARTED",
+                  },
+                },
+              }),
+              ...(role === "CUSTOMER" && {
+                customer: {
+                  create: {
+                    firstName,
+                    lastName,
+                  },
+                },
+              }),
+            },
+          });
+        });
+      } catch (shardError) {
+        // CRITICAL: Rollback global user if shard creation fails
+        await GlobalPrisma.globalUser.delete({
+          where: { id: userId },
+        });
+        throw shardError;
+      }
 
-      AuditLogger.audit("User registered", {
-        userId: user.id,
-        email: user.email,
-        role: user.role,
+      AuditLogger.audit("user.registered", {
+        userId,
+        email,
+        role,
         correlationId,
-        shardIndex: this.shardRouter.getShardIndex(email), // Log which shard
       });
 
-      return {
-        userId: user.id,
-        email: user.email,
-        role: user.role,
-      };
+      return { userId, email, role };
     } catch (error: any) {
       Logger.error("Registration failed", {
         email,
@@ -133,39 +126,37 @@ export class AuthService {
     } = input;
 
     try {
-      const user = await this.shardRouter.executeOnAnyShard(async (db) => {
-        return db.user.findUnique({
-          where: { email },
-          include: {
-            merchant: true,
-            customer: true,
-          },
-        });
+      // 1️⃣ AUTHENTICATE via GlobalUser
+      const globalUser = await GlobalPrisma.globalUser.findUnique({
+        where: { email },
       });
 
-      if (!user || !user.isActive) {
+      if (!globalUser || !globalUser.isActive) {
         SecurityLogger.loginAttempt(email, false, ipAddress);
         throw new Error("Invalid credentials");
       }
 
       // Verify password
-      const isValidPassword = await bcrypt.compare(password, user.passwordHash);
+      const isValidPassword = await bcrypt.compare(
+        password,
+        globalUser.passwordHash
+      );
       if (!isValidPassword) {
         SecurityLogger.loginAttempt(email, false, ipAddress);
         throw new Error("Invalid credentials");
       }
 
       // Check 2FA if enabled
-      if (user.twoFactorEnabled) {
+      if (globalUser.twoFactorEnabled) {
         if (!twoFactorCode) {
           return {
             requires2FA: true,
-            userId: user.id,
+            userId: globalUser.id,
           };
         }
 
         const isValid = speakeasy.totp.verify({
-          secret: user.twoFactorSecret!,
+          secret: globalUser.twoFactorSecret!,
           encoding: "base32",
           token: twoFactorCode,
           window: 2,
@@ -177,10 +168,28 @@ export class AuthService {
         }
       }
 
-      // Handle device management - use user.id as sharding key for related data
+      // 2️⃣ FETCH PROFILE from sharded User
+      const user = await this.shardRouter.executeScoped(
+        globalUser.id,
+        async (db) => {
+          return db.user.findUnique({
+            where: { id: globalUser.id },
+            include: {
+              merchant: true,
+              customer: true,
+            },
+          });
+        }
+      );
+
+      if (!user) {
+        throw new Error("User profile not found");
+      }
+
+      // 3️⃣ DEVICE MANAGEMENT (sharded)
       let device: any;
       if (deviceFingerprint) {
-        device = await this.shardRouter.executeOnShard(user.id, async (db) => {
+        device = await this.shardRouter.executeScoped(user.id, async (db) => {
           const existingDevice = await db.device.findFirst({
             where: {
               userId: user.id,
@@ -208,10 +217,10 @@ export class AuthService {
         });
       }
 
-      // Generate tokens
+      // 4️⃣ GENERATE TOKENS
       const accessToken = this.generateAccessToken({
         userId: user.id,
-        email: user.email,
+        email: globalUser.email,
         role: user.role,
       });
 
@@ -221,15 +230,14 @@ export class AuthService {
         refreshTokenExpiry.getDate() + AuthService.REFRESH_TOKEN_EXPIRY_DAYS
       );
 
-      // Store session in Redis AND database - use user.id as sharding key
+      // 5️⃣ STORE SESSION (Redis + Sharded DB)
       await Promise.all([
-        // Store in Redis for fast access
         this.redisClient.setSession(
           user.id,
           refreshToken,
           {
             userId: user.id,
-            email: user.email,
+            email: globalUser.email,
             role: user.role,
             deviceId: device?.id,
             ipAddress,
@@ -237,8 +245,7 @@ export class AuthService {
           },
           AuthService.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60
         ),
-        // Store in database for persistence - use shard router
-        this.shardRouter.executeOnShard(user.id, async (db) => {
+        this.shardRouter.executeScoped(user.id, async (db) => {
           return db.session.create({
             data: {
               userId: user.id,
@@ -252,26 +259,17 @@ export class AuthService {
         }),
       ]);
 
-      // update last login - use shard router
-      await this.shardRouter.executeOnShard(user.id, async (db) => {
+      // 6️⃣ UPDATE LAST LOGIN (sharded)
+      await this.shardRouter.executeScoped(user.id, async (db) => {
         return db.user.update({
           where: { id: user.id },
           data: { lastLoginAt: new Date() },
         });
       });
 
-      // Publish event to Kafka
-      // await this.kafkaProducer.publishUserLoggedIn(
-      //   user.id,
-      //   user.email,
-      //   ipAddress || "unknown",
-      //   device?.id || "unknown",
-      //   correlationId
-      // );
-
       AuditLogger.audit("user.login", {
         userId: user.id,
-        email: user.email,
+        email: globalUser.email,
         ipAddress,
         deviceId: device?.id,
         correlationId,
@@ -282,7 +280,7 @@ export class AuthService {
         refreshToken,
         user: {
           id: user.id,
-          email: user.email,
+          email: globalUser.email,
           role: user.role,
           merchant: user.merchant,
           customer: user.customer,
@@ -302,104 +300,92 @@ export class AuthService {
   // ==================== REFRESH TOKEN ====================
   async refreshToken(refreshToken: string, correlationId: string) {
     try {
-      // Try Redis first (faster)
+      // Try Redis first
       const cachedSession = await this.redisClient.getSession(
         "*",
         refreshToken
       );
 
-      let userId: string;
-      let email: string;
-      let role: UserRole;
-      let shardingKey: string | undefined;
-
       if (cachedSession) {
-        userId = cachedSession.userId;
-        email = cachedSession.email;
-        role = cachedSession.role;
-        shardingKey = cachedSession.shardingKey || userId;
-      } else {
-        // we need to find which shard has this session
-        // we'll check all shards (this is the trade-off for session lookup)
-        let session = null;
+        const newAccessToken = this.generateAccessToken({
+          userId: cachedSession.userId,
+          email: cachedSession.email,
+          role: cachedSession.role,
+        });
 
-        for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-          const db = this.shardRouter.shards.get(i);
-          if (!db) continue;
+        AuditLogger.audit("token.refreshed", {
+          userId: cachedSession.userId,
+          correlationId,
+        });
 
-          session = await db.session.findUnique({
-            where: { refreshToken },
-            include: { user: true },
-          });
-
-          if (session) break;
-        }
-
-        if (!session || session.expiresAt < new Date()) {
-          throw new Error("Invalid or expired refresh token");
-        }
-
-        userId = session.user.id;
-        email = session.user.email;
-        role = session.user.role;
+        return {
+          accessToken: newAccessToken,
+          refreshToken,
+        };
       }
 
-      // generate new tokens (token rotation)
-      const newAccessToken = this.generateAccessToken({
-        userId,
-        email,
-        role,
+      // Fallback: Scan shards for session
+      const result = await this.shardRouter.executeGlobal(async (db) => {
+        const session = await db.session.findUnique({
+          where: { refreshToken },
+        });
+
+        if (!session || session.expiresAt < new Date()) {
+          return null;
+        }
+
+        return { session, db };
       });
 
+      if (!result) {
+        throw new Error("Invalid or expired refresh token");
+      }
+
+      const { session, db } = result;
+
+      // Get email from GlobalUser
+      const globalUser = await GlobalPrisma.globalUser.findUnique({
+        where: { id: session.userId },
+        select: { email: true, role: true },
+      });
+
+      if (!globalUser) {
+        throw new Error("User not found");
+      }
+
+      // Rotate tokens
       const newRefreshToken = crypto.randomBytes(40).toString("hex");
       const newExpiry = new Date();
       newExpiry.setDate(
         newExpiry.getDate() + AuthService.REFRESH_TOKEN_EXPIRY_DAYS
       );
 
-      // update both Redis and database
       await Promise.all([
-        this.redisClient.deleteSession(userId, refreshToken),
         this.redisClient.setSession(
-          userId,
+          session.userId,
           newRefreshToken,
           {
-            userId,
-            email,
-            role,
-            shardingKey: userId /* Store the sharding key */,
+            userId: session.userId,
+            email: globalUser.email,
+            role: globalUser.role,
           },
           AuthService.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60
         ),
-        // Update session in the correct shard
-        (async () => {
-          for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-            const db = this.shardRouter.shards.get(i);
-            if (!db) continue;
-
-            const updated = await db.session.updateMany({
-              where: { refreshToken },
-              data: {
-                refreshToken: newRefreshToken,
-                expiresAt: newExpiry,
-              },
-            });
-
-            if (updated.count > 0) {
-              break; // Found and updated the session
-            }
-          }
-        })(),
+        db.session.update({
+          where: { id: session.id },
+          data: {
+            refreshToken: newRefreshToken,
+            expiresAt: newExpiry,
+          },
+        }),
       ]);
 
-      AuditLogger.audit("token.refreshed", {
-        userId,
-        correlationId,
-        shardIndex: this.shardRouter.getShardIndex(userId),
-      });
-
       return {
-        accessToken: newAccessToken,
+        accessToken: this.generateAccessToken({
+          userId: session.userId,
+          email: globalUser.email,
+          role: globalUser.role,
+        }),
         refreshToken: newRefreshToken,
       };
     } catch (error: any) {
@@ -411,95 +397,16 @@ export class AuthService {
     }
   }
 
-  // ==================== LOGOUT ====================
-  async logout(refreshToken: string, correlationId: string) {
-    try {
-      // find session across all shards
-      let session = null;
-
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        session = await db.session.findUnique({
-          where: { refreshToken },
-        });
-
-        if (session) break;
-      }
-
-      if (session) {
-        // Delete from both Redis and database
-        await Promise.all([
-          this.redisClient.deleteSession(session.userId, refreshToken),
-          (async () => {
-            for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-              const db = this.shardRouter.shards.get(i);
-              if (!db) continue;
-
-              const deleted = await db.session.deleteMany({
-                where: { refreshToken },
-              });
-
-              if (deleted.count > 0) {
-                break; // found and deleted the session
-              }
-            }
-          })(),
-        ]);
-
-        AuditLogger.audit("user.logout", {
-          userId: session.userId,
-          correlationId,
-          shardIndex: this.shardRouter.getShardIndex(session.userId),
-        });
-      }
-    } catch (error: any) {
-      Logger.error("Logout failed", {
-        error: error.message,
-        correlationId,
-      });
-      // don't throw error for logout failures
-    }
-  }
-
-  async logoutAllDevices(userId: string) {
-    try {
-      // delete from database - use the correct shard
-      await this.shardRouter.executeOnShard(userId, async (db) => {
-        return db.session.deleteMany({
-          where: { userId },
-        });
-      });
-
-      // delete from redis
-      await this.redisClient.deleteAllSessions(userId);
-
-      AuditLogger.audit("user.logout_all", {
-        userId,
-        shardIndex: this.shardRouter.getShardIndex(userId),
-      });
-    } catch (error: any) {
-      Logger.error("Logout all devices failed", {
-        userId,
-        error: error.message,
-      });
-      throw error;
-    }
-  }
-
   // ==================== PASSWORD RESET ====================
   async requestPasswordReset(email: string, correlationId: string) {
     try {
-      // find user using shard router
-      const user = await this.shardRouter.executeOnAnyShard(async (db) => {
-        return db.user.findUnique({
-          where: { email },
-        });
+      // Check GlobalUser
+      const globalUser = await GlobalPrisma.globalUser.findUnique({
+        where: { email },
       });
 
-      if (!user) {
-        // don't reveal if email exists
+      if (!globalUser) {
+        // Don't reveal if email exists
         return { success: true };
       }
 
@@ -512,29 +419,24 @@ export class AuthService {
         Date.now() + AuthService.RESET_TOKEN_EXPIRY * 1000
       );
 
-      // create reset token in the same shard as the user
-      await this.shardRouter.executeOnShard(user.id, async (db) => {
+      // Store reset token in sharded DB
+      await this.shardRouter.executeScoped(globalUser.id, async (db) => {
         return db.passwordReset.create({
           data: {
-            userId: user.id,
+            userId: globalUser.id,
             token: hashedToken,
             expiresAt,
           },
         });
       });
 
-      // TODO: Send email with reset link
-      // const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
-      // await EmailService.sendPasswordReset(email, resetLink);
-
       AuditLogger.audit("password.reset_requested", {
-        userId: user.id,
+        userId: globalUser.id,
         email,
         correlationId,
-        shardIndex: this.shardRouter.getShardIndex(email),
       });
 
-      return { success: true, token }; // in production, send via email and remove token from return
+      return { success: true, token };
     } catch (error: any) {
       Logger.error("Password reset request failed", {
         email,
@@ -556,59 +458,51 @@ export class AuthService {
         .update(token)
         .digest("hex");
 
-      // find reset record across all shards
-      let resetRecord = null;
-
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        resetRecord = await db.passwordReset.findFirst({
+      // Find reset record in shards
+      const result = await this.shardRouter.executeGlobal(async (db) => {
+        const resetRecord = await db.passwordReset.findFirst({
           where: {
             token: hashedToken,
             used: false,
             expiresAt: { gte: new Date() },
           },
-          include: { user: true },
         });
 
-        if (resetRecord) break;
-      }
+        if (!resetRecord) return null;
+        return { resetRecord, db };
+      });
 
-      if (!resetRecord) {
+      if (!result) {
         throw new Error("Invalid or expired reset token");
       }
 
+      const { resetRecord, db } = result;
       const passwordHash = await bcrypt.hash(newPassword, 12);
 
-      // perform operations in the correct shard
-      await this.shardRouter.executeOnShard(resetRecord.userId, async (db) => {
-        return db.$transaction(async (tx) => {
-          await tx.user.update({
-            where: { id: resetRecord!.userId },
-            data: { passwordHash },
-          });
+      // Update password in GlobalUser
+      await GlobalPrisma.globalUser.update({
+        where: { id: resetRecord.userId },
+        data: { passwordHash },
+      });
 
-          await tx.passwordReset.update({
-            where: { id: resetRecord!.id },
-            data: { used: true },
-          });
+      // Mark reset token as used and delete sessions
+      await db.$transaction(async (tx) => {
+        await tx.passwordReset.update({
+          where: { id: resetRecord.id },
+          data: { used: true },
+        });
 
-          await tx.session.deleteMany({
-            where: { userId: resetRecord!.userId },
-          });
-
-          return true;
+        await tx.session.deleteMany({
+          where: { userId: resetRecord.userId },
         });
       });
 
-      // invalidate all sessions in Redis
+      // Clear Redis sessions
       await this.redisClient.deleteAllSessions(resetRecord.userId);
 
       AuditLogger.audit("password.reset", {
         userId: resetRecord.userId,
         correlationId,
-        shardIndex: this.shardRouter.getShardIndex(resetRecord.userId),
       });
 
       return { success: true };
@@ -621,7 +515,7 @@ export class AuthService {
     }
   }
 
-  // ==================== 2FA ====================
+  // ==================== 2FA METHODS ====================
   async setup2FA(userId: string, correlationId: string) {
     try {
       const secret = speakeasy.generateSecret({
@@ -629,11 +523,10 @@ export class AuthService {
         length: 32,
       });
 
-      await this.shardRouter.executeOnShard(userId, async (db) => {
-        return db.user.update({
-          where: { id: userId },
-          data: { twoFactorSecret: secret.base32 },
-        });
+      // Store secret in GlobalUser
+      await GlobalPrisma.globalUser.update({
+        where: { id: userId },
+        data: { twoFactorSecret: secret.base32 },
       });
 
       return {
@@ -652,18 +545,16 @@ export class AuthService {
 
   async enable2FA(userId: string, token: string, correlationId: string) {
     try {
-      const user = await this.shardRouter.executeOnShard(userId, async (db) => {
-        return db.user.findUnique({
-          where: { id: userId },
-        });
+      const globalUser = await GlobalPrisma.globalUser.findUnique({
+        where: { id: userId },
       });
 
-      if (!user?.twoFactorSecret) {
+      if (!globalUser?.twoFactorSecret) {
         throw new Error("2FA not set up");
       }
 
       const isValid = speakeasy.totp.verify({
-        secret: user.twoFactorSecret,
+        secret: globalUser.twoFactorSecret,
         encoding: "base32",
         token,
         window: 2,
@@ -673,21 +564,15 @@ export class AuthService {
         throw new Error("Invalid verification code");
       }
 
-      await this.shardRouter.executeOnShard(userId, async (db) => {
-        return db.user.update({
-          where: { id: userId },
-          data: { twoFactorEnabled: true },
-        });
+      await GlobalPrisma.globalUser.update({
+        where: { id: userId },
+        data: { twoFactorEnabled: true },
       });
-
-      // publish event
-      // await this.kafkaProducer.publish2FAEnabled(userId, correlationId);
 
       SecurityLogger.twoFactorEnabled(userId);
       AuditLogger.audit("2fa.enabled", {
         userId,
         correlationId,
-        shardIndex: this.shardRouter.getShardIndex(userId),
       });
 
       return { success: true };
@@ -703,18 +588,16 @@ export class AuthService {
 
   async disable2FA(userId: string, token: string, correlationId: string) {
     try {
-      const user = await this.shardRouter.executeOnShard(userId, async (db) => {
-        return db.user.findUnique({
-          where: { id: userId },
-        });
+      const globalUser = await GlobalPrisma.globalUser.findUnique({
+        where: { id: userId },
       });
 
-      if (!user?.twoFactorEnabled) {
+      if (!globalUser?.twoFactorEnabled) {
         throw new Error("2FA not enabled");
       }
 
       const isValid = speakeasy.totp.verify({
-        secret: user.twoFactorSecret!,
+        secret: globalUser.twoFactorSecret!,
         encoding: "base32",
         token,
         window: 2,
@@ -722,21 +605,18 @@ export class AuthService {
 
       if (!isValid) throw new Error("Invalid verification code");
 
-      await this.shardRouter.executeOnShard(userId, async (db) => {
-        return db.user.update({
-          where: { id: userId },
-          data: {
-            twoFactorEnabled: false,
-            twoFactorSecret: null,
-          },
-        });
+      await GlobalPrisma.globalUser.update({
+        where: { id: userId },
+        data: {
+          twoFactorEnabled: false,
+          twoFactorSecret: null,
+        },
       });
 
       SecurityLogger.twoFactorDisabled(userId);
       AuditLogger.audit("2fa.disabled", {
         userId,
         correlationId,
-        shardIndex: this.shardRouter.getShardIndex(userId),
       });
 
       return { success: true };
@@ -750,9 +630,63 @@ export class AuthService {
     }
   }
 
+  // ==================== LOGOUT ====================
+  async logout(refreshToken: string, correlationId: string) {
+    try {
+      const result = await this.shardRouter.executeGlobal(async (db) => {
+        const session = await db.session.findUnique({
+          where: { refreshToken },
+        });
+
+        if (!session) return null;
+        return { session, db };
+      });
+
+      if (!result) return;
+
+      const { session, db } = result;
+
+      await Promise.all([
+        this.redisClient.deleteSession(session.userId, refreshToken),
+        db.session.delete({ where: { id: session.id } }),
+      ]);
+
+      AuditLogger.audit("user.logout", {
+        userId: session.userId,
+        correlationId,
+      });
+    } catch (error: any) {
+      Logger.error("Logout failed", {
+        error: error.message,
+        correlationId,
+      });
+    }
+  }
+
+  async logoutAllDevices(userId: string) {
+    try {
+      await this.shardRouter.executeScoped(userId, async (db) => {
+        return db.session.deleteMany({
+          where: { userId },
+        });
+      });
+
+      await this.redisClient.deleteAllSessions(userId);
+
+      AuditLogger.audit("user.logout_all", { userId });
+    } catch (error: any) {
+      Logger.error("Logout all devices failed", {
+        userId,
+        error: error.message,
+      });
+      throw error;
+    }
+  }
+
+  // ==================== DEVICE MANAGEMENT ====================
   async getUserDevices(userId: string) {
     try {
-      return await this.shardRouter.executeOnShard(userId, async (db) => {
+      return await this.shardRouter.executeScoped(userId, async (db) => {
         return db.device.findMany({
           where: { userId },
           orderBy: { lastUsedAt: "desc" },
@@ -769,22 +703,17 @@ export class AuthService {
 
   async trustDevice(userId: string, deviceId: string) {
     try {
-      await this.shardRouter.executeOnShard(userId, async (db) => {
+      await this.shardRouter.executeScoped(userId, async (db) => {
         return db.device.update({
           where: {
             id: deviceId,
-            userId, // ensure user owns device
+            userId,
           },
           data: { isTrusted: true },
         });
       });
 
-      AuditLogger.audit("device.trusted", {
-        userId,
-        deviceId,
-        shardIndex: this.shardRouter.getShardIndex(userId),
-      });
-
+      AuditLogger.audit("device.trusted", { userId, deviceId });
       return { success: true };
     } catch (error: any) {
       Logger.error("Trust device failed", {
@@ -798,32 +727,17 @@ export class AuthService {
 
   async removeDevice(userId: string, deviceId: string) {
     try {
-      await this.shardRouter.executeOnShard(userId, async (db) => {
-        // delete sessions for this device
+      await this.shardRouter.executeScoped(userId, async (db) => {
         await db.session.deleteMany({
-          where: {
-            userId,
-            deviceId,
-          },
+          where: { userId, deviceId },
         });
 
-        // Delete device
         await db.device.delete({
-          where: {
-            id: deviceId,
-            userId,
-          },
+          where: { id: deviceId, userId },
         });
-
-        return true;
       });
 
-      AuditLogger.audit("device.removed", {
-        userId,
-        deviceId,
-        shardIndex: this.shardRouter.getShardIndex(userId),
-      });
-
+      AuditLogger.audit("device.removed", { userId, deviceId });
       return { success: true };
     } catch (error: any) {
       Logger.error("Remove device failed", {
@@ -835,6 +749,7 @@ export class AuthService {
     }
   }
 
+  // ==================== UTILITIES ====================
   static verifyAccessToken(token: string): TokenPayload {
     try {
       return jwt.verify(token, AuthService.JWT_SECRET) as TokenPayload;

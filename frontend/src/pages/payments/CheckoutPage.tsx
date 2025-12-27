@@ -11,22 +11,18 @@ import {
   Loader2,
   ArrowLeft,
 } from "lucide-react";
-import api from "../api/client";
+import api from "../../api/client";
 import { useParams } from "react-router-dom";
-
-interface PaymentIntent {
-  id: string;
-  amount: string;
-  currency: string;
-  description: string;
-  status: string;
-  expiresAt: string;
-  merchant: {
-    businessName: string;
-  };
-  riskScore?: number;
-  riskLevel?: string;
-}
+import type { PaymentIntent } from "@/types/index.types";
+import {
+  detectCardBrand,
+  formatCardNumber,
+  formatExpiryDate,
+  formatMoney,
+  validateCardNumber,
+} from "@/utils/helper";
+// import RiskInsight from "@/components/RiskInsight";
+import CountdownTimer from "@/components/CountdownTimer";
 
 function PaymentCheckout() {
   // const paymentIntentId =
@@ -55,6 +51,7 @@ function PaymentCheckout() {
 
   const [paymentComplete, setPaymentComplete] = useState(false);
   const [paymentFailed, setPaymentFailed] = useState(false);
+  const [paymentCancelled, setPaymentCancelled] = useState(false);
 
   const [envSet, setEnvSet] = useState(false);
   const [transactionId, setTransactionId] = useState<string | null>(null);
@@ -79,6 +76,7 @@ function PaymentCheckout() {
       enabled: envSet && !!paymentIntentId,
     });
   const intent = intentWrapper;
+  // console.log(intent);
 
   // confirm payment intent
   const confirmMutation = useMutation({
@@ -111,6 +109,17 @@ function PaymentCheckout() {
       } else {
         toast.error(errMsg || error.message || "Something went wrong");
       }
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => api.cancelPaymentIntent(paymentIntentId),
+    onSuccess: () => {
+      setPaymentCancelled(true);
+      toast("Payment cancelled");
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.error || "Cannot cancel payment");
     },
   });
 
@@ -171,6 +180,10 @@ function PaymentCheckout() {
     },
   });
 
+  const handleCancel = () => {
+    cancelMutation.mutate();
+  };
+
   const handlePayment = () => {
     // Validate card
     if (paymentMethod === "CARD") {
@@ -225,6 +238,9 @@ function PaymentCheckout() {
     );
   }
 
+  // const riskScore = intent.riskScore.score;
+  // const riskLevel = intent?.riskScore.level;
+
   if (paymentComplete) {
     return (
       <div className="min-h-screen bg-linear-to-br from-green-50 to-emerald-100 flex items-center justify-center p-4">
@@ -238,7 +254,7 @@ function PaymentCheckout() {
           <p className="text-gray-600 mb-6">
             Your payment of{" "}
             <span className="font-semibold">
-              ${intent.amount} {intent.currency}
+              {formatMoney(Number(intent.amount), intent.currency)}
             </span>{" "}
             has been processed.
           </p>
@@ -309,6 +325,44 @@ function PaymentCheckout() {
     );
   }
 
+  if (paymentCancelled) {
+    return (
+      <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
+        <div className="bg-white rounded-xl shadow-xl p-8 max-w-md text-center">
+          <div className="bg-gray-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+            <XCircle className="w-12 h-12 text-gray-600" />
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            Payment Cancelled
+          </h2>
+
+          <p className="text-gray-600 mb-6">
+            Your payment of{" "}
+            <span className="font-semibold">
+              {formatMoney(Number(intent.amount), intent.currency)}
+            </span>{" "}
+            was cancelled and no charges were made.
+          </p>
+
+          <div className="bg-gray-50 rounded-lg p-4 mb-6">
+            <p className="text-xs text-gray-500">Payment ID</p>
+            <p className="text-sm font-mono mt-1 break-all">
+              {paymentIntentId}
+            </p>
+          </div>
+
+          <button
+            onClick={() => (window.location.href = "/")}
+            className="w-full bg-gray-900 text-white py-3 rounded-lg font-semibold hover:bg-gray-800 transition"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 py-8 px-4">
       <Toaster position="top-right" />
@@ -327,6 +381,16 @@ function PaymentCheckout() {
           <div className="md:col-span-1">
             <div className="bg-white rounded-xl shadow-lg p-6 sticky top-8">
               <h3 className="text-lg font-semibold mb-4">Order Summary</h3>
+
+              {intent?.expiresAt && (
+                <CountdownTimer
+                  expiresAt={intent.expiresAt}
+                  onExpire={() => {
+                    toast.error("Payment link has expired");
+                    setPaymentFailed(true);
+                  }}
+                />
+              )}
 
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between">
@@ -349,6 +413,24 @@ function PaymentCheckout() {
                     <span className="text-sm">{intent.description}</span>
                   </div>
                 )}
+
+                {/* <div className="mb-6">
+                  <RiskInsight
+                    score={riskScore}
+                    level={riskLevel}
+                    recommendation={
+                      riskLevel === "LOW"
+                        ? "This payment appears safe."
+                        : riskLevel === "MEDIUM"
+                        ? "Proceed with caution."
+                        : riskLevel === "HIGH"
+                        ? "High risk detected. Payment may fail."
+                        : riskLevel === "BLOCKED"
+                        ? "This payment has been blocked for security reasons."
+                        : undefined
+                    }
+                  />
+                </div> */}
               </div>
 
               <div className="border-t pt-4">
@@ -567,47 +649,18 @@ function PaymentCheckout() {
               <p className="text-center text-sm text-gray-600 mt-4">
                 By completing this payment, you agree to our Terms of Service
               </p>
+              <button
+                onClick={handleCancel}
+                className="text-gray-500 underline"
+              >
+                Cancel payment
+              </button>
             </div>
           </div>
         </div>
       </div>
     </div>
   );
-}
-
-// Helper functions
-function formatCardNumber(value: string): string {
-  const v = value.replace(/\s+/g, "").replace(/[^0-9]/gi, "");
-  const matches = v.match(/\d{4,16}/g);
-  const match = (matches && matches[0]) || "";
-  const parts = [];
-
-  for (let i = 0, len = match.length; i < len; i += 4) {
-    parts.push(match.substring(i, i + 4));
-  }
-
-  return parts.length ? parts.join(" ") : value;
-}
-
-function formatExpiryDate(value: string): string {
-  const v = value.replace(/\s+/g, "").replace(/[^0-9]/gi, "");
-  if (v.length >= 2) {
-    return `${v.substring(0, 2)}/${v.substring(2, 4)}`;
-  }
-  return v;
-}
-
-function validateCardNumber(number: string): boolean {
-  const cleaned = number.replace(/\s/g, "");
-  return cleaned.length >= 13 && cleaned.length <= 19;
-}
-
-function detectCardBrand(number: string): string {
-  const cleaned = number.replace(/\s/g, "");
-  if (cleaned.startsWith("4")) return "Visa";
-  if (cleaned.startsWith("5")) return "Mastercard";
-  if (cleaned.startsWith("3")) return "Amex";
-  return "Unknown";
 }
 
 export default PaymentCheckout;

@@ -1,4 +1,3 @@
-// backend/shared/src/database/redis.ts
 import { createClient, RedisClientType } from "redis";
 import { Logger } from "../logger/logger";
 import crypto from "crypto";

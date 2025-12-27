@@ -3,6 +3,7 @@ import api from "../api/client";
 import { BarChart3, DollarSign, Receipt, TrendingUp } from "lucide-react";
 import type { Analytics } from "../types/index.types";
 import { useState } from "react";
+import { formatMoney } from "@/utils/helper";
 
 function DashboardPage({ merchant }: any) {
   const merchantId = merchant.id;
@@ -35,7 +36,7 @@ function DashboardPage({ merchant }: any) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Balance"
-          value={`$${merchant?.balance || 0}`}
+          value={formatMoney(Number(merchant?.balance || 0))}
           icon={DollarSign}
           color="green"
         />
@@ -53,7 +54,7 @@ function DashboardPage({ merchant }: any) {
         />
         <StatCard
           title="Avg Transaction"
-          value={`$${stats.avgTransactionAmount || 0}`}
+          value={formatMoney(Number(stats?.avgTransactionAmount || 0))}
           icon={BarChart3}
           color="indigo"
         />
@@ -73,9 +74,7 @@ function DashboardPage({ merchant }: any) {
                 className="py-3 flex items-center justify-between"
               >
                 <div>
-                  <p className="font-medium text-gray-900">
-                    ${tx.amount} {tx.currency}
-                  </p>
+                  <p className="font-medium text-gray-900">${tx.amount}</p>
                   <p className="text-sm text-gray-500">
                     {tx.paymentMethod} •{" "}
                     {new Date(tx.createdAt).toLocaleString()}

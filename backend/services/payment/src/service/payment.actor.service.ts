@@ -52,7 +52,7 @@ export class PaymentActorService {
       crypto.randomUUID();
 
     // Try to find existing actor
-    const existingActor = await this.shardRouter.executeOnShard(
+    const existingActor = await this.shardRouter.executeScoped(
       key,
       async (db) => {
         // Priority 1: Match by bank account (strongest signal for bank transfers)
@@ -89,7 +89,7 @@ export class PaymentActorService {
 
     if (existingActor) {
       // Update last seen
-      await this.shardRouter.executeOnShard(key, async (db) => {
+      await this.shardRouter.executeScoped(key, async (db) => {
         await db.paymentActor.update({
           where: { id: existingActor.id },
           data: { lastSeenAt: new Date() },
@@ -105,7 +105,7 @@ export class PaymentActorService {
     }
 
     // Create new actor
-    const newActor = await this.shardRouter.executeOnShard(key, async (db) => {
+    const newActor = await this.shardRouter.executeScoped(key, async (db) => {
       return db.paymentActor.create({
         data: {
           deviceFingerprint,
@@ -139,7 +139,7 @@ export class PaymentActorService {
     riskScore: number,
     success: boolean
   ): Promise<void> {
-    await this.shardRouter.executeOnShard(merchantUserId, async (db) => {
+    await this.shardRouter.executeScoped(merchantUserId, async (db) => {
       const actor = await db.paymentActor.findUnique({
         where: { id: actorId },
       });
@@ -199,7 +199,7 @@ export class PaymentActorService {
    * Block a payment actor (e.g., after fraud detection)
    */
   async blockActor(actorId: string, reason: string): Promise<void> {
-    await this.shardRouter.executeOnShard(actorId, async (db) => {
+    await this.shardRouter.executeScoped(actorId, async (db) => {
       await db.paymentActor.update({
         where: { id: actorId },
         data: {
@@ -217,7 +217,7 @@ export class PaymentActorService {
    * Get actor's payment history for risk analysis
    */
   async getActorHistory(actorId: string) {
-    return this.shardRouter.executeOnShard(actorId, async (db) => {
+    return this.shardRouter.executeScoped(actorId, async (db) => {
       const actor = await db.paymentActor.findUnique({
         where: { id: actorId },
         include: {

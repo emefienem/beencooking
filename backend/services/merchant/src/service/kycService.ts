@@ -11,7 +11,7 @@ export class KYCService {
 
   // ==================== SUBMIT KYC ====================
   static async submit(userId: string, merchantId: string, data: any) {
-    return this.shardRouter.executeOnShard(userId, async (db) => {
+    return this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
       });
@@ -49,47 +49,48 @@ export class KYCService {
   static async approve(
     adminId: string,
     merchantId: string,
-    limitedLive = false // this should be optional: start in LIMITED mode
+    limitedLive = false
   ) {
-    // find merchant's userId
-    let merchantUserId: string | null = null;
-
-    for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-      const db = this.shardRouter.shards.get(i);
-      if (!db) continue;
-
+    // PHASE 1: global lookup
+    const result = await this.shardRouter.executeGlobal(async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
-        select: { userId: true },
+        select: { id: true, userId: true },
       });
 
-      if (merchant) {
-        merchantUserId = merchant.userId;
-        break;
-      }
+      if (!merchant) return null;
+
+      return merchant;
+    });
+
+    if (!result) {
+      throw new Error("Merchant not found");
     }
 
-    if (!merchantUserId) throw new Error("Merchant not found");
-
-    return this.shardRouter.executeOnShard(merchantUserId, async (db) => {
+    // PHASE 2: scoped mutation
+    return this.shardRouter.executeScoped(result.userId, async (db) => {
       const merchant = await db.merchant.update({
         where: { id: merchantId },
         data: {
           kycStatus: "APPROVED",
           isVerified: true,
-          limitedLive, // set LIMITED mode if requested
+          limitedLive,
           verifiedAt: new Date(),
         },
       });
 
-      // EMIT DOMAIN EVENT - Auto-generates live key
+      // Emit domain event AFTER DB success
       await DomainEvents.emit("merchant.kyc.approved", {
         merchantId: merchant.id,
         userId: merchant.userId,
         limitedLive,
       });
 
-      AuditLogger.audit("kyc.approved", { adminId, merchantId, limitedLive });
+      AuditLogger.audit("kyc.approved", {
+        adminId,
+        merchantId,
+        limitedLive,
+      });
 
       return {
         success: true,
@@ -103,32 +104,34 @@ export class KYCService {
 
   // ==================== REJECT KYC ====================
   static async reject(adminId: string, merchantId: string, reason: string) {
-    let merchantUserId: string | null = null;
-
-    for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-      const db = this.shardRouter.shards.get(i);
-      if (!db) continue;
-
+    // PHASE 1: global lookup
+    const result = await this.shardRouter.executeGlobal(async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
-        select: { userId: true },
+        select: { id: true, userId: true },
       });
 
-      if (merchant) {
-        merchantUserId = merchant.userId;
-        break;
-      }
+      if (!merchant) return null;
+
+      return merchant;
+    });
+
+    if (!result) {
+      throw new Error("Merchant not found");
     }
 
-    if (!merchantUserId) throw new Error("Merchant not found");
-
-    return this.shardRouter.executeOnShard(merchantUserId, async (db) => {
+    // PHASE 2: scoped mutation
+    return this.shardRouter.executeScoped(result.userId, async (db) => {
       await db.merchant.update({
         where: { id: merchantId },
         data: { kycStatus: "REJECTED" },
       });
 
-      AuditLogger.audit("kyc.rejected", { adminId, merchantId, reason });
+      AuditLogger.audit("kyc.rejected", {
+        adminId,
+        merchantId,
+        reason,
+      });
 
       return {
         success: true,
@@ -139,7 +142,7 @@ export class KYCService {
 
   // ==================== GET KYC STATUS ====================
   static async getKYCStatus(userId: string, merchantId: string) {
-    return this.shardRouter.executeOnShard(userId, async (db) => {
+    return this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
         select: {
@@ -178,7 +181,7 @@ export class KYCService {
 
   // ==================== RESUBMIT KYC (After Rejection) ====================
   static async resubmitKYC(userId: string, merchantId: string, kycData: any) {
-    return this.shardRouter.executeOnShard(userId, async (db) => {
+    return this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
       });

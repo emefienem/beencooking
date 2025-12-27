@@ -1,4 +1,3 @@
-// backend/shared/src/utils/encryption.service
 import crypto from "crypto";
 
 export class EncryptionService {

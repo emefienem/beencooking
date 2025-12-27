@@ -1,4 +1,3 @@
-// shared/domain/environment/limited.mode.guard.ts
 import { ShardRouter } from "@shared/database/shard-router";
 
 export class LimitedModeGuard {
@@ -16,7 +15,7 @@ export class LimitedModeGuard {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const stats = await shardRouter.executeOnShard(
+    const stats = await shardRouter.executeScoped(
       merchantUserId,
       async (db) => {
         const [sum, count] = await Promise.all([

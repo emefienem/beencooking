@@ -5,6 +5,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { WebhookEvent, WebhookUpdateData } from "../types/webhook.types";
 import { EncryptionService } from "@shared/utils/encryption.service";
 import { WebhookSigner } from "../webhook.signer";
+import { WebhookStatus } from "@shared/generated/prisma";
 
 export class WebhookService {
   private static shardRouter: ShardRouter;
@@ -36,18 +37,11 @@ export class WebhookService {
 
   static async sendWebhook(event: WebhookEvent): Promise<void> {
     try {
-      if (!this.shardRouter) {
-        throw new Error("ShardRouter not initialized");
-      }
-      // find merchant by searching all shards
-      let userId: string | null = null;
-      let merchant: any = null;
+      if (!this.shardRouter) throw new Error("ShardRouter not initialized");
 
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        merchant = await db.merchant.findUnique({
+      // find merchant across all shards
+      const merchant = await this.shardRouter.executeGlobal(async (db) => {
+        return db.merchant.findUnique({
           where: { id: event.merchantId },
           select: {
             userId: true,
@@ -57,21 +51,12 @@ export class WebhookService {
             webhookVerified: true,
           },
         });
+      });
 
-        if (merchant) {
-          userId = merchant.userId;
-          break;
-        }
-      }
-
-      if (!merchant || !userId) {
+      if (!merchant || !merchant.userId) {
         Logger.debug("Merchant not found", { merchantId: event.merchantId });
         return;
       }
-
-      Logger.debug("webhookVerified value", {
-        value: merchant.webhookVerified,
-      });
 
       if (!merchant.webhookVerified) {
         Logger.warn("Webhook URL not verified, skipping delivery");
@@ -85,8 +70,8 @@ export class WebhookService {
         return;
       }
 
-      // create webhook record using userId as sharding key
-      const webhook = await this.shardRouter.executeOnShard(
+      // create webhook record on the correct shard
+      const webhook = await this.shardRouter.executeScoped(
         merchant.userId,
         async (db) => {
           return db.webhook.create({
@@ -95,7 +80,7 @@ export class WebhookService {
               transactionId: event.transactionId,
               event: event.event,
               payload: event.data,
-              status: "PENDING",
+              status: WebhookStatus.PENDING,
               attempts: 0,
             },
           });
@@ -108,13 +93,13 @@ export class WebhookService {
         event: event.event,
       });
 
-      // sends immediately
+      // send immediately
       await this.deliverWebhook(
         webhook.id,
         event.merchantId,
         merchant.userId,
         merchant.webhookUrl,
-        merchant.webhookSecret
+        merchant.webhookSecret!
       );
     } catch (error: any) {
       Logger.error("Failed to create/send webhook", {
@@ -137,14 +122,11 @@ export class WebhookService {
       throw new Error("ShardRouter not initialized");
     }
 
-    const webhook = await this.shardRouter.executeOnShard(
-      userId,
-      async (db) => {
-        return db.webhook.findUnique({
-          where: { id: webhookId },
-        });
-      }
-    );
+    const webhook = await this.shardRouter.executeScoped(userId, async (db) => {
+      return db.webhook.findUnique({
+        where: { id: webhookId },
+      });
+    });
 
     // checks for the webhook if it exists or found
     if (!webhook) {
@@ -178,11 +160,11 @@ export class WebhookService {
       const responseBody = await response.text();
 
       if (response.ok) {
-        await this.shardRouter.executeOnShard(userId, async (db) => {
+        await this.shardRouter.executeScoped(userId, async (db) => {
           db.webhook.update({
             where: { id: webhookId },
             data: {
-              status: "SUCCEEDED",
+              status: WebhookStatus.SUCCEEDED,
               attempts: webhook.attempts + 1,
               lastAttemptAt: new Date(),
               succeededAt: new Date(),
@@ -225,7 +207,7 @@ export class WebhookService {
         updateData.nextRetryAt = new Date(Date.now() + delay);
       }
 
-      await this.shardRouter.executeOnShard(userId, async (db) => {
+      await this.shardRouter.executeScoped(userId, async (db) => {
         return db.webhook.update({
           where: { id: webhookId },
           data: updateData,
@@ -260,44 +242,38 @@ export class WebhookService {
     const now = new Date();
     let totalProcessed = 0;
 
-    for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-      const db = this.shardRouter.shards.get(i);
-      if (!db) continue;
+    // fetch all retrying webhooks across shards
+    const webhooks = await this.shardRouter.executeGlobal(async (db) => {
+      return db.webhook.findMany({
+        where: { status: "RETRYING", nextRetryAt: { lte: now } },
+        include: {
+          merchant: {
+            select: { userId: true, webhookUrl: true, webhookSecret: true },
+          },
+        },
+        take: 100,
+      });
+    });
+
+    if (!webhooks) throw new Error("Webhook not found");
+    Logger.info(`Found ${webhooks.length} webhooks to retry`);
+
+    // process each webhook
+    for (const webhook of webhooks) {
+      if (!webhook.merchant.webhookUrl) continue;
 
       try {
-        const webhooks = await db.webhook.findMany({
-          where: {
-            status: "RETRYING",
-            nextRetryAt: { lte: now },
-          },
-          include: {
-            merchant: {
-              select: {
-                userId: true,
-                webhookUrl: true,
-                webhookSecret: true,
-              },
-            },
-          },
-          take: 100,
-        });
-
-        Logger.info(`Shard ${i}: Found ${webhooks.length} webhooks to retry`);
-
-        for (const webhook of webhooks) {
-          if (webhook.merchant.webhookUrl) {
-            await this.deliverWebhook(
-              webhook.id,
-              webhook.merchantId,
-              webhook.merchant.userId,
-              webhook.merchant.webhookUrl,
-              webhook.merchant.webhookSecret || ""
-            );
-            totalProcessed++;
-          }
-        }
+        await this.deliverWebhook(
+          webhook.id,
+          webhook.merchantId,
+          webhook.merchant.userId,
+          webhook.merchant.webhookUrl,
+          webhook.merchant.webhookSecret || ""
+        );
+        totalProcessed++;
       } catch (error: any) {
-        Logger.error(`Error processing retries on shard ${i}`, {
+        Logger.error("Error delivering webhook", {
+          webhookId: webhook.id,
           error: error.message,
         });
       }
@@ -313,7 +289,7 @@ export class WebhookService {
       throw new Error("ShardRouter not initialized");
     }
 
-    return await this.shardRouter.executeOnShard(userId, async (db) => {
+    return await this.shardRouter.executeScoped(userId, async (db) => {
       return db.webhook.findUnique({
         where: { id: webhookId },
       });
@@ -329,7 +305,7 @@ export class WebhookService {
       throw new Error("ShardRouter not initialized");
     }
 
-    return await this.shardRouter.executeOnShard(userId, async (db) => {
+    return await this.shardRouter.executeScoped(userId, async (db) => {
       return db.webhook.findMany({
         where: { merchantId },
         orderBy: { createdAt: "desc" },
@@ -343,35 +319,30 @@ export class WebhookService {
       throw new Error("ShardRouter not initialized");
     }
 
-    const webhook = await this.shardRouter.executeOnShard(
-      userId,
-      async (db) => {
-        return db.webhook.findUnique({
-          where: { id: webhookId },
-          include: {
-            merchant: {
-              select: {
-                userId: true,
-                webhookUrl: true,
-                webhookSecret: true,
-              },
+    const webhook = await this.shardRouter.executeScoped(userId, async (db) => {
+      return db.webhook.findUnique({
+        where: { id: webhookId },
+        include: {
+          merchant: {
+            select: {
+              userId: true,
+              webhookUrl: true,
+              webhookSecret: true,
             },
           },
-        });
-      }
-    );
+        },
+      });
+    });
 
     if (!webhook) throw new Error("Webhook not found");
 
-    if (webhook.status === "SUCCEEDED") {
+    if (webhook.status === WebhookStatus.SUCCEEDED)
       throw new Error("Webhook already succeeded");
-    }
 
-    if (!webhook.merchant.webhookUrl) {
+    if (!webhook.merchant.webhookUrl)
       throw new Error("No webhook URL configured");
-    }
 
-    await this.shardRouter.executeOnShard(userId, async (db) => {
+    await this.shardRouter.executeScoped(userId, async (db) => {
       return db.webhook.update({
         where: { id: webhookId },
         data: {
@@ -390,44 +361,25 @@ export class WebhookService {
     );
   }
 
-  // ========== UPDATED: PaymentActor Support ==========
-
   static async sendPaymentSucceeded(transactionId: string): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
     }
 
     try {
-      let transaction = null;
-      let userId = null;
-
-      // Search all shards for the transaction
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        transaction = await db.transaction.findUnique({
+      const transaction = await this.shardRouter.executeGlobal(async (db) => {
+        return db.transaction.findUnique({
           where: { id: transactionId },
           include: {
             paymentIntent: true,
-            // ✅ CHANGED: Include paymentActor instead of customer
-            merchant: {
-              select: { userId: true },
-            },
+            merchant: { select: { userId: true } },
           },
         });
+      });
 
-        if (transaction) {
-          userId = transaction.merchant.userId;
-          break;
-        }
-      }
+      if (!transaction) throw new Error("Transaction not found");
 
-      if (!transaction || !userId) {
-        throw new Error("Transaction not found");
-      }
-
-      // ✅ CHANGED: Optionally include merchantCustomerRef if available
+      // optionally include merchantCustomerRef if available
       const paymentIntent = transaction.paymentIntent;
 
       await this.sendWebhook({
@@ -440,9 +392,9 @@ export class WebhookService {
           currency: transaction.currency,
           status: transaction.status,
           paymentMethod: transaction.paymentMethod,
-          // Include merchant's own customer reference if provided
+          // include merchant's own customer reference if provided
           merchantCustomerRef: paymentIntent?.merchantCustomerRef || null,
-          // Don't expose internal paymentActorId to merchants
+          // don't expose internal paymentActorId to merchants
           createdAt: transaction.createdAt,
           processedAt: transaction.processedAt,
         },
@@ -466,32 +418,17 @@ export class WebhookService {
     }
 
     try {
-      let transaction = null;
-      let userId = null;
-
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        transaction = await db.transaction.findUnique({
+      const transaction = await this.shardRouter.executeGlobal(async (db) => {
+        return db.transaction.findUnique({
           where: { id: transactionId },
           include: {
             paymentIntent: true,
-            merchant: {
-              select: { userId: true },
-            },
+            merchant: { select: { userId: true } },
           },
         });
+      });
 
-        if (transaction) {
-          userId = transaction.merchant.userId;
-          break;
-        }
-      }
-
-      if (!transaction || !userId) {
-        throw new Error("Transaction not found");
-      }
+      if (!transaction) throw new Error("Transaction not found");
 
       const paymentIntent = transaction.paymentIntent;
 
@@ -529,36 +466,19 @@ export class WebhookService {
     }
 
     try {
-      let refund = null;
-      let userId = null;
-
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        refund = await db.refund.findUnique({
+      const refund = await this.shardRouter.executeGlobal(async (db) => {
+        return db.refund.findUnique({
           where: { id: refundId },
           include: {
             transaction: {
-              include: {
-                paymentIntent: true,
-              },
+              include: { paymentIntent: true },
             },
-            merchant: {
-              select: { userId: true },
-            },
+            merchant: { select: { userId: true } },
           },
         });
+      });
 
-        if (refund) {
-          userId = refund.merchant.userId;
-          break;
-        }
-      }
-
-      if (!refund || !userId) {
-        throw new Error("Refund not found");
-      }
+      if (!refund) throw new Error("Refund not found");
 
       await this.sendWebhook({
         event: this.EVENTS.REFUND_CREATED,

@@ -21,5 +21,5 @@ export interface RiskResult {
   locationScore: number;
   actorHistoryScore: number;
   rulesTriggered: string[];
-  recommendation: "approve" | "review" | "decline";
+  recommendation: "APPROVE" | "REVIEW" | "DECLINE";
 }

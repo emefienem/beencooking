@@ -4,9 +4,10 @@ import {
   CheckCircle,
   XCircle,
   AlertTriangle,
-  Loader2,
+  // Loader2,
   Filter,
   Upload,
+  RefreshCw,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -54,8 +55,11 @@ export default function DisputesPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin" />
+      // <div className="flex items-center justify-center h-64">
+      //   <Loader2 className="animate-spin" />
+      // </div>
+      <div className="p-10 flex justify-center">
+        <RefreshCw className="animate-spin w-6 h-6 text-blue-600" />
       </div>
     );
   }
@@ -108,7 +112,9 @@ export default function DisputesPage() {
             <CardContent className="p-4 grid gap-2">
               <div className="flex justify-between">
                 <div>
-                  <p className="font-medium">{dispute.transactionId}</p>
+                  <p className="font-medium font-mono">
+                    {dispute.transactionId}
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {dispute.reason}
                   </p>
@@ -159,7 +165,7 @@ function DisputeDrawer({
         </DialogHeader>
 
         <div className="space-y-2 text-sm">
-          <p>
+          <p className="font-mono">
             <b>Transaction:</b> {dispute.transactionId}
           </p>
           <p>

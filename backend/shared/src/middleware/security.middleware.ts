@@ -1,4 +1,3 @@
-// backend/shared/src/middleware/security.middleware.ts
 import { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
 import crypto from "crypto";
@@ -9,14 +8,14 @@ import { Logger } from "../logger/logger";
 
 const whitelist: Array<string> = ["http://localhost:5173"];
 
-// Add from environment variable
+// add from environment variable
 if (process.env.ALLOWED_ORIGINS) {
   whitelist.push(...process.env.ALLOWED_ORIGINS.split(","));
 }
 
 export const corsOptions: CorsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, Postman, etc.)
+    // allow requests with no origin (mobile apps, Postman, etc.)
     if (!origin) return callback(null, true);
 
     if (whitelist.indexOf(origin) !== -1) {

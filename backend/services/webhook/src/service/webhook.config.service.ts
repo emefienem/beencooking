@@ -23,7 +23,7 @@ export class WebhookConfigService {
     const verificationToken = crypto.randomBytes(16).toString("hex");
     const verificationExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
 
-    await this.shardRouter.executeOnShard(userId, async (db) => {
+    await this.shardRouter.executeScoped(userId, async (db) => {
       await db.merchant.update({
         where: { id: merchantId },
         data: {
@@ -46,7 +46,7 @@ export class WebhookConfigService {
   }
 
   async verifyWebhook(merchantId: string, userId: string, token: string) {
-    const merchant = await this.shardRouter.executeOnShard(
+    const merchant = await this.shardRouter.executeScoped(
       userId,
       async (db) => {
         return db.merchant.findUnique({ where: { id: merchantId } });
@@ -69,7 +69,7 @@ export class WebhookConfigService {
     const secret = this.generateSecret();
     const encryptedSecret = EncryptionService.encrypt(secret);
 
-    await this.shardRouter.executeOnShard(userId, async (db) => {
+    await this.shardRouter.executeScoped(userId, async (db) => {
       await db.merchant.update({
         where: { id: merchantId },
         data: {
@@ -94,7 +94,7 @@ export class WebhookConfigService {
     const newSecret = this.generateSecret();
     const encryptedSecret = EncryptionService.encrypt(newSecret);
 
-    await this.shardRouter.executeOnShard(userId, async (db) => {
+    await this.shardRouter.executeScoped(userId, async (db) => {
       await db.merchant.update({
         where: { id: merchantId },
         data: { webhookSecret: encryptedSecret },

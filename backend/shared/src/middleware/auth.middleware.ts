@@ -1,150 +1,3 @@
-// // backend/shared/src/middleware/auth.middleware.ts
-// import { NextFunction, Request, Response } from "express";
-// // import jwt from "jsonwebtoken";
-// import { AuthService } from "../../../services/auth/src/service/auth.service";
-// import { Logger } from "@shared/logger/logger";
-// import { ShardRouter } from "@shared/database/shard-router";
-
-// // Create a singleton ShardRouter instance
-// let shardRouter: ShardRouter | null = null;
-
-// function getShardRouter(): ShardRouter {
-//   if (!shardRouter) {
-//     shardRouter = new ShardRouter();
-//   }
-//   return shardRouter;
-// }
-
-// export async function authenticate(
-//   req: Request,
-//   res: Response,
-//   next: NextFunction
-// ) {
-//   try {
-//     // extract token from Authorization header
-//     const authHeader = req.headers.authorization;
-//     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-//       return res.status(401).json({ error: "No token provided" });
-//     }
-//     const token = authHeader.substring(7); // remove 'Bearer ' prefix
-
-//     // verify token and extract payload
-//     const payload = AuthService.verifyAccessToken(token);
-//     req.user = payload;
-
-//     Logger.info("authenticate middleware payload", { payload });
-
-//     // Get shard router instance
-//     const router = getShardRouter();
-
-//     // load merchant or customer data based on role if needed
-//     if (payload.role === "MERCHANT") {
-//       const merchant = await router.executeOnShard(
-//         payload.userId,
-//         async (db) => {
-//           return db.merchant.findUnique({
-//             where: { userId: payload.userId },
-//             select: {
-//               id: true,
-//               userId: true,
-//               businessName: true,
-//               businessEmail: true,
-//               balance: true,
-//               currency: true,
-//             },
-//           });
-//         }
-//       );
-
-//       if (merchant) {
-//         req.merchant = merchant as any;
-//         Logger.info("Merchant loaded", { merchantId: merchant.id });
-//       } else {
-//         Logger.warn("Merchant not found for user", { userId: payload.userId });
-//       }
-//     } else if (payload.role === "CUSTOMER") {
-//       const customer = await router.executeOnShard(
-//         payload.userId,
-//         async (db) => {
-//           return db.customer.findUnique({
-//             where: { userId: payload.userId },
-//             select: {
-//               id: true,
-//               userId: true,
-//             },
-//           });
-//         }
-//       );
-//       if (customer) {
-//         req.customer = customer as any;
-//         Logger.info("Customer loaded", { customerId: customer.id });
-//       }
-//     }
-//     next();
-//   } catch (error) {
-//     Logger.error("Authentication failed", { error });
-//     return res.status(401).json({ error: "Invalid or expired token" });
-//   }
-// }
-
-// export async function optionalAuthenticate(
-//   req: Request,
-//   res: Response,
-//   next: NextFunction
-// ) {
-//   const authHeader = req.headers.authorization;
-
-//   if (!authHeader?.startsWith("Bearer ")) {
-//     // No token — just continue as a guest
-//     return next();
-//   }
-
-//   const token = authHeader.substring(7);
-
-//   try {
-//     const payload = AuthService.verifyAccessToken(token);
-//     req.user = payload;
-
-//     const router = getShardRouter();
-
-//     if (payload.role === "MERCHANT") {
-//       const merchant = await router.executeOnShard(
-//         payload.userId,
-//         async (db) => {
-//           return db.merchant.findUnique({
-//             where: { userId: payload.userId },
-//             select: {
-//               id: true,
-//               userId: true,
-//               // businessEmail: true,
-//               businessName: true,
-//               balance: true,
-//               currency: true,
-//             },
-//           });
-//         }
-//       );
-//       if (merchant) req.merchant = merchant as any;
-//     } else if (payload.role === "CUSTOMER") {
-//       const customer = await router.executeOnShard(
-//         payload.userId,
-//         async (db) => {
-//           return db.customer.findUnique({
-//             where: { userId: payload.userId },
-//             select: { id: true, userId: true },
-//           });
-//         }
-//       );
-//       if (customer) req.customer = customer as any;
-//     }
-
-//     next();
-//   } catch (err) {
-//     // Invalid token — ignore and proceed as guest
-//     next();
-//   }
-// }
-
 import { Request, Response, NextFunction } from "express";
 import { ApiKeyService } from "../../../services/merchant/src/service/apikey.service";
 import { AuthService } from "../../../services/auth/src/service/auth.service";
@@ -235,14 +88,14 @@ export async function authenticate(
 // helpers for shard loading
 async function getMerchant(userId: string) {
   const router = new ShardRouter();
-  return router.executeOnShard(userId, async (db) => {
+  return router.executeScoped(userId, async (db) => {
     return db.merchant.findUnique({ where: { userId } });
   });
 }
 
 async function getCustomer(userId: string) {
   const router = new ShardRouter();
-  return router.executeOnShard(userId, async (db) => {
+  return router.executeScoped(userId, async (db) => {
     return db.customer.findUnique({ where: { userId } });
   });
 }

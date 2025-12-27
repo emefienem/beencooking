@@ -10,6 +10,7 @@ import { ApiKeyEnvironment } from "@shared/generated/prisma";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
 import { EnvironmentResolver } from "@shared/domain/environment/environment.resolver";
 import { MerchantMode } from "@shared/domain/environment/merchant.mode";
+import { GlobalPrisma } from "@shared/database/global-prisma";
 export class MerchantController {
   public router: Router;
 
@@ -150,35 +151,49 @@ export class MerchantController {
       const userId = req.user?.userId!;
       const merchantId = req.merchant?.id;
 
-      const merchant = await this.shardRouter.executeOnShard(
+      // fetch merchant from sharded DB
+      const merchant = await this.shardRouter.executeScoped(
         userId,
         async (db) => {
           return db.merchant.findUnique({
             where: { id: merchantId },
             select: {
               id: true,
+              userId: true,
               businessName: true,
               businessEmail: true,
               testBalance: true,
               liveBalance: true,
               isVerified: true,
               isSuspended: true,
-              createdAt: true,
               kycStatus: true,
+              createdAt: true,
             },
           });
         }
       );
 
-      if (!merchant)
+      if (!merchant) {
         return res.status(404).json({ message: "Merchant not found" });
+      }
 
-      // Pick balance based on environment
+      // fetch email from global user
+      const globalUser = await GlobalPrisma.globalUser.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+
+      if (!globalUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // determine environment and balance
       const balance =
         pathEnv === "live" ? merchant.liveBalance : merchant.testBalance;
 
       res.json({
         id: merchant.id,
+        email: globalUser.email,
         businessName: merchant.businessName,
         businessEmail: merchant.businessEmail,
         balance,
@@ -194,48 +209,6 @@ export class MerchantController {
       res.status(400).json({ error: error.message });
     }
   }
-
-  // /** GET /v1/{env}/merchant/balance */
-  // private async getBalance(req: Request, res: Response) {
-  //   const pathEnv = req.pathEnvironment;
-  //   try {
-  //     const merchantId = req.merchant?.id;
-  //     const userId = req.user?.userId!;
-
-  //     if (!merchantId) {
-  //       return res.status(403).json({ error: "Merchant access required" });
-  //     }
-
-  //     const merchant = await this.shardRouter.executeOnShard(
-  //       userId,
-  //       async (db) => {
-  //         return db.merchant.findUnique({
-  //           where: { id: merchantId },
-  //           select: {
-  //             balance: true,
-  //             currency: true,
-  //           },
-  //         });
-  //       }
-  //     );
-
-  //     if (!merchant) {
-  //       return res.status(404).json({ error: "Merchant not found" });
-  //     }
-
-  //     res.json({
-  //       balance: merchant.balance,
-  //       currency: merchant.currency,
-  //       environment: pathEnv,
-  //     });
-  //   } catch (error: any) {
-  //     Logger.error("Failed to fetch merchant balance", {
-  //       error,
-  //       environment: pathEnv,
-  //     });
-  //     res.status(400).json({ error: error.message });
-  //   }
-  // }
 
   /** PATCH /v1/{env}/merchant/update */
   private async updateMerchant(req: Request, res: Response) {

@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import api from "../api/client";
-import type { PaymentIntent } from "../types/index.types";
+import api from "../../api/client";
+import type { PaymentIntent } from "../../types/index.types";
 
 type CreatePaymentData = {
   amount: number;

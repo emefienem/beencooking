@@ -1,4 +1,3 @@
-// backend/shared/src/logger/audit.ts
 import { Logger } from "./logger";
 import { PrismaClient } from "../generated/prisma";
 const prisma = new PrismaClient();

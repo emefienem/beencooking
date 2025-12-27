@@ -92,17 +92,17 @@ export class RiskScoringService extends RiskHelper {
     if (actorHistoryScore > 70) rulesTriggered.push("SUSPICIOUS_ACTOR_HISTORY");
 
     // Determine recommendation
-    let recommendation: "approve" | "review" | "decline";
+    let recommendation: "APPROVE" | "REVIEW" | "DECLINE";
     if (level === "BLOCKED" || score > 90) {
-      recommendation = "decline";
+      recommendation = "DECLINE";
     } else if (level === "HIGH" || score > 70) {
-      recommendation = "review";
+      recommendation = "REVIEW";
     } else {
-      recommendation = "approve";
+      recommendation = "APPROVE";
     }
 
     // Store risk score using ShardRouter
-    await this.shardRouter.executeOnShard(shardingKey, async (db) => {
+    await this.shardRouter.executeScoped(shardingKey, async (db) => {
       return db.riskScore.create({
         data: {
           paymentIntentId: input.paymentIntentId,
@@ -166,7 +166,7 @@ export class RiskScoringService extends RiskHelper {
 
     // Count recent payment intents for this actor
     const [hourCount, dayCount] = await Promise.all([
-      this.shardRouter.executeOnShard(shardingKey, async (db) => {
+      this.shardRouter.executeScoped(shardingKey, async (db) => {
         return db.paymentIntent.count({
           where: {
             paymentActorId,
@@ -174,7 +174,7 @@ export class RiskScoringService extends RiskHelper {
           },
         });
       }),
-      this.shardRouter.executeOnShard(shardingKey, async (db) => {
+      this.shardRouter.executeScoped(shardingKey, async (db) => {
         return db.paymentIntent.count({
           where: {
             paymentActorId,
@@ -202,7 +202,7 @@ export class RiskScoringService extends RiskHelper {
     if (!shardingKey || !this.shardRouter) return 40;
 
     // Check if device has been used before
-    const device = await this.shardRouter.executeOnShard(
+    const device = await this.shardRouter.executeScoped(
       shardingKey,
       async (db) => {
         return db.device.findFirst({
@@ -240,7 +240,7 @@ export class RiskScoringService extends RiskHelper {
     }
 
     // Check if IP has successful payment history
-    const previousUse = await this.shardRouter.executeOnShard(
+    const previousUse = await this.shardRouter.executeScoped(
       shardingKey,
       async (db) => {
         return db.transaction.count({
@@ -295,7 +295,7 @@ export class RiskScoringService extends RiskHelper {
     }
 
     try {
-      const actor = await this.shardRouter.executeOnShard(
+      const actor = await this.shardRouter.executeScoped(
         shardingKey,
         async (db) => {
           return db.paymentActor.findUnique({
@@ -358,7 +358,7 @@ export class RiskScoringService extends RiskHelper {
       throw new Error("RiskScoringService not initialized");
     }
 
-    return await this.shardRouter.executeOnShard(shardingKey, async (db) => {
+    return await this.shardRouter.executeScoped(shardingKey, async (db) => {
       return db.riskScore.findUnique({
         where: { paymentIntentId },
       });
@@ -375,19 +375,19 @@ export class RiskScoringService extends RiskHelper {
     }
 
     const [actor, recentScores, paymentIntents] = await Promise.all([
-      this.shardRouter.executeOnShard(shardingKey, async (db) => {
+      this.shardRouter.executeScoped(shardingKey, async (db) => {
         return db.paymentActor.findUnique({
           where: { id: paymentActorId },
         });
       }),
-      this.shardRouter.executeOnShard(shardingKey, async (db) => {
+      this.shardRouter.executeScoped(shardingKey, async (db) => {
         return db.riskScore.findMany({
           where: { paymentActorId },
           orderBy: { createdAt: "desc" },
           take: 10,
         });
       }),
-      this.shardRouter.executeOnShard(shardingKey, async (db) => {
+      this.shardRouter.executeScoped(shardingKey, async (db) => {
         return db.paymentIntent.findMany({
           where: { paymentActorId },
           include: { transaction: true },

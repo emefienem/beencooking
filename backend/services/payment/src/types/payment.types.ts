@@ -1,11 +1,14 @@
 // backend/services/payment/src/types/payment.types.ts
 import {
+  Environment,
   MerchantTier,
+  PaymentIntentStatus,
   PaymentMethod,
   RiskLevel,
+  Transaction,
   TransactionStatus,
-} from "../../../../shared/src/generated/prisma";
-import { Decimal } from "../../../../shared/src/generated/prisma/runtime/library";
+} from "@shared/generated/prisma";
+import { Decimal } from "@shared/generated/prisma/runtime/library";
 
 export interface TierLimit {
   maxAmount: Decimal;
@@ -36,6 +39,40 @@ export interface ConfirmPaymentInput {
   ipAddress?: string;
   userAgent?: string;
 }
+
+export type PublicPaymentIntentDTO = {
+  id: string;
+  amount: number;
+  currency: string;
+  status: PaymentIntentStatus;
+  description?: string | null;
+  expiresAt?: Date | null;
+
+  merchant: {
+    businessName: string;
+  };
+};
+
+export type MerchantPaymentIntentDTO = {
+  id: string;
+  amount: number;
+  currency: string;
+  status: PaymentIntentStatus;
+  description?: string | null;
+  environment: Environment;
+  createdAt: Date;
+
+  merchantId: string;
+
+  transaction?: Transaction | null;
+
+  riskScore?: {
+    score: number;
+    level: RiskLevel;
+    rulesTriggered: string[];
+    recommendation: string;
+  } | null;
+};
 
 export interface RefundPaymentInput {
   transactionId: string;

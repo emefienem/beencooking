@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import LoginPage from "./pages/LoginPage";
-import PaymentCheckout from "./pages/CheckoutPage";
+import PaymentCheckout from "./pages/payments/CheckoutPage";
 import DashboardLayout from "./components/DashboardLayout";
 import api from "./api/client";
 import { useQuery } from "@tanstack/react-query";
@@ -81,6 +81,14 @@ function AppRoutes() {
         path="/*"
         element={isAuthenticated ? <PrivateApp /> : <Navigate to="/login" />}
       />
+      {/* <Route
+        path="/profile"
+        element={isAuthenticated ? <ProfilePage /> : <Navigate to="/login" />}
+      />
+      <Route
+        path="/settings"
+        element={isAuthenticated ? <SettingsPage /> : <Navigate to="/login" />}
+      /> */}
     </Routes>
   );
 }

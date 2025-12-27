@@ -1,4 +1,3 @@
-// backend/shared/src/domain/api-keys/api.key.policy.ts
 import { ApiKeyEnvironment } from "@shared/generated/prisma";
 import { EnvironmentResolver } from "../environment/environment.resolver";
 import { MerchantMode } from "../environment/merchant.mode";

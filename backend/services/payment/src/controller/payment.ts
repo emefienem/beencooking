@@ -41,10 +41,20 @@ export class PaymentController {
       environmentRouteMiddleware,
       this.getPayment.bind(this)
     );
+    this.router.get(
+      "/v1/test/merchant-intents/:id",
+      environmentRouteMiddleware,
+      this.getMerchantPayment.bind(this)
+    );
     this.router.post(
       "/v1/test/confirm-intent/:id",
       environmentRouteMiddleware,
       this.confirmPayment.bind(this)
+    );
+    this.router.post(
+      "/v1/test/cancel-intent/:id",
+      environmentRouteMiddleware,
+      this.cancelPaymentIntent.bind(this)
     );
     this.router.post(
       "/v1/test/process-payment/:id",
@@ -100,10 +110,20 @@ export class PaymentController {
       environmentRouteMiddleware,
       this.getPayment.bind(this)
     );
+    this.router.get(
+      "/v1/live/merchant-intents/:id",
+      environmentRouteMiddleware,
+      this.getMerchantPayment.bind(this)
+    );
     this.router.post(
       "/v1/live/confirm-intent/:id",
       environmentRouteMiddleware,
       this.confirmPayment.bind(this)
+    );
+    this.router.post(
+      "/v1/live/cancel-intent/:id",
+      environmentRouteMiddleware,
+      this.cancelPaymentIntent.bind(this)
     );
     this.router.post(
       "/v1/live/process-payment/:id",
@@ -277,6 +297,47 @@ export class PaymentController {
   }
 
   /**
+   * Cancel payment intent
+   * NO AUTH REQUIRED (customer cancels checkout)
+   */
+  private async cancelPaymentIntent(req: Request, res: Response) {
+    const pathEnv = req.pathEnvironment;
+    const paymentIntentId = req.params.id;
+
+    if (!paymentIntentId) {
+      return res.status(400).json({
+        success: false,
+        error: "paymentIntentId is required",
+      });
+    }
+
+    try {
+      const result = await this.paymentService.cancelPaymentIntent(
+        paymentIntentId,
+        pathEnv
+      );
+
+      res.json({
+        success: true,
+        environment: pathEnv,
+        data: result,
+      });
+    } catch (error: any) {
+      Logger.error("Failed to cancel payment intent", {
+        error: error.message,
+        paymentIntentId,
+        environment: pathEnv,
+      });
+
+      res.status(400).json({
+        success: false,
+        environment: pathEnv,
+        error: error.message,
+      });
+    }
+  }
+
+  /**
    * Process payment
    * NO AUTH REQUIRED (customer completes payment anonymously)
    */
@@ -368,8 +429,42 @@ export class PaymentController {
     // }
     const pathEnv = req.pathEnvironment;
     try {
-      const result = await this.paymentService.getPaymentIntent(
+      const result = await this.paymentService.getPublicPaymentIntent(
         req.params.id,
+        pathEnv
+      );
+
+      if (!result) {
+        return res.status(404).json({ error: "Payment intent not found" });
+      }
+
+      res.json({
+        success: true,
+        environment: pathEnv,
+        data: result,
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        environment: pathEnv,
+        error: error.message,
+      });
+    }
+  }
+
+  private async getMerchantPayment(req: Request, res: Response) {
+    const userId = req.user?.userId;
+    const merchantId = req.merchant?.id;
+    if (!userId || !merchantId) throw new Error("User is required");
+    // if (!req.merchant) {
+    //   return res.status(403).json({ error: "Merchant access required" });
+    // }
+    const pathEnv = req.pathEnvironment;
+    try {
+      const result = await this.paymentService.getMerchantPaymentIntent(
+        req.params.id,
+        userId,
+        merchantId,
         pathEnv
       );
 

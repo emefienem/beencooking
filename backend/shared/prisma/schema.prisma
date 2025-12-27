@@ -34,13 +34,12 @@ enum PaymentIntentStatus {
 }
 
 enum TransactionStatus {
-  PENDING
-  PROCESSING
+  // PENDING
+  // PROCESSING
   SUCCEEDED
   FAILED
   DISPUTED
   REFUNDED
-  CANCELLED
   PARTIALLY_REFUNDED
 }
 
@@ -112,37 +111,76 @@ enum RiskLevel {
 }
 
 // ==================== USER & AUTH ====================
-model User {
-  id            String    @id @default(uuid())
-  email         String    @unique
-  passwordHash  String    @map("password_hash")
-  role          UserRole  @default(CUSTOMER)
-  isActive      Boolean   @default(true) @map("is_active")
-  emailVerified Boolean   @default(false) @map("email_verified")
-  
-  // 2FA
-  twoFactorSecret   String?  @map("two_factor_secret")
-  twoFactorEnabled  Boolean  @default(false) @map("two_factor_enabled")
-  
-  // Password Reset
-  resetToken       String?   @map("reset_token")
+model GlobalUser {
+  id               String   @id
+  email            String   @unique
+  passwordHash     String
+  role             UserRole
+  isActive          Boolean  @default(true) @map("is_active")
+  emailVerified     Boolean  @default(false) @map("email_verified")
+
+  twoFactorSecret  String? @map("two_factor_secret")
+  twoFactorEnabled Boolean   @default(false) @map("two_factor_enabled")
+
+    resetToken       String?   @map("reset_token")
   resetTokenExpiry DateTime? @map("reset_token_expiry")
+
+  shardKey         String
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+// model User {
+//   id            String    @id @default(uuid())
+//   email         String    @unique
+//   passwordHash  String    @map("password_hash")
+//   role          UserRole  @default(CUSTOMER)
+//   isActive      Boolean   @default(true) @map("is_active")
+//   emailVerified Boolean   @default(false) @map("email_verified")
   
-  // Metadata
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  lastLoginAt DateTime? @map("last_login_at")
+//   // 2FA
+//   twoFactorSecret   String?  @map("two_factor_secret")
+//   twoFactorEnabled  Boolean  @default(false) @map("two_factor_enabled")
   
-  // Relations
-  merchant       Merchant?
-  customer       Customer?
-  sessions       Session[]
-  devices        Device[]
-  auditLogs      AuditLog[]
+//   // Password Reset
+//   resetToken       String?   @map("reset_token")
+//   resetTokenExpiry DateTime? @map("reset_token_expiry")
+  
+//   // Metadata
+//   createdAt   DateTime  @default(now()) @map("created_at")
+//   updatedAt   DateTime  @updatedAt @map("updated_at")
+//   lastLoginAt DateTime? @map("last_login_at")
+  
+//   // Relations
+//   merchant       Merchant?
+//   customer       Customer?
+//   sessions       Session[]
+//   devices        Device[]
+//   auditLogs      AuditLog[]
+//   passwordResets PasswordReset[]
+  
+//   @@map("users")
+// }
+
+model User {
+  id          String   @id
+  role        UserRole
+  lastLoginAt DateTime?
+
+  merchant   Merchant?
+  customer   Customer?
+  sessions   Session[]
+  devices    Device[]
   passwordResets PasswordReset[]
-  
+  auditLogs      AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@map("users")
 }
+
 
 model Session {
   id           String   @id @default(uuid())
@@ -413,12 +451,13 @@ model PaymentIntent {
   confirmedAt DateTime? @map("confirmed_at")
   capturedAt  DateTime? @map("captured_at")
   createdAt   DateTime  @default(now()) @map("created_at")
+  cancelledAt DateTime? @map("cancelled_at")
   
   merchant    Merchant     @relation(fields: [merchantId], references: [id])
   paymentActor    PaymentActor?    @relation(fields: [paymentActorId], references: [id])
   transaction Transaction?
   riskScore   RiskScore?
-  riskLevel     RiskLevel? @map("risk_level")
+  // riskLevel     RiskLevel? @map("risk_level")
   
   @@index([merchantId, environment])
   @@index([merchantId])

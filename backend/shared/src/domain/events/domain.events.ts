@@ -1,5 +1,3 @@
-// backend/shared/src/domain/events/domain.events.ts
-
 type Handler = (payload: any) => Promise<void>;
 
 /**

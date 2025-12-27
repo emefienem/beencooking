@@ -1,4 +1,3 @@
-// backend/shared/src/validation/validate.ts
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 

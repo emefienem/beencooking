@@ -1,4 +1,3 @@
-// backend/shared/src/logger/logger.ts
 import winston from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
 import { Request, Response, NextFunction } from "express";

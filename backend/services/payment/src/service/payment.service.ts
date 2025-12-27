@@ -5,6 +5,7 @@ import {
   Environment,
   PaymentIntentStatus,
   PaymentMethod,
+  RiskLevel,
 } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { ShardRouter } from "@shared/database/shard-router";
@@ -20,6 +21,8 @@ import { PaymentActorService } from "./payment.actor.service";
 import {
   CreateDisputeInput,
   CreatePaymentIntentInput,
+  MerchantPaymentIntentDTO,
+  PublicPaymentIntentDTO,
   RefundPaymentInput,
 } from "../types/payment.types";
 import { buildMerchantContext } from "@shared/domain/merchant/merchant.context.factory";
@@ -28,6 +31,7 @@ import { EnvironmentResolver } from "@shared/domain/environment/environment.reso
 import { MerchantMode } from "@shared/domain/environment/merchant.mode";
 import { LimitedModeGuard } from "@shared/domain/environment/limited.mode.guard";
 import { BalanceHelper } from "../utils/balanceHelper";
+import { buildRecommendation } from "../risk/recommendation";
 
 export class PaymentService {
   private static readonly FEE_PERCENTAGE = 0.029;
@@ -48,30 +52,30 @@ export class PaymentService {
   }
 
   /**
-   * Helper: Find merchant's userId by searching all shards
-   * This is necessary because merchantId is NOT the sharding key
+   * Helper: Find merchant's userId by searching all the shards
    */
   private async findMerchantUserId(merchantId: string): Promise<string> {
-    for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-      const db = this.shardRouter.shards.get(i);
-      if (!db) continue;
-
+    const result = await this.shardRouter.executeGlobal(async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
         select: { userId: true },
       });
 
-      if (merchant) {
-        Logger.info("Found merchant userId", {
-          merchantId,
-          userId: merchant.userId,
-          shardIndex: i,
-        });
-        return merchant.userId;
-      }
+      if (!merchant) return null;
+
+      return merchant.userId;
+    });
+
+    if (!result) {
+      throw new Error(`Merchant not found: ${merchantId}`);
     }
 
-    throw new Error(`Merchant not found: ${merchantId}`);
+    Logger.info("Found merchant userId", {
+      merchantId,
+      userId: result,
+    });
+
+    return result;
   }
 
   /** get balance for specific environment */
@@ -126,8 +130,7 @@ export class PaymentService {
         );
 
       // verify merchant and create payment intent
-      // CRITICAL: Use merchantUserId (not merchantId) as sharding key
-      const paymentIntent = await this.shardRouter.executeOnShard(
+      const paymentIntent = await this.shardRouter.executeScoped(
         merchantUserId,
         async (db) => {
           const merchant = await db.merchant.findUnique({
@@ -214,7 +217,7 @@ export class PaymentService {
           country,
           deviceFingerprint,
         },
-        merchantUserId // risk scores are sharded by paymentActorId
+        merchantUserId
       );
 
       Logger.info("Risk scoring completed", {
@@ -274,19 +277,8 @@ export class PaymentService {
 
     try {
       // find the intent across shards
-      let intent: {
-        id: string;
-        status: string;
-        expiresAt: Date;
-        environment: Environment;
-        merchantId: string;
-        merchantUserId: string;
-      } | null = null;
-
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
+      // 1️⃣ GLOBAL LOOKUP (correct abstraction)
+      const intent = await this.shardRouter.executeGlobal(async (db) => {
         const candidate = await db.paymentIntent.findUnique({
           where: { id: paymentIntentId },
           select: {
@@ -299,14 +291,17 @@ export class PaymentService {
           },
         });
 
-        if (candidate) {
-          intent = {
-            ...candidate,
-            merchantUserId: candidate.merchant.userId,
-          };
-          break;
-        }
-      }
+        if (!candidate) return null;
+
+        return {
+          id: candidate.id,
+          status: candidate.status,
+          expiresAt: candidate.expiresAt,
+          environment: candidate.environment,
+          merchantId: candidate.merchantId,
+          merchantUserId: candidate.merchant.userId,
+        };
+      });
 
       if (!intent) throw new Error("Payment intent not found");
       const intentEnv = intent.environment === "LIVE" ? "live" : "test";
@@ -318,15 +313,28 @@ export class PaymentService {
           }, request is ${pathEnvironment.toUpperCase()}`
         );
       }
-      if (intent.expiresAt < new Date())
+      if (intent.expiresAt < new Date()) {
+        await this.shardRouter.executeScoped(
+          intent.merchantUserId,
+          async (db) => {
+            await db.paymentIntent.update({
+              where: { id: paymentIntentId },
+              data: {
+                status: PaymentIntentStatus.EXPIRED,
+                expiresAt: new Date(),
+              },
+            });
+          }
+        );
         throw new Error("Payment intent expired");
+      }
       if (intent.status !== PaymentIntentStatus.REQUIRES_CONFIRMATION)
         throw new Error(
           `Payment intent already ${intent.status.toLowerCase()}`
         );
 
       // update using merchantUserId as shard key
-      const updated = await this.shardRouter.executeOnShard(
+      const updated = await this.shardRouter.executeScoped(
         intent.merchantUserId,
         async (db) => {
           return db.paymentIntent.update({
@@ -346,6 +354,75 @@ export class PaymentService {
       );
 
       return updated;
+    } finally {
+      await this.redis.releaseLock(lockKey, lock);
+    }
+  }
+
+  async cancelPaymentIntent(
+    paymentIntentId: string,
+    pathEnvironment: "test" | "live"
+  ) {
+    const lockKey = `intent:cancel:${paymentIntentId}`;
+    const lock = await this.redis.acquireLock(lockKey, 30);
+    if (!lock) throw new Error("Cancellation in progress");
+
+    try {
+      // 1️⃣ GLOBAL LOOKUP
+      const intent = await this.shardRouter.executeGlobal(async (db) => {
+        const found = await db.paymentIntent.findUnique({
+          where: { id: paymentIntentId },
+          include: { merchant: true },
+        });
+
+        if (!found) return null;
+
+        return {
+          id: found.id,
+          status: found.status,
+          environment: found.environment,
+          merchantId: found.merchantId,
+          merchantUserId: found.merchant.userId,
+        };
+      });
+
+      if (!intent) throw new Error("Payment intent not found");
+
+      // 2️⃣ ENVIRONMENT VALIDATION
+      const intentEnv = intent.environment === "LIVE" ? "live" : "test";
+      if (intentEnv !== pathEnvironment) {
+        throw new Error("Environment mismatch");
+      }
+
+      // 3️⃣ STATUS CHECK
+      if (!["REQUIRES_CONFIRMATION", "PROCESSING"].includes(intent.status)) {
+        throw new Error(
+          `Cannot cancel payment intent in status ${intent.status}`
+        );
+      }
+
+      // 4️⃣ SCOPED CANCELLATION UPDATE
+      await this.shardRouter.executeScoped(
+        intent.merchantUserId,
+        async (db) => {
+          await db.paymentIntent.update({
+            where: { id: paymentIntentId },
+            data: {
+              status: PaymentIntentStatus.CANCELLED,
+              cancelledAt: new Date(),
+            },
+          });
+        }
+      );
+
+      // 5️⃣ OPTIONAL WEBHOOK
+      await WebhookService.sendWebhook({
+        event: "PAYMENT_INTENT_CANCELLED",
+        merchantId: intent.merchantId,
+        data: { id: paymentIntentId },
+      });
+
+      return { status: PaymentIntentStatus.CANCELLED };
     } finally {
       await this.redis.releaseLock(lockKey, lock);
     }
@@ -383,33 +460,23 @@ export class PaymentService {
     if (!lock) throw new Error("Payment already processing");
 
     try {
-      // locate payment intent across shards
-      let paymentIntent: any | null = null;
-      let merchantUserId: string | null = null;
-
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
+      const paymentIntent = await this.shardRouter.executeGlobal(async (db) => {
         const found = await db.paymentIntent.findUnique({
           where: { id: paymentIntentId },
-          include: {
-            paymentActor: true,
-            merchant: true,
-            riskScore: true,
-          },
+          include: { paymentActor: true, merchant: true, riskScore: true },
         });
 
-        if (found) {
-          paymentIntent = found;
-          merchantUserId = found.merchant.userId;
-          break;
-        }
-      }
+        if (!found) return null;
 
-      if (!paymentIntent || !merchantUserId) {
-        throw new Error("Payment intent not found");
-      }
+        return {
+          ...found,
+          merchantUserId: found.merchant.userId,
+        };
+      });
+
+      if (!paymentIntent) throw new Error("Payment intent not found");
+
+      const merchantUserId = paymentIntent.merchantUserId;
 
       const intentEnv = paymentIntent.environment === "LIVE" ? "live" : "test";
 
@@ -420,12 +487,16 @@ export class PaymentService {
           }, request is ${pathEnvironment.toUpperCase()}`
         );
       }
+
+      if (paymentIntent.status === PaymentIntentStatus.CANCELLED)
+        throw new Error("Payment intent was cancelled");
+
       // check if intent has expired
       if (paymentIntent.expiresAt && paymentIntent.expiresAt < new Date()) {
-        await this.shardRouter.executeOnShard(merchantUserId, async (db) =>
+        await this.shardRouter.executeScoped(merchantUserId, async (db) =>
           db.paymentIntent.update({
             where: { id: paymentIntentId },
-            data: { status: "FAILED" },
+            data: { status: PaymentIntentStatus.EXPIRED },
           })
         );
         throw new Error("Payment intent has expired");
@@ -439,7 +510,7 @@ export class PaymentService {
       const merchant = paymentIntent.merchant;
       const paymentActorId = paymentIntent.paymentActorId;
       const riskScore = paymentIntent.riskScore?.score ?? 0;
-      const riskLevel = paymentIntent.riskLevel;
+      const riskLevel = paymentIntent.riskScore?.level;
 
       // calculate fees
       const fee =
@@ -497,7 +568,7 @@ export class PaymentService {
       const now = new Date();
 
       // execute DB updates in atomic transaction with increased timeout
-      const result = await this.shardRouter.executeOnShard(
+      const result = await this.shardRouter.executeScoped(
         merchantUserId,
         async (db) =>
           db.$transaction(
@@ -509,13 +580,11 @@ export class PaymentService {
                   id: true,
                   status: true,
                   merchantId: true,
-                  riskLevel: true,
+                  riskScore: true,
                 },
               });
 
-              if (!intent) {
-                throw new Error("Payment intent not found");
-              }
+              if (!intent) throw new Error("Payment intent not found");
 
               if (
                 !["REQUIRES_CONFIRMATION", "PROCESSING"].includes(intent.status)
@@ -525,7 +594,7 @@ export class PaymentService {
                 );
               }
 
-              if (intent.riskLevel === "BLOCKED") {
+              if (intent.riskScore?.level === RiskLevel.BLOCKED) {
                 await tx.paymentIntent.update({
                   where: { id: paymentIntentId },
                   data: { status: "FAILED" },
@@ -547,13 +616,18 @@ export class PaymentService {
                   environment,
                   status,
                   paymentMethod,
-                  cardLast4: paymentMethod === "CARD" ? cardLast4 : null,
-                  cardBrand: paymentMethod === "CARD" ? cardBrand : null,
-                  cardToken: paymentMethod === "CARD" ? cardToken : null,
+                  cardLast4:
+                    paymentMethod === PaymentMethod.CARD ? cardLast4 : null,
+                  cardBrand:
+                    paymentMethod === PaymentMethod.CARD ? cardBrand : null,
+                  cardToken:
+                    paymentMethod === PaymentMethod.CARD ? cardToken : null,
                   senderBankName:
-                    paymentMethod === "BANK_TRANSFER" ? senderBankName : null,
+                    paymentMethod === PaymentMethod.BANK_TRANSFER
+                      ? senderBankName
+                      : null,
                   senderAccountMasked:
-                    paymentMethod === "BANK_TRANSFER"
+                    paymentMethod === PaymentMethod.BANK_TRANSFER
                       ? senderAccountLast4
                       : null,
                   failureReason: gateway.success ? null : gateway.failureReason,
@@ -686,40 +760,122 @@ export class PaymentService {
     }
   }
 
-  async getPaymentIntent(id: string, pathEnvironment: "test" | "live") {
-    // Search all shards since we don't have merchantId
-    for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-      const db = this.shardRouter.shards.get(i);
-      if (!db) continue;
+  // async getPaymentIntent(id: string, pathEnvironment: "test" | "live") {
+  //   // Search all shards since we don't have merchantId
+  //   for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
+  //     const db = this.shardRouter.shards.get(i);
+  //     if (!db) continue;
 
-      const paymentIntent = await db.paymentIntent.findFirst({
-        where: { id },
+  //     const paymentIntent = await db.paymentIntent.findFirst({
+  //       where: { id },
+  //       include: {
+  //         transaction: true,
+  //         merchant: {
+  //           select: { businessName: true },
+  //         },
+  //         // riskScore: true,
+  //       },
+  //     });
+
+  //     if (paymentIntent) {
+  //       // Verify environment matches
+  //       const intentEnv =
+  //         paymentIntent.environment === "LIVE" ? "live" : "test";
+
+  //       if (intentEnv !== pathEnvironment) {
+  //         throw new Error(
+  //           `Environment mismatch: intent is ${
+  //             paymentIntent.environment
+  //           }, request is ${pathEnvironment.toUpperCase()}`
+  //         );
+  //       }
+  //       return paymentIntent;
+  //     }
+  //   }
+
+  //   return null;
+  // }
+  async getMerchantPaymentIntent(
+    id: string,
+    userId: string,
+    merchantId: string,
+    pathEnvironment: "test" | "live"
+  ): Promise<MerchantPaymentIntentDTO | null> {
+    const environment: Environment =
+      pathEnvironment === "live" ? "LIVE" : "TEST";
+    return this.shardRouter.executeScoped(userId, async (db) => {
+      const intent = await db.paymentIntent.findFirst({
+        where: {
+          id,
+          merchantId,
+          environment,
+        },
         include: {
           transaction: true,
-          merchant: {
-            select: { businessName: true },
-          },
           riskScore: true,
         },
       });
 
-      if (paymentIntent) {
-        // Verify environment matches
-        const intentEnv =
-          paymentIntent.environment === "LIVE" ? "live" : "test";
+      if (!intent) return null;
 
-        if (intentEnv !== pathEnvironment) {
-          throw new Error(
-            `Environment mismatch: intent is ${
-              paymentIntent.environment
-            }, request is ${pathEnvironment.toUpperCase()}`
-          );
-        }
-        return paymentIntent;
-      }
+      return {
+        id: intent.id,
+        amount: Number(intent.amount),
+        currency: intent.currency,
+        status: intent.status,
+        description: intent.description,
+        environment: intent.environment,
+        createdAt: intent.createdAt,
+        merchantId: intent.merchantId,
+        transaction: intent.transaction,
+        riskScore: intent.riskScore
+          ? {
+              score: intent.riskScore.score,
+              level: intent.riskScore.level,
+              rulesTriggered: intent.riskScore.rulesTriggered,
+              recommendation: buildRecommendation(intent.riskScore),
+            }
+          : null,
+      };
+    });
+  }
+
+  async getPublicPaymentIntent(
+    id: string,
+    pathEnvironment: "test" | "live"
+  ): Promise<PublicPaymentIntentDTO | null> {
+    const intent = await this.shardRouter.executeGlobal(async (db) => {
+      return db.paymentIntent.findFirst({
+        where: { id },
+        select: {
+          id: true,
+          amount: true,
+          currency: true,
+          status: true,
+          description: true,
+          expiresAt: true,
+          environment: true,
+          merchant: { select: { businessName: true } },
+        },
+      });
+    });
+
+    if (!intent) return null;
+
+    const intentEnv = intent.environment === "LIVE" ? "live" : "test";
+    if (intentEnv !== pathEnvironment) {
+      throw new Error("Environment mismatch");
     }
 
-    return null;
+    return {
+      id: intent.id,
+      amount: Number(intent.amount),
+      currency: intent.currency,
+      status: intent.status,
+      description: intent.description,
+      expiresAt: intent.expiresAt,
+      merchant: intent.merchant,
+    };
   }
 
   // ==================== REFUNDS ====================
@@ -735,18 +891,12 @@ export class PaymentService {
 
     try {
       // find transaction across shards
-      let transaction = null;
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        transaction = await db.transaction.findUnique({
+      const transaction = await this.shardRouter.executeGlobal(async (db) => {
+        return db.transaction.findUnique({
           where: { id: transactionId },
           include: { merchant: true },
         });
-
-        if (transaction) break;
-      }
+      });
 
       if (!transaction) throw new Error("Transaction not found");
 
@@ -763,8 +913,8 @@ export class PaymentService {
       const refundAmount = amount || parseFloat(transaction.amount.toString());
       const balanceHelper = new BalanceHelper(this.shardRouter);
 
-      // Critical: create refund + adjust balance in transaction
-      const createdRefund = await this.shardRouter.executeOnShard(
+      // critical: create refund + adjust balance in transaction
+      const createdRefund = await this.shardRouter.executeScoped(
         merchantUserId,
         async (db) => {
           return db.$transaction(async (tx) => {
@@ -827,8 +977,8 @@ export class PaymentService {
         }
       );
 
-      // Non-critical: update refundedAmount and transaction status outside transaction
-      const db = this.shardRouter.getShard(merchantUserId);
+      // non-critical: update refundedAmount and transaction status outside transaction
+      const db = this.shardRouter.getClient(merchantUserId);
       const updatedTransaction = await db.transaction.findUnique({
         where: { id: transactionId },
         select: { amount: true, refundedAmount: true },
@@ -882,7 +1032,7 @@ export class PaymentService {
     const limit = filters?.limit || 50;
     const offset = filters?.offset || 0;
 
-    return this.shardRouter.executeOnShard(userId, async (db) => {
+    return this.shardRouter.executeScoped(userId, async (db) => {
       const where: any = {
         merchantId,
         environment,
@@ -960,7 +1110,7 @@ export class PaymentService {
   ) {
     const environment = pathEnvironment === "live" ? "LIVE" : "TEST";
 
-    return this.shardRouter.executeOnShard(userId, async (db) => {
+    return this.shardRouter.executeScoped(userId, async (db) => {
       const refund = await db.refund.findFirst({
         where: {
           id: refundId,
@@ -1005,217 +1155,6 @@ export class PaymentService {
     });
   }
 
-  // async createRefund(
-  //   input: RefundPaymentInput,
-  //   pathEnvironment: "test" | "live"
-  // ) {
-  //   const { transactionId, amount, reason, notes } = input;
-
-  //   const lockKey = `refund:create:${transactionId}`;
-  //   const lock = await this.redis.acquireLock(lockKey, 60);
-
-  //   if (!lock) throw new Error("Refund already in progress");
-
-  //   try {
-  //     // find transaction and merchantUserId across shards
-  //     let transaction = null;
-  //     for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-  //       const db = this.shardRouter.shards.get(i);
-  //       if (!db) continue;
-
-  //       transaction = await db.transaction.findUnique({
-  //         where: { id: transactionId },
-  //         include: { merchant: true },
-  //       });
-
-  //       if (transaction) break;
-  //     }
-
-  //     if (!transaction) throw new Error("Transaction not found");
-
-  //     const txnEnv = transaction.environment === "LIVE" ? "live" : "test";
-
-  //     if (txnEnv !== pathEnvironment) {
-  //       throw new Error(
-  //         `Cannot refund ${
-  //           transaction.environment
-  //         }, transaction in ${pathEnvironment.toUpperCase()} environment`
-  //       );
-  //     }
-
-  //     const merchantUserId = transaction.merchant.userId;
-  //     const environment = transaction.environment;
-  //     const originalTransactionAmount = parseFloat(
-  //       transaction.amount.toString()
-  //     );
-
-  //     // critical operations inside transaction
-  //     const createdRefund = await this.shardRouter.executeOnShard(
-  //       merchantUserId,
-  //       async (db) => {
-  //         return db.$transaction(async (tx) => {
-  //           // re-fetch transaction with lock
-  //           const txn = await tx.transaction.findUnique({
-  //             where: { id: transactionId },
-  //             include: { merchant: true },
-  //           });
-  //           if (!txn) throw new Error("Transaction not found");
-  //           if (txn.status !== "SUCCEEDED")
-  //             throw new Error(
-  //               "Can only refund succeeded transactions - it is already probably refunded or not a succeded transaction"
-  //             );
-
-  //           const refundAmount = amount || parseFloat(txn.amount.toString());
-  //           if (refundAmount > parseFloat(txn.amount.toString()))
-  //             throw new Error("Refund amount exceeds transaction amount");
-
-  //           // check merchant balance (environment-specific)
-  //           const balanceField = this.getBalanceField(environment);
-  //           const merchantBalance = parseFloat(
-  //             txn.merchant[balanceField].toString()
-  //           );
-  //           if (merchantBalance < refundAmount)
-  //             throw new Error(
-  //               "Insufficient merchant balance to process refund"
-  //             );
-  //           // check existing refunds inside transaction
-  //           const existingRefunds = await tx.refund.findMany({
-  //             where: {
-  //               transactionId,
-  //               status: { in: ["PENDING", "SUCCEEDED"] },
-  //             },
-  //           });
-  //           const totalRefunded = existingRefunds.reduce(
-  //             (sum, r) => sum + parseFloat(r.amount.toString()),
-  //             0
-  //           );
-  //           if (
-  //             totalRefunded + refundAmount >
-  //             parseFloat(txn.amount.toString())
-  //           )
-  //             throw new Error("Total refunds would exceed transaction amount");
-
-  //           // create refund
-  //           const createdRefund = await tx.refund.create({
-  //             data: {
-  //               transactionId,
-  //               merchantId: txn.merchantId,
-  //               amount: new Decimal(refundAmount),
-  //               environment,
-  //               reason,
-  //               notes,
-  //               status: "PENDING",
-  //             },
-  //           });
-
-  //           // deduct merchant balance
-  //           const oldBalance = parseFloat(
-  //             txn.merchant[balanceField].toString()
-  //           );
-  //           const newBalance = oldBalance - refundAmount;
-  //           await tx.merchant.update({
-  //             where: { id: txn.merchantId },
-  //             data: { [balanceField]: new Decimal(newBalance) },
-  //           });
-
-  //           // log balance change
-  //           await tx.balanceLog.create({
-  //             data: {
-  //               merchantId: txn.merchantId,
-  //               amount: new Decimal(-refundAmount),
-  //               balanceBefore: new Decimal(oldBalance),
-  //               balanceAfter: new Decimal(newBalance),
-  //               environment,
-  //               reason: `Refund for transaction ${transactionId}`,
-  //             },
-  //           });
-
-  //           // update refund to SUCCEEDED
-  //           await tx.refund.update({
-  //             where: { id: createdRefund.id },
-  //             data: { status: "SUCCEEDED", processedAt: new Date() },
-  //           });
-
-  //           // update transaction refunded amount
-  //           await tx.transaction.update({
-  //             where: { id: transactionId },
-  //             data: {
-  //               refundedAmount: {
-  //                 increment: refundAmount,
-  //               },
-  //             },
-  //           });
-  //           return createdRefund;
-  //         });
-  //       }
-  //     );
-
-  //     // heavy read operations outside transaction
-  //     const db = this.shardRouter.getShard(merchantUserId);
-  //     const updatedTransaction = await db.transaction.findUnique({
-  //       where: { id: transactionId },
-  //       select: { amount: true, refundedAmount: true },
-  //     });
-  //     // const allSucceededRefunds = await db.refund.findMany({
-  //     //   where: { transactionId, status: "SUCCEEDED" },
-  //     // });
-
-  //     // const totalRefund = allSucceededRefunds.reduce(
-  //     //   (sum, r) => sum + parseFloat(r.amount.toString()),
-  //     //   0
-  //     // );
-
-  //     // if (totalRefund >= originalTransactionAmount) {
-  //     //   await db.transaction.update({
-  //     //     where: { id: transactionId },
-  //     //     data: { status: "REFUNDED" },
-  //     //   });
-  //     // }
-  //     if (updatedTransaction) {
-  //       const totalAmount = parseFloat(updatedTransaction.amount.toString());
-  //       const totalRefunded = parseFloat(
-  //         updatedTransaction.refundedAmount.toString()
-  //       );
-
-  //       if (totalRefunded >= totalAmount) {
-  //         await db.transaction.update({
-  //           where: { id: transactionId },
-  //           data: { status: "REFUNDED" },
-  //         });
-  //       } else if (totalRefunded > 0) {
-  //         await db.transaction.update({
-  //           where: { id: transactionId },
-  //           data: { status: "PARTIALLY_REFUNDED" },
-  //         });
-  //       }
-  //     }
-
-  //     // trigger webhook outside transaction
-  //     await WebhookService.sendRefundCreated(createdRefund.id);
-
-  //     Logger.info("Refund processed successfully", {
-  //       refundId: createdRefund.id,
-  //       amount: createdRefund.amount.toString(),
-  //       environment,
-  //       transactionId,
-  //     });
-
-  //     return {
-  //       refund: createdRefund,
-  //       refundAmount: parseFloat(createdRefund.amount.toString()),
-  //     };
-  //   } catch (error: any) {
-  //     Logger.error("Refund creation failed", {
-  //       transactionId,
-  //       error: error.message,
-  //       stack: error.stack,
-  //     });
-  //     throw error;
-  //   } finally {
-  //     await this.redis.releaseLock(lockKey, lock);
-  //   }
-  // }
-
   // ==================== DISPUTES ====================
   async createDispute(
     input: CreateDisputeInput,
@@ -1229,18 +1168,24 @@ export class PaymentService {
 
     try {
       // find transaction across shards
-      let transaction = null;
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
+      // let transaction = null;
+      // for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
+      //   const db = this.shardRouter.shards.get(i);
+      //   if (!db) continue;
 
-        transaction = await db.transaction.findUnique({
+      //   transaction = await db.transaction.findUnique({
+      //     where: { id: transactionId },
+      //     include: { merchant: true, dispute: true },
+      //   });
+
+      //   if (transaction) break;
+      // }
+      const transaction = await this.shardRouter.executeGlobal(async (db) => {
+        return db.transaction.findUnique({
           where: { id: transactionId },
           include: { merchant: true, dispute: true },
         });
-
-        if (transaction) break;
-      }
+      });
 
       if (!transaction) throw new Error("Transaction not found");
 
@@ -1265,7 +1210,7 @@ export class PaymentService {
       const balanceHelper = new BalanceHelper(this.shardRouter);
 
       // create dispute and hold funds atomically
-      const dispute = await this.shardRouter.executeOnShard(
+      const dispute = await this.shardRouter.executeScoped(
         merchantUserId,
         async (db) => {
           return db.$transaction(async (tx) => {
@@ -1318,19 +1263,12 @@ export class PaymentService {
     if (!lock) throw new Error("Dispute resolution in progress");
 
     try {
-      // find dispute across shards
-      let dispute = null;
-      for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-        const db = this.shardRouter.shards.get(i);
-        if (!db) continue;
-
-        dispute = await db.dispute.findUnique({
+      const dispute = await this.shardRouter.executeGlobal(async (db) => {
+        return db.dispute.findUnique({
           where: { id: disputeId },
           include: { merchant: true, transaction: true },
         });
-
-        if (dispute) break;
-      }
+      });
 
       if (!dispute) throw new Error("Dispute not found");
 
@@ -1349,7 +1287,7 @@ export class PaymentService {
       const balanceField = this.getBalanceField(dispute.environment);
       const balanceHelper = new BalanceHelper(this.shardRouter);
 
-      const resolvedDispute = await this.shardRouter.executeOnShard(
+      const resolvedDispute = await this.shardRouter.executeScoped(
         merchantUserId,
         async (db) => {
           return db.$transaction(async (tx) => {
@@ -1407,14 +1345,10 @@ export class PaymentService {
     pathEnvironment: "test" | "live",
     status?: "OPEN" | "WON" | "LOST"
   ) {
-    const disputes: Dispute[] = [];
     const env = pathEnvironment === "live" ? "LIVE" : "TEST";
 
-    for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-      const db = this.shardRouter.shards.get(i);
-      if (!db) continue;
-
-      const shardDisputes = await db.dispute.findMany({
+    const disputes = await this.shardRouter.executeGlobal(async (db) => {
+      return db.dispute.findMany({
         where: {
           merchantId,
           environment: env,
@@ -1426,126 +1360,10 @@ export class PaymentService {
         },
         orderBy: { createdAt: "desc" },
       });
-
-      disputes.push(...shardDisputes);
-    }
+    });
 
     return disputes;
   }
-
-  // async createDispute(input: CreateDisputeInput) {
-  //   const { transactionId, amount, reason } = input;
-
-  //   // acquire lock to prevent double dispute creation
-  //   const lockKey = `dispute:create:${transactionId}`;
-  //   const lock = await this.redis.acquireLock(lockKey, 60);
-  //   if (!lock) throw new Error("Dispute already in progress");
-
-  //   try {
-  //     // find transaction across shards
-  //     let transaction = null;
-  //     for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-  //       const db = this.shardRouter.shards.get(i);
-  //       if (!db) continue;
-
-  //       transaction = await db.transaction.findUnique({
-  //         where: { id: transactionId },
-  //         include: { merchant: true, dispute: true },
-  //       });
-
-  //       if (transaction) break;
-  //     }
-
-  //     if (!transaction) throw new Error("Transaction not found");
-  //     if (transaction.status !== "SUCCEEDED") {
-  //       throw new Error("Can only dispute succeeded transactions");
-  //     }
-  //     if (transaction.dispute && transaction.dispute.length > 0) {
-  //       throw new Error("Transaction already has an active dispute");
-  //     }
-
-  //     const merchantUserId = transaction.merchant.userId;
-  //     const environment = transaction.environment;
-  //     const disputeAmount = amount || parseFloat(transaction.amount.toString());
-
-  //     // create dispute and hold funds in a transaction
-  //     const dispute = await this.shardRouter.executeOnShard(
-  //       merchantUserId,
-  //       async (db) => {
-  //         return db.$transaction(async (tx) => {
-  //           // create dispute
-  //           const newDispute = await tx.dispute.create({
-  //             data: {
-  //               transactionId,
-  //               merchantId: transaction.merchantId,
-  //               amount: new Decimal(disputeAmount),
-  //               environment,
-  //               reason,
-  //               status: "OPEN",
-  //             },
-  //           });
-
-  //           // fetch merchant balance
-  //           const balanceField = this.getBalanceField(environment);
-  //           const currentMerchant = await tx.merchant.findUnique({
-  //             where: { id: transaction.merchantId },
-  //             select: { [balanceField]: true, heldBalance: true },
-  //           });
-
-  //           if (!currentMerchant) throw new Error("Merchant not found");
-
-  //           const availableBalance = parseFloat(
-  //             currentMerchant[balanceField].toString()
-  //           );
-  //           if (availableBalance < disputeAmount)
-  //             throw new Error("Insufficient balance to hold for dispute");
-
-  //           const oldBalance = availableBalance;
-  //           const newBalance = oldBalance - disputeAmount;
-  //           const oldHeldBalance = parseFloat(
-  //             currentMerchant.heldBalance.toString()
-  //           );
-  //           const newHeldBalance = oldHeldBalance + disputeAmount;
-
-  //           // update merchant balances
-  //           await tx.merchant.update({
-  //             where: { id: transaction.merchantId },
-  //             data: {
-  //               [balanceField]: new Decimal(newBalance),
-  //               heldBalance: new Decimal(newHeldBalance),
-  //             },
-  //           });
-
-  //           // log balance change
-  //           await tx.balanceLog.create({
-  //             data: {
-  //               merchantId: transaction.merchantId,
-  //               amount: new Decimal(-disputeAmount),
-  //               balanceBefore: new Decimal(oldBalance),
-  //               balanceAfter: new Decimal(newBalance),
-  //               environment,
-  //               reason: "DISPUTE_HOLD",
-  //               metadata: {
-  //                 disputeId: newDispute.id,
-  //                 message: `Held ${disputeAmount} for dispute`,
-  //               },
-  //             },
-  //           });
-
-  //           return newDispute;
-  //         });
-  //       }
-  //     );
-
-  //     return {
-  //       data: dispute,
-  //       message: "Dispute created and funds held successfully",
-  //     };
-  //   } finally {
-
-  //     await this.redis.releaseLock(lockKey, lock);
-  //   }
-  // }
 
   // ==================== HELPERS ====================
   protected static async simulatePaymentGateway(
