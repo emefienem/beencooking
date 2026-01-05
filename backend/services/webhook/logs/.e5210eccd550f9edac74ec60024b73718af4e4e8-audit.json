@@ -6,14 +6,19 @@
     "auditLog": "logs/.e5210eccd550f9edac74ec60024b73718af4e4e8-audit.json",
     "files": [
         {
-            "date": 1765638115875,
-            "name": "logs/error-2025-12-13.log",
-            "hash": "37be3da906d9196992053667119b69b5687ea6b3a1cf2007f271e8ac0fa3895a"
+            "date": 1767452360269,
+            "name": "logs/error-2026-01-03.log",
+            "hash": "478683e75118edc58f01ce32226b963486c4bd7ea2a407e3fc3d28d57a98bdd6"
         },
         {
-            "date": 1765783600581,
-            "name": "logs/error-2025-12-15.log",
-            "hash": "52cb8ed781da3d7d66edb78047e39f9430a8cd5fbc366889ebc9f2c567cf7f3d"
+            "date": 1767531401342,
+            "name": "logs/error-2026-01-04.log",
+            "hash": "c5abf0017f69b977e89bd88e8a04d36b1c4d43452c9ed370570f195ab1d498d2"
+        },
+        {
+            "date": 1767598997437,
+            "name": "logs/error-2026-01-05.log",
+            "hash": "952658f87de4b9ee2fced2a541f0fc7b55591dea6e5ded9213a046595fc41cbf"
         }
     ],
     "hashType": "sha256"

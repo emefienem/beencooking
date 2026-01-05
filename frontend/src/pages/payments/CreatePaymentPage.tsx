@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/client";
 import type { PaymentIntent } from "../../types/index.types";
@@ -10,12 +10,24 @@ type CreatePaymentData = {
   description?: string;
 };
 
-function CreatePaymentPage() {
+function CreatePaymentPage({ merchant }: any) {
   const env = api.getEnvironment();
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("EUR");
   const [description, setDescription] = useState("");
   const [paymentLink, setPaymentLink] = useState("");
+  const [merchantCurrencies, setMerchantCurrencies] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      // Choose currency based on current environment
+      const curr = merchant.currency;
+      setCurrency(curr);
+      setMerchantCurrencies([curr]); // could be multiple currencies if needed
+    } catch (err: any) {
+      console.error("Failed to fetch merchant", err);
+    }
+  }, [env]);
 
   const createMutation = useMutation<PaymentIntent, Error, CreatePaymentData>({
     mutationFn: (data: CreatePaymentData) =>
@@ -71,7 +83,7 @@ function CreatePaymentPage() {
             />
           </div>
 
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Currency
             </label>
@@ -84,6 +96,23 @@ function CreatePaymentPage() {
               <option value="USD">USD</option>
               <option value="EUR">EUR</option>
               <option value="GBP">GBP</option>
+            </select>
+          </div> */}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Currency
+            </label>
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            >
+              {merchantCurrencies.map((c, i) => (
+                <option key={i} value={c}>
+                  {c}
+                </option>
+              ))}
             </select>
           </div>
 

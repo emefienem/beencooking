@@ -1,0 +1,2 @@
+{"error":{"correlationId":"6d6573fd-d330-45b7-9869-29fa27ddd8c6","email":"testingnig@gmail.com","error":"NG is not yet supported"},"level":"error","message":"Registration failed","timestamp":"2025-12-29T09:17:24.198Z"}
+{"error":{"correlationId":"6d6573fd-d330-45b7-9869-29fa27ddd8c6","error":{}},"level":"error","message":"Registration failed","timestamp":"2025-12-29T09:17:24.198Z"}

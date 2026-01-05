@@ -26,6 +26,7 @@ import ApiKeysPage from "@/pages/ApiKeyPage";
 import RefundsPage from "@/pages/RefundPage";
 import ProfilePage from "@/pages/ProfilePage";
 import AnalyticsPage from "@/pages/Analytics";
+import WebhookManagement from "@/pages/WebhookPage";
 
 function DashboardLayout({ merchant }: any) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -324,10 +325,13 @@ function DashboardLayout({ merchant }: any) {
             <TransactionsPage merchant={merchant} />
           )}
           {currentPage === "analytics" && <AnalyticsPage merchant={merchant} />}
-          {currentPage === "payment-link" && <CreatePaymentPage />}
+          {currentPage === "payment-link" && (
+            <CreatePaymentPage merchant={merchant} />
+          )}
           {currentPage === "refunds" && <RefundsPage />}
           {currentPage === "dispute" && <DisputesPage />}
           {currentPage === "api-keys" && <ApiKeysPage />}
+          {currentPage === "webhooks" && <WebhookManagement />}
           {currentPage === "profile" && <ProfilePage merchant={merchant} />}
         </div>
       </div>

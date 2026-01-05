@@ -18,8 +18,6 @@ export default function EnvironmentSwitcher() {
     try {
       const merchantData = await api.getMerchant();
       setMerchant(merchantData);
-
-      // Update local environment state from API
       setEnvironment(api.getEnvironment());
     } catch (err) {
       console.error("Failed to load merchant:", err);
@@ -62,7 +60,7 @@ export default function EnvironmentSwitcher() {
                   : "bg-blue-100 text-blue-800 border border-blue-300"
               }`}
             >
-              {environment === "live" ? "🚀 LIVE MODE" : "🧪 TEST MODE"}
+              {environment === "live" ? " LIVE MODE" : " TEST MODE"}
             </span>
           </div>
           <p className="text-xs text-gray-600">
@@ -82,7 +80,7 @@ export default function EnvironmentSwitcher() {
                 : "bg-white text-gray-700 border-2 border-gray-200 hover:border-blue-600 hover:text-blue-600"
             } disabled:opacity-50 disabled:cursor-not-allowed`}
           >
-            🧪 Test
+            Test
           </button>
 
           <button
@@ -101,7 +99,7 @@ export default function EnvironmentSwitcher() {
                 : undefined
             }
           >
-            🚀 Live
+            Live
           </button>
         </div>
       </div>

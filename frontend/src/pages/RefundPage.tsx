@@ -10,45 +10,11 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import api from "@/api/client";
-
-/* =======================
-   Types
-======================= */
-
-type RefundStatus = "SUCCEEDED" | "PENDING" | "FAILED";
-
-interface Refund {
-  id: string;
-  transactionId: string;
-  amount: number;
-  currency: string;
-  status: RefundStatus;
-  reason: string;
-  notes?: string;
-  environment: string;
-  createdAt: string;
-  processedAt?: string;
-  transaction: {
-    id: string;
-    amount: number;
-    status: string;
-    customerRef?: string;
-    paymentMethod?: string;
-    description?: string;
-    createdAt: string;
-  };
-}
-
-interface RefundListResponse {
-  refunds: Refund[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-/* =======================
-   Page
-======================= */
+import type {
+  Refund,
+  RefundListResponse,
+  RefundStatus,
+} from "@/types/index.types";
 
 const RefundsPage = () => {
   const [refunds, setRefunds] = useState<Refund[]>([]);

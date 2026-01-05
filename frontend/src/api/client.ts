@@ -9,16 +9,15 @@ import type {
   Merchant,
   Dispute,
   WebhookDelivery,
+  Environment,
+  PaymentFailureCode,
 } from "../types/index.types";
 
-// Service URLs
-const AUTH_URL = "http://localhost:3001/api/auth";
-const PAYMENT_URL = "http://localhost:3002/api/payments";
-const WEBHOOK_URL = "http://localhost:3003/api";
-const MERCHANT_URL = "http://localhost:3004/api/merchant";
-const ANALYTICS_URL = "http://localhost:3005/api/analytics";
-
-type Environment = "test" | "live";
+const AUTH_URL = import.meta.env.VITE_AUTH_URL;
+const PAYMENT_URL = import.meta.env.VITE_PAYMENT_URL;
+const WEBHOOK_URL = import.meta.env.VITE_WEBHOOK_URL;
+const MERCHANT_URL = import.meta.env.VITE_MERCHANT_URL;
+const ANALYTICS_URL = import.meta.env.VITE_ANALYTICS_URL;
 
 interface FailedRequest {
   resolve: (token: string) => void;
@@ -52,18 +51,6 @@ class ApiClient {
     });
 
     // ================= RESPONSE INTERCEPTOR =================
-    // this.axiosInstance.interceptors.response.use(
-    //   (response) => response,
-    //   (error) => {
-    //     if (error.response?.status === 401) {
-    //       localStorage.removeItem("access_token");
-    //       localStorage.removeItem("environment");
-    //       // Redirect to login
-    //       window.location.href = "/login";
-    //     }
-    //     return Promise.reject(error.response?.data || error);
-    //   }
-    // );
     this.axiosInstance.interceptors.response.use(
       (response) => response,
       (error) => this.handleAuthError(error)
@@ -71,7 +58,6 @@ class ApiClient {
   }
 
   // ================= TOKEN REFRESH CORE =================
-
   private processQueue(error: any, token: string | null) {
     this.failedQueue.forEach((p) => {
       if (error) p.reject(error);
@@ -108,7 +94,7 @@ class ApiClient {
       const refreshToken = localStorage.getItem("refresh_token");
       if (!refreshToken) throw new Error("No refresh token");
 
-      const response = await axios.post(`${AUTH_URL}/refresh`, {
+      const response = await this.axiosInstance.post(`${AUTH_URL}/refresh`, {
         refreshToken,
       });
 
@@ -138,31 +124,21 @@ class ApiClient {
     window.location.href = "/login";
   }
   // ================= ENVIRONMENT MANAGEMENT =================
-
-  /**
-   * Get current environment
-   */
+  /** get current environment */
   getEnvironment(): Environment {
     return this.currentEnvironment;
   }
 
-  /**
-   * Get environment prefix for API routes
-   */
+  /** get environment prefix for API routes */
   private getEnvPrefix(): string {
     return `/v1/${this.currentEnvironment}`;
   }
 
-  /**
-   * Switch environment with validation
-   */
+  /** switch environment with validation */
   async setEnvironment(env: Environment): Promise<void> {
     // Validate live mode access
     if (env === "live") {
-      if (!this.merchant) {
-        // Fetch merchant data if not loaded
-        await this.getMerchant();
-      }
+      if (!this.merchant) await this.getMerchant();
 
       if (!this.merchant?.canUseLive) {
         throw new Error(
@@ -175,15 +151,12 @@ class ApiClient {
     localStorage.setItem("environment", env);
   }
 
-  /**
-   * Check if can use live mode
-   */
+  /** check if can use live mode */
   canUseLiveMode(): boolean {
     return this.merchant?.canUseLive || false;
   }
 
   // ================= AUTH =================
-
   login = async (email: string, password: string) => {
     const response = await this.axiosInstance.post<{
       data: { accessToken: string; user: User };
@@ -201,6 +174,7 @@ class ApiClient {
     password: string;
     role: string;
     businessName: string;
+    country: string;
   }) => {
     return this.axiosInstance.post(`${AUTH_URL}/register`, data);
   };
@@ -212,6 +186,19 @@ class ApiClient {
     window.location.href = "/login";
   };
 
+  getActiveCountries = async () => {
+    const response = await this.axiosInstance.get<{ countries: any[] }>(
+      `${MERCHANT_URL}/countries`
+    );
+    return response.data.countries;
+  };
+
+  getCountryDetails = async (code: string) => {
+    const response = await this.axiosInstance.get(
+      `${MERCHANT_URL}/countries/${code}`
+    );
+    return response.data;
+  };
   // ================= MERCHANT =================
 
   getMerchant = async (): Promise<Merchant> => {
@@ -223,7 +210,7 @@ class ApiClient {
 
     if (!this.merchant) throw new Error("Merchant not found");
 
-    // Auto-switch to test if live not available and currently in live
+    // auto-switch to test if live not available and currently in live
     if (this.currentEnvironment === "live" && !this.merchant.canUseLive) {
       this.currentEnvironment = "test";
       localStorage.setItem("environment", "test");
@@ -246,7 +233,6 @@ class ApiClient {
   };
 
   // ================= API KEYS =================
-
   createApiKey = async (data: {
     name: string;
     environment: "TEST" | "LIVE";
@@ -264,6 +250,11 @@ class ApiClient {
     return response.data;
   };
 
+  async canShowSimulation(): Promise<boolean> {
+    const keyInfo = await this.getApiKeys();
+    return keyInfo.capabilities.simulation === true;
+  }
+
   revokeApiKey = async (keyId: string) => {
     return this.axiosInstance.post(
       `${MERCHANT_URL}${this.getEnvPrefix()}/api-keys/${keyId}/revoke`
@@ -271,7 +262,6 @@ class ApiClient {
   };
 
   // ================= PAYMENTS =================
-
   createPaymentIntent = async (data: {
     amount: number;
     currency: string;
@@ -311,6 +301,12 @@ class ApiClient {
       cardBrand?: string;
       senderBankName?: string;
       senderAccountLast4?: string;
+      phoneNumber?: string;
+      provider?: string;
+      simulation?: {
+        outcome?: "success" | "fail";
+        failureCode?: PaymentFailureCode;
+      };
     }
   ) => {
     return this.axiosInstance.post(
@@ -320,7 +316,6 @@ class ApiClient {
   };
 
   // ================= REFUNDS =================
-
   createRefund = async (data: {
     transactionId: string;
     amount?: number;
@@ -358,7 +353,6 @@ class ApiClient {
   };
 
   // ================= DISPUTES =================
-
   createDispute = async (data: {
     transactionId: string;
     amount?: number;
@@ -392,7 +386,6 @@ class ApiClient {
   };
 
   // ================= ANALYTICS =================
-
   getMerchantAnalytics = async (days = 30): Promise<Analytics> => {
     const response = await this.axiosInstance.get<{ data: Analytics }>(
       `${ANALYTICS_URL}${this.getEnvPrefix()}/merchant/analytic`,
@@ -445,30 +438,29 @@ class ApiClient {
   };
 
   // ================= WEBHOOKS =================
-
   configureWebhook = async (url: string, events: string[]) => {
     return this.axiosInstance.post(
-      `${WEBHOOK_URL}${this.getEnvPrefix()}/webhooks/configure`,
+      `${WEBHOOK_URL}${this.getEnvPrefix()}/configure`,
       { url, events }
     );
   };
 
   verifyWebhook = async (token: string) => {
     return this.axiosInstance.post(
-      `${WEBHOOK_URL}${this.getEnvPrefix()}/webhooks/verify`,
+      `${WEBHOOK_URL}${this.getEnvPrefix()}/verify`,
       { token }
     );
   };
 
   rotateWebhookSecret = async () => {
     return this.axiosInstance.post(
-      `${WEBHOOK_URL}${this.getEnvPrefix()}/webhooks/rotate-secret`
+      `${WEBHOOK_URL}${this.getEnvPrefix()}/rotate-secret`
     );
   };
 
   getWebhookDeliveries = async (limit = 50): Promise<WebhookDelivery[]> => {
     const response = await this.axiosInstance.get(
-      `${WEBHOOK_URL}${this.getEnvPrefix()}/webhooks/deliveries`,
+      `${WEBHOOK_URL}${this.getEnvPrefix()}/deliveries`,
       {
         params: { limit },
       }
@@ -478,47 +470,38 @@ class ApiClient {
 
   getWebhookDelivery = async (id: string): Promise<WebhookDelivery> => {
     const response = await this.axiosInstance.get(
-      `${WEBHOOK_URL}${this.getEnvPrefix()}/webhooks/deliveries/${id}`
+      `${WEBHOOK_URL}${this.getEnvPrefix()}/deliveries/${id}`
     );
     return response.data.data;
   };
 
   retryWebhook = async (id: string) => {
     return this.axiosInstance.post(
-      `${WEBHOOK_URL}${this.getEnvPrefix()}/webhooks/deliveries/${id}/retry`
+      `${WEBHOOK_URL}${this.getEnvPrefix()}/deliveries/${id}/retry`
     );
   };
 
   // ================= HELPER METHODS =================
+  /** get environment display name */
+  // getEnvironmentDisplay(): string {
+  //   return this.currentEnvironment === "live" ? "Live Mode" : "Test Mode";
+  // }
 
-  /**
-   * Get environment display name
-   */
-  getEnvironmentDisplay(): string {
-    return this.currentEnvironment === "live" ? "Live Mode" : "Test Mode";
-  }
+  /** get environment badge color */
+  // getEnvironmentColor(): "green" | "blue" {
+  //   return this.currentEnvironment === "live" ? "green" : "blue";
+  // }
 
-  /**
-   * Get environment badge color
-   */
-  getEnvironmentColor(): "green" | "blue" {
-    return this.currentEnvironment === "live" ? "green" : "blue";
-  }
-
-  /**
-   * Get balance for current environment
-   */
-  getCurrentBalance(): number {
-    if (!this.merchant) return 0;
-    return this.currentEnvironment === "live"
-      ? Number(this.merchant.liveBalance)
-      : Number(this.merchant.testBalance);
-  }
+  // /** get balance for current environment */
+  // getCurrentBalance(): number {
+  //   if (!this.merchant) return 0;
+  //   return this.currentEnvironment === "live"
+  //     ? Number(this.merchant.liveBalance)
+  //     : Number(this.merchant.testBalance);
+  // }
 }
 
-// Export singleton instance
 const api = new ApiClient();
 export default api;
 
-// Export types
 export type { Environment };

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "../api/client";
 import {
@@ -19,12 +19,28 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [activeCountries, setActiveCountries] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchCountries = async () => {
+      try {
+        const countries = await api.getActiveCountries();
+        console.log(countries);
+        setActiveCountries(countries);
+      } catch (err: any) {
+        console.error("Failed to fetch countries", err);
+      }
+    };
+
+    fetchCountries();
+  }, []);
 
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     confirmPassword: "",
     businessName: "",
+    country: "",
   });
   // const navigate = useNavigate();
 
@@ -54,6 +70,7 @@ function LoginPage() {
           password: formData.password,
           role: "MERCHANT",
           businessName: formData.businessName,
+          country: formData.country,
         });
         toast.success("Registration successful! Please login.");
         setIsLogin(true);
@@ -135,15 +152,34 @@ function LoginPage() {
             />
             {/* Business Name */}
             {!isLogin && (
-              <InputField
-                label="Business Name"
-                icon={<Building2 />}
-                type="text"
-                value={formData.businessName}
-                onChange={(v: any) => handleChange("businessName", v)}
-                disabled={loading}
-                placeholder="Your Company Inc."
-              />
+              <>
+                {/* Country Select */}
+                <select
+                  name="country"
+                  required
+                  value={formData.country || ""}
+                  onChange={(e) => handleChange("country", e.target.value)}
+                  className="w-full pl-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                >
+                  <option value="">Select your country</option>
+                  {activeCountries.map((country) => (
+                    <option key={country.code} value={country.code}>
+                      {country.flag} {country.name} ({country.currencySymbol}{" "}
+                      {country.currency})
+                    </option>
+                  ))}
+                </select>
+
+                <InputField
+                  label="Business Name"
+                  icon={<Building2 />}
+                  type="text"
+                  value={formData.businessName}
+                  onChange={(v: any) => handleChange("businessName", v)}
+                  disabled={loading}
+                  placeholder="Your Company Inc."
+                />
+              </>
             )}
             {/* Password */}
             <InputField
@@ -191,7 +227,7 @@ function LoginPage() {
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="w-full bg-linear-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:shadow-xl"
+              className="w-full bg-linear-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:shadow-xl cursor-pointer"
             >
               {loading ? (
                 <>
@@ -221,12 +257,12 @@ function LoginPage() {
           </div>
 
           {/* Toggle Auth Mode */}
-          <div className="mt-8 pt-8 border-t border-gray-200">
+          <div className="mt-8 pt-8 border-t border-gray-200 ">
             <p className="text-center text-gray-600">
               {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
               <button
                 onClick={toggleMode}
-                className="text-blue-600 hover:text-blue-700 font-semibold"
+                className="text-blue-600 hover:text-blue-700 font-semibold cursor-pointer"
                 disabled={loading}
               >
                 {isLogin ? "Sign up" : "Sign in"}

@@ -32,8 +32,8 @@ export class PaymentController {
     // ==================== TEST ENVIRONMENT ROUTES ====================
     this.router.post(
       "/v1/test/create-intent",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.createPaymentIntent.bind(this)
     );
     this.router.get(
@@ -44,6 +44,7 @@ export class PaymentController {
     this.router.get(
       "/v1/test/merchant-intents/:id",
       environmentRouteMiddleware,
+      authenticate,
       this.getMerchantPayment.bind(this)
     );
     this.router.post(
@@ -63,46 +64,46 @@ export class PaymentController {
     );
     this.router.post(
       "/v1/test/refund",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.refundPayment.bind(this)
     );
     this.router.get(
       "/v1/test/get-refunds",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.getRefunds.bind(this)
     );
     this.router.get(
       "/v1/test/get-refund/:id",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.getRefundById.bind(this)
     );
     this.router.post(
       "/v1/test/disputes/create",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.createDispute.bind(this)
     );
     this.router.post(
       "/v1/test/disputes/:id/resolve",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.resolveDispute.bind(this)
     );
     this.router.get(
       "/v1/test/disputes",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.getDisputes.bind(this)
     );
 
     // ==================== LIVE ENVIRONMENT ROUTES ====================
     this.router.post(
       "/v1/live/create-intent",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.createPaymentIntent.bind(this)
     );
     this.router.get(
@@ -113,6 +114,7 @@ export class PaymentController {
     this.router.get(
       "/v1/live/merchant-intents/:id",
       environmentRouteMiddleware,
+      authenticate,
       this.getMerchantPayment.bind(this)
     );
     this.router.post(
@@ -132,39 +134,39 @@ export class PaymentController {
     );
     this.router.post(
       "/v1/live/refund",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.refundPayment.bind(this)
     );
     this.router.get(
       "/v1/live/get-refunds",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.getRefunds.bind(this)
     );
 
     this.router.get(
       "/v1/live/get-refund/:id",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.getRefundById.bind(this)
     );
     this.router.post(
       "/v1/live/disputes/create",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.createDispute.bind(this)
     );
     this.router.post(
       "/v1/live/disputes/:id/resolve",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.resolveDispute.bind(this)
     );
     this.router.get(
       "/v1/live/disputes",
-      authenticate,
       environmentRouteMiddleware,
+      authenticate,
       this.getDisputes.bind(this)
     );
   }
@@ -215,7 +217,6 @@ export class PaymentController {
         {
           merchantId,
           amount,
-          currency,
           description,
           ipAddress,
           deviceFingerprint,
@@ -365,17 +366,16 @@ export class PaymentController {
         cardBrand,
         senderBankName,
         senderAccountLast4,
+        simulation,
       } = req.body;
 
       const paymentIntentId = req.params.id;
 
-      if (!paymentIntentId) {
+      if (!paymentIntentId)
         return res.status(400).json({ error: "paymentIntentId is required" });
-      }
 
-      if (!paymentMethod) {
+      if (!paymentMethod)
         return res.status(400).json({ error: "paymentMethod is required" });
-      }
 
       PaymentLogger.paymentProcessing(paymentIntentId, paymentMethod);
 
@@ -389,6 +389,7 @@ export class PaymentController {
           senderAccountLast4,
           ipAddress,
           userAgent: req.headers["user-agent"] || "",
+          simulation,
         },
         pathEnv
       );

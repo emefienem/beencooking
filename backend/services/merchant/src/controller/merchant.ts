@@ -11,6 +11,10 @@ import { environmentRouteMiddleware } from "@shared/middleware/environment.middl
 import { EnvironmentResolver } from "@shared/domain/environment/environment.resolver";
 import { MerchantMode } from "@shared/domain/environment/merchant.mode";
 import { GlobalPrisma } from "@shared/database/global-prisma";
+import {
+  CountryService,
+  SupportedCountry,
+} from "@shared/domain/country/country.config";
 export class MerchantController {
   public router: Router;
 
@@ -122,26 +126,9 @@ export class MerchantController {
       environmentRouteMiddleware,
       this.revokeApiKey.bind(this)
     );
-    // this.router.patch("/update", authenticate, this.updateMerchant.bind(this));
 
-    // this.router.post(
-    //   "/tier/refresh",
-    //   authenticate,
-    //   this.refreshMerchantTier.bind(this)
-    // );
-    // this.router.get("/me", authenticate, this.getMyMerchant.bind(this));
-
-    // this.router.get("/balance", authenticate, this.getBalance.bind(this));
-
-    // this.router.post("/api-keys", authenticate, this.createApiKey.bind(this));
-
-    // this.router.get("/api-keys", authenticate, this.getApiKeys.bind(this));
-
-    // this.router.get(
-    //   "/api-keys/:id/revoke",
-    //   authenticate,
-    //   this.revokeApiKey.bind(this)
-    // );
+    this.router.get("/countries", this.getActiveCountries.bind(this));
+    this.router.get("/countries/code", this.getCountryDetails.bind(this));
   }
 
   /** GET /v1/{env}/merchant/me */
@@ -164,6 +151,8 @@ export class MerchantController {
               businessEmail: true,
               testBalance: true,
               liveBalance: true,
+              testCurrency: true,
+              liveCurrency: true,
               isVerified: true,
               isSuspended: true,
               kycStatus: true,
@@ -191,12 +180,15 @@ export class MerchantController {
       const balance =
         pathEnv === "live" ? merchant.liveBalance : merchant.testBalance;
 
+      const currency =
+        pathEnv === "live" ? merchant.liveCurrency : merchant.testCurrency;
       res.json({
         id: merchant.id,
         email: globalUser.email,
         businessName: merchant.businessName,
         businessEmail: merchant.businessEmail,
         balance,
+        currency,
         environment: pathEnv,
         createdAt: merchant.createdAt,
         canUseLive:
@@ -207,6 +199,58 @@ export class MerchantController {
     } catch (error: any) {
       Logger.error("Failed to fetch merchant", { error, environment: pathEnv });
       res.status(400).json({ error: error.message });
+    }
+  }
+
+  private async getActiveCountries(req: Request, res: Response) {
+    try {
+      const countries = CountryService.getActiveCountries();
+
+      res.json({
+        countries: countries.map((c) => ({
+          code: c.code,
+          name: c.name,
+          currency: c.currency,
+          currencySymbol: CountryService.getCurrencySymbol(c.currency),
+          flag: c.flagEmoji,
+          region: c.region,
+        })),
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+
+  /**
+   * GET /api/countries/:code
+   * Get details for a specific country
+   */
+  private async getCountryDetails(req: Request, res: Response) {
+    try {
+      const { code } = req.params;
+      const config = CountryService.getCountryConfig(code as SupportedCountry);
+
+      if (!config.isActive) {
+        return res.status(400).json({
+          error: `${config.name} is coming soon!`,
+          region: config.region,
+          comingSoon: true,
+        });
+      }
+
+      res.json({
+        code: config.code,
+        name: config.name,
+        currency: config.currency,
+        currencySymbol: CountryService.getCurrencySymbol(config.currency),
+        flag: config.flagEmoji,
+        phonePrefix: config.phonePrefix,
+        paymentMethods: config.paymentMethods,
+        kycRequired: config.kycRequired,
+        taxRate: config.taxRate,
+      });
+    } catch (error: any) {
+      res.status(404).json({ error: "Country not found" });
     }
   }
 

@@ -20,7 +20,15 @@ declare global {
         email: string;
         role: string;
       };
-      merchant?: Merchant;
+      merchant?: {
+        id: string;
+        businessName: string;
+      };
+      apiKey?: {
+        name: string;
+        environment: ApiKeyEnvironment;
+        mode: MerchantMode;
+      };
       customer?: {
         id: string;
         // firstName: string;

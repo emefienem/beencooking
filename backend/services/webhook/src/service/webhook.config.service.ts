@@ -3,6 +3,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { Logger } from "@shared/logger/logger";
 import crypto from "crypto";
 import { EncryptionService } from "@shared/utils/encryption.service";
+import { Environment } from "@shared/generated/prisma";
 
 export class WebhookConfigService {
   constructor(private readonly shardRouter: ShardRouter) {}
@@ -15,7 +16,8 @@ export class WebhookConfigService {
     merchantId: string,
     userId: string,
     url: string,
-    events: string[]
+    events: string[],
+    environment: Environment
   ) {
     const secret = this.generateSecret();
     const encryptedSecret = EncryptionService.encrypt(secret);
@@ -23,21 +25,35 @@ export class WebhookConfigService {
     const verificationToken = crypto.randomBytes(16).toString("hex");
     const verificationExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
 
+    const data: any = {
+      webhookEvents: events,
+    };
+
+    if (environment === "TEST") {
+      data.webhookUrlTest = url;
+      data.webhookSecretTest = encryptedSecret;
+      data.webhookVerifiedTest = false;
+      data.verificationTokenTest = verificationToken;
+      data.verificationExpiresAtTest = verificationExpiresAt;
+    } else {
+      data.webhookUrlLive = url;
+      data.webhookSecretLive = encryptedSecret;
+      data.webhookVerifiedLive = false;
+      data.verificationTokenLive = verificationToken;
+      data.verificationExpiresAtLive = verificationExpiresAt;
+    }
+
     await this.shardRouter.executeScoped(userId, async (db) => {
       await db.merchant.update({
         where: { id: merchantId },
-        data: {
-          webhookUrl: url,
-          webhookEvents: events,
-          webhookSecret: encryptedSecret,
-          webhookVerified: false,
-          verificationToken,
-          verificationExpiresAt,
-        },
+        data,
       });
     });
 
-    Logger.info("Webhook configured (pending verification)", { merchantId });
+    Logger.info("Webhook configured (pending verification)", {
+      merchantId,
+      environment,
+    });
 
     return {
       verificationToken,
@@ -45,7 +61,12 @@ export class WebhookConfigService {
     };
   }
 
-  async verifyWebhook(merchantId: string, userId: string, token: string) {
+  async verifyWebhook(
+    merchantId: string,
+    userId: string,
+    token: string,
+    environment: Environment
+  ) {
     const merchant = await this.shardRouter.executeScoped(
       userId,
       async (db) => {
@@ -53,55 +74,74 @@ export class WebhookConfigService {
       }
     );
 
-    if (!merchant || merchant.webhookVerified)
-      throw new Error("Invalid or already verified");
+    if (!merchant) throw new Error("Merchant not found");
 
-    if (!merchant.verificationExpiresAt)
+    const verifiedKey =
+      environment === "TEST" ? "webhookVerifiedTest" : "webhookVerifiedLive";
+    const secretKey =
+      environment === "TEST" ? "webhookSecretTest" : "webhookSecretLive";
+
+    const tokenKey =
+      environment === "TEST"
+        ? "verificationTokenTest"
+        : "verificationTokenLive";
+
+    const expiresKey =
+      environment === "TEST"
+        ? "verificationExpiresAtTest"
+        : "verificationExpiresAtLive";
+
+    if (merchant[verifiedKey]) throw new Error("Already verified");
+    if (!merchant[expiresKey])
       throw new Error("Verification expires at does not exist");
-    if (
-      merchant.verificationToken !== token ||
-      new Date() > merchant.verificationExpiresAt
-    ) {
+    if (merchant[tokenKey] !== token || new Date() > merchant[expiresKey]) {
       throw new Error("Invalid or expired token");
     }
 
     // Generate secret now that URL is verified
-    const secret = this.generateSecret();
-    const encryptedSecret = EncryptionService.encrypt(secret);
-
-    await this.shardRouter.executeScoped(userId, async (db) => {
-      await db.merchant.update({
-        where: { id: merchantId },
-        data: {
-          webhookVerified: true,
-          webhookSecret: encryptedSecret,
-          verificationToken: null,
-          verificationExpiresAt: null,
-        },
-      });
-    });
-
-    Logger.info("Webhook verified successfully", { merchantId });
-
-    return {
-      secret,
-      message:
-        "Webhook verified. Save this secret securely. It will not be shown again.",
-    };
-  }
-
-  async rotateSecret(merchantId: string, userId: string) {
     const newSecret = this.generateSecret();
     const encryptedSecret = EncryptionService.encrypt(newSecret);
 
     await this.shardRouter.executeScoped(userId, async (db) => {
       await db.merchant.update({
         where: { id: merchantId },
-        data: { webhookSecret: encryptedSecret },
+        data: {
+          [verifiedKey]: true,
+          [secretKey]: encryptedSecret,
+          [tokenKey]: null,
+          [expiresKey]: null,
+        },
       });
     });
 
-    Logger.info("Webhook secret rotated", { merchantId });
+    Logger.info("Webhook verified successfully", { merchantId, environment });
+
+    return {
+      secret: newSecret,
+      message:
+        "Webhook verified. Save this secret securely. It will not be shown again.",
+    };
+  }
+
+  async rotateSecret(
+    merchantId: string,
+    userId: string,
+    environment: Environment
+  ) {
+    const newSecret = this.generateSecret();
+    const encryptedSecret = EncryptionService.encrypt(newSecret);
+
+    const secretKey =
+      environment === "TEST" ? "webhookSecretTest" : "webhookSecretLive";
+
+    await this.shardRouter.executeScoped(userId, async (db) => {
+      await db.merchant.update({
+        where: { id: merchantId },
+        data: { [secretKey]: encryptedSecret },
+      });
+    });
+
+    Logger.info("Webhook secret rotated", { merchantId, environment });
 
     return {
       secret: newSecret,

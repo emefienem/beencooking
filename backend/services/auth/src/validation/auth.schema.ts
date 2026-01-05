@@ -1,6 +1,5 @@
-// backend/services/auth/src/validation/auth.schema.ts
 import { z } from "zod";
-
+import { SupportedCountry } from "@shared/generated/prisma";
 export const registerSchema = z
   .object({
     email: z.string().email("Invalid email format").max(255, "Email too long"),
@@ -21,17 +20,16 @@ export const registerSchema = z
       message: "Role must be CUSTOMER or MERCHANT",
     }),
 
+    country: z.nativeEnum(SupportedCountry, {
+      message: "Invalid country selection",
+    }),
+
     businessName: z
       .string()
       .min(2, "Business name too short")
       .max(255, "Business name too long")
       .optional(),
 
-    // businessemail: z
-    //   .string()
-    //   .email("Invalid business email format")
-    //   .max(255, "Email too long")
-    //   .optional(),
     businessType: z.string().max(100).optional(),
     firstName: z.string().min(2).max(100).optional(),
     lastName: z.string().min(2).max(100).optional(),

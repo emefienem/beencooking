@@ -34,12 +34,27 @@ export function detectCardBrand(number: string): string {
   return "Unknown";
 }
 
+// frontend utils
 export function formatMoney(
+  currency: string,
   amount: number,
-  currency: string = "USD",
-  locale: string = "en-US"
-) {
-  return new Intl.NumberFormat(locale, {
+  locale?: string
+): string {
+  if (isNaN(amount)) return "Invalid amount";
+
+  // Default locale map based on currency
+  const currencyLocaleMap: Record<string, string> = {
+    EUR: "de-DE",
+    NGN: "en-NG",
+    KES: "en-KE",
+    GHS: "en-GH",
+    ZAR: "en-ZA",
+    EGP: "ar-EG",
+  };
+
+  const usedLocale = locale || currencyLocaleMap[currency] || "en-US";
+
+  return new Intl.NumberFormat(usedLocale, {
     style: "currency",
     currency,
     minimumFractionDigits: 2,

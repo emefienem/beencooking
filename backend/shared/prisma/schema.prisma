@@ -24,6 +24,38 @@ enum UserRole {
   SUPPORT
 }
 
+enum SupportedCountry {
+  // europe (MVP - Active)
+  DE  // Germany
+  FR  // France
+  IT  // Italy
+  ES  // Spain
+  NL  // Netherlands
+  BE  // Belgium
+  AT  // Austria
+  IE  // Ireland
+  PT  // Portugal
+  
+  // africa (Future)
+  NG  // Nigeria
+  KE  // Kenya
+  GH  // Ghana
+  ZA  // South Africa
+  EG  // Egypt
+}
+
+enum Currency {
+  // Europe (MVP)
+  EUR  // Euro
+  
+  // africa (Future)
+  NGN  // Nigerian Naira
+  KES  // Kenyan Shilling
+  GHS  // Ghanaian Cedi
+  ZAR  // South African Rand
+  EGP  // Egyptian Pound
+}
+
 enum PaymentIntentStatus {
   REQUIRES_CONFIRMATION
   PROCESSING
@@ -116,6 +148,10 @@ model GlobalUser {
   email            String   @unique
   passwordHash     String
   role             UserRole
+
+  country          SupportedCountry
+  defaultCurrency  Currency         @map("default_currency")
+
   isActive          Boolean  @default(true) @map("is_active")
   emailVerified     Boolean  @default(false) @map("email_verified")
 
@@ -131,37 +167,6 @@ model GlobalUser {
   updatedAt        DateTime  @updatedAt
 }
 
-// model User {
-//   id            String    @id @default(uuid())
-//   email         String    @unique
-//   passwordHash  String    @map("password_hash")
-//   role          UserRole  @default(CUSTOMER)
-//   isActive      Boolean   @default(true) @map("is_active")
-//   emailVerified Boolean   @default(false) @map("email_verified")
-  
-//   // 2FA
-//   twoFactorSecret   String?  @map("two_factor_secret")
-//   twoFactorEnabled  Boolean  @default(false) @map("two_factor_enabled")
-  
-//   // Password Reset
-//   resetToken       String?   @map("reset_token")
-//   resetTokenExpiry DateTime? @map("reset_token_expiry")
-  
-//   // Metadata
-//   createdAt   DateTime  @default(now()) @map("created_at")
-//   updatedAt   DateTime  @updatedAt @map("updated_at")
-//   lastLoginAt DateTime? @map("last_login_at")
-  
-//   // Relations
-//   merchant       Merchant?
-//   customer       Customer?
-//   sessions       Session[]
-//   devices        Device[]
-//   auditLogs      AuditLog[]
-//   passwordResets PasswordReset[]
-  
-//   @@map("users")
-// }
 
 model User {
   id          String   @id
@@ -237,29 +242,48 @@ model Merchant {
   id              String    @id @default(uuid())
   userId          String    @unique @map("user_id")
   businessName    String    @map("business_name")
+  businessCountry SupportedCountry @map("business_country")
   businessType    String?   @map("business_type")
   businessEmail   String?   @map("business_email")
   businessPhone   String?   @map("business_phone")
   
-  limitedLive       Boolean           @default(false)  // Limited live mode
-  isSuspended       Boolean           @default(false)  // Account suspended
+  limitedLive       Boolean           @default(false)  // limited live mode
+  isSuspended       Boolean           @default(false)  // account suspended
   suspendedAt       DateTime?
   suspendedReason   String?
 
   // Webhooks
-  webhookUrl      String?   @map("webhook_url")
-  webhookSecret   String?   @map("webhook_secret")
-  webhookEvents   String[]  @default([]) @map("webhook_events")
-  webhookVerified Boolean  @default(false)
-  verificationToken      String?
-  verificationExpiresAt  DateTime?
+  // webhookUrl      String?   @map("webhook_url")
+  // webhookSecret   String?   @map("webhook_secret")
+  // webhookEvents   String[]  @default([]) @map("webhook_events")
+  // webhookVerified Boolean  @default(false)
+  // Webhooks
+  webhookUrlTest      String?   @map("webhook_url_test")
+  webhookUrlLive      String?   @map("webhook_url_live")
+  webhookSecretTest   String?   @map("webhook_secret_test")
+  webhookSecretLive   String?   @map("webhook_secret_live")
+  webhookEvents       String[]  @default([]) @map("webhook_events")
+  webhookVerifiedTest Boolean   @default(false) @map("webhook_verified_test")
+  webhookVerifiedLive Boolean   @default(false) @map("webhook_verified_live")
+
+  // verificationToken      String?
+  // verificationExpiresAt  DateTime?
+  // verificationTokenTest      String?
+  // verificationExpiresAtTest  DateTime?
+  // verificationTokenLive      String?
+  // verificationExpiresAtLive  DateTime?
+  verificationTokenTest     String?   @map("verification_token_test")
+verificationExpiresAtTest DateTime? @map("verification_expires_at_test")
+verificationTokenLive     String?   @map("verification_token_live")
+verificationExpiresAtLive DateTime? @map("verification_expires_at_live")
+
+
   
-  // financial
-    liveBalance  Decimal  @default(0)
-  testBalance  Decimal  @default(0)
-  heldBalance  Decimal  @default(0)
-  liveCurrency String @default("USD")
-testCurrency String @default("USD")
+  liveBalance  Decimal  @default(0) @map("live_balance") @db.Decimal(18, 2)
+  testBalance  Decimal  @default(0) @map("test_balance") @db.Decimal(18, 2)
+  heldBalance  Decimal  @default(0) @map("held_balance") @db.Decimal(18, 2)
+  liveCurrency Currency  @default(EUR) @map("live_currency")
+  testCurrency Currency  @default(EUR) @map("test_currency")
   
   // KYC
   kycStatus       KYCStatus @default(NOT_STARTED) @map("kyc_status")
@@ -267,7 +291,6 @@ testCurrency String @default("USD")
 
   tier MerchantTier @default(NEW)
 
-  
   // settings
   isVerified      Boolean   @default(false) @map("is_verified")
   autoWithdraw    Boolean   @default(false) @map("auto_withdraw")
@@ -437,7 +460,7 @@ model PaymentIntent {
   merchantCustomerRef String? @map("merchant_customer_ref")
 
   amount        Decimal   @db.Decimal(18, 2)
-  currency      String    @default("USD")
+  currency      Currency    @default(EUR)
   description   String?
   metadata      Json?     @db.JsonB
   
@@ -477,8 +500,13 @@ model Transaction {
   amount          Decimal   @db.Decimal(18, 2)
   fee             Decimal   @db.Decimal(18, 2)
   netAmount       Decimal   @map("net_amount") @db.Decimal(18, 2)
-  currency        String    @default("USD")
+  currency        Currency    @default(EUR)
   refundedAmount Decimal @default(0) @db.Decimal(18, 2)
+
+  // cross-border support (future)
+  originalAmount   Decimal?  @map("original_amount") @db.Decimal(18, 2)
+  originalCurrency Currency? @map("original_currency")
+  exchangeRate     Decimal?  @map("exchange_rate") @db.Decimal(10, 6)
 
   environment   Environment
   status          TransactionStatus
@@ -641,7 +669,8 @@ model Webhook {
   
   event         String        // payment.succeeded, payment.failed, etc.
   payload       Json          @db.JsonB
-  
+  environment   Environment
+
   status        WebhookStatus @default(PENDING)
   attempts      Int           @default(0)
   maxAttempts   Int           @default(5) @map("max_attempts")
@@ -649,7 +678,6 @@ model Webhook {
   lastAttemptAt DateTime?     @map("last_attempt_at")
   nextRetryAt   DateTime?     @map("next_retry_at")
   succeededAt   DateTime?     @map("succeeded_at")
-  
   response      Json?         @db.JsonB
   errorMessage  String?       @map("error_message")
   
@@ -680,9 +708,6 @@ model ApiKey {
   @@index([keyHash])
   @@index([merchantId])
 }
-
-
-
 
 // ==================== IDEMPOTENCY ====================
 model IdempotencyKey {

@@ -10,10 +10,12 @@ import {
   XCircle,
   Loader2,
   ArrowLeft,
+  TestTube,
+  AlertCircle,
 } from "lucide-react";
 import api from "../../api/client";
 import { useParams } from "react-router-dom";
-import type { PaymentIntent } from "@/types/index.types";
+import type { PaymentFailureCode, PaymentIntent } from "@/types/index.types";
 import {
   detectCardBrand,
   formatCardNumber,
@@ -21,13 +23,11 @@ import {
   formatMoney,
   validateCardNumber,
 } from "@/utils/helper";
-// import RiskInsight from "@/components/RiskInsight";
 import CountdownTimer from "@/components/CountdownTimer";
 
-function PaymentCheckout() {
-  // const paymentIntentId =
-  //   window.location.pathname.split("/pay/")[1] || "demo-payment-id";
+// Payment failure codes matching backend enum
 
+function PaymentCheckout() {
   const { env, paymentIntentId } = useParams<{
     env: string;
     paymentIntentId: string;
@@ -49,6 +49,15 @@ function PaymentCheckout() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [provider, setProvider] = useState("M-PESA");
 
+  // Test mode simulation controls
+  const [showSimulation, setShowSimulation] = useState(false);
+  const [simulationOutcome, setSimulationOutcome] = useState<
+    "success" | "fail" | undefined
+  >(undefined);
+  const [simulationFailureCode, setSimulationFailureCode] = useState<
+    PaymentFailureCode | undefined
+  >(undefined);
+
   const [paymentComplete, setPaymentComplete] = useState(false);
   const [paymentFailed, setPaymentFailed] = useState(false);
   const [paymentCancelled, setPaymentCancelled] = useState(false);
@@ -56,29 +65,49 @@ function PaymentCheckout() {
   const [envSet, setEnvSet] = useState(false);
   const [transactionId, setTransactionId] = useState<string | null>(null);
 
+  const [failureReason, setFailureReason] = useState<string | null>(null);
+  const [failureCode, setFailureCode] = useState<string | null>(null);
+  const [hasProcessed, setHasProcessed] = useState(false);
+
+  // useEffect(() => {
+  //   if (env && (env === "test" || env === "live")) {
+  //     api.setEnvironment(env);
+  //     setEnvSet(true);
+  //     api.canShowSimulation().then(setShowSimulation)
+  //     // setShowSimulation(env === "test");
+  //   }
+  // }, [env]);
+
   useEffect(() => {
+    let mounted = true;
+
     if (env && (env === "test" || env === "live")) {
       api.setEnvironment(env);
       setEnvSet(true);
+
+      api.canShowSimulation().then((canSimulate) => {
+        if (mounted) setShowSimulation(canSimulate);
+      });
     }
+
+    return () => {
+      mounted = false;
+    };
   }, [env]);
 
   if (!paymentIntentId) {
     return <div>Invalid payment link</div>;
   }
 
-  // fetch payment intent details
-  const { data: intentWrapper, isLoading: loadingIntent } =
-    useQuery<PaymentIntent>({
-      queryKey: ["payment-intent", paymentIntentId, env],
-      queryFn: () =>
-        api.getPaymentIntent(paymentIntentId).then((res) => res.data.data),
-      enabled: envSet && !!paymentIntentId,
-    });
-  const intent = intentWrapper;
-  // console.log(intent);
+  // Fetch payment intent details
+  const { data: intent, isLoading: loadingIntent } = useQuery<PaymentIntent>({
+    queryKey: ["payment-intent", paymentIntentId, env],
+    queryFn: () =>
+      api.getPaymentIntent(paymentIntentId).then((res) => res.data.data),
+    enabled: envSet && !!paymentIntentId,
+  });
 
-  // confirm payment intent
+  // Confirm payment intent
   const confirmMutation = useMutation({
     mutationFn: async () => {
       return api.confirmPaymentIntent(paymentIntentId);
@@ -89,8 +118,8 @@ function PaymentCheckout() {
       if (status === "SUCCEEDED") {
         setPaymentComplete(true);
         toast.success("Payment successful!");
-      } else if (status === "PROCESSING") {
-        // Always trigger processPayment for processing intents
+      } else if (status === "PROCESSING" && !hasProcessed) {
+        setHasProcessed(true);
         processPaymentMutation.mutate(res.data.data);
       } else {
         toast.error("Payment could not be confirmed.");
@@ -103,7 +132,6 @@ function PaymentCheckout() {
 
       if (errMsg === "Payment intent already succeeded") {
         setPaymentComplete(true);
-        // Show dynamic status if available
         const status = errData?.status || "SUCCEEDED";
         toast.success(`Payment already ${status}`);
       } else {
@@ -123,10 +151,9 @@ function PaymentCheckout() {
     },
   });
 
-  // process payment
+  // Process payment with simulation support
   const processPaymentMutation = useMutation({
     mutationFn: async (confirmedIntent?: any) => {
-      // Use the latest intent passed from confirm
       const currentStatus = confirmedIntent?.status || intent?.status;
 
       if (currentStatus === "SUCCEEDED") {
@@ -149,12 +176,21 @@ function PaymentCheckout() {
         paymentData.provider = provider;
       }
 
+      // Add simulation parameters if in test mode
+      if (env === "test" && (simulationOutcome || simulationFailureCode)) {
+        paymentData.simulation = {
+          outcome: simulationOutcome,
+          failureCode: simulationFailureCode,
+        };
+      }
+
       return api.processPayment(paymentIntentId, paymentData);
     },
     onSuccess: (result: any) => {
       const data = result.data.data;
-      console.log(data);
       if (data.status === "SUCCEEDED") {
+        setSimulationOutcome(undefined);
+        setSimulationFailureCode(undefined);
         setPaymentComplete(true);
         toast.success("Payment successful!");
         setTransactionId(data?.transactionId);
@@ -162,8 +198,9 @@ function PaymentCheckout() {
         toast.loading(
           "Payment is still being processed. You will be notified when complete."
         );
-        setPaymentComplete(true);
       } else {
+        setFailureReason(data.failureReason);
+        setFailureCode(data.failureCode);
         setPaymentFailed(true);
         toast.error("Payment failed");
         setTransactionId(data?.transactionId);
@@ -238,9 +275,6 @@ function PaymentCheckout() {
     );
   }
 
-  // const riskScore = intent.riskScore.score;
-  // const riskLevel = intent?.riskScore.level;
-
   if (paymentComplete) {
     return (
       <div className="min-h-screen bg-linear-to-br from-green-50 to-emerald-100 flex items-center justify-center p-4">
@@ -254,7 +288,7 @@ function PaymentCheckout() {
           <p className="text-gray-600 mb-6">
             Your payment of{" "}
             <span className="font-semibold">
-              {formatMoney(Number(intent.amount), intent.currency)}
+              {formatMoney(intent.currency, Number(intent.amount))}
             </span>{" "}
             has been processed.
           </p>
@@ -268,22 +302,24 @@ function PaymentCheckout() {
           >
             Done
           </button>
-          <button
-            onClick={() => {
-              if (transactionId) {
+          {transactionId && (
+            <button
+              onClick={() => {
                 window.location.href = `/report-dispute?transactionId=${transactionId}`;
-              } else {
-                toast.error("Transaction not available yet.");
-              }
-            }}
-            className="w-full mt-4 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700 transition"
-          >
-            Report a Dispute
-          </button>
+              }}
+              className="w-full mt-4 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700 transition"
+            >
+              Report a Dispute
+            </button>
+          )}
         </div>
       </div>
     );
   }
+
+  const retryAllowed = !["fraud_suspected", "risk_blocked"].includes(
+    failureCode ?? ""
+  );
 
   if (paymentFailed) {
     return (
@@ -296,30 +332,41 @@ function PaymentCheckout() {
             Payment Failed
           </h2>
           <p className="text-gray-600 mb-6">
-            Your payment could not be processed. Please try again or use a
-            different payment method.
+            {failureReason || "Your payment could not be processed."}
           </p>
-          <button
-            onClick={() => {
-              setPaymentFailed(false);
-              setPaymentComplete(false);
-            }}
-            className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
-          >
-            Try Again
-          </button>
-          <button
-            onClick={() => {
-              if (transactionId) {
+          {failureCode && (
+            <p className="text-xs text-gray-500 mb-6">
+              Error code:{" "}
+              <span className="font-mono bg-gray-100 px-2 py-1 rounded">
+                {failureCode}
+              </span>
+            </p>
+          )}
+          {retryAllowed && (
+            <button
+              onClick={() => {
+                setPaymentFailed(false);
+                setPaymentComplete(false);
+                setFailureReason(null);
+                setFailureCode(null);
+                setSimulationOutcome(undefined);
+                setSimulationFailureCode(undefined);
+              }}
+              className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
+            >
+              Try Again
+            </button>
+          )}
+          {transactionId && (
+            <button
+              onClick={() => {
                 window.location.href = `/report-dispute?transactionId=${transactionId}`;
-              } else {
-                toast.error("Transaction not available yet.");
-              }
-            }}
-            className="w-full mt-4 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700 transition"
-          >
-            Report a Dispute
-          </button>
+              }}
+              className="w-full mt-4 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700 transition"
+            >
+              Report a Dispute
+            </button>
+          )}
         </div>
       </div>
     );
@@ -332,26 +379,22 @@ function PaymentCheckout() {
           <div className="bg-gray-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
             <XCircle className="w-12 h-12 text-gray-600" />
           </div>
-
           <h2 className="text-2xl font-bold text-gray-900 mb-2">
             Payment Cancelled
           </h2>
-
           <p className="text-gray-600 mb-6">
             Your payment of{" "}
             <span className="font-semibold">
-              {formatMoney(Number(intent.amount), intent.currency)}
+              {formatMoney(intent.currency, Number(intent.amount))}
             </span>{" "}
             was cancelled and no charges were made.
           </p>
-
           <div className="bg-gray-50 rounded-lg p-4 mb-6">
             <p className="text-xs text-gray-500">Payment ID</p>
             <p className="text-sm font-mono mt-1 break-all">
               {paymentIntentId}
             </p>
           </div>
-
           <button
             onClick={() => (window.location.href = "/")}
             className="w-full bg-gray-900 text-white py-3 rounded-lg font-semibold hover:bg-gray-800 transition"
@@ -403,7 +446,7 @@ function PaymentCheckout() {
                 <div className="flex justify-between">
                   <span className="text-gray-600">Amount</span>
                   <span className="font-semibold text-lg">
-                    ${intent.amount} {intent.currency}
+                    {intent.amount} {intent.currency}
                   </span>
                 </div>
 
@@ -413,24 +456,6 @@ function PaymentCheckout() {
                     <span className="text-sm">{intent.description}</span>
                   </div>
                 )}
-
-                {/* <div className="mb-6">
-                  <RiskInsight
-                    score={riskScore}
-                    level={riskLevel}
-                    recommendation={
-                      riskLevel === "LOW"
-                        ? "This payment appears safe."
-                        : riskLevel === "MEDIUM"
-                        ? "Proceed with caution."
-                        : riskLevel === "HIGH"
-                        ? "High risk detected. Payment may fail."
-                        : riskLevel === "BLOCKED"
-                        ? "This payment has been blocked for security reasons."
-                        : undefined
-                    }
-                  />
-                </div> */}
               </div>
 
               <div className="border-t pt-4">
@@ -445,6 +470,83 @@ function PaymentCheckout() {
           {/* Payment Form */}
           <div className="md:col-span-2">
             <div className="bg-white rounded-xl shadow-lg p-8">
+              {/* Test Mode Banner */}
+              {showSimulation && (
+                <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="flex items-center mb-3">
+                    <TestTube className="w-5 h-5 text-blue-600 mr-2" />
+                    <span className="font-semibold text-blue-900">
+                      Test Mode Simulation
+                    </span>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Simulate Outcome
+                      </label>
+                      <select
+                        value={simulationOutcome || ""}
+                        onChange={(e) =>
+                          setSimulationOutcome(
+                            e.target.value as "success" | "fail" | undefined
+                          )
+                        }
+                        disabled={
+                          confirmMutation.isPending ||
+                          processPaymentMutation.isPending
+                        }
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">Random (default)</option>
+                        <option value="success">Force Success</option>
+                        <option value="fail">Force Failure</option>
+                      </select>
+                    </div>
+
+                    {simulationOutcome === "fail" && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Failure Type
+                        </label>
+                        <select
+                          value={simulationFailureCode || ""}
+                          onChange={(e) =>
+                            setSimulationFailureCode(
+                              e.target.value as PaymentFailureCode
+                            )
+                          }
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="">Random failure</option>
+                          <option value="insufficient_funds">
+                            Insufficient Funds
+                          </option>
+                          <option value="card_declined">Card Declined</option>
+                          <option value="invalid_card">Invalid Card</option>
+                          <option value="expired_card">Expired Card</option>
+                          <option value="fraud_suspected">
+                            Fraud Suspected
+                          </option>
+                          <option value="risk_blocked">Risk Blocked</option>
+                          <option value="gateway_error">Gateway Error</option>
+                          <option value="network_error">Network Error</option>
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="flex items-start text-xs text-blue-700 mt-2">
+                      <AlertCircle className="w-4 h-4 mr-1 shrink-0 mt-0.5" />
+                      <span>
+                        This is a test payment. No real money will be charged.
+                        Use these controls to test success and failure
+                        scenarios.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <h2 className="text-2xl font-bold mb-6">Payment Method</h2>
 
               {/* Payment Method Tabs */}
@@ -642,7 +744,7 @@ function PaymentCheckout() {
                     Processing...
                   </>
                 ) : (
-                  `Pay $${intent.amount} ${intent.currency}`
+                  `Pay ${intent.amount} ${intent.currency}`
                 )}
               </button>
 
@@ -651,7 +753,7 @@ function PaymentCheckout() {
               </p>
               <button
                 onClick={handleCancel}
-                className="text-gray-500 underline"
+                className="text-gray-500 underline mt-2"
               >
                 Cancel payment
               </button>

@@ -18,7 +18,7 @@ export interface CreatePaymentIntentInput {
   merchantId: string;
   // userId: string;
   amount: number;
-  currency: string;
+
   description?: string;
   // customerId?: string;
   metadata?: Record<string, string>;
@@ -73,6 +73,24 @@ export type MerchantPaymentIntentDTO = {
     recommendation: string;
   } | null;
 };
+
+export enum PaymentFailureCode {
+  INSUFFICIENT_FUNDS = "insufficient_funds",
+  CARD_DECLINED = "card_declined",
+  INVALID_CARD = "invalid_card",
+  EXPIRED_CARD = "expired_card",
+  NETWORK_ERROR = "network_error",
+  FRAUD_SUSPECTED = "fraud_suspected",
+  RISK_BLOCKED = "risk_blocked",
+  GATEWAY_ERROR = "gateway_error",
+}
+
+export type SimulationOutcome = "success" | "fail";
+
+export interface PaymentSimulation {
+  outcome: SimulationOutcome;
+  failureCode?: PaymentFailureCode;
+}
 
 export interface RefundPaymentInput {
   transactionId: string;

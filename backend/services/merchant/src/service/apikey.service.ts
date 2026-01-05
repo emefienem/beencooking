@@ -132,7 +132,7 @@ export class ApiKeyService {
           orderBy: { createdAt: "asc" }, // oldest first
         });
 
-        // Revoke oldest if exceeding max 4 (new one will be added)
+        // revoke oldest if exceeding max 4 (new one will be added)
         if (liveKeys.length >= 5) {
           const oldestKey = liveKeys[0];
           await db.apiKey.update({
@@ -177,7 +177,7 @@ export class ApiKeyService {
 
     const keyHash = this.hash(apiKey);
 
-    // 1️⃣ FIND API KEY IN SHARDED DB (scan all shards)
+    // FIND API KEY IN SHARDED DB (scan all shards)
     const result = await this.shardRouter.executeGlobal(async (db) => {
       const key = await db.apiKey.findFirst({
         where: { keyHash, isRevoked: false },
@@ -206,7 +206,7 @@ export class ApiKeyService {
     const { key, db } = result;
     const merchant = key.merchant;
 
-    // 2️⃣ FETCH USER AUTH STATUS FROM GLOBAL DB
+    // FETCH USER AUTH STATUS FROM GLOBAL DB
     const globalUser = await GlobalPrisma.globalUser.findUnique({
       where: { id: merchant.userId },
       select: {
@@ -217,12 +217,12 @@ export class ApiKeyService {
 
     if (!globalUser || !globalUser.isActive) return null;
 
-    // 3️⃣ VERIFY MERCHANT CAN USE THIS KEY
+    // VERIFY MERCHANT CAN USE THIS KEY
     const mode = EnvironmentResolver.resolve(merchant);
 
     if (!ApiKeyPolicy.canUseKey(key.environment, merchant)) return null;
 
-    // 4️⃣ UPDATE LAST USED TIMESTAMP
+    // UPDATE LAST USED TIMESTAMP
     await db.apiKey.update({
       where: { id: key.id },
       data: { lastUsedAt: new Date() },
@@ -275,6 +275,10 @@ export class ApiKeyService {
         createdBy: k.createdBy,
         status: k.isRevoked ? "REVOKED" : "ACTIVE",
         isRevoked: k.isRevoked,
+        capabilities: {
+          simulation: k.environment === ApiKeyEnvironment.TEST,
+          livePayments: k.environment === ApiKeyEnvironment.LIVE,
+        },
         createdAt: k.createdAt,
         lastUsedAt: k.lastUsedAt,
       }));

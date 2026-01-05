@@ -12,7 +12,7 @@ import {
 } from "@shared/middleware/security.middleware";
 import { ShardRouter } from "@shared/database/shard-router";
 import { WebhookConfigService } from "./service/webhook.config.service";
-import { MerchantWebhookController } from "./controller/merchant.webhook.controller";
+import { WebhookController } from "./controller/webhook.controller";
 import { WebhookIngressController } from "./controller/webhook.ingress";
 
 const prisma = new PrismaClient();
@@ -27,6 +27,9 @@ const PORT = process.env.WEBHOOKPORT || 3003;
 let shardRouter: ShardRouter;
 async function initializeService() {
   try {
+    // initialize database shards
+    shardRouter = new ShardRouter();
+    Logger.info("Database shards initialized");
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
@@ -39,6 +42,15 @@ async function initializeService() {
 
     // body parsing with size limits (prevent DOS)
     app.use(express.json({ limit: "10kb" }));
+    // app.use(
+    //   express.json({
+    //     limit: "10kb",
+    //     verify: (req: any, _res, buf) => {
+    //       req.rawBody = buf.toString("utf8");
+    //     },
+    //   })
+    // );
+
     app.use(requestTracing);
     app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
@@ -54,18 +66,15 @@ async function initializeService() {
       });
     });
 
-    // initialize database shards
-    shardRouter = new ShardRouter();
-    Logger.info("Database shards initialized");
     const webhookConfigService = new WebhookConfigService(shardRouter);
-    const merchantWebhookController = new MerchantWebhookController(
+    const merchantWebhookController = new WebhookController(
       webhookConfigService,
       shardRouter
     );
-    app.use("/api/merchant/webhook", merchantWebhookController.router);
+    app.use("/api/webhook", merchantWebhookController.router);
 
     const webhookIngressController = new WebhookIngressController(shardRouter);
-    app.use("/api/webhook", webhookIngressController.router);
+    app.use("/webhooks", webhookIngressController.router);
 
     // Error handling
     // app.use(errorHandler);

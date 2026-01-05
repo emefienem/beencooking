@@ -1,25 +1,34 @@
 // backend/services/payment/src/risk/risk.types.ts
-import { RiskLevel } from "@shared/generated/prisma";
+import { SupportedCountry } from "@shared/domain/country/country.config";
+import { Currency, RiskLevel } from "@shared/generated/prisma";
+
+export interface RiskSignal {
+  factor: string;
+  weight: number;
+  score: number;
+  description: string;
+  severity: "low" | "medium" | "high" | "critical";
+}
 
 export interface RiskInput {
   paymentIntentId: string;
   paymentActorId?: string;
   amount: number;
-  currency: string;
+  currency: Currency;
   ipAddress?: string;
-  country?: string;
+  country?: SupportedCountry;
   deviceFingerprint?: string;
+  merchantCountry?: SupportedCountry;
 }
 
 export interface RiskResult {
-  score: number; // 0-100
+  score: number;
   level: RiskLevel;
-  amountScore: number;
-  velocityScore: number;
-  deviceScore: number;
-  ipScore: number;
-  locationScore: number;
-  actorHistoryScore: number;
-  rulesTriggered: string[];
   recommendation: "APPROVE" | "REVIEW" | "DECLINE";
+  signals: RiskSignal[];
+  summary: {
+    total_signals: number;
+    critical_signals: number;
+    high_signals: number;
+  };
 }

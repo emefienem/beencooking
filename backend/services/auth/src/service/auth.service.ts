@@ -8,7 +8,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { LoginInput, RegisterInput, TokenPayload } from "../types/auth.types";
 import { AuditLogger, SecurityLogger, Logger } from "@shared/logger/logger";
 import { GlobalPrisma } from "@shared/database/global-prisma";
-
+import { CountryService } from "@shared/domain/country/country.config";
 export class AuthService {
   private static readonly ACCESS_TOKEN_EXPIRY = "15m";
   private static readonly REFRESH_TOKEN_EXPIRY_DAYS = 7;
@@ -23,26 +23,37 @@ export class AuthService {
 
   // ==================== REGISTER ====================
   async register(input: RegisterInput, correlationId: string) {
-    const { email, password, role, businessName, firstName, lastName } = input;
+    const {
+      email,
+      password,
+      role,
+      country,
+      businessName,
+      firstName,
+      lastName,
+    } = input;
 
     try {
+      if (!CountryService.isCountryActive(country)) {
+        throw new Error(`${country} is not yet supported`);
+      }
+
       const userId = crypto.randomUUID();
       const passwordHash = await bcrypt.hash(password, 12);
+      const defaultCurrency = CountryService.getCurrencyForCountry(country);
 
-      // Validate merchant requirements
+      // validate merchant requirements
       if (role === "MERCHANT" && !businessName) {
         throw new Error("Business name required for merchants");
       }
 
-      // 1️⃣ CREATE GLOBAL USER (auth credentials)
+      // create global user
       const globalUser = await GlobalPrisma.$transaction(async (tx) => {
         const existing = await tx.globalUser.findUnique({
           where: { email },
         });
 
-        if (existing) {
-          throw new Error("Email already registered");
-        }
+        if (existing) throw new Error("Email already registered");
 
         return await tx.globalUser.create({
           data: {
@@ -50,12 +61,14 @@ export class AuthService {
             email,
             passwordHash,
             role,
+            country,
+            defaultCurrency,
             shardKey: userId,
           },
         });
       });
 
-      // 2️⃣ CREATE SHARDED USER (profile data)
+      // create sharded user
       try {
         await this.shardRouter.executeScoped(userId, async (db) => {
           return db.user.create({
@@ -66,8 +79,11 @@ export class AuthService {
                 merchant: {
                   create: {
                     businessName: businessName!,
+                    businessCountry: country,
                     testBalance: 0,
                     liveBalance: 0,
+                    testCurrency: defaultCurrency,
+                    liveCurrency: defaultCurrency,
                     kycStatus: "NOT_STARTED",
                   },
                 },
@@ -84,7 +100,7 @@ export class AuthService {
           });
         });
       } catch (shardError) {
-        // CRITICAL: Rollback global user if shard creation fails
+        // rollback global user if shard creation fails
         await GlobalPrisma.globalUser.delete({
           where: { id: userId },
         });
@@ -95,10 +111,13 @@ export class AuthService {
         userId,
         email,
         role,
+        country,
+        currency: defaultCurrency,
+
         correlationId,
       });
 
-      return { userId, email, role };
+      return { userId, email, role, country, currency: defaultCurrency };
     } catch (error: any) {
       Logger.error("Registration failed", {
         email,
@@ -126,7 +145,7 @@ export class AuthService {
     } = input;
 
     try {
-      // 1️⃣ AUTHENTICATE via GlobalUser
+      // authenticate via global user
       const globalUser = await GlobalPrisma.globalUser.findUnique({
         where: { email },
       });
@@ -136,7 +155,7 @@ export class AuthService {
         throw new Error("Invalid credentials");
       }
 
-      // Verify password
+      // verify password
       const isValidPassword = await bcrypt.compare(
         password,
         globalUser.passwordHash
@@ -146,7 +165,7 @@ export class AuthService {
         throw new Error("Invalid credentials");
       }
 
-      // Check 2FA if enabled
+      // check 2FA if enabled
       if (globalUser.twoFactorEnabled) {
         if (!twoFactorCode) {
           return {
@@ -168,7 +187,7 @@ export class AuthService {
         }
       }
 
-      // 2️⃣ FETCH PROFILE from sharded User
+      // fetch profile from sharded User
       const user = await this.shardRouter.executeScoped(
         globalUser.id,
         async (db) => {
@@ -186,7 +205,7 @@ export class AuthService {
         throw new Error("User profile not found");
       }
 
-      // 3️⃣ DEVICE MANAGEMENT (sharded)
+      // device management
       let device: any;
       if (deviceFingerprint) {
         device = await this.shardRouter.executeScoped(user.id, async (db) => {
@@ -217,7 +236,7 @@ export class AuthService {
         });
       }
 
-      // 4️⃣ GENERATE TOKENS
+      // generate tokens
       const accessToken = this.generateAccessToken({
         userId: user.id,
         email: globalUser.email,
@@ -230,7 +249,7 @@ export class AuthService {
         refreshTokenExpiry.getDate() + AuthService.REFRESH_TOKEN_EXPIRY_DAYS
       );
 
-      // 5️⃣ STORE SESSION (Redis + Sharded DB)
+      // store session (Redis + Sharded DB)
       await Promise.all([
         this.redisClient.setSession(
           user.id,
@@ -259,7 +278,7 @@ export class AuthService {
         }),
       ]);
 
-      // 6️⃣ UPDATE LAST LOGIN (sharded)
+      // update last login (sharded)
       await this.shardRouter.executeScoped(user.id, async (db) => {
         return db.user.update({
           where: { id: user.id },
@@ -300,7 +319,7 @@ export class AuthService {
   // ==================== REFRESH TOKEN ====================
   async refreshToken(refreshToken: string, correlationId: string) {
     try {
-      // Try Redis first
+      // trying Redis first
       const cachedSession = await this.redisClient.getSession(
         "*",
         refreshToken
@@ -324,36 +343,32 @@ export class AuthService {
         };
       }
 
-      // Fallback: Scan shards for session
+      // fallback: Scan shards for session
       const result = await this.shardRouter.executeGlobal(async (db) => {
         const session = await db.session.findUnique({
           where: { refreshToken },
         });
 
-        if (!session || session.expiresAt < new Date()) {
-          return null;
-        }
+        if (!session) return null;
+
+        // add 30s clock buffer to avoid drift
+        if (session.expiresAt.getTime() + 30000 < Date.now()) return null;
 
         return { session, db };
       });
 
-      if (!result) {
-        throw new Error("Invalid or expired refresh token");
-      }
+      if (!result) throw new Error("Invalid or expired refresh token");
 
       const { session, db } = result;
 
-      // Get email from GlobalUser
       const globalUser = await GlobalPrisma.globalUser.findUnique({
         where: { id: session.userId },
         select: { email: true, role: true },
       });
 
-      if (!globalUser) {
-        throw new Error("User not found");
-      }
+      if (!globalUser) throw new Error("User not found");
 
-      // Rotate tokens
+      // rotate tokens
       const newRefreshToken = crypto.randomBytes(40).toString("hex");
       const newExpiry = new Date();
       newExpiry.setDate(
@@ -400,13 +415,12 @@ export class AuthService {
   // ==================== PASSWORD RESET ====================
   async requestPasswordReset(email: string, correlationId: string) {
     try {
-      // Check GlobalUser
       const globalUser = await GlobalPrisma.globalUser.findUnique({
         where: { email },
       });
 
       if (!globalUser) {
-        // Don't reveal if email exists
+        // does not reveal if email does not exist
         return { success: true };
       }
 
@@ -419,7 +433,7 @@ export class AuthService {
         Date.now() + AuthService.RESET_TOKEN_EXPIRY * 1000
       );
 
-      // Store reset token in sharded DB
+      // store reset token in sharded DB
       await this.shardRouter.executeScoped(globalUser.id, async (db) => {
         return db.passwordReset.create({
           data: {
@@ -458,7 +472,7 @@ export class AuthService {
         .update(token)
         .digest("hex");
 
-      // Find reset record in shards
+      // find reset record in shards
       const result = await this.shardRouter.executeGlobal(async (db) => {
         const resetRecord = await db.passwordReset.findFirst({
           where: {
@@ -472,20 +486,18 @@ export class AuthService {
         return { resetRecord, db };
       });
 
-      if (!result) {
-        throw new Error("Invalid or expired reset token");
-      }
+      if (!result) throw new Error("Invalid or expired reset token");
 
       const { resetRecord, db } = result;
       const passwordHash = await bcrypt.hash(newPassword, 12);
 
-      // Update password in GlobalUser
+      // update password in GlobalUser
       await GlobalPrisma.globalUser.update({
         where: { id: resetRecord.userId },
         data: { passwordHash },
       });
 
-      // Mark reset token as used and delete sessions
+      // mark reset token as used and delete sessions
       await db.$transaction(async (tx) => {
         await tx.passwordReset.update({
           where: { id: resetRecord.id },
@@ -497,7 +509,7 @@ export class AuthService {
         });
       });
 
-      // Clear Redis sessions
+      // clear Redis sessions
       await this.redisClient.deleteAllSessions(resetRecord.userId);
 
       AuditLogger.audit("password.reset", {
@@ -523,7 +535,7 @@ export class AuthService {
         length: 32,
       });
 
-      // Store secret in GlobalUser
+      // store secret in GlobalUser
       await GlobalPrisma.globalUser.update({
         where: { id: userId },
         data: { twoFactorSecret: secret.base32 },

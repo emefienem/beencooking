@@ -10,3 +10,14 @@ export function buildMerchantContext(merchant: any) {
     isSuspended: merchant.isSuspended,
   };
 }
+
+export function resolveMerchantContext(
+  merchant?: any,
+  environment?: "LIVE" | "TEST"
+) {
+  return {
+    balanceField: environment === "LIVE" ? "liveBalance" : "testBalance",
+    currency:
+      environment === "LIVE" ? merchant.liveCurrency : merchant.testCurrency,
+  };
+}

@@ -1,17 +1,19 @@
-// backend/services/payment/src/service/payment.service.ts
 import crypto from "crypto";
 import {
+  Currency,
   Dispute,
+  DisputeStatus,
   Environment,
   PaymentIntentStatus,
   PaymentMethod,
   RiskLevel,
+  TransactionStatus,
 } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
 import { KafkaProducer } from "../kafka/producer";
-import { Logger, PaymentLogger } from "@shared/logger/logger";
+import { Logger, PaymentLogger, SecurityLogger } from "@shared/logger/logger";
 import { RiskScoringService } from "../risk/risk.service";
 import { WebhookService } from "../../../webhook/src/service/webhook.service";
 import { velocityCheckService } from "../../../merchant/src/service/velocity-check";
@@ -22,6 +24,7 @@ import {
   CreateDisputeInput,
   CreatePaymentIntentInput,
   MerchantPaymentIntentDTO,
+  PaymentFailureCode,
   PublicPaymentIntentDTO,
   RefundPaymentInput,
 } from "../types/payment.types";
@@ -32,6 +35,10 @@ import { MerchantMode } from "@shared/domain/environment/merchant.mode";
 import { LimitedModeGuard } from "@shared/domain/environment/limited.mode.guard";
 import { BalanceHelper } from "../utils/balanceHelper";
 import { buildRecommendation } from "../risk/recommendation";
+import {
+  CountryService,
+  SupportedCountry,
+} from "@shared/domain/country/country.config";
 
 export class PaymentService {
   private static readonly FEE_PERCENTAGE = 0.029;
@@ -78,12 +85,36 @@ export class PaymentService {
     return result;
   }
 
+  private getMerchantCurrency(
+    merchant: {
+      liveCurrency: string;
+      testCurrency: string;
+    },
+    environment: Environment
+  ): string {
+    return environment === "LIVE"
+      ? merchant.liveCurrency
+      : merchant.testCurrency;
+  }
+
   /** get balance for specific environment */
   private getBalanceField(
     environment: Environment
   ): "liveBalance" | "testBalance" {
     return environment === "LIVE" ? "liveBalance" : "testBalance";
   }
+
+  //  private getCurrency(
+  //   merchant: {
+  //     liveCurrency: string;
+  //     testCurrency: string;
+  //   },
+  //   environment:Environment
+  // ) {
+  //   return environment === "LIVE"
+  //     ? merchant.liveCurrency
+  //     : merchant.testCurrency;
+  // }
 
   // ================= CREATE PAYMENT INTENT =================
   async createPaymentIntent(
@@ -93,7 +124,7 @@ export class PaymentService {
     const {
       merchantId,
       amount,
-      currency = "USD",
+      // currency = "USD",
       description,
       ipAddress,
       deviceFingerprint,
@@ -105,15 +136,25 @@ export class PaymentService {
     } = input;
 
     const lockKey = `intent:create:${merchantId}:${environment}`;
-    const lockValue = await this.redis.acquireLock(lockKey, 30);
+    const lockValue = await this.redis.acquireLock(lockKey, 30); // 30 seconds lock
 
     if (!lockValue) {
       throw new Error("Intent creation is locked");
     }
 
     try {
-      // find merchant's userId (CRITICAL - merchantId is NOT the sharding key)
       const merchantUserId = await this.findMerchantUserId(merchantId);
+
+      const customerCountry = await PaymentService.getCountryFromIP(ipAddress);
+
+      // if (!customerCountry)
+      //   throw new Error("Unable to determine customer country");
+
+      // if (!CountryService.isCountryActive(customerCountry!)) {
+      //   throw new Error(
+      //     `Payments from ${customerCountry} are not supported yet`
+      //   );
+      // }
 
       // find or create PaymentActor
       const { id: paymentActorId, isNew: isNewActor } =
@@ -123,7 +164,7 @@ export class PaymentService {
             ipAddress,
             bankAccountNumber,
             senderName,
-            country: await PaymentService.getCountryFromIP(ipAddress),
+            country: customerCountry,
             userAgent,
           },
           merchantUserId
@@ -154,6 +195,10 @@ export class PaymentService {
             }
           }
 
+          const currency = this.getMerchantCurrency(
+            merchant,
+            environment
+          ) as Currency;
           const merchantContext = buildMerchantContext(merchant);
           // get tier limits
           const [tierLimit, velocityLimit] = await Promise.all([
@@ -179,13 +224,18 @@ export class PaymentService {
             environment
           );
 
-          if (!velocityCheck.allowed) {
+          if (!velocityCheck.allowed)
             throw new Error(velocityCheck.reason || "Velocity limit exceeded");
-          }
 
           const expiresAt = new Date(
             Date.now() + PaymentService.INTENT_EXPIRY_MINUTES * 60000
           );
+
+          // const currency =
+          //   environment === "LIVE"
+          //     ? merchant.liveCurrency
+          //     : merchant.testCurrency;
+          // const currency = this.getMerchantCurrency(merchant, environment);
 
           // create payment intent
           return db.paymentIntent.create({
@@ -196,7 +246,7 @@ export class PaymentService {
               amount: new Decimal(amount),
               currency,
               description: description || "",
-              metadata: metadata ? JSON.stringify(metadata) : "{}",
+              metadata: metadata ?? {},
               status: PaymentIntentStatus.REQUIRES_CONFIRMATION,
               environment,
               expiresAt,
@@ -206,15 +256,15 @@ export class PaymentService {
       );
 
       // calculate risk score
-      const country = await PaymentService.getCountryFromIP(ipAddress);
+      // const country = await PaymentService.getCountryFromIP(ipAddress);
       const riskResult = await RiskScoringService.calculateRiskScore(
         {
           paymentIntentId: paymentIntent.id,
           paymentActorId,
           amount,
-          currency,
+          currency: paymentIntent.currency,
           ipAddress,
-          country,
+          country: customerCountry,
           deviceFingerprint,
         },
         merchantUserId
@@ -232,19 +282,22 @@ export class PaymentService {
 
       // send webhook
       try {
-        await WebhookService.sendWebhook({
-          event: WebhookService.EVENTS.PAYMENT_INTENT_CREATED,
-          merchantId,
-          data: {
-            id: paymentIntent.id,
-            amount,
-            currency,
-            environment,
-            riskScore: riskResult.score,
-            riskLevel: riskResult.level,
-            merchantCustomerRef,
+        await WebhookService.sendWebhook(
+          {
+            event: WebhookService.EVENTS.PAYMENT_INTENT_CREATED,
+            merchantId,
+            data: {
+              id: paymentIntent.id,
+              amount,
+              currency: paymentIntent.currency,
+              environment,
+              riskScore: riskResult.score,
+              riskLevel: riskResult.level,
+              merchantCustomerRef,
+            },
           },
-        });
+          environment
+        );
       } catch (webhookError: any) {
         Logger.error("Webhook failed", { error: webhookError.message });
       }
@@ -256,9 +309,15 @@ export class PaymentService {
         currency: paymentIntent.currency,
         status: paymentIntent.status,
         environment: paymentIntent.environment,
-        riskScore: riskResult.score,
-        riskLevel: riskResult.level,
-        recommendation: riskResult.recommendation,
+        // riskScore: riskResult.score,
+        // riskLevel: riskResult.level,
+        // recommendation: riskResult.recommendation,
+        riskAnalysis: {
+          score: riskResult.score,
+          level: riskResult.level,
+          recommendation: riskResult.recommendation,
+          signals: riskResult.signals.slice(0, 5), // Top 5 signals
+        },
         expiresAt: paymentIntent.expiresAt,
       };
     } finally {
@@ -276,8 +335,7 @@ export class PaymentService {
     if (!lock) throw new Error("Intent already locked");
 
     try {
-      // find the intent across shards
-      // 1️⃣ GLOBAL LOOKUP (correct abstraction)
+      // global lookup
       const intent = await this.shardRouter.executeGlobal(async (db) => {
         const candidate = await db.paymentIntent.findUnique({
           where: { id: paymentIntentId },
@@ -368,7 +426,7 @@ export class PaymentService {
     if (!lock) throw new Error("Cancellation in progress");
 
     try {
-      // 1️⃣ GLOBAL LOOKUP
+      // global lookup
       const intent = await this.shardRouter.executeGlobal(async (db) => {
         const found = await db.paymentIntent.findUnique({
           where: { id: paymentIntentId },
@@ -388,20 +446,19 @@ export class PaymentService {
 
       if (!intent) throw new Error("Payment intent not found");
 
-      // 2️⃣ ENVIRONMENT VALIDATION
+      // environment validation
       const intentEnv = intent.environment === "LIVE" ? "live" : "test";
-      if (intentEnv !== pathEnvironment) {
+      if (intentEnv !== pathEnvironment)
         throw new Error("Environment mismatch");
-      }
 
-      // 3️⃣ STATUS CHECK
+      // status check
       if (!["REQUIRES_CONFIRMATION", "PROCESSING"].includes(intent.status)) {
         throw new Error(
           `Cannot cancel payment intent in status ${intent.status}`
         );
       }
 
-      // 4️⃣ SCOPED CANCELLATION UPDATE
+      // scoped cancellation update
       await this.shardRouter.executeScoped(
         intent.merchantUserId,
         async (db) => {
@@ -415,12 +472,15 @@ export class PaymentService {
         }
       );
 
-      // 5️⃣ OPTIONAL WEBHOOK
-      await WebhookService.sendWebhook({
-        event: "PAYMENT_INTENT_CANCELLED",
-        merchantId: intent.merchantId,
-        data: { id: paymentIntentId },
-      });
+      // webhook
+      await WebhookService.sendWebhook(
+        {
+          event: WebhookService.EVENTS.PAYMENT_CANCELLED,
+          merchantId: intent.merchantId,
+          data: { id: paymentIntentId },
+        },
+        intent.environment
+      );
 
       return { status: PaymentIntentStatus.CANCELLED };
     } finally {
@@ -440,6 +500,10 @@ export class PaymentService {
       senderAccountLast4?: string;
       ipAddress?: string;
       userAgent?: string;
+      simulation?: {
+        outcome?: "success" | "fail";
+        failureCode?: PaymentFailureCode;
+      };
     },
     pathEnvironment: "test" | "live"
   ) {
@@ -453,10 +517,11 @@ export class PaymentService {
       senderAccountLast4,
       ipAddress,
       userAgent,
+      simulation,
     } = input;
 
     const lockKey = `payment:${paymentIntentId}`;
-    const lock = await this.redis.acquireLock(lockKey, 60);
+    const lock = await this.redis.acquireLock(lockKey, 60); // 60 seconds lock
     if (!lock) throw new Error("Payment already processing");
 
     try {
@@ -502,7 +567,6 @@ export class PaymentService {
         throw new Error("Payment intent has expired");
       }
 
-      // extract values BEFORE transaction (CRITICAL FIX)
       const amount = Number(paymentIntent.amount);
       const currency = paymentIntent.currency;
       const environment = paymentIntent.environment;
@@ -542,26 +606,41 @@ export class PaymentService {
           limits
         );
       } /** TODO: STILL CHECK OTHER RAILS */
-      const shouldSimulate =
-        environment === "TEST" || PaymentRouter.shouldSimulate(merchant);
+      if (environment === "LIVE" && simulation) {
+        SecurityLogger.suspiciousActivity("LIVE simulation attempt blocked", {
+          paymentIntentId: paymentIntentId,
+        });
 
+        throw new Error("Simulation not allowed in LIVE environment");
+      }
       let gateway: any;
-      if (shouldSimulate) {
+      if (environment === "TEST" && simulation) {
         gateway = await PaymentService.simulatePaymentGateway(
           amount,
           paymentMethod,
+          {
+            forceOutcome: simulation.outcome,
+            forceFailureCode: simulation.failureCode,
+          },
+          riskScore
+        );
+      } else if (environment === "TEST") {
+        gateway = await PaymentService.simulatePaymentGateway(
+          amount,
+          paymentMethod,
+          undefined,
           riskScore
         );
       } else {
         // REAL rails for LIVE environment
         // gateway = await this.railsService.processPayment(...)
         // For now, simulate but mark as real
-        gateway = await PaymentService.simulatePaymentGateway(
-          amount,
-          paymentMethod,
-          riskScore
-        );
+        //       gateway = await this.railsService.processPayment({
+        //   amount,
+        //   method: paymentMethod,
+        // });
       }
+      if (!gateway) throw new Error("Payment gateway was not executed");
 
       const transactionId = crypto.randomUUID();
       const status = gateway?.success ? "SUCCEEDED" : "FAILED";
@@ -587,12 +666,28 @@ export class PaymentService {
               if (!intent) throw new Error("Payment intent not found");
 
               if (
-                !["REQUIRES_CONFIRMATION", "PROCESSING"].includes(intent.status)
+                intent.status === PaymentIntentStatus.SUCCEEDED ||
+                intent.status === PaymentIntentStatus.FAILED
               ) {
                 throw new Error(
                   `Payment already ${intent.status.toLowerCase()}`
                 );
               }
+
+              if (
+                intent.status !== PaymentIntentStatus.REQUIRES_CONFIRMATION &&
+                intent.status !== PaymentIntentStatus.PROCESSING
+              ) {
+                throw new Error(`Invalid state: ${intent.status}`);
+              }
+
+              // if (
+              //   !["REQUIRES_CONFIRMATION", "PROCESSING"].includes(intent.status)
+              // ) {
+              //   throw new Error(
+              //     `Payment already ${intent.status.toLowerCase()}`
+              //   );
+              // }
 
               if (intent.riskScore?.level === RiskLevel.BLOCKED) {
                 await tx.paymentIntent.update({
@@ -616,6 +711,7 @@ export class PaymentService {
                   environment,
                   status,
                   paymentMethod,
+                  // isSimulated,
                   cardLast4:
                     paymentMethod === PaymentMethod.CARD ? cardLast4 : null,
                   cardBrand:
@@ -738,16 +834,40 @@ export class PaymentService {
 
       // send webhooks (async, don't block)
       if (gateway.success) {
-        WebhookService.sendPaymentSucceeded(result.transactionId).catch((err) =>
+        WebhookService.sendPaymentSucceeded(
+          result.transactionId,
+          result.environment
+        ).catch((err) =>
           Logger.error("Webhook failed", { error: err.message })
         );
       } else {
-        WebhookService.sendPaymentFailed(result.transactionId).catch((err) =>
+        WebhookService.sendPaymentFailed(
+          result.transactionId,
+          result.environment
+        ).catch((err) =>
           Logger.error("Webhook failed", { error: err.message })
         );
       }
+      const isLive = result.environment === "LIVE";
 
-      return result;
+      // return result;
+      const safeResult = {
+        ...result,
+        failureReason:
+          result.status === "FAILED"
+            ? isLive
+              ? "Payment could not be completed"
+              : gateway.failureReason
+            : null,
+
+        failureCode:
+          result.status === "FAILED"
+            ? isLive
+              ? PaymentFailureCode.GATEWAY_ERROR
+              : gateway.failureCode
+            : null,
+      };
+      return safeResult;
     } catch (error: any) {
       Logger.error("Payment processing failed", {
         paymentIntentId,
@@ -760,41 +880,6 @@ export class PaymentService {
     }
   }
 
-  // async getPaymentIntent(id: string, pathEnvironment: "test" | "live") {
-  //   // Search all shards since we don't have merchantId
-  //   for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
-  //     const db = this.shardRouter.shards.get(i);
-  //     if (!db) continue;
-
-  //     const paymentIntent = await db.paymentIntent.findFirst({
-  //       where: { id },
-  //       include: {
-  //         transaction: true,
-  //         merchant: {
-  //           select: { businessName: true },
-  //         },
-  //         // riskScore: true,
-  //       },
-  //     });
-
-  //     if (paymentIntent) {
-  //       // Verify environment matches
-  //       const intentEnv =
-  //         paymentIntent.environment === "LIVE" ? "live" : "test";
-
-  //       if (intentEnv !== pathEnvironment) {
-  //         throw new Error(
-  //           `Environment mismatch: intent is ${
-  //             paymentIntent.environment
-  //           }, request is ${pathEnvironment.toUpperCase()}`
-  //         );
-  //       }
-  //       return paymentIntent;
-  //     }
-  //   }
-
-  //   return null;
-  // }
   async getMerchantPaymentIntent(
     id: string,
     userId: string,
@@ -886,7 +971,7 @@ export class PaymentService {
     const { transactionId, amount, reason, notes } = input;
 
     const lockKey = `refund:create:${transactionId}`;
-    const lock = await this.redis.acquireLock(lockKey, 60);
+    const lock = await this.redis.acquireLock(lockKey, 60); // 60 seconds lock
     if (!lock) throw new Error("Refund already in progress");
 
     try {
@@ -1004,7 +1089,10 @@ export class PaymentService {
       }
 
       // trigger webhook
-      await WebhookService.sendRefundCreated(createdRefund.id);
+      await WebhookService.sendRefundCreated(
+        createdRefund.id,
+        transaction.environment
+      );
 
       return {
         refund: createdRefund,
@@ -1167,7 +1255,6 @@ export class PaymentService {
     if (!lock) throw new Error("Dispute already in progress");
 
     try {
-      // find transaction across shards
       // let transaction = null;
       // for (let i = 0; i < this.shardRouter.SHARD_COUNT; i++) {
       //   const db = this.shardRouter.shards.get(i);
@@ -1197,7 +1284,7 @@ export class PaymentService {
           }, transaction in ${pathEnvironment.toUpperCase()} environment`
         );
 
-      if (transaction.status !== "SUCCEEDED")
+      if (transaction.status !== TransactionStatus.SUCCEEDED)
         throw new Error("Can only dispute succeeded transactions");
       if (transaction.dispute && transaction.dispute.length > 0)
         throw new Error("Transaction already has an active dispute");
@@ -1222,7 +1309,7 @@ export class PaymentService {
                 amount: new Decimal(disputeAmount),
                 environment,
                 reason,
-                status: "OPEN",
+                status: DisputeStatus.OPEN,
               },
             });
 
@@ -1259,7 +1346,7 @@ export class PaymentService {
     pathEnvironment: "test" | "live"
   ) {
     const lockKey = `dispute:resolve:${disputeId}`;
-    const lock = await this.redis.acquireLock(lockKey, 60);
+    const lock = await this.redis.acquireLock(lockKey, 60); // 60 seconds lock
     if (!lock) throw new Error("Dispute resolution in progress");
 
     try {
@@ -1279,7 +1366,7 @@ export class PaymentService {
             dispute.environment
           }, transaction in ${pathEnvironment.toUpperCase()} environment`
         );
-      if (dispute.status !== "OPEN")
+      if (dispute.status !== DisputeStatus.OPEN)
         throw new Error("Dispute already resolved");
 
       const merchantUserId = dispute.merchant.userId;
@@ -1291,14 +1378,14 @@ export class PaymentService {
         merchantUserId,
         async (db) => {
           return db.$transaction(async (tx) => {
-            // Update dispute status
+            // update dispute status
             const updatedDispute = await tx.dispute.update({
               where: { id: disputeId },
               data: { status: outcome, resolvedAt: new Date() },
             });
 
             const txnId = dispute.transactionId;
-            // Adjust held funds depending on outcome
+            // adjust held funds depending on outcome
             if (outcome === "LOST") {
               // release held funds back to merchant
               await balanceHelper.adjustBalanceOnTx(
@@ -1315,14 +1402,14 @@ export class PaymentService {
               );
               await tx.transaction.update({
                 where: { id: txnId },
-                data: { status: "DISPUTED" },
+                data: { status: TransactionStatus.DISPUTED },
               });
             } else if (outcome === "WON") {
               // optionally, i can keep funds deducted for refund/penalty
               // implement the custom logic here
               await tx.transaction.update({
                 where: { id: txnId },
-                data: { status: "SUCCEEDED" }, // CHANGE LATER
+                data: { status: TransactionStatus.SUCCEEDED }, // CHANGE LATER (probably to DISPUTED_WON) OR MAYBE NOT
               });
             }
 
@@ -1369,15 +1456,30 @@ export class PaymentService {
   protected static async simulatePaymentGateway(
     amount: number,
     method: PaymentMethod,
+    options?: {
+      forceOutcome?: "success" | "fail";
+      forceFailureCode?: PaymentFailureCode;
+    },
     riskScore?: number
   ): Promise<{
     success: boolean;
     failureReason?: string;
-    failureCode?: string;
+    failureCode?: PaymentFailureCode;
   }> {
-    await new Promise((resolve) =>
-      setTimeout(resolve, 500 + Math.random() * 1000)
-    );
+    await new Promise((r) => setTimeout(r, 500 + Math.random() * 700));
+
+    if (options?.forceOutcome === "success") {
+      return { success: true };
+    }
+
+    if (options?.forceOutcome === "fail") {
+      return {
+        success: false,
+        failureCode:
+          options.forceFailureCode ?? PaymentFailureCode.GATEWAY_ERROR,
+        failureReason: "Simulated failure",
+      };
+    }
 
     let failureRate = 0.05;
     if (riskScore) {
@@ -1388,30 +1490,64 @@ export class PaymentService {
 
     if (Math.random() < failureRate) {
       const failures = [
-        { reason: "Insufficient funds", code: "insufficient_funds" },
-        { reason: "Card declined", code: "card_declined" },
-        { reason: "Invalid card", code: "invalid_card" },
-        { reason: "Suspected fraud", code: "fraud_suspected" },
+        PaymentFailureCode.INSUFFICIENT_FUNDS,
+        PaymentFailureCode.CARD_DECLINED,
+        PaymentFailureCode.INVALID_CARD,
+        PaymentFailureCode.EXPIRED_CARD,
+        PaymentFailureCode.NETWORK_ERROR,
+        PaymentFailureCode.FRAUD_SUSPECTED,
+        PaymentFailureCode.RISK_BLOCKED,
+        PaymentFailureCode.GATEWAY_ERROR,
       ];
-      const failure = failures[Math.floor(Math.random() * failures.length)];
+
+      const failureCode = failures[Math.floor(Math.random() * failures.length)];
+
       return {
         success: false,
-        failureReason: failure.reason,
-        failureCode: failure.code,
+        failureCode,
+        failureReason: "Simulated gateway failure",
       };
     }
 
     return { success: true };
   }
 
+  // protected static async getCountryFromIP(
+  //   ip?: string
+  // ): Promise<string | undefined> {
+  //   if (!ip) return undefined;
+  //   try {
+  //     const token = process.env.IPINFO_TOKEN;
+  //     const info = await ipinfo(ip, token ? { token } : undefined);
+  //     return info.country;
+  //   } catch {
+  //     return undefined;
+  //   }
+  // }
+
   protected static async getCountryFromIP(
     ip?: string
-  ): Promise<string | undefined> {
+  ): Promise<SupportedCountry | undefined> {
     if (!ip) return undefined;
+
     try {
       const token = process.env.IPINFO_TOKEN;
       const info = await ipinfo(ip, token ? { token } : undefined);
-      return info.country;
+
+      const countryCode = info.country?.toUpperCase();
+
+      if (!countryCode) return undefined;
+
+      //untime validation against enum
+      if (
+        Object.values(SupportedCountry).includes(
+          countryCode as SupportedCountry
+        )
+      ) {
+        return countryCode as SupportedCountry;
+      }
+
+      return undefined;
     } catch {
       return undefined;
     }

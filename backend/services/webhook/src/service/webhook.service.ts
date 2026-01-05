@@ -1,11 +1,10 @@
 // backend/services/webhook/src/service/webhook.service.ts
 import { Logger } from "@shared/logger/logger";
-import crypto from "crypto";
 import { ShardRouter } from "@shared/database/shard-router";
 import { WebhookEvent, WebhookUpdateData } from "../types/webhook.types";
 import { EncryptionService } from "@shared/utils/encryption.service";
 import { WebhookSigner } from "../webhook.signer";
-import { WebhookStatus } from "@shared/generated/prisma";
+import { Environment, WebhookStatus } from "@shared/generated/prisma";
 
 export class WebhookService {
   private static shardRouter: ShardRouter;
@@ -29,13 +28,19 @@ export class WebhookService {
     PAYMENT_INTENT_CREATED: "payment.intent.created",
     PAYMENT_SUCCEEDED: "payment.succeeded",
     PAYMENT_FAILED: "payment.failed",
-    PAYMENT_DISPUTED: "payment.disputed",
+    PAYMENT_CANCELLED: "payment.cancelled",
+    DISPUTED_OPEN: "dispute.opened",
+    DISPUTED_WON: "dispute.won",
+    DISPUTED_LOST: "dispute.lost",
     REFUND_CREATED: "refund.created",
     REFUND_SUCCEEDED: "refund.succeeded",
     REFUND_FAILED: "refund.failed",
   };
 
-  static async sendWebhook(event: WebhookEvent): Promise<void> {
+  static async sendWebhook(
+    event: WebhookEvent,
+    environment: Environment
+  ): Promise<void> {
     try {
       if (!this.shardRouter) throw new Error("ShardRouter not initialized");
 
@@ -45,32 +50,59 @@ export class WebhookService {
           where: { id: event.merchantId },
           select: {
             userId: true,
-            webhookUrl: true,
-            webhookSecret: true,
+            // webhookUrl: true,
+            // webhookSecret: true,
             webhookEvents: true,
-            webhookVerified: true,
+            // webhookVerified: true,
+            webhookUrlTest: true,
+            webhookUrlLive: true,
+            webhookSecretTest: true,
+            webhookSecretLive: true,
+            webhookVerifiedTest: true,
+            webhookVerifiedLive: true,
           },
         });
       });
 
-      if (!merchant || !merchant.userId) {
+      if (!merchant) {
         Logger.debug("Merchant not found", { merchantId: event.merchantId });
         return;
       }
 
-      if (!merchant.webhookVerified) {
-        Logger.warn("Webhook URL not verified, skipping delivery");
-        return;
-      }
+      const isLive = environment === Environment.LIVE;
 
-      if (!merchant.webhookUrl) {
-        Logger.debug("No webhook URL configured", {
+      const url = isLive ? merchant.webhookUrlLive : merchant.webhookUrlTest;
+
+      const secret = isLive
+        ? merchant.webhookSecretLive
+        : merchant.webhookSecretTest;
+
+      const verified = isLive
+        ? merchant.webhookVerifiedLive
+        : merchant.webhookVerifiedTest;
+
+      if (
+        !merchant.webhookEvents?.includes(event.event) ||
+        !url ||
+        !secret ||
+        !verified
+      ) {
+        Logger.debug("Webhook skipped (not configured)", {
+          reason: !merchant.webhookEvents?.includes(event.event)
+            ? "EVENT_NOT_SUBSCRIBED"
+            : !url
+            ? "URL_MISSING"
+            : !secret
+            ? "SECRET_MISSING"
+            : !verified
+            ? "NOT_VERIFIED"
+            : "UNKNOWN",
           merchantId: event.merchantId,
+          environment,
         });
         return;
       }
 
-      // create webhook record on the correct shard
       const webhook = await this.shardRouter.executeScoped(
         merchant.userId,
         async (db) => {
@@ -79,7 +111,11 @@ export class WebhookService {
               merchantId: event.merchantId,
               transactionId: event.transactionId,
               event: event.event,
-              payload: event.data,
+              environment,
+              payload: {
+                ...event.data,
+                livemode: environment === "LIVE",
+              },
               status: WebhookStatus.PENDING,
               attempts: 0,
             },
@@ -87,20 +123,15 @@ export class WebhookService {
         }
       );
 
-      Logger.info("Webhook record created", {
+      Logger.info("Webhook record created and queued for delivery", {
         webhookId: webhook.id,
         merchantId: event.merchantId,
+        environment,
         event: event.event,
       });
 
       // send immediately
-      await this.deliverWebhook(
-        webhook.id,
-        event.merchantId,
-        merchant.userId,
-        merchant.webhookUrl,
-        merchant.webhookSecret!
-      );
+      await this.deliverWebhook(webhook.id, merchant.userId);
     } catch (error: any) {
       Logger.error("Failed to create/send webhook", {
         merchantId: event.merchantId,
@@ -113,10 +144,7 @@ export class WebhookService {
 
   private static async deliverWebhook(
     webhookId: string,
-    merchantId: string,
-    userId: string,
-    url: string,
-    encryptedSecret: string
+    userId: string
   ): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
@@ -125,14 +153,34 @@ export class WebhookService {
     const webhook = await this.shardRouter.executeScoped(userId, async (db) => {
       return db.webhook.findUnique({
         where: { id: webhookId },
+        include: {
+          merchant: {
+            select: {
+              webhookUrlTest: true,
+              webhookUrlLive: true,
+              webhookSecretTest: true,
+              webhookSecretLive: true,
+            },
+          },
+        },
       });
     });
 
     // checks for the webhook if it exists or found
-    if (!webhook) {
-      Logger.error("Webhook not found", { webhookId, merchantId });
-      throw new Error("Webhook not found");
-    }
+    if (!webhook) throw new Error("Webhook not found");
+
+    const isLive = webhook.environment === "LIVE";
+
+    const url = isLive
+      ? webhook.merchant.webhookUrlLive
+      : webhook.merchant.webhookUrlTest;
+
+    const encryptedSecret = isLive
+      ? webhook.merchant.webhookSecretLive
+      : webhook.merchant.webhookSecretTest;
+
+    if (!url || !encryptedSecret)
+      throw new Error("Webhook URL or secret missing for environment");
 
     const secret = EncryptionService.decrypt(encryptedSecret);
     const timestamp = Math.floor(Date.now() / 1000);
@@ -142,6 +190,13 @@ export class WebhookService {
         : "{}";
 
     const signature = WebhookSigner.sign(payload, secret, timestamp);
+
+    Logger.debug("Delivering webhook", {
+      webhookId,
+      environment: webhook.environment,
+      url,
+      hasSecret: !!encryptedSecret,
+    });
 
     try {
       const response = await fetch(url, {
@@ -161,7 +216,7 @@ export class WebhookService {
 
       if (response.ok) {
         await this.shardRouter.executeScoped(userId, async (db) => {
-          db.webhook.update({
+          return db.webhook.update({
             where: { id: webhookId },
             data: {
               status: WebhookStatus.SUCCEEDED,
@@ -178,7 +233,7 @@ export class WebhookService {
 
         Logger.info("Webhook delivered successfully", {
           webhookId,
-          merchantId,
+          environment: webhook.environment,
           event: webhook.event,
           attempts: webhook.attempts + 1,
         });
@@ -193,7 +248,7 @@ export class WebhookService {
         error instanceof Error ? error.message : JSON.stringify(error);
 
       const updateData: WebhookUpdateData = {
-        status: shouldRetry ? "RETRYING" : "FAILED",
+        status: shouldRetry ? WebhookStatus.RETRYING : WebhookStatus.FAILED,
         attempts: newAttempts,
         lastAttemptAt: new Date(),
         errorMessage: errMsg,
@@ -214,23 +269,29 @@ export class WebhookService {
         });
       });
 
-      Logger.warn("Webhook delivery failed", {
-        webhookId,
-        merchantId,
-        event: webhook.event,
-        attempts: newAttempts,
-        willRetry: shouldRetry,
-        error: errMsg,
-      });
-
-      if (!shouldRetry) {
-        Logger.error("Webhook delivery failed permanently", {
+      Logger.warn(
+        shouldRetry
+          ? "Webhook delivery failed, will retry"
+          : "Webhook delivery failed permanently",
+        {
           webhookId,
-          merchantId,
+          environment: webhook.environment,
           event: webhook.event,
           attempts: newAttempts,
-        });
-      }
+          nextRetryAt: updateData.nextRetryAt,
+          error: errMsg,
+        }
+      );
+      // Logger.error("Webhook delivery error (FULL)", {
+      //   webhookId,
+      //   environment: webhook.environment,
+      //   event: webhook.event,
+      //   attempts: newAttempts,
+      //   url,
+      //   errorName: error?.name,
+      //   errorMessage: error?.message,
+      //   errorStack: error?.stack,
+      // });
     }
   }
 
@@ -242,37 +303,69 @@ export class WebhookService {
     const now = new Date();
     let totalProcessed = 0;
 
-    // fetch all retrying webhooks across shards
-    const webhooks = await this.shardRouter.executeGlobal(async (db) => {
-      return db.webhook.findMany({
-        where: { status: "RETRYING", nextRetryAt: { lte: now } },
+    // read globally
+    const webhooks = await this.shardRouter.executeGlobal((db) =>
+      db.webhook.findMany({
+        where: {
+          status: WebhookStatus.RETRYING,
+          nextRetryAt: { lte: now },
+        },
         include: {
           merchant: {
-            select: { userId: true, webhookUrl: true, webhookSecret: true },
+            select: {
+              userId: true,
+              webhookUrlTest: true,
+              webhookUrlLive: true,
+              webhookSecretTest: true,
+              webhookSecretLive: true,
+              webhookVerifiedTest: true,
+              webhookVerifiedLive: true,
+            },
           },
         },
         take: 100,
-      });
-    });
+      })
+    );
 
-    if (!webhooks) throw new Error("Webhook not found");
+    if (!webhooks) throw new Error("Failed to fetch webhooks for retry");
     Logger.info(`Found ${webhooks.length} webhooks to retry`);
 
-    // process each webhook
     for (const webhook of webhooks) {
-      if (!webhook.merchant.webhookUrl) continue;
+      const isLive = webhook.environment === Environment.LIVE;
 
-      try {
-        await this.deliverWebhook(
-          webhook.id,
-          webhook.merchantId,
-          webhook.merchant.userId,
-          webhook.merchant.webhookUrl,
-          webhook.merchant.webhookSecret || ""
+      const url = isLive
+        ? webhook.merchant.webhookUrlLive
+        : webhook.merchant.webhookUrlTest;
+
+      const secret = isLive
+        ? webhook.merchant.webhookSecretLive
+        : webhook.merchant.webhookSecretTest;
+
+      const verified = isLive
+        ? webhook.merchant.webhookVerifiedLive
+        : webhook.merchant.webhookVerifiedTest;
+
+      // re-evaluate invariant BEFORE retry
+      if (!url || !secret || !verified) {
+        await this.shardRouter.executeScoped(webhook.merchant.userId, (db) =>
+          db.webhook.update({
+            where: { id: webhook.id },
+            data: {
+              status: WebhookStatus.FAILED,
+              errorMessage: "Webhook no longer deliverable for environment",
+              nextRetryAt: null,
+            },
+          })
         );
+        continue;
+      }
+
+      // deliver using scoped write (correct)
+      try {
+        await this.deliverWebhook(webhook.id, webhook.merchant.userId);
         totalProcessed++;
       } catch (error: any) {
-        Logger.error("Error delivering webhook", {
+        Logger.error("Error delivering webhook retry", {
           webhookId: webhook.id,
           error: error.message,
         });
@@ -314,54 +407,27 @@ export class WebhookService {
     });
   }
 
-  static async retryWebhook(webhookId: string, userId: string): Promise<void> {
-    if (!this.shardRouter) {
-      throw new Error("ShardRouter not initialized");
-    }
-
-    const webhook = await this.shardRouter.executeScoped(userId, async (db) => {
-      return db.webhook.findUnique({
-        where: { id: webhookId },
-        include: {
-          merchant: {
-            select: {
-              userId: true,
-              webhookUrl: true,
-              webhookSecret: true,
-            },
-          },
-        },
-      });
-    });
-
-    if (!webhook) throw new Error("Webhook not found");
-
-    if (webhook.status === WebhookStatus.SUCCEEDED)
-      throw new Error("Webhook already succeeded");
-
-    if (!webhook.merchant.webhookUrl)
-      throw new Error("No webhook URL configured");
-
+  static async retryWebhook(webhookId: string, userId: string) {
     await this.shardRouter.executeScoped(userId, async (db) => {
-      return db.webhook.update({
+      await db.webhook.update({
         where: { id: webhookId },
         data: {
-          status: "RETRYING",
+          status: WebhookStatus.RETRYING,
           nextRetryAt: new Date(),
         },
       });
     });
 
-    await this.deliverWebhook(
-      webhookId,
-      webhook.merchantId,
-      webhook.merchant.userId,
-      webhook.merchant.webhookUrl,
-      webhook.merchant.webhookSecret || ""
-    );
+    const webhook = await this.getWebhookStatus(webhookId, userId);
+    if (!webhook) throw new Error("Webhook not found");
+
+    await this.deliverWebhook(webhook.id, userId);
   }
 
-  static async sendPaymentSucceeded(transactionId: string): Promise<void> {
+  static async sendPaymentSucceeded(
+    transactionId: string,
+    environment: Environment
+  ): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
     }
@@ -382,23 +448,26 @@ export class WebhookService {
       // optionally include merchantCustomerRef if available
       const paymentIntent = transaction.paymentIntent;
 
-      await this.sendWebhook({
-        event: this.EVENTS.PAYMENT_SUCCEEDED,
-        merchantId: transaction.merchantId,
-        transactionId: transaction.id,
-        data: {
-          id: transaction.id,
-          amount: transaction.amount.toString(),
-          currency: transaction.currency,
-          status: transaction.status,
-          paymentMethod: transaction.paymentMethod,
-          // include merchant's own customer reference if provided
-          merchantCustomerRef: paymentIntent?.merchantCustomerRef || null,
-          // don't expose internal paymentActorId to merchants
-          createdAt: transaction.createdAt,
-          processedAt: transaction.processedAt,
+      await this.sendWebhook(
+        {
+          event: this.EVENTS.PAYMENT_SUCCEEDED,
+          merchantId: transaction.merchantId,
+          transactionId: transaction.id,
+          data: {
+            id: transaction.id,
+            amount: transaction.amount.toString(),
+            currency: transaction.currency,
+            status: transaction.status,
+            paymentMethod: transaction.paymentMethod,
+            // include merchant's own customer reference if provided
+            merchantCustomerRef: paymentIntent?.merchantCustomerRef || null,
+            // don't expose internal paymentActorId to merchants
+            createdAt: transaction.createdAt,
+            processedAt: transaction.processedAt,
+          },
         },
-      });
+        environment
+      );
 
       Logger.info("Payment succeeded webhook sent", {
         transactionId,
@@ -412,7 +481,10 @@ export class WebhookService {
     }
   }
 
-  static async sendPaymentFailed(transactionId: string): Promise<void> {
+  static async sendPaymentFailed(
+    transactionId: string,
+    environment: Environment
+  ): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
     }
@@ -432,21 +504,24 @@ export class WebhookService {
 
       const paymentIntent = transaction.paymentIntent;
 
-      await this.sendWebhook({
-        event: this.EVENTS.PAYMENT_FAILED,
-        merchantId: transaction.merchantId,
-        transactionId: transaction.id,
-        data: {
-          id: transaction.id,
-          amount: transaction.amount.toString(),
-          currency: transaction.currency,
-          status: transaction.status,
-          failureReason: transaction.failureReason,
-          failureCode: transaction.failureCode,
-          merchantCustomerRef: paymentIntent?.merchantCustomerRef || null,
-          createdAt: transaction.createdAt,
+      await this.sendWebhook(
+        {
+          event: this.EVENTS.PAYMENT_FAILED,
+          merchantId: transaction.merchantId,
+          transactionId: transaction.id,
+          data: {
+            id: transaction.id,
+            amount: transaction.amount.toString(),
+            currency: transaction.currency,
+            status: transaction.status,
+            failureReason: "Payment cancelled",
+            failureCode: transaction.failureCode,
+            merchantCustomerRef: paymentIntent?.merchantCustomerRef || null,
+            createdAt: transaction.createdAt,
+          },
         },
-      });
+        environment
+      );
 
       Logger.info("Payment failed webhook sent", {
         transactionId,
@@ -460,7 +535,10 @@ export class WebhookService {
     }
   }
 
-  static async sendRefundCreated(refundId: string): Promise<void> {
+  static async sendRefundCreated(
+    refundId: string,
+    environment: Environment
+  ): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
     }
@@ -480,21 +558,24 @@ export class WebhookService {
 
       if (!refund) throw new Error("Refund not found");
 
-      await this.sendWebhook({
-        event: this.EVENTS.REFUND_CREATED,
-        merchantId: refund.merchantId,
-        transactionId: refund.transactionId,
-        data: {
-          id: refund.id,
+      await this.sendWebhook(
+        {
+          event: this.EVENTS.REFUND_CREATED,
+          merchantId: refund.merchantId,
           transactionId: refund.transactionId,
-          amount: refund.amount.toString(),
-          reason: refund.reason,
-          status: refund.status,
-          merchantCustomerRef:
-            refund.transaction.paymentIntent?.merchantCustomerRef || null,
-          createdAt: refund.createdAt,
+          data: {
+            id: refund.id,
+            transactionId: refund.transactionId,
+            amount: refund.amount.toString(),
+            reason: refund.reason,
+            status: refund.status,
+            merchantCustomerRef:
+              refund.transaction.paymentIntent?.merchantCustomerRef || null,
+            createdAt: refund.createdAt,
+          },
         },
-      });
+        environment
+      );
     } catch (error: any) {
       Logger.error("Failed to send refund webhook", {
         refundId,

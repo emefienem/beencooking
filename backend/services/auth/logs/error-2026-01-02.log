@@ -1,0 +1,10 @@
+{"error":{"correlationId":"a443f8a0-f3aa-406b-9381-029262643da4","email":"testing@gmail.com","error":"Invalid credentials"},"level":"error","message":"Login failed","timestamp":"2026-01-02T07:29:38.018Z"}
+{"error":{"correlationId":"a443f8a0-f3aa-406b-9381-029262643da4","error":{}},"level":"error","message":"Login failed","timestamp":"2026-01-02T07:29:38.020Z"}
+{"error":{"code":"ECONNRESET","message":"read ECONNRESET"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-02T07:41:16.884Z"}
+{"error":{"code":"ECONNRESET","message":"read ECONNRESET"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-02T07:41:16.885Z"}
+{"error":{"error":"The client is closed","key":"rate:login:::1"},"level":"error","message":"Rate limit check failed","timestamp":"2026-01-02T08:20:51.530Z"}
+{"error":{"error":"The client is closed","sessionId":"46967baf32277be47562959523928d784d5c50a84144007f653fe3bcf4ed921b633a291285063266","userId":"1372fb2c-f607-4ad7-abb2-e84689e3cf29"},"level":"error","message":"Failed to set session","timestamp":"2026-01-02T08:20:57.854Z"}
+{"error":{"correlationId":"71a60cf2-5a88-460d-a83e-61dedf980b01","email":"testing@gmail.com","error":"The client is closed"},"level":"error","message":"Login failed","timestamp":"2026-01-02T08:20:57.856Z"}
+{"error":{"correlationId":"71a60cf2-5a88-460d-a83e-61dedf980b01","error":{}},"level":"error","message":"Login failed","timestamp":"2026-01-02T08:20:57.857Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-02T08:33:21.284Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-02T08:33:21.285Z"}

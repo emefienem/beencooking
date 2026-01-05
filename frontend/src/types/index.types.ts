@@ -1,3 +1,5 @@
+export type Environment = "test" | "live";
+
 export interface User {
   id: string;
   email: string;
@@ -51,6 +53,16 @@ export interface PaymentIntent {
   };
 }
 
+export type PaymentFailureCode =
+  | "insufficient_funds"
+  | "card_declined"
+  | "invalid_card"
+  | "expired_card"
+  | "fraud_suspected"
+  | "risk_blocked"
+  | "gateway_error"
+  | "network_error";
+
 export interface RiskScore {
   id: string;
   score: number;
@@ -70,45 +82,6 @@ export interface Transaction {
   processedAt?: string;
 }
 
-// export interface PaymentIntent {
-//   id: string;
-//   merchantId: string;
-//   amount: number;
-//   currency: string;
-//   description?: string;
-//   environment: "TEST" | "LIVE";
-//   status:
-//     | "REQUIRES_CONFIRMATION"
-//     | "PROCESSING"
-//     | "SUCCEEDED"
-//     | "FAILED"
-//     | "CANCELLED"
-//     | "EXPIRED";
-//   paymentMethod?: string;
-//   expiresAt: string;
-//   confirmedAt?: string;
-//   capturedAt?: string;
-//   createdAt: string;
-// }
-
-// export interface Transaction {
-//   id: string;
-//   paymentIntentId: string;
-//   merchantId: string;
-//   amount: number;
-//   fee: number;
-//   netAmount: number;
-//   currency: string;
-//   environment: "TEST" | "LIVE";
-//   status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "REFUNDED";
-//   paymentMethod: "CARD" | "BANK_TRANSFER" | "WALLET";
-//   riskScore?: number;
-//   riskLevel?: string;
-//   refundedAmount: number;
-//   createdAt: string;
-//   processedAt?: string;
-// }
-
 export interface Analytics {
   summary: {
     totalRevenue: number;
@@ -126,17 +99,48 @@ export interface Analytics {
   }>;
 }
 
+// export interface Refund {
+//   id: string;
+//   transactionId: string;
+//   merchantId: string;
+//   amount: number;
+//   environment: Environment;
+//   reason: string;
+//   notes?: string;
+//   status: "PENDING" | "SUCCEEDED" | "FAILED";
+//   processedAt?: string;
+//   createdAt: string;
+// }
+
+export type RefundStatus = "SUCCEEDED" | "PENDING" | "FAILED";
+
 export interface Refund {
   id: string;
   transactionId: string;
-  merchantId: string;
   amount: number;
-  environment: "TEST" | "LIVE";
+  currency: string;
+  status: RefundStatus;
   reason: string;
   notes?: string;
-  status: "PENDING" | "SUCCEEDED" | "FAILED";
-  processedAt?: string;
+  environment: string;
   createdAt: string;
+  processedAt?: string;
+  transaction: {
+    id: string;
+    amount: number;
+    status: string;
+    customerRef?: string;
+    paymentMethod?: string;
+    description?: string;
+    createdAt: string;
+  };
+}
+
+export interface RefundListResponse {
+  refunds: Refund[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export interface Dispute {
@@ -156,6 +160,10 @@ export interface Dispute {
 export interface ApiKeyInfo {
   keys: ApiKey[];
   environment: "test" | "live";
+  capabilities: {
+    simulation: boolean;
+    livePayments: boolean;
+  };
 }
 
 export interface ApiKey {
@@ -164,6 +172,7 @@ export interface ApiKey {
   environment: "TEST" | "LIVE";
   createdBy: string;
   isRevoked: boolean;
+
   lastUsedAt?: string;
   createdAt: string;
 }
@@ -174,9 +183,14 @@ export interface WebhookDelivery {
   status: "PENDING" | "SUCCEEDED" | "FAILED" | "RETRYING";
   attempts: number;
   maxAttempts: number;
-  lastAttemptAt?: string;
+  lastAttemptAt: string;
   nextRetryAt?: string;
   succeededAt?: string;
   errorMessage?: string;
+  payload: any;
+  response?: any;
+  statusCode?: number;
   createdAt: string;
 }
+
+export type WebhookStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "RETRYING";
