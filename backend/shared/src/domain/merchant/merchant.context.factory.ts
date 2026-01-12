@@ -1,3 +1,4 @@
+// backend/shared/src/domain/merchant/merchant.context.factory.ts
 import { MerchantTierResolver } from "./merchant.tier.resolver";
 
 export function buildMerchantContext(merchant: any) {

@@ -1,3 +1,4 @@
+// backend/shared/src/domain/merchant/merchant.tier.resolver.ts
 export enum MerchantTier {
   NEW = "NEW",
   VERIFIED = "VERIFIED",

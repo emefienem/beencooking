@@ -32,9 +32,7 @@ export class WebhookService {
     DISPUTED_OPEN: "dispute.opened",
     DISPUTED_WON: "dispute.won",
     DISPUTED_LOST: "dispute.lost",
-    REFUND_CREATED: "refund.created",
-    REFUND_SUCCEEDED: "refund.succeeded",
-    REFUND_FAILED: "refund.failed",
+    REFUND_CREATED: "payment.refunded",
   };
 
   static async sendWebhook(
@@ -50,10 +48,7 @@ export class WebhookService {
           where: { id: event.merchantId },
           select: {
             userId: true,
-            // webhookUrl: true,
-            // webhookSecret: true,
             webhookEvents: true,
-            // webhookVerified: true,
             webhookUrlTest: true,
             webhookUrlLive: true,
             webhookSecretTest: true,
@@ -102,6 +97,15 @@ export class WebhookService {
         });
         return;
       }
+
+      //       const paused = await redis.get(`webhook:paused:${event.merchantId}`);
+      // if (paused === "true") {
+      //   Logger.warn("Webhook skipped (merchant paused)", {
+      //     merchantId: event.merchantId,
+      //     event: event.event,
+      //   });
+      //   return;
+      // }
 
       const webhook = await this.shardRouter.executeScoped(
         merchant.userId,

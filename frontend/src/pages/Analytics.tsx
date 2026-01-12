@@ -17,7 +17,7 @@ import {
 import api from "../api/client";
 import type { Analytics } from "@/types/index.types";
 import { RefreshCw } from "lucide-react";
-import { formatMoney } from "@/utils/helper";
+// import { formatMoney } from "@/utils/helper";
 
 export default function AnalyticsPage({ merchant }: any) {
   const merchantId = merchant.id;
@@ -109,16 +109,10 @@ export default function AnalyticsPage({ merchant }: any) {
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Stat
-            title="Total Revenue"
-            value={formatMoney(stats.totalRevenue || 0)}
-          />
-          <Stat title="Net Revenue" value={formatMoney(stats.netRevenue)} />
+          <Stat title="Total Revenue" value={stats.totalRevenue || 0} />
+          <Stat title="Net Revenue" value={stats.netRevenue} />
           <Stat title="Transactions" value={stats.transactionCount} />
-          <Stat
-            title="Avg Transaction"
-            value={formatMoney(stats.avgTransactionAmount)}
-          />
+          <Stat title="Avg Transaction" value={stats.avgTransactionAmount} />
         </div>
 
         {/* Charts */}

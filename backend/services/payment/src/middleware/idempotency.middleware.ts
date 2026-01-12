@@ -10,17 +10,17 @@ export class IdempotencyMiddleware {
   constructor(private readonly shardRouter: ShardRouter) {}
   async process<T>(
     key: string,
-    merchantId: string,
+    scopeId: string,
     endpoint: string,
     requestBody: unknown,
     operation: () => Promise<T>
   ) {
     const requestHash = this.hash(requestBody);
-    const existing = await this.get(key, merchantId);
+    const existing = await this.get(key, scopeId);
 
     if (existing) {
       if (existing.expiresAt < new Date()) {
-        await this.delete(key, merchantId);
+        await this.delete(key, scopeId);
       } else {
         if (existing.requestHash !== requestHash)
           throw new IdempotencyConflictError();
@@ -30,27 +30,29 @@ export class IdempotencyMiddleware {
       }
     }
 
-    this.store(key, merchantId, endpoint, requestHash);
+    this.store(key, scopeId, endpoint, requestHash);
     try {
       const response = await operation();
-      await this.update(key, merchantId, response, 200);
+      await this.update(key, scopeId, response, 200);
+      return response;
     } catch (error: any) {
-      await this.update(key, merchantId, { error: error.message }, 500);
+      // await this.update(key, merchantId, { error: error.message }, 500);
+      await this.delete(key, scopeId);
       throw error;
     }
   }
 
   private store(
     key: string,
-    merchantId: string,
+    scopeId: string,
     endpoint: string,
     requestHash: string
   ) {
-    return this.shardRouter.executeOnShard(merchantId, (db) =>
+    return this.shardRouter.executeScoped(scopeId, (db) =>
       db.idempotencyKey.create({
         data: {
           key,
-          merchantId,
+          scopeId,
           endpoint,
           requestHash,
           response: undefined,
@@ -60,32 +62,32 @@ export class IdempotencyMiddleware {
       })
     );
   }
-  private get(key: string, merchantId: string) {
-    return this.shardRouter.executeOnShard(merchantId, (db) =>
+  private get(key: string, scopeId: string) {
+    return this.shardRouter.executeScoped(scopeId, (db) =>
       db.idempotencyKey.findUnique({
-        where: { key_merchantId: { key, merchantId } },
+        where: { key_scopeId: { key, scopeId } },
       })
     );
   }
 
   private update(
     key: string,
-    merchantId: string,
+    scopeId: string,
     response: any,
     statusCode: number
   ) {
-    return this.shardRouter.executeOnShard(merchantId, (db) =>
+    return this.shardRouter.executeScoped(scopeId, (db) =>
       db.idempotencyKey.update({
-        where: { key_merchantId: { key, merchantId } },
+        where: { key_scopeId: { key, scopeId } },
         data: { response, statusCode },
       })
     );
   }
 
-  private delete(key: string, merchantId: string) {
-    return this.shardRouter.executeOnShard(merchantId, (db) =>
+  private delete(key: string, scopeId: string) {
+    return this.shardRouter.executeScoped(scopeId, (db) =>
       db.idempotencyKey.delete({
-        where: { key_merchantId: { key, merchantId } },
+        where: { key_scopeId: { key, scopeId } },
       })
     );
   }

@@ -9,6 +9,26 @@
             "date": 1767600819467,
             "name": "logs/error-2026-01-05.log",
             "hash": "09e5c9a2aa09ff90f2470e2a3684489fc1f1d008f96613503e23d05aa2741b73"
+        },
+        {
+            "date": 1767692235359,
+            "name": "logs/error-2026-01-06.log",
+            "hash": "3b455902f60266265ea945b6f128198a3913a793864bfc1326a102777d17859b"
+        },
+        {
+            "date": 1767772361798,
+            "name": "logs/error-2026-01-07.log",
+            "hash": "a7b4b8bfe5ff89fd10d4567bef91477940217e8c7d59b135146330036c569ed0"
+        },
+        {
+            "date": 1767860410286,
+            "name": "logs/error-2026-01-08.log",
+            "hash": "43fd7c95427a2141be7e56b838607466187e8206db1d36539eac707e26453387"
+        },
+        {
+            "date": 1767941033078,
+            "name": "logs/error-2026-01-09.log",
+            "hash": "903f06a65b1c2509e4fb766c019d26b448af7601054c8ec1981204fd1d4c8130"
         }
     ],
     "hashType": "sha256"

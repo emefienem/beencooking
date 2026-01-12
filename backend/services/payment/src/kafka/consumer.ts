@@ -98,14 +98,13 @@ export class KafkaConsumer {
   }
 
   private async handleRiskScore(event: any): Promise<void> {
-    const { payment_intent_id, merchant_id, score, level } = event.data;
+    const { payment_intent_id, merchant_id, score } = event.data;
 
-    await this.shardRouter.executeOnShard(merchant_id, async (client) => {
+    await this.shardRouter.executeScoped(merchant_id, async (client) => {
       await client.paymentIntent.update({
         where: { id: payment_intent_id },
         data: {
           riskScore: score,
-          riskLevel: level,
         },
       });
     });
@@ -113,7 +112,7 @@ export class KafkaConsumer {
     // Invalidate cache
     await this.redisClient.invalidateCache(`payment:${payment_intent_id}:*`);
 
-    Logger.info("Risk score updated", { payment_intent_id, score, level });
+    Logger.info("Risk score updated", { payment_intent_id, score });
   }
 
   private async handleMerchantTierUpdate(event: any): Promise<void> {

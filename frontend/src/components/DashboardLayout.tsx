@@ -15,20 +15,31 @@ import {
   RotateCcw,
   Scale,
   User,
+  Shield,
+  DollarSign,
+  Activity,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import api from "../api/client";
-import DashboardPage from "../pages/DashboardPage";
-import TransactionsPage from "../pages/TransactionPage";
-import CreatePaymentPage from "../pages/payments/CreatePaymentPage";
-import DisputesPage from "@/pages/disputes/DisputePage";
-import ApiKeysPage from "@/pages/ApiKeyPage";
-import RefundsPage from "@/pages/RefundPage";
-import ProfilePage from "@/pages/ProfilePage";
-import AnalyticsPage from "@/pages/Analytics";
-import WebhookManagement from "@/pages/WebhookPage";
+import { useMerchant } from "@/context/AuthContext";
+import { useAuthQuery } from "@/queries/useAuthQuery";
 
-function DashboardLayout({ merchant }: any) {
+const DashboardPage = React.lazy(() => import("../pages/DashboardPage"));
+const TransactionsPage = React.lazy(() => import("../pages/TransactionPage"));
+const CreatePaymentPage = React.lazy(
+  () => import("../pages/payments/CreatePaymentPage")
+);
+const DisputesPage = React.lazy(() => import("../pages/disputes/DisputePage"));
+const ApiKeysPage = React.lazy(() => import("../pages/ApiKeyPage"));
+const RefundsPage = React.lazy(() => import("../pages/RefundPage"));
+import ProfilePage from "@/pages/ProfilePage";
+import RiskIntelligencePage from "@/pages/RiskIntelligencePage";
+import SavingsDashboard from "@/pages/SavingsDashboard";
+import AuditLogsPage from "@/pages/AuditLogPage";
+const AnalyticsPage = React.lazy(() => import("../pages/Analytics"));
+const WebhookManagement = React.lazy(() => import("../pages/WebhookPage"));
+
+function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [currentPage, setCurrentPage] = useState("dashboard");
@@ -36,6 +47,19 @@ function DashboardLayout({ merchant }: any) {
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState("");
 
+  const merchant = useMerchant();
+  const { isLoading } = useAuthQuery();
+
+  if (isLoading) {
+    // lightweight skeleton for LCP
+    return (
+      <div className="min-h-screen p-8">
+        <div className="h-8 bg-gray-200 rounded w-1/3 mb-4 animate-pulse" />
+        <div className="h-6 bg-gray-200 rounded w-1/4 mb-2 animate-pulse" />
+        <div className="h-6 bg-gray-200 rounded w-1/2 animate-pulse" />
+      </div>
+    );
+  }
   // const merchantData = merchant || merchant;
   const canUseLive = merchant?.canUseLive || false;
   // const isVerified = merchantData?.isVerified || false;
@@ -66,10 +90,13 @@ function DashboardLayout({ merchant }: any) {
     { id: "transactions", name: "Transactions", icon: Receipt },
     { id: "analytics", name: "Analytics", icon: BarChart3 },
     { id: "payment-link", name: "Create Payment", icon: CreditCard },
+    { id: "risk-intelligence", name: "Risk Intelligence", icon: Shield },
+    { id: "savings", name: "Savings", icon: DollarSign },
     { id: "refunds", name: "Refunds", icon: RotateCcw },
     { id: "dispute", name: "Dispute", icon: Scale },
     { id: "api-keys", name: "API Keys", icon: Key },
     { id: "webhooks", name: "Webhooks", icon: Webhook },
+    { id: "audit-logs", name: "Audit Logs", icon: Activity },
     { id: "profile", name: "Profile", icon: User },
     { id: "settings", name: "Settings", icon: Settings },
   ];
@@ -171,32 +198,34 @@ function DashboardLayout({ merchant }: any) {
           <div className="px-4 pb-4">{getEnvironmentBadge()}</div>
         )}
 
-        <nav className="mt-4 flex flex-col gap-1 px-2">
-          {navigation.map((item) => (
+        <div className="flex-1 flex flex-col overflow-y-auto">
+          <nav className="mt-4 flex flex-col gap-1 px-2">
+            {navigation.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setCurrentPage(item.id)}
+                className={`flex items-center gap-3 p-3 w-full text-left hover:bg-gray-800 rounded transition-colors ${
+                  currentPage === item.id ? "bg-gray-800" : ""
+                }`}
+                title={!sidebarExpanded ? item.name : undefined}
+              >
+                <item.icon className="w-5 h-5" />
+                {sidebarExpanded && <span>{item.name}</span>}
+              </button>
+            ))}
+          </nav>
+          <div className="mt-auto p-4">
             <button
-              key={item.id}
-              onClick={() => setCurrentPage(item.id)}
-              className={`flex items-center gap-3 p-3 w-full text-left hover:bg-gray-800 rounded transition-colors ${
-                currentPage === item.id ? "bg-gray-800" : ""
-              }`}
-              title={!sidebarExpanded ? item.name : undefined}
+              onClick={() => {
+                localStorage.clear();
+                window.location.reload();
+              }}
+              className="flex items-center gap-3 p-3 w-full text-left hover:bg-gray-800 rounded"
             >
-              <item.icon className="w-5 h-5" />
-              {sidebarExpanded && <span>{item.name}</span>}
+              <LogOut className="w-5 h-5" />
+              {sidebarExpanded && <span>Logout</span>}
             </button>
-          ))}
-        </nav>
-        <div className="mt-auto p-4">
-          <button
-            onClick={() => {
-              localStorage.clear();
-              window.location.reload();
-            }}
-            className="flex items-center gap-3 p-3 w-full text-left hover:bg-gray-800 rounded"
-          >
-            <LogOut className="w-5 h-5" />
-            {sidebarExpanded && <span>Logout</span>}
-          </button>
+          </div>
         </div>
       </div>
 
@@ -328,10 +357,17 @@ function DashboardLayout({ merchant }: any) {
           {currentPage === "payment-link" && (
             <CreatePaymentPage merchant={merchant} />
           )}
+          {currentPage === "risk-intelligence" && (
+            <RiskIntelligencePage merchant={merchant} />
+          )}
+          {currentPage === "savings" && (
+            <SavingsDashboard merchant={merchant} />
+          )}
           {currentPage === "refunds" && <RefundsPage />}
           {currentPage === "dispute" && <DisputesPage />}
           {currentPage === "api-keys" && <ApiKeysPage />}
           {currentPage === "webhooks" && <WebhookManagement />}
+          {currentPage === "audit-logs" && <AuditLogsPage />}
           {currentPage === "profile" && <ProfilePage merchant={merchant} />}
         </div>
       </div>

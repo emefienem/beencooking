@@ -1,3 +1,4 @@
+// backend/shared/src/database/global-prisma.ts
 import { PrismaClient } from "@shared/generated/prisma";
 
 export const GlobalPrisma = new PrismaClient({

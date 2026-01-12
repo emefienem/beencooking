@@ -1,3 +1,4 @@
+// backend/shared/src/database/redis.ts
 import { createClient, RedisClientType } from "redis";
 import { Logger } from "../logger/logger";
 import crypto from "crypto";
@@ -12,7 +13,7 @@ export class RedisClient {
     this.client = createClient({
       url: redisUrl,
       socket: {
-        reconnectStrategy: false, // We'll handle reconnection ourselves
+        reconnectStrategy: false, // handling reconnection "ourselves"
       },
     });
 
@@ -311,6 +312,53 @@ export class RedisClient {
       });
       // Fail open - allow the request if Redis is down
       return true;
+    }
+  }
+
+  // ================== SET OPERATIONS ==================
+  async sadd(key: string, value: string): Promise<void> {
+    try {
+      await this.client.sAdd(key, value);
+    } catch (err: any) {
+      Logger.error("Redis SADD failed", { key, value, error: err.message });
+      throw err;
+    }
+  }
+
+  async srem(key: string, value: string): Promise<void> {
+    try {
+      await this.client.sRem(key, value);
+    } catch (err: any) {
+      Logger.error("Redis SREM failed", { key, value, error: err.message });
+      throw err;
+    }
+  }
+
+  async smembers(key: string): Promise<string[]> {
+    try {
+      return await this.client.sMembers(key);
+    } catch (err: any) {
+      Logger.error("Redis SMEMBERS failed", { key, error: err.message });
+      throw err;
+    }
+  }
+
+  // ================== COUNTERS ==================
+  async incr(key: string): Promise<number> {
+    try {
+      return await this.client.incr(key);
+    } catch (err: any) {
+      Logger.error("Redis INCR failed", { key, error: err.message });
+      throw err;
+    }
+  }
+
+  async expire(key: string, ttl: number): Promise<void> {
+    try {
+      await this.client.expire(key, ttl);
+    } catch (err: any) {
+      Logger.error("Redis EXPIRE failed", { key, ttl, error: err.message });
+      throw err;
     }
   }
 

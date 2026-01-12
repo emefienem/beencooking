@@ -60,13 +60,7 @@ async function initializeService() {
     app.use(requestIdMiddleware);
 
     // CORS - Whitelist origins
-    // app.use(cors(corsOptions));
-    app.use(
-      cors({
-        origin: true, // allow all origins
-        credentials: true,
-      })
-    );
+    app.use(cors(corsOptions));
 
     // body parsing with size limits (prevent DOS)
     app.use(express.json({ limit: "10kb" }));

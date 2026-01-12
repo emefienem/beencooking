@@ -12,6 +12,7 @@ import type {
   Environment,
   PaymentFailureCode,
 } from "../types/index.types";
+import { hardLogout } from "./hardLogout";
 
 const AUTH_URL = import.meta.env.VITE_AUTH_URL;
 const PAYMENT_URL = import.meta.env.VITE_PAYMENT_URL;
@@ -94,7 +95,7 @@ class ApiClient {
       const refreshToken = localStorage.getItem("refresh_token");
       if (!refreshToken) throw new Error("No refresh token");
 
-      const response = await this.axiosInstance.post(`${AUTH_URL}/refresh`, {
+      const response = await axios.post(`${AUTH_URL}/refresh`, {
         refreshToken,
       });
 
@@ -109,20 +110,20 @@ class ApiClient {
       return this.axiosInstance(originalRequest);
     } catch (err) {
       this.processQueue(err, null);
-      this.forceLogout();
+      hardLogout();
       return Promise.reject(err);
     } finally {
       this.isRefreshing = false;
     }
   }
 
-  private forceLogout() {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
-    localStorage.removeItem("environment");
-    this.merchant = null;
-    window.location.href = "/login";
-  }
+  // private forceLogout() {
+  //   localStorage.removeItem("access_token");
+  //   localStorage.removeItem("refresh_token");
+  //   localStorage.removeItem("environment");
+  //   this.merchant = null;
+  //   window.location.href = "/login";
+  // }
   // ================= ENVIRONMENT MANAGEMENT =================
   /** get current environment */
   getEnvironment(): Environment {
@@ -232,6 +233,15 @@ class ApiClient {
     );
   };
 
+  getMyAuditlogs = async (limit?: number) => {
+    return this.axiosInstance.get(
+      `${MERCHANT_URL}${this.getEnvPrefix()}/audit-logs`,
+      {
+        params: { limit },
+      }
+    );
+  };
+
   // ================= API KEYS =================
   createApiKey = async (data: {
     name: string;
@@ -307,11 +317,25 @@ class ApiClient {
         outcome?: "success" | "fail";
         failureCode?: PaymentFailureCode;
       };
-    }
+    },
+    idempotencyKey?: string
   ) => {
+    const headers: Record<string, string> = {};
+
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    }
+
     return this.axiosInstance.post(
       `${PAYMENT_URL}${this.getEnvPrefix()}/process-payment/${id}`,
-      data
+      data,
+      { headers }
+    );
+  };
+
+  recoverPaymentIntent = async (id: string) => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/recover-intent/${id}`
     );
   };
 
@@ -434,6 +458,12 @@ class ApiClient {
   getRiskAnalytics = async () => {
     return this.axiosInstance.get(
       `${ANALYTICS_URL}${this.getEnvPrefix()}/merchant/risk`
+    );
+  };
+
+  getSavingsStats = async ({ days }: { days: number }) => {
+    return this.axiosInstance.get(
+      `${ANALYTICS_URL}${this.getEnvPrefix()}/merchant/savings?days=${days}`
     );
   };
 

@@ -122,7 +122,7 @@ export default function DisputesPage() {
                 <StatusBadge status={dispute.status} />
               </div>
               <div className="text-sm flex justify-between">
-                <span>Amount: {dispute.amount ?? "—"}</span>
+                <span>Amount: €{dispute.amount ?? "—"}</span>
                 <span>{new Date(dispute.createdAt).toLocaleDateString()}</span>
               </div>
             </CardContent>
@@ -176,7 +176,7 @@ function DisputeDrawer({
           </p>
           {dispute.amount && (
             <p>
-              <b>Amount:</b> ${dispute.amount}
+              <b>Amount:</b> €{dispute.amount}
             </p>
           )}
           <p>
@@ -203,7 +203,7 @@ function DisputeDrawer({
             <Button
               disabled={resolving}
               onClick={() => onResolve("WON")}
-              className="flex-1"
+              className="flex-1 cursor-pointer"
             >
               <CheckCircle className="w-4 h-4 mr-2" /> Mark Won
             </Button>
@@ -211,7 +211,7 @@ function DisputeDrawer({
               disabled={resolving}
               variant="destructive"
               onClick={() => onResolve("LOST")}
-              className="flex-1"
+              className="flex-1 cursor-pointer"
             >
               <XCircle className="w-4 h-4 mr-2" /> Mark Lost
             </Button>

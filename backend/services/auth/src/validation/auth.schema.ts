@@ -1,3 +1,4 @@
+// backend/services/auth/src/validation/auth.schema.ts
 import { z } from "zod";
 import { SupportedCountry } from "@shared/generated/prisma";
 export const registerSchema = z

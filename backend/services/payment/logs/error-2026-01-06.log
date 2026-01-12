@@ -1,0 +1,3 @@
+{"error":{"attempts":10,"lastError":"getaddrinfo ENOTFOUND redis-19622.c14.us-east-1-2.ec2.cloud.redislabs.com","url":"redis://default:rdBzeiBgSgZGc2XjhqmiRWuLzqG5cEgx@redis-19622.c14.us-east-1-2.ec2.cloud.redislabs.com:19622"},"level":"error","message":"✗ Redis connection failed after maximum retries","timestamp":"2026-01-06T11:26:35.447Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-06T11:43:02.892Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-06T11:43:02.894Z"}

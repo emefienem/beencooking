@@ -6,7 +6,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { authenticate } from "@shared/middleware/auth.middleware";
 import { ApiKeyService } from "../service/apikey.service";
 import { MerchantService } from "../service/merchant.service";
-import { ApiKeyEnvironment } from "@shared/generated/prisma";
+import { ApiKeyEnvironment, Environment } from "@shared/generated/prisma";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
 import { EnvironmentResolver } from "@shared/domain/environment/environment.resolver";
 import { MerchantMode } from "@shared/domain/environment/merchant.mode";
@@ -15,15 +15,18 @@ import {
   CountryService,
   SupportedCountry,
 } from "@shared/domain/country/country.config";
+import { AuditService } from "@shared/logger/audit";
 export class MerchantController {
   public router: Router;
 
   constructor(
     // private redisClient: RedisClient,
-    private shardRouter: ShardRouter
+    private shardRouter: ShardRouter,
+    private auditService: AuditService
   ) {
     this.router = Router();
     this.initializeRoutes();
+    this.auditService = new AuditService(shardRouter);
   }
 
   private initializeRoutes(): void {
@@ -77,6 +80,13 @@ export class MerchantController {
       this.revokeApiKey.bind(this)
     );
 
+    this.router.get(
+      "/v1/test/audit-logs",
+      authenticate,
+      environmentRouteMiddleware,
+      this.getMyAuditLogs.bind(this)
+    );
+
     // ==================== LIVE ENVIRONMENT ROUTES ====================
     this.router.patch(
       "/v1/live/update",
@@ -99,13 +109,6 @@ export class MerchantController {
       this.getMyMerchant.bind(this)
     );
 
-    // this.router.get(
-    //   "/v1/live/merchant/balance",
-    //   authenticate,
-    //   environmentRouteMiddleware,
-    //   this.getBalance.bind(this)
-    // );
-
     this.router.post(
       "/v1/live/api-keys",
       authenticate,
@@ -125,6 +128,13 @@ export class MerchantController {
       authenticate,
       environmentRouteMiddleware,
       this.revokeApiKey.bind(this)
+    );
+
+    this.router.get(
+      "/v1/live/audit-logs",
+      authenticate,
+      environmentRouteMiddleware,
+      this.getMyAuditLogs.bind(this)
     );
 
     this.router.get("/countries", this.getActiveCountries.bind(this));
@@ -401,6 +411,36 @@ export class MerchantController {
         environment: pathEnv,
       });
       return res.status(400).json({ error: error.message });
+    }
+  }
+
+  private async getMyAuditLogs(req: Request, res: Response) {
+    try {
+      const merchantId = req.merchant?.id;
+
+      if (!merchantId)
+        return res.status(403).json({ error: "Merchant context required" });
+
+      const environment =
+        req.pathEnvironment === "live" ? Environment.LIVE : Environment.TEST;
+
+      const limit = Number(req.query.limit ?? 50);
+
+      const logs = await this.auditService.getMerchantLogs(
+        merchantId,
+        environment,
+        limit
+      );
+
+      res.json({
+        success: true,
+        data: logs,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: err.message,
+      });
     }
   }
 }

@@ -46,11 +46,17 @@ export interface PaymentIntent {
   expiresAt: string;
   createdAt: string;
 
-  riskScore: RiskScore;
+  riskScore: number;
 
   merchant: {
     businessName: string;
   };
+  riskAnalysis: {
+    score: number;
+    level: RiskLevel;
+  };
+
+  processingStartedAt?: Date;
 }
 
 export type PaymentFailureCode =
@@ -63,11 +69,13 @@ export type PaymentFailureCode =
   | "gateway_error"
   | "network_error";
 
-export interface RiskScore {
-  id: string;
+export interface RiskSignal {
+  factor: string;
   score: number;
-  level: "LOW" | "MEDIUM" | "HIGH" | "BLOCKED";
-  rulesTriggered: string[];
+  weight: number;
+  severity: "low" | "medium" | "high" | "critical";
+  // explanation: string;
+  // metadata?: Record<string, unknown> | null;
 }
 
 export interface Transaction {
@@ -80,7 +88,20 @@ export interface Transaction {
   environment: "TEST" | "LIVE";
   createdAt: string;
   processedAt?: string;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  cardBrand?: string;
+  cardLast4?: string;
+  riskSignals?: RiskSignal;
 }
+
+export interface RiskAnalyticsBucket {
+  level: RiskLevel;
+  count: number;
+  avgScore: number;
+}
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "BLOCKED";
+export type Severity = "critical" | "high" | "medium" | "low";
 
 export interface Analytics {
   summary: {
@@ -98,19 +119,6 @@ export interface Analytics {
     avgRisk: number;
   }>;
 }
-
-// export interface Refund {
-//   id: string;
-//   transactionId: string;
-//   merchantId: string;
-//   amount: number;
-//   environment: Environment;
-//   reason: string;
-//   notes?: string;
-//   status: "PENDING" | "SUCCEEDED" | "FAILED";
-//   processedAt?: string;
-//   createdAt: string;
-// }
 
 export type RefundStatus = "SUCCEEDED" | "PENDING" | "FAILED";
 
@@ -180,7 +188,7 @@ export interface ApiKey {
 export interface WebhookDelivery {
   id: string;
   event: string;
-  status: "PENDING" | "SUCCEEDED" | "FAILED" | "RETRYING";
+  status: WebhookStatus;
   attempts: number;
   maxAttempts: number;
   lastAttemptAt: string;

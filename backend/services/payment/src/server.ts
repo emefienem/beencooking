@@ -16,6 +16,7 @@ import {
   requestIdMiddleware,
   requestTracing,
 } from "@shared/middleware/security.middleware";
+import { PaymentJobScheduler } from "./jobs/scheduler";
 
 // load environment variables
 dotenv.config();
@@ -116,6 +117,8 @@ async function initializeService() {
 
     // ==================== ERROR HANDLER ====================
     app.use(errorLogger);
+    const jobScheduler = new PaymentJobScheduler(shardRouter);
+    jobScheduler.start();
 
     // Start server
     app.listen(PORT, () => {

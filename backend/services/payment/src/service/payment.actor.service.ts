@@ -8,8 +8,8 @@ import { RiskScoringService } from "../risk/risk.service";
 interface PaymentActorIdentifiers {
   deviceFingerprint?: string;
   ipAddress?: string;
-  bankAccountNumber?: string; // Will be hashed
-  senderName?: string; // Will be hashed
+  bankAccountNumber?: string; // will be hashed
+  senderName?: string; // will be hashed
   country?: string;
   userAgent?: string;
 }
@@ -42,8 +42,7 @@ export class PaymentActorService {
       ? this.hashIdentifier(senderName.toLowerCase().trim())
       : undefined;
 
-    // Use bankAccountHash as primary sharding key for bank transfers
-    // Fall back to deviceFingerprint or IP for card payments
+    // fall back to deviceFingerprint or IP for card payments
     const key =
       shardKey ||
       bankAccountHash ||
@@ -51,11 +50,11 @@ export class PaymentActorService {
       ipAddress ||
       crypto.randomUUID();
 
-    // Try to find existing actor
+    // try to find existing actor
     const existingActor = await this.shardRouter.executeScoped(
       key,
       async (db) => {
-        // Priority 1: Match by bank account (strongest signal for bank transfers)
+        // priority 1: Match by bank account (strongest signal for bank transfers)
         if (bankAccountHash) {
           const actor = await db.paymentActor.findFirst({
             where: { bankAccountHash },
@@ -63,7 +62,7 @@ export class PaymentActorService {
           if (actor) return actor;
         }
 
-        // Priority 2: Match by device + IP combo (for card payments)
+        // priority 2: Match by device + IP combo (for card payments)
         if (deviceFingerprint && ipAddress) {
           const actor = await db.paymentActor.findFirst({
             where: {
@@ -74,7 +73,7 @@ export class PaymentActorService {
           if (actor) return actor;
         }
 
-        // Priority 3: Match by device only
+        // priority 3: Match by device only
         if (deviceFingerprint) {
           const actor = await db.paymentActor.findFirst({
             where: { deviceFingerprint },
@@ -88,7 +87,7 @@ export class PaymentActorService {
     );
 
     if (existingActor) {
-      // Update last seen
+      // update last seen
       await this.shardRouter.executeScoped(key, async (db) => {
         await db.paymentActor.update({
           where: { id: existingActor.id },
@@ -104,7 +103,7 @@ export class PaymentActorService {
       return { id: existingActor.id, isNew: false };
     }
 
-    // Create new actor
+    // create new actor
     const newActor = await this.shardRouter.executeScoped(key, async (db) => {
       return db.paymentActor.create({
         data: {
@@ -129,9 +128,7 @@ export class PaymentActorService {
     return { id: newActor.id, isNew: true };
   }
 
-  /**
-   * Update actor's risk metrics after a transaction
-   */
+  /** update actor's risk metrics after a transaction */
   async updateActorMetrics(
     merchantUserId: string,
     actorId: string,
@@ -157,7 +154,7 @@ export class PaymentActorService {
         ? actor.transactionCount + 1
         : actor.transactionCount;
 
-      // Simple running average for risk score
+      // simple running average for risk score
       const newRiskScore =
         actor.transactionCount === 0
           ? riskScore
@@ -195,9 +192,7 @@ export class PaymentActorService {
     });
   }
 
-  /**
-   * Block a payment actor (e.g., after fraud detection)
-   */
+  /** block a payment actor (e.g., after fraud detection) */
   async blockActor(actorId: string, reason: string): Promise<void> {
     await this.shardRouter.executeScoped(actorId, async (db) => {
       await db.paymentActor.update({
@@ -213,9 +208,7 @@ export class PaymentActorService {
     Logger.warn("Blocked payment actor", { actorId, reason });
   }
 
-  /**
-   * Get actor's payment history for risk analysis
-   */
+  /** get actor's payment history for risk analysis */
   async getActorHistory(actorId: string) {
     return this.shardRouter.executeScoped(actorId, async (db) => {
       const actor = await db.paymentActor.findUnique({
@@ -232,9 +225,7 @@ export class PaymentActorService {
     });
   }
 
-  /**
-   * Hash identifier (bank account, name) consistently
-   */
+  /** hash identifier (bank account, name) consistently */
   private hashIdentifier(value: string): string {
     return crypto.createHash("sha256").update(value).digest("hex");
   }

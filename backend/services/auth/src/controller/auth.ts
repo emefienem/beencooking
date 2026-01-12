@@ -11,6 +11,7 @@ import {
 import { validate } from "@shared/validation/validate";
 import { Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
+import { getDeviceFingerprintFromHeaders } from "@shared/utils/helper";
 
 export class AuthController {
   public router: Router;
@@ -74,7 +75,6 @@ export class AuthController {
       (req.headers["x-correlation-id"] as string) || crypto.randomUUID();
 
     try {
-      // Rate limiting check
       const rateKey = `rate:login:${req.ip}`;
       const allowed = await this.redisClient.checkRateLimit(rateKey, 5, 900); // 5 attempts per 15 min
 
@@ -86,13 +86,21 @@ export class AuthController {
         return;
       }
 
+      const ipAddress =
+        (req.headers["x-forwarded-for"] as string)?.split(",")[0] ||
+        req.socket.remoteAddress ||
+        "";
+      const deviceFingerprint = getDeviceFingerprintFromHeaders(req);
+      const userAgent = req.headers["user-agent"];
+
       const result = await this.authService.login(
         {
           ...req.body,
-          ipAddress: req.ip,
-          userAgent: req.headers["user-agent"],
+          deviceFingerprint,
         },
-        correlationId
+        correlationId,
+        ipAddress,
+        userAgent
       );
 
       res.json({

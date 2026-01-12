@@ -1,3 +1,4 @@
+// backend/services/auth/src/service/auth.service.ts
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import speakeasy from "speakeasy";
@@ -9,6 +10,9 @@ import { LoginInput, RegisterInput, TokenPayload } from "../types/auth.types";
 import { AuditLogger, SecurityLogger, Logger } from "@shared/logger/logger";
 import { GlobalPrisma } from "@shared/database/global-prisma";
 import { CountryService } from "@shared/domain/country/country.config";
+import { extractDeviceName, inferDeviceType } from "@shared/utils/helper";
+import { Environment } from "@shared/generated/prisma";
+
 export class AuthService {
   private static readonly ACCESS_TOKEN_EXPIRY = "15m";
   private static readonly REFRESH_TOKEN_EXPIRY_DAYS = 7;
@@ -108,12 +112,14 @@ export class AuthService {
       }
 
       AuditLogger.audit("user.registered", {
+        actor: email,
+        actorType: "USER",
         userId,
         email,
         role,
         country,
         currency: defaultCurrency,
-
+        environment: Environment.TEST, // registration is always in test initially
         correlationId,
       });
 
@@ -135,14 +141,7 @@ export class AuthService {
     ipAddress?: string,
     userAgent?: string
   ) {
-    const {
-      email,
-      password,
-      twoFactorCode,
-      deviceFingerprint,
-      deviceName,
-      deviceType,
-    } = input;
+    const { email, password, twoFactorCode, deviceFingerprint } = input;
 
     try {
       // authenticate via global user
@@ -205,6 +204,8 @@ export class AuthService {
         throw new Error("User profile not found");
       }
 
+      const { deviceName } = extractDeviceName(userAgent);
+
       // device management
       let device: any;
       if (deviceFingerprint) {
@@ -226,8 +227,8 @@ export class AuthService {
             return await db.device.create({
               data: {
                 userId: user.id,
-                deviceName: deviceName || "Unknown Device",
-                deviceType: deviceType || "desktop",
+                deviceName,
+                deviceType: inferDeviceType(userAgent),
                 fingerprint: deviceFingerprint,
                 lastUsedAt: new Date(),
               },
@@ -287,9 +288,12 @@ export class AuthService {
       });
 
       AuditLogger.audit("user.login", {
+        actor: globalUser.email,
+        actorType: "USER",
         userId: user.id,
         email: globalUser.email,
         ipAddress,
+
         deviceId: device?.id,
         correlationId,
       });
@@ -333,6 +337,8 @@ export class AuthService {
         });
 
         AuditLogger.audit("token.refreshed", {
+          actor: cachedSession.email,
+          actorType: "USER",
           userId: cachedSession.userId,
           correlationId,
         });
@@ -445,6 +451,8 @@ export class AuthService {
       });
 
       AuditLogger.audit("password.reset_requested", {
+        actor: email,
+        actorType: "USER",
         userId: globalUser.id,
         email,
         correlationId,
@@ -513,6 +521,8 @@ export class AuthService {
       await this.redisClient.deleteAllSessions(resetRecord.userId);
 
       AuditLogger.audit("password.reset", {
+        actor: "system",
+        actorType: "SYSTEM",
         userId: resetRecord.userId,
         correlationId,
       });
@@ -583,6 +593,8 @@ export class AuthService {
 
       SecurityLogger.twoFactorEnabled(userId);
       AuditLogger.audit("2fa.enabled", {
+        actor: globalUser.email,
+        actorType: "USER",
         userId,
         correlationId,
       });
@@ -627,6 +639,8 @@ export class AuthService {
 
       SecurityLogger.twoFactorDisabled(userId);
       AuditLogger.audit("2fa.disabled", {
+        actor: globalUser.email,
+        actorType: "USER",
         userId,
         correlationId,
       });
@@ -664,6 +678,8 @@ export class AuthService {
       ]);
 
       AuditLogger.audit("user.logout", {
+        actor: "user",
+        actorType: "USER",
         userId: session.userId,
         correlationId,
       });
@@ -685,7 +701,11 @@ export class AuthService {
 
       await this.redisClient.deleteAllSessions(userId);
 
-      AuditLogger.audit("user.logout_all", { userId });
+      AuditLogger.audit("user.logout_all", {
+        actor: "user",
+        actorType: "USER",
+        userId,
+      });
     } catch (error: any) {
       Logger.error("Logout all devices failed", {
         userId,
@@ -725,7 +745,12 @@ export class AuthService {
         });
       });
 
-      AuditLogger.audit("device.trusted", { userId, deviceId });
+      AuditLogger.audit("device.trusted", {
+        actor: "user",
+        actorType: "USER",
+        userId,
+        deviceId,
+      });
       return { success: true };
     } catch (error: any) {
       Logger.error("Trust device failed", {
@@ -749,7 +774,12 @@ export class AuthService {
         });
       });
 
-      AuditLogger.audit("device.removed", { userId, deviceId });
+      AuditLogger.audit("device.removed", {
+        actor: "user",
+        actorType: "USER",
+        userId,
+        deviceId,
+      });
       return { success: true };
     } catch (error: any) {
       Logger.error("Remove device failed", {

@@ -30,7 +30,7 @@ export interface LoginInput {
   twoFactorCode?: string;
   deviceFingerprint?: string;
   deviceName?: string;
-  deviceType?: string;
+  deviceType?: "mobile" | "tablet" | "desktop";
 }
 
 export interface TokenPayload {

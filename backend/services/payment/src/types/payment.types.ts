@@ -8,7 +8,7 @@ import {
   Transaction,
   TransactionStatus,
 } from "@shared/generated/prisma";
-import { Decimal } from "@shared/generated/prisma/runtime/library";
+import { Decimal, JsonValue } from "@shared/generated/prisma/runtime/library";
 
 export interface TierLimit {
   maxAmount: Decimal;
@@ -47,9 +47,12 @@ export type PublicPaymentIntentDTO = {
   status: PaymentIntentStatus;
   description?: string | null;
   expiresAt?: Date | null;
-
   merchant: {
     businessName: string;
+  };
+  riskAnalysis: {
+    score?: number;
+    level?: RiskLevel;
   };
 };
 
@@ -71,6 +74,7 @@ export type MerchantPaymentIntentDTO = {
     level: RiskLevel;
     rulesTriggered: string[];
     recommendation: string;
+    signals: JsonValue;
   } | null;
 };
 

@@ -1,3 +1,4 @@
+// backend/shared/src/middleware/security.middleware.ts
 import { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
 import crypto from "crypto";
@@ -32,11 +33,13 @@ export const corsOptions: CorsOptions = {
     "Authorization",
     "X-API-Key",
     "X-Webhook-Signature",
+    "Idempotency-Key",
   ],
   exposedHeaders: [
     "X-RateLimit-Limit",
     "X-RateLimit-Remaining",
     "X-RateLimit-Reset",
+    "idempotency-key",
   ],
   maxAge: 86400, // 24 hours
 };

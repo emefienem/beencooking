@@ -2,15 +2,19 @@
 import { SupportedCountry } from "@shared/domain/country/country.config";
 import { Currency, RiskLevel } from "@shared/generated/prisma";
 
+export type RiskContext = "INTENT" | "TRANSACTION";
+
 export interface RiskSignal {
   factor: string;
   weight: number;
   score: number;
   description: string;
   severity: "low" | "medium" | "high" | "critical";
+  metadata?: Record<string, unknown>;
 }
 
 export interface RiskInput {
+  context: RiskContext;
   paymentIntentId: string;
   paymentActorId?: string;
   amount: number;
@@ -31,4 +35,5 @@ export interface RiskResult {
     critical_signals: number;
     high_signals: number;
   };
+  rulesTriggered: string[];
 }

@@ -25,6 +25,7 @@
     "express": "^5.2.1",
     "ipinfo": "^1.5.2",
     "kafkajs": "^2.2.4",
+    "node-cron": "^4.2.1",
     "zod": "^4.1.13"
   },
   "devDependencies": {

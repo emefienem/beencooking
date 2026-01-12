@@ -1,11 +1,25 @@
+// backend/shared/src/logger/logger.ts
 import winston from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
 import { Request, Response, NextFunction } from "express";
 import { sanitizeCardData } from "../middleware/security.middleware";
 import { AuditService } from "./audit";
 import { ApiKeyEnvironment } from "@shared/generated/prisma";
+import { ShardRouter } from "@shared/database/shard-router";
 
 /* ==================== LOGGER CONFIGURATION ==================== */
+let _shardRouter: ShardRouter | null = null;
+let _auditService: AuditService | null = null;
+
+export function getShardRouter() {
+  if (!_shardRouter) _shardRouter = new ShardRouter();
+  return _shardRouter;
+}
+
+export function getAuditService() {
+  if (!_auditService) _auditService = new AuditService(getShardRouter());
+  return _auditService;
+}
 
 // define custom log levels
 const logLevels = {
@@ -279,6 +293,9 @@ export const PaymentLogger = {
 
 /** ==================== SECURITY LOGGING HELPERS ==================== */
 export const SecurityLogger = {
+  systemEvent(action: string, meta: Record<string, any>) {
+    Logger.security(action, { ...meta });
+  },
   loginAttempt(email: string, success: boolean, ip?: string) {
     Logger.security(`Login ${success ? "successful" : "failed"}`, {
       email,
@@ -328,78 +345,86 @@ export const SecurityLogger = {
 /** ==================== AUDIT LOGGING HELPERS ==================== */
 export const AuditLogger = {
   audit(action: string, meta: Record<string, any>) {
-    AuditService.log({
+    const {
+      actor,
+      actorType,
+      merchantId,
+      userId,
+      environment,
+      resource,
+      resourceId,
+      ipAddress,
+      userAgent,
+      ...metadata
+    } = meta;
+
+    getAuditService().log({
       action,
-      ...meta,
+      actor,
+      actorType,
+      merchantId,
+      userId,
+      environment: environment,
+      resource,
+      resourceId,
+      ipAddress,
+      userAgent,
+      metadata,
     });
   },
-  balanceChanged(
-    merchantId: string,
-    oldBalance: number,
-    newBalance: number,
-    reason: string
-  ) {
-    AuditService.log({
-      action: "Balance changed",
-      resource: "merchant",
-      resourceId: merchantId,
-      metadata: {
-        oldBalance,
-        newBalance,
-        difference: newBalance - oldBalance,
-        reason,
-      },
-    });
-    // Logger.audit("Balance changed", {
-    //   merchantId,
-    //   oldBalance,
-    //   newBalance,
-    //   difference: newBalance - oldBalance,
-    //   reason,
-    // });
-  },
+  // balanceChanged(
+  //   merchantId: string,
+  //   oldBalance: number,
+  //   newBalance: number,
+  //   reason: string
+  // ) {
+  //   getAuditService().log({
+  //     action: "Balance changed",
+  //     resource: "merchant",
+  //     resourceId: merchantId,
+  //     metadata: {
+  //       oldBalance,
+  //       newBalance,
+  //       difference: newBalance - oldBalance,
+  //       reason,
+  //     },
+  //   });
+  // },
 
-  merchantVerified(merchantId: string) {
-    // Logger.audit("Merchant verified", { merchantId });
-    AuditService.log({
-      action: "Merchant verified",
-      resource: "merchant",
-      resourceId: merchantId,
-    });
-  },
+  // merchantVerified(merchantId: string) {
+  //   getAuditService().log({
+  //     action: "Merchant verified",
+  //     resource: "merchant",
+  //     resourceId: merchantId,
+  //   });
+  // },
 
-  merchantSuspended(merchantId: string, reason: string) {
-    // Logger.audit("Merchant suspended", { merchantId, reason });
-    AuditService.log({
-      action: "Merchant suspended",
-      resource: "merchant",
-      resourceId: merchantId,
-      metadata: { reason },
-    });
-  },
+  // merchantSuspended(merchantId: string, reason: string) {
+  //   getAuditService().log({
+  //     action: "Merchant suspended",
+  //     resource: "merchant",
+  //     resourceId: merchantId,
+  //     metadata: { reason },
+  //   });
+  // },
 
-  settingsChanged(userId: string, changes: Record<string, any>) {
-    // Logger.audit("Settings changed", {
-    //   userId,
-    //   changes,
-    // });
-    AuditService.log({
-      action: "Settings changed",
-      resource: "user",
-      resourceId: userId,
-      metadata: changes,
-    });
-  },
+  // settingsChanged(userId: string, changes: Record<string, any>) {
+  //   getAuditService().log({
+  //     action: "Settings changed",
+  //     resource: "user",
+  //     resourceId: userId,
+  //     metadata: changes,
+  //   });
+  // },
 
-  dataExported(userId: string, dataType: string) {
-    // Logger.audit("Data exported", { userId, dataType });
-    AuditService.log({
-      action: "Data exported",
-      resource: "user",
-      resourceId: userId,
-      metadata: { dataType },
-    });
-  },
+  // dataExported(userId: string, dataType: string) {
+  //   getAuditService().log({
+  //     action: "Data exported",
+  //     resource: "user",
+  //     resourceId: userId,
+  //     metadata: { dataType },
+  //   });
+  // },
 };
 
 /** ==================== PERFORMANCE LOGGING ==================== */
@@ -433,28 +458,3 @@ export class PerformanceLogger {
     }
   }
 }
-
-// ==================== EXAMPLE USAGE ====================
-
-/*
-// In your service files:
-
-import { Logger, PaymentLogger, SecurityLogger, PerformanceLogger } from './config/logger';
-
-// Basic logging
-Logger.info('User registered', { userId: '123', email: 'user@example.com' });
-Logger.error('Database connection failed', error);
-
-// Payment logging
-PaymentLogger.intentCreated(merchantId, intentId, 99.99);
-PaymentLogger.paymentCompleted(intentId, transactionId, 99.99);
-
-// Security logging
-SecurityLogger.loginAttempt(email, true, req.ip);
-SecurityLogger.suspiciousActivity('Multiple failed login attempts', { email });
-
-// Performance logging
-const perf = new PerformanceLogger('Database query', { query: 'SELECT * FROM users' });
-// ... perform operation
-perf.end({ rowsReturned: 100 });
-*/

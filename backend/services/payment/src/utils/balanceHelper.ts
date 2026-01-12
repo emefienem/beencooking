@@ -1,3 +1,4 @@
+// backend/services/payment/src/utils/balanceHelper.ts
 import type { ShardRouter } from "@shared/database/shard-router";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 

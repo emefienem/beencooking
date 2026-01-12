@@ -19,7 +19,6 @@
     "build:shared": "npm --workspace shared run build"
   },
   "dependencies": {
-    "cors": "^2.8.5",
     "express": "^5.2.1"
   }
 }

@@ -1,3 +1,4 @@
+// backend/shared/src/domain/environment/limited.mode.guard.ts
 import { ShardRouter } from "@shared/database/shard-router";
 
 export class LimitedModeGuard {

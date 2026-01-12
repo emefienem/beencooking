@@ -12,7 +12,7 @@ import {
   Lock,
   Mail,
 } from "lucide-react";
-// import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -20,7 +20,7 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [activeCountries, setActiveCountries] = useState<any[]>([]);
-
+  const navigate = useNavigate();
   useEffect(() => {
     const fetchCountries = async () => {
       try {
@@ -59,7 +59,8 @@ function LoginPage() {
 
         toast.success("Login successful!");
 
-        window.location.href = "/";
+        // window.location.href = "/dashboard";
+        navigate("/dashboard");
       } else {
         if (formData.password !== formData.confirmPassword) {
           toast.error("Passwords do not match");
@@ -76,7 +77,59 @@ function LoginPage() {
         setIsLogin(true);
       }
     } catch (err: any) {
-      toast.error(err.message || "Authentication failed");
+      // toast.error(err.message || "Authentication failed");
+      console.error("Full error object:", err);
+      console.error("Error response:", err?.response);
+
+      // Try multiple paths to get the error message
+      let errorMessage = "An unexpected error occurred";
+
+      if (err?.response?.data?.error) {
+        errorMessage = err.response.data.error;
+      } else if (err?.response?.data?.message) {
+        errorMessage = err.response.data.message;
+      } else if (err?.message) {
+        errorMessage = err.message;
+      } else if (isLogin) {
+        errorMessage =
+          "Login failed. Please check your credentials and try again.";
+      } else {
+        errorMessage =
+          "Registration failed. Please check your details and try again.";
+      }
+
+      // Map common backend errors to user-friendly messages
+      const errorMap: Record<string, string> = {
+        "Invalid credentials":
+          "Email or password is incorrect. Please try again.",
+        "Email already registered":
+          "This email is already in use. Please login or use a different email.",
+        "Too many login attempts":
+          "Too many failed attempts. Please try again in 15 minutes.",
+        "User profile not found": "Account error. Please contact support.",
+        "Invalid 2FA code":
+          "The two-factor authentication code is invalid or expired.",
+        "Business name required for merchants":
+          "Please enter your business name to continue.",
+      };
+
+      // Replace with user-friendly version if available
+      const friendlyMessage = errorMap[errorMessage] || errorMessage;
+
+      // Show error with custom styling and longer duration
+      toast.error(friendlyMessage, {
+        duration: 6000, // 6 seconds
+        style: {
+          background: "#FEE2E2",
+          color: "#991B1B",
+          border: "1px solid #FCA5A5",
+          padding: "16px",
+          borderRadius: "8px",
+          fontSize: "14px",
+          maxWidth: "500px",
+        },
+        icon: "❌",
+      });
     } finally {
       setLoading(false);
     }
@@ -95,9 +148,7 @@ function LoginPage() {
                 <CreditCard className="w-8 h-8 text-white" />
               </div>
               <div>
-                <h1 className="text-4xl font-bold text-gray-900">
-                  PaymentFlow
-                </h1>
+                <h1 className="text-4xl font-bold text-gray-900">EBINUM</h1>
                 <p className="text-gray-600">
                   Beyond Payment, Into Intelligence
                 </p>
@@ -117,7 +168,7 @@ function LoginPage() {
             </div>
             <div className="mt-12 p-6 bg-white bg-opacity-60 backdrop-blur-sm rounded-2xl border border-white shadow-xl">
               <p className="text-gray-700 italic mb-2">
-                "PaymentFlow transformed how we handle transactions. Setup was
+                "EBINUM transformed how we handle transactions. Setup was
                 seamless and the dashboard is incredibly intuitive."
               </p>
               <p className="text-sm text-gray-600 font-semibold">
@@ -274,7 +325,7 @@ function LoginPage() {
           <div className="md:hidden mt-8 text-center">
             <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
               <Lock className="w-4 h-4" />
-              <span>Secured by PaymentFlow</span>
+              <span>Secured by EBINUM</span>
             </div>
           </div>
         </div>

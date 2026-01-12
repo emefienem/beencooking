@@ -2,6 +2,7 @@
 import { MerchantTier, TransactionStatus } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { ShardRouter } from "@shared/database/shard-router";
+import { AuditLogger, Logger } from "@shared/logger/logger";
 
 export class MerchantService {
   private static shardRouter = new ShardRouter();
@@ -43,7 +44,10 @@ export class MerchantService {
       let reason = "";
 
       // auto-upgrade based on KYC
-      if (merchant.kycStatus === "APPROVED" && merchant.tier === "NEW") {
+      if (
+        merchant.kycStatus === "APPROVED" &&
+        merchant.tier === MerchantTier.NEW
+      ) {
         newTier = MerchantTier.VERIFIED;
         reason = "KYC_APPROVED";
       }
@@ -51,7 +55,7 @@ export class MerchantService {
       // upgrade to enterprise based on balance
       if (
         merchant.liveBalance.toNumber() > 500_000 &&
-        merchant.tier === "VERIFIED"
+        merchant.tier === MerchantTier.VERIFIED
       ) {
         newTier = MerchantTier.ENTERPRISE;
         reason = "HIGH_VOLUME";
@@ -77,55 +81,60 @@ export class MerchantService {
 
       if (!newTier || newTier === merchant.tier) return;
 
-      await db.$transaction([
-        db.merchant.update({
-          where: { id: merchantId },
-          data: { tier: newTier },
-        }),
-        db.auditLog.create({
-          data: {
-            userId: merchant.userId,
-            action: "merchant.tier.updated",
-            resource: "merchant",
-            resourceId: merchantId,
-            metadata: {
-              oldTier: merchant.tier,
-              newTier,
-              reason,
-            },
-          },
-        }),
-      ]);
+      // update merchant tier
+      await db.merchant.update({
+        where: { id: merchantId },
+        data: { tier: newTier },
+      });
 
-      console.log(
-        `✅ Merchant ${merchantId} tier updated: ${merchant.tier} → ${newTier}`
-      );
+      AuditLogger.audit("merchant.tier.updated", {
+        actor: "system",
+        actorType: "SYSTEM",
+        merchantId,
+        userId: merchant.userId,
+        resource: "merchant",
+        resourceId: merchantId,
+        metadata: {
+          oldTier: merchant.tier,
+          newTier,
+          reason,
+        },
+      });
+
+      Logger.info("Merchant tier updated", {
+        merchantId,
+        oldTier: merchant.tier,
+        newTier,
+        reason,
+      });
     });
   }
 
   /** ADMIN */
-  static async restrictMerchantTier(
-    userId: string,
-    merchantId: string,
-    reason: string,
-    adminUserId?: string
-  ): Promise<void> {
-    await this.shardRouter.executeScoped(userId, async (db) => {
-      await db.$transaction([
-        db.merchant.update({
-          where: { id: merchantId },
-          data: { tier: MerchantTier.RESTRICTED },
-        }),
-        db.auditLog.create({
-          data: {
-            userId: adminUserId,
-            action: "merchant.tier.restricted",
-            resource: "merchant",
-            resourceId: merchantId,
-            metadata: { reason },
-          },
-        }),
-      ]);
-    });
-  }
+  // static async restrictMerchantTier(
+  //   userId: string,
+  //   merchantId: string,
+  //   reason: string,
+  //   adminUserId?: string
+  // ): Promise<void> {
+  //   await this.shardRouter.executeScoped(userId, async (db) => {
+  //     await db.$transaction([
+  //       db.merchant.update({
+  //         where: { id: merchantId },
+  //         data: { tier: MerchantTier.RESTRICTED },
+  //       }),
+  //     ]);
+  //     AuditLogger.audit("merchant.tier.restricted", {
+  //       actor: "system",
+  //       actorType: "SYSTEM",
+  //       merchantId,
+  //       userId: adminUserId,
+  //       resource: "merchant",
+  //       resourceId: merchantId,
+  //       metadata: {
+  //         reason,
+  //       },
+  //     });
+  //   });
+  // }
 }

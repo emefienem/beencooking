@@ -1,3 +1,4 @@
+// backend/shared/src/database/prisma-shard.ts
 import { PrismaClient } from "../generated/prisma";
 
 const shardClients = new Map<number, PrismaClient>();

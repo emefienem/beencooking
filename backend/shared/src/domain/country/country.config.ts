@@ -1,3 +1,4 @@
+// backend/shared/src/domain/country/country.config.ts
 export enum SupportedCountry {
   // europe (MVP - Active)
   DE = "DE", // Germany

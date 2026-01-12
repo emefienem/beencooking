@@ -1,3 +1,4 @@
+// backend/shared/src/domain/environment/environment.resolver.ts
 import { KYCStatus } from "@shared/generated/prisma";
 import { MerchantMode } from "./merchant.mode";
 

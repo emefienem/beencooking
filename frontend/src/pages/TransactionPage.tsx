@@ -1,9 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../api/client";
 import { useState } from "react";
-import { RefreshCw, RotateCcw } from "lucide-react";
+import { RefreshCw, RotateCcw, Shield, Zap } from "lucide-react";
 import CreateRefundModal from "@/components/CreateRefundModal";
 import { formatMoney } from "@/utils/helper";
+import RiskIntelligenceDashboard from "../components/RiskIntelligenceDashboard";
+import TransactionDetailModal from "@/components/TransactionDetailModal";
+// import type { RiskLevel } from "@/types/index.types";
 
 interface TransactionsPageProps {
   merchant: {
@@ -17,6 +20,7 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
   const queryClient = useQueryClient();
 
   const [refundTx, setRefundTx] = useState<any | null>(null);
+  const [selectedTx, setSelectedTx] = useState<any | null>(null);
 
   const filters = {
     limit: 50,
@@ -43,6 +47,13 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
     PARTIALLY_REFUNDED: "bg-purple-200 text-purple-700",
   };
 
+  const riskColors: Record<string, string> = {
+    LOW: "bg-green-100 text-green-700",
+    MEDIUM: "bg-yellow-100 text-yellow-700",
+    HIGH: "bg-orange-100 text-orange-700",
+    BLOCKED: "bg-red-100 text-red-700",
+  };
+
   if (isLoading) {
     return (
       <div className="p-10 flex justify-center">
@@ -60,7 +71,6 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
           View all payment activity across all statuses
         </p>
       </div>
-
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm">
@@ -77,6 +87,9 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
               </th>
               <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
                 Method
+              </th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
+                Risk
               </th>
               <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
                 Date
@@ -119,6 +132,39 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
 
                   <td className="px-4 py-3">{tx.paymentMethod}</td>
 
+                  <td className="px-4 py-3">
+                    {tx.riskScore !== null ? (
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={` px-2 py-0.5 rounded text-xs cursor-pointer font-medium ${
+                            riskColors[tx.riskLevel]
+                          }`}
+                          onClick={() => {
+                            setSelectedTx(tx);
+                          }}
+                        >
+                          {tx.riskScore}
+                        </span>
+                        {/* Add these badges */}
+                        {tx.riskLevel === "LOW" && tx.riskScore < 30 && (
+                          <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded flex items-center gap-1">
+                            <Zap className="w-3 h-3" />
+                            Fast-tracked
+                          </span>
+                        )}
+
+                        {tx.riskLevel === "BLOCKED" && (
+                          <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded flex items-center gap-1">
+                            <Shield className="w-3 h-3" />
+                            Fraud prevented
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-gray-400">—</span>
+                    )}
+                  </td>
+
                   <td className="px-4 py-3 text-gray-600">
                     {new Date(tx.createdAt).toLocaleString()}
                   </td>
@@ -126,7 +172,10 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
                   <td className="px-4 py-3 text-right">
                     {canRefund ? (
                       <button
-                        onClick={() => setRefundTx(tx)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRefundTx(tx);
+                        }}
                         className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 text-sm"
                       >
                         <RotateCcw className="w-4 h-4" />
@@ -153,7 +202,14 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
           </tbody>
         </table>
       </div>
-
+      {selectedTx && (
+        <TransactionDetailModal
+          transaction={selectedTx}
+          onClose={() => setSelectedTx(null)}
+        >
+          <RiskIntelligenceDashboard riskAnalysis={selectedTx.riskAnalysis} />
+        </TransactionDetailModal>
+      )}
       {/* Refund Modal */}
       {refundTx && (
         <CreateRefundModal

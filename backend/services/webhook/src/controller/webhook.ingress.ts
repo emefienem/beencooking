@@ -4,7 +4,6 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { Logger } from "@shared/logger/logger";
 import { WebhookSigner } from "../webhook.signer";
 import { EncryptionService } from "@shared/utils/encryption.service";
-import { authenticate } from "@shared/middleware/auth.middleware";
 import { Environment, WebhookStatus } from "@shared/generated/prisma";
 
 export class WebhookIngressController {

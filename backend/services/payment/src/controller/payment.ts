@@ -4,15 +4,17 @@ import { PaymentService } from "../service/payment.service";
 import { KafkaProducer } from "../kafka/producer";
 import { RedisClient } from "@shared/database/redis";
 import { Logger, PaymentLogger, SecurityLogger } from "@shared/logger/logger";
-import { getDeviceFingerprintFromHeaders } from "../utils/helper";
+import { getDeviceFingerprintFromHeaders } from "@shared/utils/helper";
 import { ShardRouter } from "@shared/database/shard-router";
 import { authenticate } from "@shared/middleware/auth.middleware";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
 import { Environment } from "@shared/generated/prisma";
+import { IdempotencyMiddleware } from "../middleware/idempotency.middleware";
 
 export class PaymentController {
   public router: Router;
   private paymentService: PaymentService;
+  private idempotency: IdempotencyMiddleware;
 
   constructor(
     private kafkaProducer: KafkaProducer,
@@ -25,6 +27,8 @@ export class PaymentController {
       redisClient,
       kafkaProducer
     );
+    this.idempotency = new IdempotencyMiddleware(this.shardRouter);
+
     this.initializeRoutes();
   }
 
@@ -41,12 +45,6 @@ export class PaymentController {
       environmentRouteMiddleware,
       this.getPayment.bind(this)
     );
-    this.router.get(
-      "/v1/test/merchant-intents/:id",
-      environmentRouteMiddleware,
-      authenticate,
-      this.getMerchantPayment.bind(this)
-    );
     this.router.post(
       "/v1/test/confirm-intent/:id",
       environmentRouteMiddleware,
@@ -61,6 +59,11 @@ export class PaymentController {
       "/v1/test/process-payment/:id",
       environmentRouteMiddleware,
       this.processPayment.bind(this)
+    );
+    this.router.post(
+      "/v1/test/recover-intent/:id",
+      environmentRouteMiddleware,
+      this.recoverPayment.bind(this)
     );
     this.router.post(
       "/v1/test/refund",
@@ -83,7 +86,6 @@ export class PaymentController {
     this.router.post(
       "/v1/test/disputes/create",
       environmentRouteMiddleware,
-      authenticate,
       this.createDispute.bind(this)
     );
     this.router.post(
@@ -111,12 +113,6 @@ export class PaymentController {
       environmentRouteMiddleware,
       this.getPayment.bind(this)
     );
-    this.router.get(
-      "/v1/live/merchant-intents/:id",
-      environmentRouteMiddleware,
-      authenticate,
-      this.getMerchantPayment.bind(this)
-    );
     this.router.post(
       "/v1/live/confirm-intent/:id",
       environmentRouteMiddleware,
@@ -131,6 +127,11 @@ export class PaymentController {
       "/v1/live/process-payment/:id",
       environmentRouteMiddleware,
       this.processPayment.bind(this)
+    );
+    this.router.post(
+      "/v1/live/recover-intent/:id",
+      environmentRouteMiddleware,
+      this.recoverPayment.bind(this)
     );
     this.router.post(
       "/v1/live/refund",
@@ -154,7 +155,6 @@ export class PaymentController {
     this.router.post(
       "/v1/live/disputes/create",
       environmentRouteMiddleware,
-      authenticate,
       this.createDispute.bind(this)
     );
     this.router.post(
@@ -201,7 +201,6 @@ export class PaymentController {
     try {
       const {
         amount,
-        currency,
         description,
         bankAccountNumber,
         senderName,
@@ -359,6 +358,14 @@ export class PaymentController {
       });
     }
 
+    const idempotencyKey = req.headers["idempotency-key"] as string;
+
+    if (!idempotencyKey) {
+      return res.status(400).json({
+        error: "Idempotency-Key header is required",
+      });
+    }
+
     try {
       const {
         paymentMethod,
@@ -379,19 +386,27 @@ export class PaymentController {
 
       PaymentLogger.paymentProcessing(paymentIntentId, paymentMethod);
 
-      const result = await this.paymentService.processPayment(
-        {
-          paymentIntentId,
-          paymentMethod,
-          cardLast4,
-          cardBrand,
-          senderBankName,
-          senderAccountLast4,
-          ipAddress,
-          userAgent: req.headers["user-agent"] || "",
-          simulation,
-        },
-        pathEnv
+      const result = await this.idempotency.process(
+        idempotencyKey,
+        paymentIntentId,
+        "/process-payment",
+        req.body,
+        () =>
+          this.paymentService.processPayment(
+            {
+              paymentIntentId,
+              paymentMethod,
+              cardLast4,
+              cardBrand,
+              senderBankName,
+              senderAccountLast4,
+              ipAddress,
+              userAgent: req.headers["user-agent"] || "",
+              simulation,
+              deviceFingerprint: getDeviceFingerprintFromHeaders(req),
+            },
+            pathEnv
+          )
       );
 
       PaymentLogger.paymentCompleted(
@@ -420,24 +435,23 @@ export class PaymentController {
     }
   }
 
-  /**
-   * Get payment intent details
-   * REQUIRES MERCHANT AUTH
-   */
-  private async getPayment(req: Request, res: Response) {
-    // if (!req.merchant) {
-    //   return res.status(403).json({ error: "Merchant access required" });
-    // }
+  private async recoverPayment(req: Request, res: Response) {
     const pathEnv = req.pathEnvironment;
+
     try {
-      const result = await this.paymentService.getPublicPaymentIntent(
-        req.params.id,
+      const paymentIntentId = req.params.id;
+
+      if (!paymentIntentId) {
+        return res.status(400).json({
+          success: false,
+          error: "Payment Intent ID is required",
+        });
+      }
+
+      const result = await this.paymentService.recoverPaymentIntent(
+        paymentIntentId,
         pathEnv
       );
-
-      if (!result) {
-        return res.status(404).json({ error: "Payment intent not found" });
-      }
 
       res.json({
         success: true,
@@ -445,6 +459,11 @@ export class PaymentController {
         data: result,
       });
     } catch (error: any) {
+      Logger.error("Failed to recover payment intent", {
+        error: error.message,
+        environment: pathEnv,
+      });
+
       res.status(400).json({
         success: false,
         environment: pathEnv,
@@ -453,19 +472,14 @@ export class PaymentController {
     }
   }
 
-  private async getMerchantPayment(req: Request, res: Response) {
-    const userId = req.user?.userId;
-    const merchantId = req.merchant?.id;
-    if (!userId || !merchantId) throw new Error("User is required");
+  private async getPayment(req: Request, res: Response) {
     // if (!req.merchant) {
     //   return res.status(403).json({ error: "Merchant access required" });
     // }
     const pathEnv = req.pathEnvironment;
     try {
-      const result = await this.paymentService.getMerchantPaymentIntent(
+      const result = await this.paymentService.getPublicPaymentIntent(
         req.params.id,
-        userId,
-        merchantId,
         pathEnv
       );
 
@@ -613,10 +627,6 @@ export class PaymentController {
   }
 
   private async createDispute(req: Request, res: Response) {
-    if (!req.merchant) {
-      return res.status(403).json({ error: "Merchant access required" });
-    }
-
     const pathEnv = req.pathEnvironment;
     try {
       const { transactionId, amount, reason } = req.body;
