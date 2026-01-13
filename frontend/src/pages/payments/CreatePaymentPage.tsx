@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/client";
 import type { PaymentIntent } from "../../types/index.types";
+import { useMerchant } from "@/context/AuthContext";
 
 type CreatePaymentData = {
   amount: number;
@@ -10,7 +11,8 @@ type CreatePaymentData = {
   description?: string;
 };
 
-function CreatePaymentPage({ merchant }: any) {
+function CreatePaymentPage() {
+  const merchant = useMerchant();
   const env = api.getEnvironment();
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("EUR");
@@ -38,8 +40,14 @@ function CreatePaymentPage({ merchant }: any) {
       );
       toast.success("Payment link created!");
     },
-    onError: (err: any) =>
-      toast.error(err.message || "Failed to create payment link"),
+    onError: (err: any) => {
+      const message =
+        err?.response?.data?.error ||
+        err?.message ||
+        "Failed to create payment link";
+      toast.error(message);
+      // toast.error(err.message || "Failed to create payment link"),
+    },
   });
 
   const handleSubmit = () => {
@@ -133,7 +141,7 @@ function CreatePaymentPage({ merchant }: any) {
         <button
           onClick={handleSubmit}
           disabled={createMutation.isPending}
-          className={`w-full py-3 rounded-lg text-white font-semibold transition-colors ${
+          className={`w-full py-3 rounded-lg text-white font-semibold transition-colors cursor-pointer ${
             createMutation.isPending
               ? "bg-indigo-300 cursor-not-allowed"
               : "bg-indigo-600 hover:bg-indigo-700"

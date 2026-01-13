@@ -15,10 +15,12 @@ export interface Merchant {
   businessName: string;
   businessEmail?: string;
   businessPhone?: string;
-  testBalance: number;
-  liveBalance: number;
-  testCurrency: string;
-  liveCurrency: string;
+  balance: number;
+  // testBalance: number;
+  // liveBalance: number;
+  currency: string;
+  // testCurrency: string;
+  // liveCurrency: string;
   kycStatus: "NOT_STARTED" | "PENDING" | "APPROVED" | "REJECTED";
   isVerified: boolean;
   isSuspended: boolean;
@@ -74,6 +76,7 @@ export interface RiskSignal {
   score: number;
   weight: number;
   severity: "low" | "medium" | "high" | "critical";
+
   // explanation: string;
   // metadata?: Record<string, unknown> | null;
 }
@@ -92,13 +95,15 @@ export interface Transaction {
   riskLevel: RiskLevel;
   cardBrand?: string;
   cardLast4?: string;
-  riskSignals?: RiskSignal;
+  riskAnalysis?: RiskAnalyticsBucket;
 }
 
 export interface RiskAnalyticsBucket {
-  level: RiskLevel;
   count: number;
   avgScore: number;
+  score: number;
+  level: RiskLevel;
+  signals: RiskSignal[];
 }
 export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "BLOCKED";
 export type Severity = "critical" | "high" | "medium" | "low";
@@ -202,3 +207,47 @@ export interface WebhookDelivery {
 }
 
 export type WebhookStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "RETRYING";
+
+export interface SavingsStats {
+  // chargeback/dispute statistics
+  disputesPrevented: {
+    count: number;
+    value: number;
+    description: string;
+  };
+
+  chargebackMetrics: {
+    disputesLost: {
+      count: number;
+      amount: number;
+      feesSaved: number;
+    };
+    disputesWon: {
+      count: number;
+      amount: number;
+      description: string;
+    };
+    totalFeesAvoided: number;
+  };
+  blockedTransactions: number;
+  blockedValue: number;
+  fraudPreventionValue: number;
+  successRateImprovement: number;
+  vsIndustryAverage: string;
+  industryAverage: number;
+  yourSuccessRate: number;
+  retryRecovery: number;
+  fastTrackedCount: number;
+  reviewedApprovedCount: number;
+  totalSavings: number;
+  totalTransactions: number;
+  successfulTransactions: number;
+  failureRate: string;
+  totalDisputes: number;
+  disputeWinRate: number;
+}
+
+export interface SavingsDashboardProps {
+  merchant: any;
+  timeRange?: number;
+}

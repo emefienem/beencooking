@@ -10,11 +10,11 @@ import {
 } from "lucide-react";
 import api from "../api/client";
 import type {
-  Merchant,
   RiskAnalyticsBucket,
   RiskLevel,
   Transaction,
 } from "@/types/index.types";
+import { useMerchant } from "@/context/AuthContext";
 
 interface RiskSignalSummary {
   factor: string;
@@ -27,10 +27,12 @@ const analyzeTopRiskSignals = (
   const signalCount: Record<string, number> = {};
 
   transactions.forEach((tx) => {
-    if (!tx.riskSignals || !Array.isArray(tx.riskSignals)) return;
+    const signals = tx.riskAnalysis?.signals;
 
-    tx.riskSignals.forEach((signal: string) => {
-      signalCount[signal] = (signalCount[signal] || 0) + 1;
+    if (!signals || signals.length === 0) return;
+
+    signals.forEach((signal) => {
+      signalCount[signal.factor] = (signalCount[signal.factor] ?? 0) + 1;
     });
   });
 
@@ -40,13 +42,8 @@ const analyzeTopRiskSignals = (
     .slice(0, 5);
 };
 
-interface RiskIntelligencePageProps {
-  merchant: Merchant;
-}
-
-const RiskIntelligencePage: React.FC<RiskIntelligencePageProps> = ({
-  merchant,
-}) => {
+const RiskIntelligencePage = () => {
+  const merchant = useMerchant();
   const merchantId = merchant.id;
   const environment = api.getEnvironment();
 

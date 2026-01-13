@@ -11,6 +11,7 @@ export interface AdminPermissions {
   canViewTransactions: boolean;
   canModifyMerchants: boolean;
   canSuspendMerchants: boolean;
+  canDeactivateMerchants: boolean;
   canModifyRiskEngine: boolean;
   canViewAuditLogs: boolean;
   canManageAdmins: boolean;
@@ -72,6 +73,8 @@ export interface MerchantSearchFilters {
   offset?: number;
 }
 
+export type AdminEnvironmentFilter = "LIVE" | "TEST" | "ALL";
+
 export interface TransactionFilters {
   merchantId?: string;
   riskScore?: { min?: number; max?: number };
@@ -79,7 +82,7 @@ export interface TransactionFilters {
   country?: string;
   decision?: "approved" | "blocked" | "review";
   status?: TransactionStatus;
-  environment?: Environment;
+  environment: AdminEnvironmentFilter;
   startDate?: Date;
   endDate?: Date;
   limit?: number;

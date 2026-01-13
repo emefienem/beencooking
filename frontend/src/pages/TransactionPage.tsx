@@ -6,15 +6,10 @@ import CreateRefundModal from "@/components/CreateRefundModal";
 import { formatMoney } from "@/utils/helper";
 import RiskIntelligenceDashboard from "../components/RiskIntelligenceDashboard";
 import TransactionDetailModal from "@/components/TransactionDetailModal";
-// import type { RiskLevel } from "@/types/index.types";
+import { useMerchant } from "@/context/AuthContext";
 
-interface TransactionsPageProps {
-  merchant: {
-    id: string;
-  };
-}
-
-function TransactionsPage({ merchant }: TransactionsPageProps) {
+const TransactionsPage = () => {
+  const merchant = useMerchant();
   const merchantId = merchant.id;
   const environment = api.getEnvironment();
   const queryClient = useQueryClient();
@@ -225,6 +220,6 @@ function TransactionsPage({ merchant }: TransactionsPageProps) {
       )}
     </div>
   );
-}
+};
 
 export default TransactionsPage;

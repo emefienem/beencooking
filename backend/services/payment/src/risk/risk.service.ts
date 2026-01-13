@@ -6,6 +6,9 @@ import { IPReputationService } from "./ipreputation";
 import { ShardRouter } from "@shared/database/shard-router";
 import { SupportedCountry } from "@shared/domain/country/country.config";
 import { RiskInput, RiskResult, RiskSignal } from "./risk.types";
+import { RedisClient } from "@shared/database/redis";
+import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
+import { Logger } from "@shared/logger/logger";
 
 type RiskSignalJSON = Prisma.InputJsonObject;
 
@@ -22,9 +25,14 @@ function toRiskSignalJSON(signal: RiskSignal): Prisma.InputJsonObject {
 // ==================== RISK SCORING SERVICE ====================
 export class RiskScoringService extends RiskHelper {
   private static shardRouter: ShardRouter;
+  private static redis: RedisClient;
 
-  static initialize(shardRouter: ShardRouter) {
+  static initialize(shardRouter: ShardRouter, redis?: RedisClient) {
     this.shardRouter = shardRouter;
+    if (redis) {
+      this.redis = redis;
+      SystemFlagGuard.initialize(redis);
+    }
   }
 
   public static readonly THRESHOLDS = {
@@ -51,6 +59,45 @@ export class RiskScoringService extends RiskHelper {
     //   existingRiskScoreId?: string;
     // }
   ): Promise<RiskResult> {
+    // CHECK IF RISK ENGINE IS ENABLED
+    if (this.redis) {
+      try {
+        await SystemFlagGuard.ensureRiskEngineEnabled();
+      } catch (error) {
+        Logger.warn(
+          "Risk engine disabled - returning default risk assessment",
+          {
+            paymentIntentId: input.paymentIntentId,
+            context: input.context,
+          }
+        );
+
+        // Return default medium-risk assessment when engine is disabled
+        const defaultResult: RiskResult = {
+          score: 50,
+          level: "MEDIUM" as RiskLevel,
+          recommendation: "REVIEW",
+          signals: [
+            {
+              factor: "risk_engine_disabled",
+              weight: 1.0,
+              score: 50,
+              description: "Risk engine is temporarily disabled",
+              severity: "medium",
+            },
+          ],
+          summary: {
+            total_signals: 1,
+            critical_signals: 0,
+            high_signals: 0,
+          },
+          rulesTriggered: ["RISK_ENGINE_DISABLED"],
+        };
+
+        return defaultResult;
+      }
+    }
+
     if (!this.shardRouter) {
       throw new Error("RiskScoringService not initialized with ShardRouter");
     }

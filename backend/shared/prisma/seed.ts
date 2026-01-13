@@ -1,6 +1,5 @@
 // backend/shared/prisma/seed.ts
 import { ShardRouter } from "../src/database/shard-router";
-import { Logger } from "../src/logger/logger";
 
 async function seedMerchantLimits() {
   const shardRouter = new ShardRouter();
@@ -29,7 +28,7 @@ async function seedMerchantLimits() {
           skipDuplicates: true,
         });
 
-        console.log(`✅ Shard ${i}: Merchant limits seeded`);
+        console.log(`Shard ${i}: Merchant limits seeded`);
 
         // Seed velocity limits
         await db.merchantVelocityLimit.createMany({
@@ -66,7 +65,7 @@ async function seedMerchantLimits() {
           skipDuplicates: true,
         });
 
-        console.log(`✅ Shard ${i}: Velocity limits seeded`);
+        console.log(`Shard ${i}: Velocity limits seeded`);
 
         // verify the data was inserted
         const limitsCount = await db.merchantLimit.count();
@@ -85,7 +84,7 @@ async function seedMerchantLimits() {
       }
     }
 
-    console.info("✅ All shards seeded successfully");
+    console.info("All shards seeded successfully");
   } catch (error: any) {
     console.error("Seeding failed:", {
       error: error.message,
@@ -104,6 +103,6 @@ seedMerchantLimits()
     process.exit(0);
   })
   .catch((error) => {
-    console.error("❌ Seeding failed:", error);
+    console.error("Seeding failed:", error);
     process.exit(1);
   });

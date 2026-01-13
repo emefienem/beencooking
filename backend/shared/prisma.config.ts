@@ -10,6 +10,6 @@ export default defineConfig({
   },
   engine: "classic",
   datasource: {
-    url: env("DATABASE_SHARD_3_URL"),
+    url: env("DATABASE_SHARD_2_URL"),
   },
 });

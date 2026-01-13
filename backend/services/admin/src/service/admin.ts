@@ -16,9 +16,57 @@ import {
   TransactionFilters,
   WhereSearchTransaction,
 } from "../types/admin.types";
-
+import { EnvironmentResolver } from "@shared/domain/environment/environment.resolver";
 export class AdminService {
-  constructor(private shardRouter: ShardRouter, private redis: RedisClient) {}
+  constructor(private shardRouter: ShardRouter, private redis: RedisClient) {
+    // Initialize default flags on service start
+    this.initializeDefaultFlags().catch((err) => {
+      Logger.error("Failed to initialize default system flags", err);
+    });
+  }
+
+  private async initializeDefaultFlags(): Promise<void> {
+    const defaultFlags = [
+      { key: "system:maintenance_mode", value: "false" },
+      { key: "system:payments_enabled", value: "true" },
+      { key: "system:risk_engine_enabled", value: "true" },
+      { key: "system:webhooks_enabled", value: "true" },
+    ];
+
+    try {
+      for (const flag of defaultFlags) {
+        // Check if exists in database
+        const existing = await GlobalPrisma.systemSetting.findUnique({
+          where: { key: flag.key },
+        });
+
+        if (!existing) {
+          // Create in database
+          await GlobalPrisma.systemSetting.create({
+            data: {
+              key: flag.key,
+              value: flag.value,
+            },
+          });
+
+          // Set in Redis cache
+          await this.tryRedisSet(flag.key, flag.value);
+
+          Logger.info(`Initialized default flag: ${flag.key} = ${flag.value}`);
+        } else {
+          // Sync to Redis cache
+          await this.tryRedisSet(flag.key, existing.value);
+        }
+      }
+
+      Logger.info("System flags initialized and synced to cache");
+    } catch (error: any) {
+      Logger.error("Error initializing system flags", {
+        error: error.message,
+      });
+      throw error;
+    }
+  }
 
   // ==================== SYSTEM FLAG MANAGEMENT (DB-BACKED) ====================
   private async getSystemFlag(
@@ -244,13 +292,13 @@ export class AdminService {
   }
 
   private async getApiMetrics() {
-    // Try cache first
+    // try cache first
     const cached = await this.tryRedisGet("api:metrics");
     if (cached) {
       return JSON.parse(cached);
     }
 
-    // Fallback to database or default
+    // fallback to database or default
     const metrics = await GlobalPrisma.apiMetric.findFirst({
       orderBy: { createdAt: "desc" },
     });
@@ -435,7 +483,7 @@ export class AdminService {
 
     const globalUser = await GlobalPrisma.globalUser.findUnique({
       where: { id: merchant.userId },
-      select: { email: true },
+      select: { email: true, isActive: true },
     });
 
     const fraudStats = await this.shardRouter.executeScoped(
@@ -460,10 +508,12 @@ export class AdminService {
       }
     );
 
+    const mode = EnvironmentResolver.resolve(merchant);
     return {
       id: merchant.id,
       userId: merchant.userId,
       email: globalUser?.email,
+      isActive: globalUser?.isActive,
       businessName: merchant.businessName,
       businessCountry: merchant.businessCountry,
       businessType: merchant.businessType,
@@ -477,6 +527,8 @@ export class AdminService {
       liveBalance: Number(merchant.liveBalance),
       testBalance: Number(merchant.testBalance),
       heldBalance: Number(merchant.heldBalance),
+      mode,
+      modeDescription: EnvironmentResolver.getModeDescription(mode),
       webhookUrlTest: merchant.webhookUrlTest,
       webhookUrlLive: merchant.webhookUrlLive,
       webhookVerifiedTest: merchant.webhookVerifiedTest,
@@ -568,6 +620,99 @@ export class AdminService {
     return { success: true, message: "Merchant reactivated" };
   }
 
+  async deactivateMerchantOwner(
+    merchantId: string,
+    reason: string,
+    adminId: string
+  ) {
+    // find merchant → get owner (global user)
+    const merchantResult = await this.shardRouter.executeGlobal(async (db) => {
+      const merchant = await db.merchant.findUnique({
+        where: { id: merchantId },
+        select: { userId: true },
+      });
+
+      return merchant;
+    });
+
+    if (!merchantResult) throw new Error("Merchant not found");
+
+    const userId = merchantResult.userId;
+
+    // deactivate the USER (auth-level)
+    await this.shardRouter.executeGlobal(async (db) => {
+      await db.globalUser.update({
+        where: { id: userId },
+        data: {
+          isActive: false,
+        },
+      });
+
+      // kill all active sessions (merchant + admin if any)
+      await db.session.deleteMany({
+        where: { userId },
+      });
+
+      await db.adminSession.deleteMany({
+        where: { userId },
+      });
+    });
+
+    // audit log
+    AuditLogger.audit("user.deactivated_by_admin", {
+      actor: adminId,
+      actorType: "ADMIN",
+      targetUserId: userId,
+      merchantId,
+      metadata: { reason },
+    });
+
+    // security log
+    SecurityLogger.suspiciousActivity("User deactivated by admin", {
+      userId,
+      merchantId,
+      reason,
+      adminId,
+    });
+
+    return {
+      success: true,
+      message: "Merchant owner account deactivated",
+    };
+  }
+
+  async reactivateMerchantOwner(merchantId: string, adminId: string) {
+    const merchantResult = await this.shardRouter.executeGlobal(async (db) => {
+      return db.merchant.findUnique({
+        where: { id: merchantId },
+        select: { userId: true },
+      });
+    });
+
+    if (!merchantResult) throw new Error("Merchant not found");
+
+    await this.shardRouter.executeGlobal(async (db) => {
+      await db.globalUser.update({
+        where: { id: merchantResult.userId },
+        data: {
+          isActive: true,
+        },
+      });
+    });
+
+    AuditLogger.audit("user.reactivated_by_admin", {
+      actor: adminId,
+      actorType: "ADMIN",
+      targetUserId: merchantResult.userId,
+      merchantId,
+    });
+
+    return {
+      success: true,
+      message: "Merchant owner account reactivated",
+    };
+  }
+
   async flagMerchantHighRisk(
     merchantId: string,
     adminId: string,
@@ -611,7 +756,13 @@ export class AdminService {
       const where: WhereSearchTransaction = {};
       if (filters.merchantId) where.merchantId = filters.merchantId;
       if (filters.status) where.status = filters.status;
-      if (filters.environment) where.environment = filters.environment;
+      if (filters.environment === "LIVE" || filters.environment === "TEST") {
+        where.environment = filters.environment;
+      }
+
+      if (filters.environment === "ALL") {
+        // intentionally no environment filter
+      }
 
       if (filters.riskScore) {
         where.riskScore = {};

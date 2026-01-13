@@ -71,7 +71,17 @@ class ApiClient {
     const originalRequest: AxiosRequestConfig & { _retry?: boolean } =
       error.config;
 
-    if (error.response?.status !== 401 || originalRequest._retry) {
+    // const isLoginEndpoint = originalRequest.url?.includes("/login");
+    const skipEndpoints = ["/login", "/register", "/refresh"];
+    const shouldSkip = skipEndpoints.some((ep) =>
+      originalRequest.url?.includes(ep)
+    );
+
+    if (
+      error.response?.status !== 401 ||
+      originalRequest._retry ||
+      shouldSkip
+    ) {
       return Promise.reject(error);
     }
 

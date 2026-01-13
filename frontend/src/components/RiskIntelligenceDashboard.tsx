@@ -7,6 +7,8 @@ import {
   Info,
 } from "lucide-react";
 import type { RiskLevel, Severity } from "@/types/index.types";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 
 type Signal = {
   severity: Severity;
@@ -16,9 +18,20 @@ type Signal = {
   description: string;
 };
 
-const RiskIntelligenceDashboard = ({ riskAnalysis }: any) => {
-  if (!riskAnalysis) return null;
+interface RiskAnalysis {
+  score: number;
+  level: RiskLevel;
+  recommendation: "APPROVE" | "REVIEW" | "DECLINE";
+  signals: Signal[];
+}
 
+interface Props {
+  riskAnalysis?: RiskAnalysis;
+}
+
+const RiskIntelligenceDashboard = ({ riskAnalysis }: Props) => {
+  if (!riskAnalysis) return null;
+  const [showAllSignals, setShowAllSignals] = useState(false);
   const { score, level, recommendation, signals } = riskAnalysis;
 
   const levelColors: any = {
@@ -236,7 +249,10 @@ const RiskIntelligenceDashboard = ({ riskAnalysis }: any) => {
         </div>
 
         {signals?.length > 5 && (
-          <button className="w-full mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium">
+          <button
+            className="w-full mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium cursor-pointer"
+            onClick={() => setShowAllSignals(true)}
+          >
             View All {signals.length} Signals →
           </button>
         )}
@@ -272,6 +288,88 @@ const RiskIntelligenceDashboard = ({ riskAnalysis }: any) => {
           </div>
         </div>
       </div>
+
+      <Dialog open={showAllSignals} onOpenChange={setShowAllSignals}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>All Risk Signals ({signals.length})</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3 mt-4">
+            {signals.map((signal, i) => {
+              const severityColors: Record<
+                Severity,
+                {
+                  bg: string;
+                  border: string;
+                  text: string;
+                  badge: string;
+                }
+              > = {
+                critical: {
+                  bg: "bg-red-50",
+                  border: "border-red-300",
+                  text: "text-red-700",
+                  badge: "bg-red-100",
+                },
+                high: {
+                  bg: "bg-orange-50",
+                  border: "border-orange-300",
+                  text: "text-orange-700",
+                  badge: "bg-orange-100",
+                },
+                medium: {
+                  bg: "bg-yellow-50",
+                  border: "border-yellow-300",
+                  text: "text-yellow-700",
+                  badge: "bg-yellow-100",
+                },
+                low: {
+                  bg: "bg-green-50",
+                  border: "border-green-300",
+                  text: "text-green-700",
+                  badge: "bg-green-100",
+                },
+              };
+
+              const sevColors =
+                severityColors[signal.severity] || severityColors.medium;
+
+              return (
+                <div
+                  key={i}
+                  className={`${sevColors.bg} border ${sevColors.border} rounded-lg p-4`}
+                >
+                  <div className="flex items-start justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className={`font-semibold ${sevColors.text}`}>
+                        {signal.factor.replace(/_/g, " ").toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs font-medium ${sevColors.badge} ${sevColors.text}`}
+                      >
+                        {signal.severity}
+                      </span>
+                      <span className="text-sm font-bold text-gray-700">
+                        {signal.score}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-gray-700">{signal.description}</p>
+
+                  <div className="mt-2 text-xs text-gray-500">
+                    Weight: {signal.weight}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

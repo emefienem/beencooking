@@ -1,7 +1,7 @@
-// import { useQuery } from "@tanstack/react-query";
-// import api from "../api/client";
+import { useMerchant } from "@/context/AuthContext";
 
-export default function ProfilePage({ merchant }: any) {
+export default function ProfilePage() {
+  const merchant = useMerchant();
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-5xl mx-auto px-6 py-8">

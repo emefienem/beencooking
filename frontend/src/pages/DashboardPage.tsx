@@ -4,8 +4,10 @@ import { BarChart3, DollarSign, Receipt, TrendingUp } from "lucide-react";
 import type { Analytics } from "../types/index.types";
 import { useState } from "react";
 import { formatMoney } from "@/utils/helper";
+import { useMerchant } from "@/context/AuthContext";
 
-function DashboardPage({ merchant }: any) {
+function DashboardPage() {
+  const merchant = useMerchant();
   const merchantId = merchant.id;
 
   const { data: analytics } = useQuery<Analytics>({

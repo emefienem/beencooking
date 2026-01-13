@@ -159,12 +159,12 @@ curl -X POST https://api.yourplatform.com/v1/test/process-payment/{INTENT_ID} \\
                 Sign In
               </Link>
 
-              <Link
+              {/* <Link
                 to="/login"
                 className="block w-full text-center px-4 py-2 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-lg"
               >
                 Get Started
-              </Link>
+              </Link> */}
             </div>
 
             <button
@@ -211,12 +211,12 @@ curl -X POST https://api.yourplatform.com/v1/test/process-payment/{INTENT_ID} \\
                 Sign In
               </Link>
 
-              <Link
+              {/* <Link
                 to="/login"
                 className="block w-full text-center px-4 py-2 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-lg"
               >
-                Get Started
-              </Link>
+                Get Started /
+              </Link> */}
             </div>
           </div>
         )}

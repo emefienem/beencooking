@@ -7,7 +7,10 @@ import { Logger } from "../logger/logger";
 
 // ==================== CORS CONFIGURATION ====================
 
-const whitelist: Array<string> = ["http://localhost:5173"];
+const whitelist: Array<string> = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+];
 
 // add from environment variable
 if (process.env.ALLOWED_ORIGINS) {

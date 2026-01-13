@@ -17,9 +17,12 @@ import {
 import api from "../api/client";
 import type { Analytics } from "@/types/index.types";
 import { RefreshCw } from "lucide-react";
+import { useMerchant } from "@/context/AuthContext";
+import { formatMoney } from "@/utils/helper";
 // import { formatMoney } from "@/utils/helper";
 
-export default function AnalyticsPage({ merchant }: any) {
+const AnalyticsPage = () => {
+  const merchant = useMerchant();
   const merchantId = merchant.id;
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
     queryKey: ["analytics", merchantId],
@@ -52,10 +55,6 @@ export default function AnalyticsPage({ merchant }: any) {
       </div>
     );
   }
-
-  /* ============================
-     NORMALIZE BACKEND DATA
-     ============================ */
 
   const stats: Analytics["summary"] = analytics?.summary || {
     totalRevenue: 0,
@@ -112,7 +111,10 @@ export default function AnalyticsPage({ merchant }: any) {
           <Stat title="Total Revenue" value={stats.totalRevenue || 0} />
           <Stat title="Net Revenue" value={stats.netRevenue} />
           <Stat title="Transactions" value={stats.transactionCount} />
-          <Stat title="Avg Transaction" value={stats.avgTransactionAmount} />
+          <Stat
+            title="Avg Transaction"
+            value={formatMoney(merchant.currency, stats.avgTransactionAmount)}
+          />
         </div>
 
         {/* Charts */}
@@ -183,7 +185,7 @@ export default function AnalyticsPage({ merchant }: any) {
       </div>
     </div>
   );
-}
+};
 
 /* ============================
    SMALL COMPONENTS
@@ -212,3 +214,5 @@ function ChartCard({
     </div>
   );
 }
+
+export default AnalyticsPage;

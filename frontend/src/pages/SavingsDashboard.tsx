@@ -1,4 +1,3 @@
-import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   TrendingUp,
@@ -13,67 +12,11 @@ import {
 } from "lucide-react";
 import api from "../api/client";
 import { formatMoney } from "@/utils/helper";
+import { useMerchant } from "@/context/AuthContext";
+import type { SavingsStats } from "@/types/index.types";
 
-interface SavingsStats {
-  // chargeback/dispute statistics
-  disputesPrevented: {
-    count: number;
-    value: number;
-    description: string;
-  };
-
-  chargebackMetrics: {
-    disputesLost: {
-      count: number;
-      amount: number;
-      feesSaved: number;
-    };
-    disputesWon: {
-      count: number;
-      amount: number;
-      description: string;
-    };
-    totalFeesAvoided: number;
-  };
-
-  // risk management statistics
-  blockedTransactions: number;
-  blockedValue: number;
-  fraudPreventionValue: number;
-
-  // success rate statistics
-  successRateImprovement: number;
-  vsIndustryAverage: string;
-  industryAverage: number;
-  yourSuccessRate: number;
-
-  // performance statistics
-  retryRecovery: number;
-  fastTrackedCount: number;
-  reviewedApprovedCount: number;
-
-  // totals
-  totalSavings: number;
-
-  // transaction overview
-  totalTransactions: number;
-  successfulTransactions: number;
-  failureRate: string;
-
-  // dispute summary
-  totalDisputes: number;
-  disputeWinRate: number;
-}
-
-interface SavingsDashboardProps {
-  merchant: any;
-  timeRange?: number;
-}
-
-const SavingsDashboard: React.FC<SavingsDashboardProps> = ({
-  merchant,
-  timeRange = 30,
-}) => {
+const SavingsDashboard = ({ timeRange = 30 }) => {
+  const merchant = useMerchant();
   const { data: stats, isLoading } = useQuery<SavingsStats>({
     queryKey: ["savings-stats", merchant.id, timeRange],
     queryFn: () =>
@@ -90,7 +33,7 @@ const SavingsDashboard: React.FC<SavingsDashboardProps> = ({
 
   if (!stats) return null;
 
-  const currency = merchant.liveCurrency || "EUR";
+  const currency = merchant.currency || "EUR";
   const isPositiveImprovement = stats.successRateImprovement > 0;
   const disputeWinRate = stats.disputeWinRate || 0;
   const hasDisputes = stats.totalDisputes > 0;

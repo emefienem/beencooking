@@ -15,12 +15,13 @@ import type {
   RefundListResponse,
   RefundStatus,
 } from "@/types/index.types";
+// import clsx from "clsx";
 
 const RefundsPage = () => {
   const [refunds, setRefunds] = useState<Refund[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRefund, setSelectedRefund] = useState<Refund | null>(null);
-  const [currentEnv, setCurrentEnv] = useState<string>("test");
+  // const [currentEnv, setCurrentEnv] = useState<string>("test");
   const [showFilters, setShowFilters] = useState(false);
 
   const [pagination, setPagination] = useState({
@@ -39,10 +40,6 @@ const RefundsPage = () => {
   useEffect(() => {
     loadRefunds();
   }, []);
-
-  /* =======================
-     Data
-  ======================= */
 
   const loadRefunds = async (newFilters = filters, offset = 0) => {
     try {
@@ -75,7 +72,7 @@ const RefundsPage = () => {
         limit: data.limit,
         offset: data.offset,
       });
-      setCurrentEnv(response.environment);
+      // setCurrentEnv(response.environment);
     } catch (err) {
       console.error("Failed to load refunds", err);
     } finally {
@@ -87,15 +84,11 @@ const RefundsPage = () => {
     try {
       const response = await api.getRefundById(id);
       setSelectedRefund(response.data);
-      setCurrentEnv(response.environment);
+      // setCurrentEnv(response.environment);
     } catch (err) {
       console.error("Failed to fetch refund", err);
     }
   };
-
-  /* =======================
-     Helpers
-  ======================= */
 
   const formatCurrency = (amount: number, currency = "USD") =>
     new Intl.NumberFormat("en-US", {
@@ -136,10 +129,6 @@ const RefundsPage = () => {
     );
   }
 
-  /* =======================
-     Render
-  ======================= */
-
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
@@ -148,16 +137,22 @@ const RefundsPage = () => {
           <h1 className="text-3xl font-bold flex items-center gap-2">
             Refunds
           </h1>
-
-          <div
-            className={`px-4 py-2 rounded-lg text-sm ${
+          {/* <div
+            className={clsx(
+              "inline-flex items-center gap-2 px-4 py-2 rounded-lg mb-6",
               currentEnv === "live"
                 ? "bg-green-100 text-green-800"
                 : "bg-blue-100 text-blue-800"
-            }`}
+            )}
           >
-            {currentEnv.toUpperCase()} MODE
-          </div>
+            <div
+              className={clsx(
+                "w-2 h-2 rounded-full",
+                currentEnv === "live" ? "bg-green-600" : "bg-blue-600"
+              )}
+            />
+            {currentEnv === "live" ? "Live Mode" : "Test Mode"}
+          </div> */}
         </div>
 
         {/* Filters */}

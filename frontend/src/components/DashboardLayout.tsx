@@ -19,36 +19,39 @@ import {
   DollarSign,
   Activity,
 } from "lucide-react";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import api from "../api/client";
 import { useMerchant } from "@/context/AuthContext";
 import { useAuthQuery } from "@/queries/useAuthQuery";
 
-const DashboardPage = React.lazy(() => import("../pages/DashboardPage"));
-const TransactionsPage = React.lazy(() => import("../pages/TransactionPage"));
-const CreatePaymentPage = React.lazy(
-  () => import("../pages/payments/CreatePaymentPage")
-);
-const DisputesPage = React.lazy(() => import("../pages/disputes/DisputePage"));
-const ApiKeysPage = React.lazy(() => import("../pages/ApiKeyPage"));
-const RefundsPage = React.lazy(() => import("../pages/RefundPage"));
-import ProfilePage from "@/pages/ProfilePage";
-import RiskIntelligencePage from "@/pages/RiskIntelligencePage";
-import SavingsDashboard from "@/pages/SavingsDashboard";
-import AuditLogsPage from "@/pages/AuditLogPage";
-const AnalyticsPage = React.lazy(() => import("../pages/Analytics"));
-const WebhookManagement = React.lazy(() => import("../pages/WebhookPage"));
+// const DashboardPage = React.lazy(() => import("../pages/DashboardPage"));
+// const TransactionsPage = React.lazy(() => import("../pages/TransactionPage"));
+// const CreatePaymentPage = React.lazy(
+//   () => import("../pages/payments/CreatePaymentPage")
+// );
+// const DisputesPage = React.lazy(() => import("../pages/disputes/DisputePage"));
+// const ApiKeysPage = React.lazy(() => import("../pages/ApiKeyPage"));
+// const RefundsPage = React.lazy(() => import("../pages/RefundPage"));
+// import ProfilePage from "@/pages/ProfilePage";
+// import RiskIntelligencePage from "@/pages/RiskIntelligencePage";
+// import SavingsDashboard from "@/pages/SavingsDashboard";
+// import AuditLogsPage from "@/pages/AuditLogPage";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+// const AnalyticsPage = React.lazy(() => import("../pages/Analytics"));
+// const WebhookManagement = React.lazy(() => import("../pages/WebhookPage"));
 
 function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
-  const [currentPage, setCurrentPage] = useState("dashboard");
+  // const [currentPage, setCurrentPage] = useState("dashboard");
   const [environment, setEnvironment] = useState(api.getEnvironment());
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState("");
 
   const merchant = useMerchant();
   const { isLoading } = useAuthQuery();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   if (isLoading) {
     // lightweight skeleton for LCP
@@ -86,19 +89,19 @@ function DashboardLayout() {
   };
 
   const navigation = [
-    { id: "dashboard", name: "Dashboard", icon: Home },
-    { id: "transactions", name: "Transactions", icon: Receipt },
-    { id: "analytics", name: "Analytics", icon: BarChart3 },
-    { id: "payment-link", name: "Create Payment", icon: CreditCard },
-    { id: "risk-intelligence", name: "Risk Intelligence", icon: Shield },
-    { id: "savings", name: "Savings", icon: DollarSign },
-    { id: "refunds", name: "Refunds", icon: RotateCcw },
-    { id: "dispute", name: "Dispute", icon: Scale },
-    { id: "api-keys", name: "API Keys", icon: Key },
-    { id: "webhooks", name: "Webhooks", icon: Webhook },
-    { id: "audit-logs", name: "Audit Logs", icon: Activity },
-    { id: "profile", name: "Profile", icon: User },
-    { id: "settings", name: "Settings", icon: Settings },
+    { path: "dashboard", name: "Dashboard", icon: Home },
+    { path: "transactions", name: "Transactions", icon: Receipt },
+    { path: "analytics", name: "Analytics", icon: BarChart3 },
+    { path: "payment-link", name: "Create Payment", icon: CreditCard },
+    { path: "risk-intelligence", name: "Risk Intelligence", icon: Shield },
+    { path: "savings", name: "Savings", icon: DollarSign },
+    { path: "refunds", name: "Refunds", icon: RotateCcw },
+    { path: "dispute", name: "Dispute", icon: Scale },
+    { path: "api-keys", name: "API Keys", icon: Key },
+    { path: "webhooks", name: "Webhooks", icon: Webhook },
+    { path: "audit-logs", name: "Audit Logs", icon: Activity },
+    { path: "profile", name: "Profile", icon: User },
+    { path: "settings", name: "Settings", icon: Settings },
   ];
 
   const getEnvironmentBadge = () => {
@@ -118,6 +121,7 @@ function DashboardLayout() {
     );
   };
 
+  const currentPath = location.pathname.split("/").pop();
   return (
     <div className="h-screen flex bg-gray-50 overflow-hidden">
       {/* Mobile sidebar */}
@@ -141,13 +145,13 @@ function DashboardLayout() {
         <nav className="mt-4 flex flex-col gap-1 px-2">
           {navigation.map((item) => (
             <button
-              key={item.id}
+              key={item.path}
               onClick={() => {
-                setCurrentPage(item.id);
+                navigate(`/dashboard/${item.path}`);
                 setSidebarOpen(false);
               }}
               className={`flex items-center gap-3 p-3 w-full text-left hover:bg-gray-800 rounded transition-colors ${
-                currentPage === item.id ? "bg-gray-800" : ""
+                currentPath === item.path ? "bg-gray-800" : ""
               }`}
             >
               <item.icon className="w-5 h-5" />
@@ -202,10 +206,10 @@ function DashboardLayout() {
           <nav className="mt-4 flex flex-col gap-1 px-2">
             {navigation.map((item) => (
               <button
-                key={item.id}
-                onClick={() => setCurrentPage(item.id)}
+                key={item.path}
+                onClick={() => navigate(`/dashboard/${item.path}`)}
                 className={`flex items-center gap-3 p-3 w-full text-left hover:bg-gray-800 rounded transition-colors ${
-                  currentPage === item.id ? "bg-gray-800" : ""
+                  currentPath === item.path ? "bg-gray-800" : ""
                 }`}
                 title={!sidebarExpanded ? item.name : undefined}
               >
@@ -242,7 +246,7 @@ function DashboardLayout() {
                 <Menu className="w-6 h-6" />
               </button>
               <h2 className="text-2xl font-bold text-gray-900">
-                {navigation.find((n) => n.id === currentPage)?.name}
+                {navigation.find((n) => n.path === currentPath)?.name}
               </h2>
             </div>
             <div className="flex items-center space-x-4">
@@ -349,7 +353,7 @@ function DashboardLayout() {
 
         {/* Page Content */}
         <div className="flex-1 overflow-auto p-6">
-          {currentPage === "dashboard" && <DashboardPage merchant={merchant} />}
+          {/* {currentPage === "dashboard" && <DashboardPage merchant={merchant} />}
           {currentPage === "transactions" && (
             <TransactionsPage merchant={merchant} />
           )}
@@ -368,7 +372,8 @@ function DashboardLayout() {
           {currentPage === "api-keys" && <ApiKeysPage />}
           {currentPage === "webhooks" && <WebhookManagement />}
           {currentPage === "audit-logs" && <AuditLogsPage />}
-          {currentPage === "profile" && <ProfilePage merchant={merchant} />}
+          {currentPage === "profile" && <ProfilePage merchant={merchant} />} */}
+          <Outlet />
         </div>
       </div>
     </div>

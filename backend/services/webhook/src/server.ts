@@ -14,6 +14,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { WebhookConfigService } from "./service/webhook.config.service";
 import { WebhookController } from "./controller/webhook.controller";
 import { WebhookIngressController } from "./controller/webhook.ingress";
+import { RedisClient } from "@shared/database/redis";
 
 const prisma = new PrismaClient();
 
@@ -25,11 +26,16 @@ const app = express();
 const PORT = process.env.WEBHOOKPORT || 3003;
 
 let shardRouter: ShardRouter;
+let redisClient: RedisClient;
 async function initializeService() {
   try {
     // initialize database shards
     shardRouter = new ShardRouter();
     Logger.info("Database shards initialized");
+
+    redisClient = new RedisClient();
+    await redisClient.connect();
+    Logger.info("Redis client connected");
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
@@ -69,7 +75,8 @@ async function initializeService() {
     const webhookConfigService = new WebhookConfigService(shardRouter);
     const merchantWebhookController = new WebhookController(
       webhookConfigService,
-      shardRouter
+      shardRouter,
+      redisClient
     );
     app.use("/api/webhook", merchantWebhookController.router);
 

@@ -1,7 +1,7 @@
 // backend/services/merchant/src/service/apikey.service.ts
 import crypto from "crypto";
 import { ShardRouter } from "@shared/database/shard-router";
-import { SecurityLogger } from "@shared/logger/logger";
+import { AuditLogger, SecurityLogger } from "@shared/logger/logger";
 import { ApiKeyPolicy } from "@shared/domain/api-keys/api.key.policy";
 import { EnvironmentResolver } from "@shared/domain/environment/environment.resolver";
 import { ApiKeyEnvironment } from "@shared/generated/prisma";
@@ -21,12 +21,19 @@ export class ApiKeyService {
 
   // ==================== AUTO-GENERATE TEST KEY ====================
   static async generateTestKey(merchantId: string, userId: string) {
-    return this.createKey({
+    const key = await this.createKey({
       merchantId,
       userId,
       name: "Default Test Key",
       environment: ApiKeyEnvironment.TEST,
       createdBy: "SYSTEM",
+    });
+    AuditLogger.audit("api_key.test.created", {
+      actor: "system",
+      actorType: "SYSTEM",
+      merchantId,
+      environment: "TEST",
+      name: key.name,
     });
   }
 
@@ -43,13 +50,22 @@ export class ApiKeyService {
         throw new Error(`Cannot generate live key in ${mode} mode`);
       }
 
-      return this.createKey({
+      const key = await this.createKey({
         merchantId,
         userId,
         name: "Default Live Key",
         environment: ApiKeyEnvironment.LIVE,
         createdBy: "SYSTEM",
       });
+
+      AuditLogger.audit("api_key.live.created", {
+        actor: "system",
+        actorType: "SYSTEM",
+        merchantId,
+        environment: "LIVE",
+        keyName: key.name,
+      });
+      return key;
     });
   }
 
@@ -91,17 +107,35 @@ export class ApiKeyService {
             where: { id: oldestKey.id },
             data: { isRevoked: true },
           });
+          AuditLogger.audit("api_key.revoked.auto", {
+            actor: userId,
+            actorType: "USER",
+            merchantId,
+            environment,
+            reason: "max_live_keys_exceeded",
+            revokedKeyId: oldestKey.id,
+          });
+
           SecurityLogger.apiKeyRevoked(merchantId, environment);
         }
       }
 
-      return this.createKey({
+      const key = this.createKey({
         merchantId,
         userId,
         name,
         environment,
         createdBy: "USER",
       });
+
+      AuditLogger.audit("api_key.created", {
+        actor: userId,
+        actorType: "USER",
+        merchantId,
+        environment,
+        keyName: name,
+      });
+      return key;
     });
   }
 
@@ -159,6 +193,14 @@ export class ApiKeyService {
         },
       });
 
+      AuditLogger.audit("api_key.persisted", {
+        actor: createdBy === "SYSTEM" ? "system" : userId,
+        actorType: createdBy,
+        merchantId,
+        environment,
+        keyName: name,
+      });
+
       SecurityLogger.apiKeyCreated(merchantId, environment);
 
       return {
@@ -196,7 +238,14 @@ export class ApiKeyService {
         },
       });
 
-      if (!key) return null;
+      if (!key) {
+        AuditLogger.audit("api_key.invalid_attempt", {
+          actor: "unknown",
+          actorType: "UNKNOWN",
+          keyHashPrefix: keyHash.slice(0, 8),
+        });
+        return null;
+      }
 
       return { key, db };
     });
@@ -228,6 +277,14 @@ export class ApiKeyService {
       data: { lastUsedAt: new Date() },
     });
 
+    AuditLogger.audit("api_key.used", {
+      actor: merchant.userId,
+      actorType: "MERCHANT",
+      merchantId: merchant.id,
+      environment: key.environment,
+      keyName: key.name,
+    });
+
     return {
       merchantId: merchant.id,
       userId: merchant.userId,
@@ -245,6 +302,12 @@ export class ApiKeyService {
       await db.apiKey.update({
         where: { id: keyId },
         data: { isRevoked: true },
+      });
+
+      AuditLogger.audit("api_key.revoked.manual", {
+        actor: userId,
+        actorType: "USER",
+        keyId,
       });
 
       SecurityLogger.apiKeyRevoked(userId);

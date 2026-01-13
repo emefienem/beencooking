@@ -16,6 +16,7 @@ import {
   requestIdMiddleware,
   requestTracing,
 } from "@shared/middleware/security.middleware";
+import { maintenanceMiddleware } from "@shared/middleware/maintenance.middleware";
 import { PaymentJobScheduler } from "./jobs/scheduler";
 
 // load environment variables
@@ -90,6 +91,7 @@ async function initializeService() {
     app.use(express.json({ limit: "10kb" }));
     app.use(requestTracing);
     app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+    app.use(maintenanceMiddleware);
     app.use(distributedLock(redisClient));
 
     // prevent card data from being logged

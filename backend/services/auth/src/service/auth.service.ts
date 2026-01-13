@@ -149,9 +149,14 @@ export class AuthService {
         where: { email },
       });
 
-      if (!globalUser || !globalUser.isActive) {
+      if (!globalUser) {
         SecurityLogger.loginAttempt(email, false, ipAddress);
         throw new Error("Invalid credentials");
+      }
+
+      if (!globalUser.isActive) {
+        SecurityLogger.loginAttempt(email, false, ipAddress);
+        throw new Error("This account is deactivated. Contact support");
       }
 
       // verify password

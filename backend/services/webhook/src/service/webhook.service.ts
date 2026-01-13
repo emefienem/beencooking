@@ -1,17 +1,25 @@
 // backend/services/webhook/src/service/webhook.service.ts
-import { Logger } from "@shared/logger/logger";
+import { AuditLogger, Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
 import { WebhookEvent, WebhookUpdateData } from "../types/webhook.types";
 import { EncryptionService } from "@shared/utils/encryption.service";
 import { WebhookSigner } from "../webhook.signer";
 import { Environment, WebhookStatus } from "@shared/generated/prisma";
+import { RedisClient } from "@shared/database/redis";
+import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 
 export class WebhookService {
   private static shardRouter: ShardRouter;
-  constructor(private shardRouter: ShardRouter) {}
+  private static redis: RedisClient;
 
-  static initialize(shardRouter: ShardRouter) {
+  constructor(private shardRouter: ShardRouter, private redis: RedisClient) {}
+
+  static initialize(shardRouter: ShardRouter, redis?: RedisClient) {
     this.shardRouter = shardRouter;
+    if (redis) {
+      this.redis = redis;
+      SystemFlagGuard.initialize(redis);
+    }
     Logger.info("WebhookService initialized with ShardRouter");
   }
 
@@ -40,6 +48,28 @@ export class WebhookService {
     environment: Environment
   ): Promise<void> {
     try {
+      if (this.redis) {
+        const webhooksEnabled = await SystemFlagGuard.isWebhooksEnabled();
+
+        if (!webhooksEnabled) {
+          Logger.info("Webhook skipped: Webhooks disabled system-wide", {
+            merchantId: event.merchantId,
+            event: event.event,
+            environment,
+          });
+          AuditLogger.audit("webhook.skipped", {
+            actor: "system",
+            actorType: "SYSTEM",
+            reason: "SYSTEM_FLAG_DISABLED",
+            merchantId: event.merchantId,
+            event: event.event,
+            environment,
+          });
+
+          return;
+        }
+      }
+
       if (!this.shardRouter) throw new Error("ShardRouter not initialized");
 
       // find merchant across all shards
@@ -98,15 +128,6 @@ export class WebhookService {
         return;
       }
 
-      //       const paused = await redis.get(`webhook:paused:${event.merchantId}`);
-      // if (paused === "true") {
-      //   Logger.warn("Webhook skipped (merchant paused)", {
-      //     merchantId: event.merchantId,
-      //     event: event.event,
-      //   });
-      //   return;
-      // }
-
       const webhook = await this.shardRouter.executeScoped(
         merchant.userId,
         async (db) => {
@@ -126,6 +147,15 @@ export class WebhookService {
           });
         }
       );
+
+      AuditLogger.audit("webhook.created", {
+        actor: "system",
+        actorType: "SYSTEM",
+        webhookId: webhook.id,
+        merchantId: event.merchantId,
+        event: event.event,
+        environment,
+      });
 
       Logger.info("Webhook record created and queued for delivery", {
         webhookId: webhook.id,
@@ -150,9 +180,31 @@ export class WebhookService {
     webhookId: string,
     userId: string
   ): Promise<void> {
-    if (!this.shardRouter) {
-      throw new Error("ShardRouter not initialized");
+    if (this.redis) {
+      const webhooksEnabled = await SystemFlagGuard.isWebhooksEnabled();
+
+      if (!webhooksEnabled) {
+        Logger.info("Webhook delivery skipped: Webhooks disabled", {
+          webhookId,
+        });
+
+        // mark webhook as failed due to system flag
+        await this.shardRouter.executeScoped(userId, async (db) => {
+          await db.webhook.update({
+            where: { id: webhookId },
+            data: {
+              status: WebhookStatus.FAILED,
+              errorMessage: "Webhook delivery disabled system-wide",
+              lastAttemptAt: new Date(),
+            },
+          });
+        });
+
+        return;
+      }
     }
+
+    if (!this.shardRouter) throw new Error("ShardRouter not initialized");
 
     const webhook = await this.shardRouter.executeScoped(userId, async (db) => {
       return db.webhook.findUnique({
@@ -241,6 +293,15 @@ export class WebhookService {
           event: webhook.event,
           attempts: webhook.attempts + 1,
         });
+        AuditLogger.audit("webhook.delivered", {
+          actor: "system",
+          actorType: "SYSTEM",
+          webhookId,
+          merchantId: webhook.merchantId,
+          event: webhook.event,
+          attempts: webhook.attempts + 1,
+          environment: webhook.environment,
+        });
       } else {
         throw new Error(`HTTP ${response.status}: ${responseBody}`);
       }
@@ -286,23 +347,20 @@ export class WebhookService {
           error: errMsg,
         }
       );
-      // Logger.error("Webhook delivery error (FULL)", {
-      //   webhookId,
-      //   environment: webhook.environment,
-      //   event: webhook.event,
-      //   attempts: newAttempts,
-      //   url,
-      //   errorName: error?.name,
-      //   errorMessage: error?.message,
-      //   errorStack: error?.stack,
-      // });
     }
   }
 
   static async processRetries(): Promise<void> {
-    if (!this.shardRouter) {
-      throw new Error("ShardRouter not initialized");
+    if (this.redis) {
+      const webhooksEnabled = await SystemFlagGuard.isWebhooksEnabled();
+
+      if (!webhooksEnabled) {
+        Logger.info("Webhook retry processing skipped: Webhooks disabled");
+        return;
+      }
     }
+
+    if (!this.shardRouter) throw new Error("ShardRouter not initialized");
 
     const now = new Date();
     let totalProcessed = 0;
@@ -424,6 +482,12 @@ export class WebhookService {
 
     const webhook = await this.getWebhookStatus(webhookId, userId);
     if (!webhook) throw new Error("Webhook not found");
+    AuditLogger.audit("webhook.retry.triggered", {
+      actor: userId,
+      actorType: "USER",
+      webhookId,
+      merchantId: webhook.merchantId,
+    });
 
     await this.deliverWebhook(webhook.id, userId);
   }

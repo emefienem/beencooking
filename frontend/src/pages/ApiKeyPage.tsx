@@ -142,7 +142,7 @@ const ApiKeysPage = () => {
         </div>
 
         {/* Environment Badge */}
-        <div
+        {/* <div
           className={clsx(
             "inline-flex items-center gap-2 px-4 py-2 rounded-lg mb-6",
             currentEnv === "live"
@@ -157,7 +157,7 @@ const ApiKeysPage = () => {
             )}
           />
           {currentEnv === "live" ? "Live Mode" : "Test Mode"}
-        </div>
+        </div> */}
 
         {/* Alert */}
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">

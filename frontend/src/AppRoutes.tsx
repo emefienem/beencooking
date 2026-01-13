@@ -6,11 +6,28 @@ import PaymentCheckout from "./pages/payments/CheckoutPage";
 import ReportDisputePage from "./pages/disputes/ReportDisputePage";
 import React, { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
-
-// import DashboardLayout from "./components/DashboardLayout";
+// Lazy-loaded dashboard pages
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout")
 );
+const DashboardPage = React.lazy(() => import("./pages/DashboardPage"));
+const TransactionsPage = React.lazy(() => import("./pages/TransactionPage"));
+const AnalyticsPage = React.lazy(() => import("./pages/Analytics"));
+const CreatePaymentPage = React.lazy(
+  () => import("./pages/payments/CreatePaymentPage")
+);
+const RiskIntelligencePage = React.lazy(
+  () => import("./pages/RiskIntelligencePage")
+);
+const SavingsDashboard = React.lazy(() => import("./pages/SavingsDashboard"));
+const RefundsPage = React.lazy(() => import("./pages/RefundPage"));
+const DisputesPage = React.lazy(() => import("./pages/disputes/DisputePage"));
+const ApiKeysPage = React.lazy(() => import("./pages/ApiKeyPage"));
+const WebhookManagement = React.lazy(() => import("./pages/WebhookPage"));
+const AuditLogsPage = React.lazy(() => import("./pages/AuditLogPage"));
+const ProfilePage = React.lazy(() => import("./pages/ProfilePage"));
+// import DashboardLayout from "./components/DashboardLayout";
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -42,7 +59,21 @@ export default function AppRoutes() {
             </PrivateRoute>
           </Suspense>
         }
-      />
+      >
+        <Route index element={<DashboardPage />} />
+        <Route path="transactions" element={<TransactionsPage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="payment-link" element={<CreatePaymentPage />} />
+        <Route path="risk-intelligence" element={<RiskIntelligencePage />} />
+        <Route path="savings" element={<SavingsDashboard />} />
+        <Route path="refunds" element={<RefundsPage />} />
+        <Route path="dispute" element={<DisputesPage />} />
+        <Route path="api-keys" element={<ApiKeysPage />} />
+        <Route path="webhooks" element={<WebhookManagement />} />
+        <Route path="audit-logs" element={<AuditLogsPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+        {/* <Route path="settings" element={<SettingsPage  />} /> */}
+      </Route>
     </Routes>
   );
 }

@@ -12,7 +12,7 @@ import {
 } from "@shared/middleware/security.middleware";
 import { ShardRouter } from "@shared/database/shard-router";
 import { AdminController } from "./controller.ts/admin";
-
+import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 // load environment variables
 dotenv.config();
 
@@ -33,6 +33,8 @@ async function initializeService() {
 
     shardRouter = new ShardRouter();
     Logger.info("Database shards initialized");
+
+    SystemFlagGuard.initialize(redisClient);
 
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers

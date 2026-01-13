@@ -15,6 +15,7 @@ import {
   Currency,
   SupportedCountry,
 } from "@shared/generated/prisma";
+import { AdminEnvironmentFilter } from "../types/admin.types";
 
 export class AdminController {
   public router: Router;
@@ -115,6 +116,18 @@ export class AdminController {
       this.adminAuthMiddleware,
       this.requirePermission("canModifyMerchants"),
       this.unsuspendMerchant.bind(this)
+    );
+    this.router.post(
+      "/merchants/:merchantId/deactivate-owner",
+      this.adminAuthMiddleware,
+      this.requirePermission("canDeactivateMerchants"),
+      this.deactivateMerchantOwner.bind(this)
+    );
+    this.router.post(
+      "/merchants/:merchantId/reactivate-owner",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyMerchants"),
+      this.reactivateMerchantOwner.bind(this)
     );
     this.router.post(
       "/merchants/:merchantId/flag-high-risk",
@@ -743,6 +756,44 @@ export class AdminController {
     }
   }
 
+  private async deactivateMerchantOwner(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { merchantId } = req.params;
+      const { reason } = req.body;
+
+      if (!reason) {
+        return res.status(400).json({ error: "Reason required" });
+      }
+
+      const result = await this.adminService.deactivateMerchantOwner(
+        merchantId,
+        reason,
+        admin.adminId
+      );
+
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async reactivateMerchantOwner(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { merchantId } = req.params;
+
+      const result = await this.adminService.reactivateMerchantOwner(
+        merchantId,
+        admin.adminId
+      );
+
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
   private async flagMerchantHighRisk(req: Request, res: Response) {
     try {
       const admin = (req as any).admin;
@@ -767,6 +818,13 @@ export class AdminController {
   // ==================== TRANSACTION OVERSIGHT ====================
   private async searchTransactions(req: Request, res: Response) {
     try {
+      const rawEnv = (req.query.environment as string)?.toUpperCase();
+
+      const environment: AdminEnvironmentFilter =
+        rawEnv === "LIVE" || rawEnv === "TEST" || rawEnv === "ALL"
+          ? rawEnv
+          : "LIVE";
+
       const filters = {
         merchantId: req.query.merchantId as string,
         riskScore:
@@ -794,7 +852,7 @@ export class AdminController {
         country: req.query.country as string,
         decision: req.query.decision as any,
         status: req.query.status as any,
-        environment: req.query.environment as any,
+        environment,
         startDate: req.query.startDate
           ? new Date(req.query.startDate as string)
           : undefined,

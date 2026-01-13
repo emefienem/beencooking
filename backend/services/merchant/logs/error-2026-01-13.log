@@ -1,0 +1,8 @@
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-01-13T07:01:21.700Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-01-13T07:19:19.066Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-01-13T07:35:00.251Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-01-13T08:07:42.918Z"}
+{"error":{"entityId":"61ab8c61-d608-45df-935c-838ce89b53c5","error":{"clientVersion":"6.19.1","name":"PrismaClientInitializationError"},"shardingEnabled":false},"level":"error","message":"Database operation failed","timestamp":"2026-01-13T08:10:57.978Z"}
+{"error":{"error":"\nInvalid `db.merchant.findUnique()` invocation in\n/Users/mac/intelligent-payment/backend/shared/src/middleware/auth.middleware.ts:93:24\n\n  90 async function getMerchant(userId: string) {\n  91   const router = new ShardRouter();\n  92   return router.executeScoped(userId, async (db) => {\n→ 93     return db.merchant.findUnique(\nCan't reach database server at `ep-twilight-bread-adno2cyi-pooler.c-2.us-east-1.aws.neon.tech:5432`\n\nPlease make sure your database server is running at `ep-twilight-bread-adno2cyi-pooler.c-2.us-east-1.aws.neon.tech:5432`."},"level":"error","message":"Authentication failed","timestamp":"2026-01-13T08:10:57.978Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-01-13T11:31:06.877Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-01-13T14:27:39.158Z"}

@@ -5,6 +5,7 @@ import { WebhookConfigService } from "../service/webhook.config.service";
 import { WebhookService } from "../service/webhook.service";
 import { ShardRouter } from "@shared/database/shard-router";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
+import { RedisClient } from "@shared/database/redis";
 
 export class WebhookController {
   public router: Router;
@@ -12,11 +13,12 @@ export class WebhookController {
 
   constructor(
     private readonly webhookConfigService: WebhookConfigService,
-    private shardRouter: ShardRouter
+    private shardRouter: ShardRouter,
+    private redisClient: RedisClient
   ) {
     this.router = Router();
     this.initializeRoutes();
-    this.webhookService = new WebhookService(shardRouter);
+    this.webhookService = new WebhookService(shardRouter, redisClient);
     WebhookService.initialize(shardRouter);
   }
 

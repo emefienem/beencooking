@@ -98,38 +98,7 @@ function LoginPage() {
           "Registration failed. Please check your details and try again.";
       }
 
-      // Map common backend errors to user-friendly messages
-      const errorMap: Record<string, string> = {
-        "Invalid credentials":
-          "Email or password is incorrect. Please try again.",
-        "Email already registered":
-          "This email is already in use. Please login or use a different email.",
-        "Too many login attempts":
-          "Too many failed attempts. Please try again in 15 minutes.",
-        "User profile not found": "Account error. Please contact support.",
-        "Invalid 2FA code":
-          "The two-factor authentication code is invalid or expired.",
-        "Business name required for merchants":
-          "Please enter your business name to continue.",
-      };
-
-      // Replace with user-friendly version if available
-      const friendlyMessage = errorMap[errorMessage] || errorMessage;
-
-      // Show error with custom styling and longer duration
-      toast.error(friendlyMessage, {
-        duration: 6000, // 6 seconds
-        style: {
-          background: "#FEE2E2",
-          color: "#991B1B",
-          border: "1px solid #FCA5A5",
-          padding: "16px",
-          borderRadius: "8px",
-          fontSize: "14px",
-          maxWidth: "500px",
-        },
-        icon: "❌",
-      });
+      toast.error(errorMessage, { duration: 4000 });
     } finally {
       setLoading(false);
     }

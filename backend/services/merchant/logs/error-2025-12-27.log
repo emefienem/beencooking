@@ -1,6 +1,0 @@
-{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2025-12-27T12:24:36.832Z"}
-{"error":{"entityId":"d39ef51e-c909-474b-86e5-37c52499ef08","error":{"clientVersion":"6.19.1","name":"PrismaClientValidationError"},"shardingEnabled":false},"level":"error","message":"Database operation failed","timestamp":"2025-12-27T12:26:22.936Z"}
-{"error":{"environment":"test","error":{"clientVersion":"6.19.1","name":"PrismaClientValidationError"}},"level":"error","message":"Failed to fetch merchant","timestamp":"2025-12-27T12:26:22.936Z"}
-{"error":{"entityId":"d39ef51e-c909-474b-86e5-37c52499ef08","error":{"clientVersion":"6.19.1","name":"PrismaClientValidationError"},"shardingEnabled":false},"level":"error","message":"Database operation failed","timestamp":"2025-12-27T12:26:26.043Z"}
-{"error":{"environment":"test","error":{"clientVersion":"6.19.1","name":"PrismaClientValidationError"}},"level":"error","message":"Failed to fetch merchant","timestamp":"2025-12-27T12:26:26.043Z"}
-{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2025-12-27T12:55:36.108Z"}

@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import api from "../../api/client";
 import type { Dispute } from "@/types/index.types";
+// import clsx from "clsx";
 
 export default function DisputesPage() {
   const queryClient = useQueryClient();
@@ -35,17 +36,25 @@ export default function DisputesPage() {
   >("ALL");
   const [selectedDispute, setSelectedDispute] = useState<Dispute | null>(null);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
+  // const [currentEnv, setCurrentEnv] = useState<string>("test");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<Dispute[], Error>({
     queryKey: ["disputes", statusFilter],
     queryFn: () => api.getDisputes(statusFilter),
   });
+
+  // useEffect(() => {
+  //   if (data?.length) {
+  //     setCurrentEnv(data[0].environment || "test");
+  //   }
+  // }, [data]);
 
   const disputes = data ?? [];
 
   const resolveMutation = useMutation({
     mutationFn: ({ id, outcome }: { id: string; outcome: "WON" | "LOST" }) =>
       api.resolveDispute(id, outcome),
+
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["disputes"] });
       setResolvingId(null);
@@ -74,6 +83,22 @@ export default function DisputesPage() {
     <div className="p-4 max-w-6xl mx-auto space-y-4">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-semibold">Disputes</h1>
+        {/* <div
+          className={clsx(
+            "inline-flex items-center gap-2 px-4 py-2 rounded-lg mb-6",
+            currentEnv === "live"
+              ? "bg-green-100 text-green-800"
+              : "bg-blue-100 text-blue-800"
+          )}
+        >
+          <div
+            className={clsx(
+              "w-2 h-2 rounded-full",
+              currentEnv === "live" ? "bg-green-600" : "bg-blue-600"
+            )}
+          />
+          {currentEnv === "live" ? "Live Mode" : "Test Mode"}
+        </div> */}
 
         <div className="flex gap-2 items-center">
           <Filter className="w-4 h-4" />

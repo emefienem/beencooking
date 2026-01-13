@@ -39,6 +39,16 @@
             "date": 1767941037008,
             "name": "logs/error-2026-01-09.log",
             "hash": "4339698780a907d8a60162648b3647577464336cfc92b3fd10bfe4df5893a5b4"
+        },
+        {
+            "date": 1768245737843,
+            "name": "logs/error-2026-01-12.log",
+            "hash": "643649abe4e40d8670d01c41b69de456c728b50e0f669ef475df5441d15746b6"
+        },
+        {
+            "date": 1768286632303,
+            "name": "logs/error-2026-01-13.log",
+            "hash": "5502cc369fcded50531147feb90c8466777653b4f4506410c52df0d3f3279738"
         }
     ],
     "hashType": "sha256"

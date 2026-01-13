@@ -22,7 +22,7 @@ const AVAILABLE_EVENTS = [
   { value: "dispute.lost", label: "Dispute Lost" },
 ];
 
-export default function WebhookManagement() {
+const WebhookManagement = () => {
   const [activeTab, setActiveTab] = useState("config");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -617,4 +617,6 @@ export default function WebhookManagement() {
       )}
     </div>
   );
-}
+};
+
+export default WebhookManagement;
