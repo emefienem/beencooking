@@ -9,15 +9,42 @@ export class WebhookSigner {
       .digest("hex");
   }
 
+  // static verify(
+  //   payload: string,
+  //   timestamp: number,
+  //   signature: string,
+  //   secret: string
+  // ): boolean {
+  //   const expected = this.sign(payload, secret, timestamp);
+
+  //   try {
+  //     return crypto.timingSafeEqual(
+  //       Buffer.from(signature),
+  //       Buffer.from(expected)
+  //     );
+  //   } catch {
+  //     return false;
+  //   }
+  // }
   static verify(
     payload: string,
     timestamp: number,
     signature: string,
-    secret: string
+    secret: string,
+    tolerance = 300 // 5 minutes
   ): boolean {
-    const expected = this.sign(payload, secret, timestamp);
-
     try {
+      if (!payload || !signature || !secret || !timestamp) {
+        return false;
+      }
+
+      const now = Math.floor(Date.now() / 1000);
+      if (Math.abs(now - timestamp) > tolerance) {
+        return false; // replay attack
+      }
+
+      const expected = WebhookSigner.sign(payload, secret, timestamp);
+
       return crypto.timingSafeEqual(
         Buffer.from(signature),
         Buffer.from(expected)

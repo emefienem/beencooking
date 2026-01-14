@@ -17,5 +17,12 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "dependencies": {
+    "crypto": "^1.0.1",
+    "vitest": "^4.0.17"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.8"
+  }
 }

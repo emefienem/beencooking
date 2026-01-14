@@ -1,6 +1,6 @@
 // backend/services/merchant/src/controller/merchant.ts
 import { Router, Request, Response } from "express";
-// import { RedisClient } from "@shared/database/redis";
+import { RedisClient } from "@shared/database/redis";
 import { Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
 import { authenticate } from "@shared/middleware/auth.middleware";
@@ -20,7 +20,7 @@ export class MerchantController {
   public router: Router;
 
   constructor(
-    // private redisClient: RedisClient,
+    private redisClient: RedisClient,
     private shardRouter: ShardRouter,
     private auditService: AuditService
   ) {

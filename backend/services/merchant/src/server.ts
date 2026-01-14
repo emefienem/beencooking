@@ -2,7 +2,7 @@
 import express, { Request, Response } from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-// import { RedisClient } from "@shared/database/redis";
+import { RedisClient } from "@shared/database/redis";
 import { ShardRouter } from "@shared/database/shard-router";
 import { MerchantController } from "./controller/merchant";
 import { Logger, errorLogger, requestLogger } from "@shared/logger/logger";
@@ -13,6 +13,7 @@ import {
   requestTracing,
 } from "@shared/middleware/security.middleware";
 import { registerEventHandlers } from "./events/handler";
+import { AuditService } from "@shared/logger/audit";
 
 // load environment variables
 dotenv.config();
@@ -21,8 +22,9 @@ dotenv.config();
 const app = express();
 const PORT = process.env.MERCHPORT || 3004;
 
-// let redisClient: RedisClient;
+let redisClient: RedisClient;
 let shardRouter: ShardRouter;
+let auditService: AuditService;
 
 async function initializeService() {
   try {
@@ -31,10 +33,11 @@ async function initializeService() {
     Logger.info("Database shards initialized");
 
     // initialize Redis
-    // redisClient = new RedisClient();
-    // await redisClient.connect();
-    // Logger.info("Redis client connected");
+    redisClient = new RedisClient();
+    await redisClient.connect();
+    Logger.info("Redis client connected");
 
+    auditService = new AuditService(shardRouter);
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
@@ -64,8 +67,9 @@ async function initializeService() {
 
     // routes
     const merchantController = new MerchantController(
-      //   redisClient,
-      shardRouter
+      redisClient,
+      shardRouter,
+      auditService
     );
     app.use("/api/merchant", merchantController.router);
 

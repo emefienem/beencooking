@@ -72,7 +72,7 @@ export class RiskScoringService extends RiskHelper {
           }
         );
 
-        // Return default medium-risk assessment when engine is disabled
+        // return default medium-risk assessment when engine is disabled
         const defaultResult: RiskResult = {
           score: 50,
           level: "MEDIUM" as RiskLevel,

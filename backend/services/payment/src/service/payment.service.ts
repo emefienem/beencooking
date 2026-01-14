@@ -294,12 +294,6 @@ export class PaymentService {
             Date.now() + PaymentService.INTENT_EXPIRY_MINUTES * 60000
           );
 
-          // const currency =
-          //   environment === "LIVE"
-          //     ? merchant.liveCurrency
-          //     : merchant.testCurrency;
-          // const currency = this.getMerchantCurrency(merchant, environment);
-
           // create payment intent
           const intent = db.paymentIntent.create({
             data: {
@@ -332,41 +326,6 @@ export class PaymentService {
       );
       const shouldRunRiskEngine = await SystemFlagGuard.isRiskEngineEnabled();
 
-      // calculate risk score
-      // const riskResult = await RiskScoringService.calculateRiskScore(
-      //   {
-      //     context: "INTENT",
-      //     paymentIntentId: paymentIntent.id,
-      //     paymentActorId,
-      //     amount,
-      //     currency: paymentIntent.currency,
-      //     ipAddress,
-      //     country: customerCountry,
-      //     deviceFingerprint,
-      //   },
-      //   merchantUserId
-      // );
-
-      // Logger.info("Risk scoring completed", {
-      //   paymentIntentId: paymentIntent.id,
-      //   paymentActorId,
-      //   riskScore: riskResult.score,
-      //   riskLevel: riskResult.level,
-      //   isNewActor,
-      // });
-
-      // AuditLogger.audit("phase1.risk.scoring.completed", {
-      //   actor: "system",
-      //   actorType: "SYSTEM",
-      //   paymentIntentId: paymentIntent.id,
-      //   paymentActorId,
-      //   riskScore: riskResult.score,
-      //   riskLevel: riskResult.level,
-      //   isNewActor,
-      //   environment: paymentIntent.environment,
-      // });
-
-      // PaymentLogger.intentCreated(merchantId, paymentIntent.id, amount);
       let riskResult;
       if (shouldRunRiskEngine) {
         riskResult = await RiskScoringService.calculateRiskScore(
@@ -418,30 +377,9 @@ export class PaymentService {
 
       PaymentLogger.intentCreated(merchantId, paymentIntent.id, amount);
 
-      // Send webhook (with graceful degradation)
+      // send webhook (with graceful degradation)
       const shouldSendWebhook = await SystemFlagGuard.isWebhooksEnabled();
 
-      // send webhook
-      // try {
-      //   await WebhookService.sendWebhook(
-      //     {
-      //       event: WebhookService.EVENTS.PAYMENT_INTENT_CREATED,
-      //       merchantId,
-      //       data: {
-      //         id: paymentIntent.id,
-      //         amount,
-      //         currency: paymentIntent.currency,
-      //         environment,
-      //         riskScore: riskResult.score,
-      //         riskLevel: riskResult.level,
-      //         merchantCustomerRef,
-      //       },
-      //     },
-      //     environment
-      //   );
-      // } catch (webhookError: any) {
-      //   Logger.error("Webhook failed", { error: webhookError.message });
-      // }
       if (shouldSendWebhook) {
         try {
           await WebhookService.sendWebhook(
@@ -820,40 +758,6 @@ export class PaymentService {
         };
       }
 
-      // const finalRisk = await RiskScoringService.calculateRiskScore(
-      //   {
-      //     context: "TRANSACTION",
-      //     paymentIntentId,
-      //     paymentActorId: paymentIntent.paymentActorId,
-      //     amount: Number(paymentIntent.amount),
-      //     currency: paymentIntent.currency,
-      //     ipAddress,
-      //     country,
-      //     deviceFingerprint,
-      //   },
-      //   merchantUserId
-      // );
-
-      // Logger.info("Phase 2 risk scoring completed", {
-      //   paymentIntentId,
-      //   riskScore: finalRisk.score,
-      //   riskLevel: finalRisk.level,
-      //   previousScore: paymentIntent.riskScore?.score,
-      //   previousLevel: paymentIntent.riskScore?.level,
-      //   isUpdate: !!paymentIntent.riskScore?.id,
-      // });
-
-      // AuditLogger.audit("phase2.risk.scoring.completed", {
-      //   actor: "system",
-      //   actorType: "SYSTEM",
-      //   id: paymentIntentId,
-      //   riskScore: finalRisk.score,
-      //   riskLevel: finalRisk.level,
-      //   previousScore: paymentIntent.riskScore?.score,
-      //   previousLevel: paymentIntent.riskScore?.level,
-      //   isUpdate: !!paymentIntent.riskScore?.id,
-      // });
-
       if (paymentIntent.status === PaymentIntentStatus.CANCELLED)
         throw new Error("Payment intent was cancelled");
 
@@ -1156,22 +1060,6 @@ export class PaymentService {
         result.amount
       );
 
-      // send webhooks (async, don't block)
-      // if (gateway.success) {
-      //   WebhookService.sendPaymentSucceeded(
-      //     result.transactionId,
-      //     result.environment
-      //   ).catch((err) =>
-      //     Logger.error("Webhook failed", { error: err.message })
-      //   );
-      // } else {
-      //   WebhookService.sendPaymentFailed(
-      //     result.transactionId,
-      //     result.environment
-      //   ).catch((err) =>
-      //     Logger.error("Webhook failed", { error: err.message })
-      //   );
-      // }
       const shouldSendWebhook = await SystemFlagGuard.isWebhooksEnabled();
 
       if (shouldSendWebhook) {

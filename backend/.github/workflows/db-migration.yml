@@ -1,0 +1,64 @@
+name: Database Migration (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  migrate:
+    name: Run Prisma Migrations
+    runs-on: ubuntu-latest
+
+    # GitHub Environments (adds approval gates)
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Safety: only allow migrations from master
+      - name: Verify branch
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/master" ]; then
+            echo "❌ Migrations can only be run from master"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: "npm"
+
+      - name: Install shared dependencies
+        working-directory: backend/shared
+        run: npm ci
+
+      - name: Validate Prisma schema
+        working-directory: backend/shared
+        run: npx prisma validate
+
+      - name: Generate Prisma Client
+        working-directory: backend/shared
+        run: npx prisma generate
+
+      - name: Apply migrations
+        working-directory: backend/shared
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          echo "🚀 Running migrations against ${{ github.event.inputs.environment }}"
+          npx prisma migrate deploy
+
+      - name: Migration status
+        working-directory: backend/shared
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: npx prisma migrate status

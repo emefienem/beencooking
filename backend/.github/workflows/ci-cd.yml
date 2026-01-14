@@ -1,0 +1,142 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+env:
+  NODE_VERSION: "20.x"
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # --------------------------------------------------
+  # CI: Build & Test (SAFE - NO NEON)
+  # --------------------------------------------------
+  ci:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+    env:
+      DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+      REDIS_URL: redis://localhost:6379
+      NODE_ENV: test
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      # ---------------- SHARED ----------------
+      - name: Install shared dependencies
+        working-directory: backend/shared
+        run: npm ci
+
+      - name: Generate Prisma Client (shared)
+        working-directory: backend/shared
+        run: npx prisma generate
+
+      - name: Apply DB migrations (CI only)
+        working-directory: backend/shared
+        run: npx prisma migrate deploy
+
+      - name: Build shared
+        working-directory: backend/shared
+        run: npm run build
+
+      - name: Test shared
+        working-directory: backend/shared
+        run: npm test
+
+      # ---------------- SERVICES ----------------
+      - name: Install & build services
+        run: |
+          for service in auth payment merchant webhook analytics admin; do
+            echo "Building $service"
+            cd backend/services/$service
+            npm ci
+            npm run build
+            npm test
+            cd -
+          done
+
+  # --------------------------------------------------
+  # BUILD & PUSH DOCKER IMAGES
+  # --------------------------------------------------
+  docker:
+    needs: ci
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push images
+        run: |
+          for service in auth payment merchant webhook analytics admin; do
+            docker build \
+              -f backend/services/$service/Dockerfile \
+              -t $REGISTRY/$IMAGE_NAME-$service:${{ github.sha }} \
+              -t $REGISTRY/$IMAGE_NAME-$service:latest \
+              ./backend
+
+            docker push $REGISTRY/$IMAGE_NAME-$service:${{ github.sha }}
+            docker push $REGISTRY/$IMAGE_NAME-$service:latest
+          done
+
+  # --------------------------------------------------
+  # DEPLOY (USES NEON)
+  # --------------------------------------------------
+  deploy-production:
+    needs: docker
+    runs-on: ubuntu-latest
+    environment: production
+
+    env:
+      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      REDIS_URL: ${{ secrets.REDIS_PROD_URL }}
+      NODE_ENV: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to AWS / VPS / ECS
+        run: |
+          echo "Deploying services..."
+          # Example:
+          # kubectl apply -f k8s/production/
+          # OR
+          # ssh ubuntu@server "docker compose pull && docker compose up -d"
