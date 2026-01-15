@@ -21,7 +21,6 @@
     "paths": {
       "@shared/*": ["./shared/src/*"] // Change from dist/* to src/*
     },
-    "include": ["services/**/*", "shared/src/**/*"],
     "typeRoots": ["shared/src/types", "node_modules/@types"]
   }
 }
