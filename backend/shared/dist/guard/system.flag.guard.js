@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SystemFlagGuard = void 0;
-const logger_1 = require("@shared/logger/logger");
+const logger_1 = require("../logger/logger");
 class SystemFlagGuard {
     static initialize(redis) {
         this.redis = redis;

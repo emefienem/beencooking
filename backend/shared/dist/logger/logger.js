@@ -13,7 +13,7 @@ const winston_1 = __importDefault(require("winston"));
 const winston_daily_rotate_file_1 = __importDefault(require("winston-daily-rotate-file"));
 const security_middleware_1 = require("../middleware/security.middleware");
 const audit_1 = require("./audit");
-const shard_router_1 = require("@shared/database/shard-router");
+const shard_router_1 = require("../database/shard-router");
 /* ==================== LOGGER CONFIGURATION ==================== */
 let _shardRouter = null;
 let _auditService = null;

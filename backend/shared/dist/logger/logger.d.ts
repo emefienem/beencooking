@@ -2,7 +2,7 @@ import winston from "winston";
 import { Request, Response, NextFunction } from "express";
 import { AuditService } from "./audit";
 import { ApiKeyEnvironment } from "@shared/generated/prisma";
-import { ShardRouter } from "@shared/database/shard-router";
+import { ShardRouter } from "../database/shard-router";
 export declare function getShardRouter(): ShardRouter;
 export declare function getAuditService(): AuditService;
 /** ==================== CREATE LOGGER ==================== */

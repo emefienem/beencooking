@@ -1,7 +1,7 @@
-import { ShardRouter } from "@shared/database/shard-router";
+import { ShardRouter } from "../../database/shard-router";
 import { WebhookEvent } from "../../types/index.types";
 import { Environment } from "@shared/generated/prisma";
-import { RedisClient } from "@shared/database/redis";
+import { RedisClient } from "../../database/redis";
 export declare class WebhookService {
     private shardRouter;
     private redis;

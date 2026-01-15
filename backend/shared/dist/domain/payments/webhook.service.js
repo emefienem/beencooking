@@ -2,11 +2,11 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WebhookService = void 0;
 // backend/services/webhook/src/service/webhook.service.ts
-const logger_1 = require("@shared/logger/logger");
-const encryption_service_1 = require("@shared/utils/encryption.service");
+const logger_1 = require("../../logger/logger");
+const encryption_service_1 = require("../../utils/encryption.service");
 const webhook_signer_1 = require("../webhook.signer");
 const prisma_1 = require("@shared/generated/prisma");
-const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
+const system_flag_guard_1 = require("../../guard/system.flag.guard");
 class WebhookService {
     constructor(shardRouter, redis) {
         this.shardRouter = shardRouter;

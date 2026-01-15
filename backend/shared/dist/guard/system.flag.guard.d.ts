@@ -1,4 +1,4 @@
-import { RedisClient } from "@shared/database/redis";
+import { RedisClient } from "../database/redis";
 export declare class SystemFlagGuard {
     private static redis;
     static initialize(redis: RedisClient): void;

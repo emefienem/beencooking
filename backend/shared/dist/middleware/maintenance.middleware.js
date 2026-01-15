@@ -2,8 +2,8 @@
 // backend/shared/middleware/maintenance.middleware.ts
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.maintenanceMiddleware = void 0;
-const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
-const logger_1 = require("@shared/logger/logger");
+const system_flag_guard_1 = require("../guard/system.flag.guard");
+const logger_1 = require("../logger/logger");
 /**
  * Middleware to check if system is in maintenance mode
  * Blocks all requests except admin routes and health checks

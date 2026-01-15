@@ -15,15 +15,18 @@
     "dev:payment": "npm --workspace payment-service run dev",
     "dev:analytics": "npm --workspace analytics-service run dev",
     "dev:shared": "npm --workspace shared run dev",
-    "build:shared": "cd shared && prisma generate && tsc -b",
-    "build:auth": "npm run build:shared && cd services/auth && tsc -b",
-    "build:payment": "npm run build:shared && cd services/payment && tsc -b",
-    "build:merchant": "npm run build:shared && cd services/merchant && tsc -b",
-    "build:analytics": "npm run build:shared && cd services/analytics && tsc -b",
-    "build:admin": "npm run build:shared && cd services/admin && tsc -b",
-    "build:webhook": "npm run build:shared && cd services/webhook && tsc -b"
+    "build:shared": "cd shared && prisma generate && tsc -b && tsc-alias",
+    "build:auth": "npm run build:shared && cd services/auth && tsc -b && tsc-alias",
+    "build:payment": "npm run build:shared && cd services/payment && tsc -b && tsc-alias",
+    "build:merchant": "npm run build:shared && cd services/merchant && tsc -b && tsc-alias",
+    "build:analytics": "npm run build:shared && cd services/analytics && tsc -b && tsc-alias",
+    "build:admin": "npm run build:shared && cd services/admin && tsc -b && tsc-alias",
+    "build:webhook": "npm run build:shared && cd services/webhook && tsc -b && tsc-alias"
   },
   "dependencies": {
     "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "tsc-alias": "^1.8.16"
   }
 }

@@ -1,5 +1,5 @@
 import { Environment } from "@shared/generated/prisma";
-import { ShardRouter } from "@shared/database/shard-router";
+import { ShardRouter } from "../database/shard-router";
 export declare class AuditService {
     private readonly shardRouter;
     constructor(shardRouter: ShardRouter);

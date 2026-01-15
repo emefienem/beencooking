@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "main": "src/server.ts",
   "scripts": {
-    "dev": "nodemon --exec tsx src/server.ts"
+    "dev": "nodemon --exec tsx src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -b && tsc-alias"
   },
   "keywords": [],
   "author": "",
