@@ -4,7 +4,7 @@
   "main": "src/server.ts",
   "scripts": {
     "dev": "nodemon --exec tsx src/server.ts",
-    "build": "tsc -b -p ../../tsconfig.json && tsc-alias && cp -r ../../shared/dist ./dist/shared",
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json && cp -r ../../shared/dist ./dist/shared",
     "start": "node dist/server.js"
   },
   "keywords": [],

@@ -16,7 +16,7 @@
     "dev:analytics": "npm --workspace analytics-service run dev",
     "dev:shared": "npm --workspace shared run dev",
     "build:shared": "cd shared && prisma generate && tsc -b && tsc-alias",
-    "build:auth": "npm run build:shared && cd services/auth && tsc -b && tsc-alias && cp -r ../../shared/dist ./dist/shared",
+    "build:auth": "npm run build:shared && cd services/auth && npm run build",
     "build:payment": "npm run build:shared && cd services/payment && tsc -b && tsc-alias && cp -r ../../shared/dist ./dist/shared",
     "build:merchant": "npm run build:shared && cd services/merchant && tsc -b && tsc-alias && cp -r ../../shared/dist ./dist/shared",
     "build:analytics": "npm run build:shared && cd services/analytics && tsc -b && tsc-alias && cp -r ../../shared/dist ./dist/shared",

@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "paths": {
-      "@shared/*": ["./shared/dist/*"] // production reads compiled JS
-    },
-    "declaration": false
-  }
-}
