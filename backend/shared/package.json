@@ -1,14 +1,16 @@
 {
   "name": "shared",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "dist/index.js",
   "prisma": {
     "seed": "tsx prisma/seed.ts",
     "seed2": "tsx prisma/admin-seed.ts"
   },
   "scripts": {
     "seed": "tsx prisma/seed.ts",
-    "seed2": "tsx prisma/admin-seed.ts"
+    "seed2": "tsx prisma/admin-seed.ts",
+    "build": "prisma generate && tsc -b && tsc-alias",
+    "dev": "tsc -b -w"
   },
   "keywords": [],
   "author": "",
