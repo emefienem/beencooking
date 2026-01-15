@@ -25,6 +25,10 @@ interface FailedRequest {
   reject: (error: any) => void;
 }
 
+// interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
+//   public?: boolean;
+// }
+
 class ApiClient {
   private axiosInstance: AxiosInstance;
   private currentEnvironment: Environment;
@@ -92,6 +96,9 @@ class ApiClient {
       originalRequest.url?.includes(ep)
     );
 
+    if (originalRequest.public) {
+      return Promise.reject(error);
+    }
     if (
       error.response?.status !== 401 ||
       originalRequest._retry ||
@@ -316,13 +323,16 @@ class ApiClient {
 
   getPaymentIntent = async (id: string) => {
     return this.axiosInstance.get(
-      `${PAYMENT_URL}${this.getEnvPrefix()}/intents/${id}`
+      `${PAYMENT_URL}${this.getEnvPrefix()}/intents/${id}`,
+      { public: true }
     );
   };
 
   confirmPaymentIntent = async (id: string) => {
     return this.axiosInstance.post(
-      `${PAYMENT_URL}${this.getEnvPrefix()}/confirm-intent/${id}`
+      `${PAYMENT_URL}${this.getEnvPrefix()}/confirm-intent/${id}`,
+      {},
+      { public: true }
     );
   };
 
@@ -358,13 +368,15 @@ class ApiClient {
     return this.axiosInstance.post(
       `${PAYMENT_URL}${this.getEnvPrefix()}/process-payment/${id}`,
       data,
-      { headers }
+      { headers, public: true }
     );
   };
 
   recoverPaymentIntent = async (id: string) => {
     return this.axiosInstance.post(
-      `${PAYMENT_URL}${this.getEnvPrefix()}/recover-intent/${id}`
+      `${PAYMENT_URL}${this.getEnvPrefix()}/recover-intent/${id}`,
+      {},
+      { public: true }
     );
   };
 
