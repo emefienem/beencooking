@@ -2,8 +2,10 @@
   "files": [],
   "references": [
     { "path": "./shared" },
+    { "path": "./services/admin" },
     { "path": "./services/auth" },
     { "path": "./services/payment" },
+    { "path": "./services/merchant" },
     { "path": "./services/analytics" },
     { "path": "./services/webhook" }
   ],

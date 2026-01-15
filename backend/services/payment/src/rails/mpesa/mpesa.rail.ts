@@ -101,38 +101,6 @@ export class MPesaRail implements IPaymentRail {
     });
 
     try {
-      /** ---------------- RISK SCORING ---------------- */
-      const risk = await RiskScoringService.calculateRiskScore(
-        {
-          paymentIntentId: request.paymentIntentId,
-          paymentActorId: actor.actorId,
-          amount: request.amount,
-          currency: request.currency,
-          ipAddress: actor.ipAddress,
-          deviceFingerprint: actor.deviceFingerprint,
-          country: actor.country,
-        },
-        merchantId // shard key
-      );
-
-      if (risk.recommendation === "decline") {
-        Logger.warn("M-Pesa payment declined by risk engine", {
-          actorId: actor.actorId,
-          rules: risk.rulesTriggered,
-        });
-
-        return {
-          success: false,
-          authorizationId: crypto.randomUUID(),
-          externalId: "",
-          status: "declined",
-          amount: request.amount,
-          currency: "KES",
-          declineCode: "high_risk",
-          declineReason: risk.rulesTriggered.join(", "),
-        };
-      }
-
       /** ---------------- STK PUSH ---------------- */
       const timestamp = this.getTimestamp();
       const password = Buffer.from(
@@ -163,15 +131,13 @@ export class MPesaRail implements IPaymentRail {
         phoneNumber: request.mobile.phoneNumber,
         amount: request.amount,
         currency: request.currency,
-        risk,
       });
 
       return {
         success: true,
         authorizationId: response.CheckoutRequestID,
         externalId: response.MerchantRequestID,
-        status:
-          risk.recommendation === "review" ? "requires_action" : "processing",
+        status: "processing",
         amount: request.amount,
         currency: "KES",
         requiresAction: true,
@@ -180,9 +146,9 @@ export class MPesaRail implements IPaymentRail {
           message: "Customer will receive STK Push prompt",
           checkoutRequestId: response.CheckoutRequestID,
           risk: {
-            score: risk.score,
-            level: risk.level,
-            recommendation: risk.recommendation,
+            score: 0,
+            level: "",
+            recommendation: "",
           },
         },
       };

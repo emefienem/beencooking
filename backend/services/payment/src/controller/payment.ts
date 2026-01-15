@@ -6,7 +6,7 @@ import { RedisClient } from "@shared/database/redis";
 import { Logger, PaymentLogger, SecurityLogger } from "@shared/logger/logger";
 import { getDeviceFingerprintFromHeaders } from "@shared/utils/helper";
 import { ShardRouter } from "@shared/database/shard-router";
-import { authenticate } from "@shared/middleware/auth.middleware";
+import { authenticate } from "../http/middleware";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
 import { Environment } from "@shared/generated/prisma";
 import { IdempotencyMiddleware } from "../middleware/idempotency.middleware";

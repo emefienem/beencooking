@@ -82,30 +82,30 @@ export class CardProcessingRail implements IPaymentRail {
       actorId: actor.actorId,
     });
     try {
-      const risk = await RiskScoringService.calculateRiskScore(
-        {
-          paymentIntentId: request.paymentIntentId,
-          paymentActorId: actor.actorId,
-          amount: request.amount,
-          currency: request.currency,
-          ipAddress: actor.ipAddress,
-          deviceFingerprint: actor.deviceFingerprint,
-          country: actor.country,
-        },
-        request.merchantId
-      );
-      if (risk.recommendation === "decline") {
-        return {
-          success: false,
-          authorizationId: crypto.randomUUID(),
-          externalId: "",
-          status: "declined",
-          amount: request.amount,
-          currency: request.currency,
-          declineCode: "high_risk",
-          declineReason: risk.rulesTriggered.join(", "),
-        };
-      }
+      // const risk = await RiskScoringService.calculateRiskScore(
+      //   {
+      //     paymentIntentId: request.paymentIntentId,
+      //     paymentActorId: actor.actorId,
+      //     amount: request.amount,
+      //     currency: request.currency,
+      //     ipAddress: actor.ipAddress,
+      //     deviceFingerprint: actor.deviceFingerprint,
+      //     country: actor.country,
+      //   },
+      //   request.merchantId
+      // );
+      // if (risk.recommendation === "decline") {
+      //   return {
+      //     success: false,
+      //     authorizationId: crypto.randomUUID(),
+      //     externalId: "",
+      //     status: "declined",
+      //     amount: request.amount,
+      //     currency: request.currency,
+      //     declineCode: "high_risk",
+      //     declineReason: risk.rulesTriggered.join(", "),
+      //   };
+      // }
 
       // process payment
       const payload = this.buildAuthorizationRequest(request);
@@ -114,9 +114,9 @@ export class CardProcessingRail implements IPaymentRail {
       let authResponse = this.mapAuthorizationResponse(response);
 
       // if risk requires review but processor approved, mark as requires_action
-      if (risk.recommendation === "review" && authResponse.success) {
-        authResponse.status = "requires_action";
-      }
+      // if (risk.recommendation === "review" && authResponse.success) {
+      //   authResponse.status = "requires_action";
+      // }
 
       return authResponse;
     } catch (error: any) {

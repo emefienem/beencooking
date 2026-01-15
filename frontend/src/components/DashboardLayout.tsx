@@ -23,27 +23,11 @@ import { useState, useEffect } from "react";
 import api from "../api/client";
 import { useMerchant } from "@/context/AuthContext";
 import { useAuthQuery } from "@/queries/useAuthQuery";
-
-// const DashboardPage = React.lazy(() => import("../pages/DashboardPage"));
-// const TransactionsPage = React.lazy(() => import("../pages/TransactionPage"));
-// const CreatePaymentPage = React.lazy(
-//   () => import("../pages/payments/CreatePaymentPage")
-// );
-// const DisputesPage = React.lazy(() => import("../pages/disputes/DisputePage"));
-// const ApiKeysPage = React.lazy(() => import("../pages/ApiKeyPage"));
-// const RefundsPage = React.lazy(() => import("../pages/RefundPage"));
-// import ProfilePage from "@/pages/ProfilePage";
-// import RiskIntelligencePage from "@/pages/RiskIntelligencePage";
-// import SavingsDashboard from "@/pages/SavingsDashboard";
-// import AuditLogsPage from "@/pages/AuditLogPage";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-// const AnalyticsPage = React.lazy(() => import("../pages/Analytics"));
-// const WebhookManagement = React.lazy(() => import("../pages/WebhookPage"));
 
 function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
-  // const [currentPage, setCurrentPage] = useState("dashboard");
   const [environment, setEnvironment] = useState(api.getEnvironment());
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState("");
@@ -63,10 +47,7 @@ function DashboardLayout() {
       </div>
     );
   }
-  // const merchantData = merchant || merchant;
   const canUseLive = merchant?.canUseLive || false;
-  // const isVerified = merchantData?.isVerified || false;
-  // const kycStatus = merchantData?.kycStatus || "NOT_STARTED";
 
   useEffect(() => {
     setEnvironment(api.getEnvironment());
@@ -89,7 +70,7 @@ function DashboardLayout() {
   };
 
   const navigation = [
-    { path: "dashboard", name: "Dashboard", icon: Home },
+    { path: "", name: "Dashboard", icon: Home },
     { path: "transactions", name: "Transactions", icon: Receipt },
     { path: "analytics", name: "Analytics", icon: BarChart3 },
     { path: "payment-link", name: "Create Payment", icon: CreditCard },
@@ -351,28 +332,7 @@ function DashboardLayout() {
           </div>
         </div>
 
-        {/* Page Content */}
         <div className="flex-1 overflow-auto p-6">
-          {/* {currentPage === "dashboard" && <DashboardPage merchant={merchant} />}
-          {currentPage === "transactions" && (
-            <TransactionsPage merchant={merchant} />
-          )}
-          {currentPage === "analytics" && <AnalyticsPage merchant={merchant} />}
-          {currentPage === "payment-link" && (
-            <CreatePaymentPage merchant={merchant} />
-          )}
-          {currentPage === "risk-intelligence" && (
-            <RiskIntelligencePage merchant={merchant} />
-          )}
-          {currentPage === "savings" && (
-            <SavingsDashboard merchant={merchant} />
-          )}
-          {currentPage === "refunds" && <RefundsPage />}
-          {currentPage === "dispute" && <DisputesPage />}
-          {currentPage === "api-keys" && <ApiKeysPage />}
-          {currentPage === "webhooks" && <WebhookManagement />}
-          {currentPage === "audit-logs" && <AuditLogsPage />}
-          {currentPage === "profile" && <ProfilePage merchant={merchant} />} */}
           <Outlet />
         </div>
       </div>

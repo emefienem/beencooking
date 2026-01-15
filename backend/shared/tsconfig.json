@@ -8,9 +8,5 @@
     "declarationMap": true
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist"],
-  "references": [
-    { "path": "../services/auth" },
-    { "path": "../services/merchant" }
-  ]
+  "exclude": ["node_modules", "dist"]
 }

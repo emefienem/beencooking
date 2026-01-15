@@ -21,8 +21,8 @@ import {
   SecurityLogger,
 } from "@shared/logger/logger";
 import { RiskScoringService } from "../risk/risk.service";
-import { WebhookService } from "../../../webhook/src/service/webhook.service";
-import { velocityCheckService } from "../../../merchant/src/service/velocity-check";
+import { WebhookService } from "@shared/domain/webhook/webhook.service";
+import { velocityCheckService } from "../cache/velocity-check";
 import ipinfo from "ipinfo";
 import { CacheService } from "../cache/cache.service";
 import { PaymentActorService } from "./payment.actor.service";
@@ -42,6 +42,7 @@ import { BalanceHelper } from "../utils/balanceHelper";
 import { SupportedCountry } from "@shared/domain/country/country.config";
 import { inferDeviceType } from "@shared/utils/helper";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
+
 export class PaymentService {
   private static readonly FEE_PERCENTAGE = 0.029;
   private static readonly FEE_FIXED = 0.3;

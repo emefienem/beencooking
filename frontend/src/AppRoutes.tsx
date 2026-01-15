@@ -6,7 +6,7 @@ import PaymentCheckout from "./pages/payments/CheckoutPage";
 import ReportDisputePage from "./pages/disputes/ReportDisputePage";
 import React, { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
-// Lazy-loaded dashboard pages
+
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout")
 );
@@ -26,7 +26,6 @@ const ApiKeysPage = React.lazy(() => import("./pages/ApiKeyPage"));
 const WebhookManagement = React.lazy(() => import("./pages/WebhookPage"));
 const AuditLogsPage = React.lazy(() => import("./pages/AuditLogPage"));
 const ProfilePage = React.lazy(() => import("./pages/ProfilePage"));
-// import DashboardLayout from "./components/DashboardLayout";
 
 export default function AppRoutes() {
   return (
@@ -36,14 +35,6 @@ export default function AppRoutes() {
       <Route path="/pay/:env/:paymentIntentId" element={<PaymentCheckout />} />
       <Route path="/report-dispute" element={<ReportDisputePage />} />
 
-      {/* <Route
-        path="/dashboard/*"
-        element={
-          <PrivateRoute>
-            <DashboardLayout />
-          </PrivateRoute>
-        }
-      /> */}
       <Route
         path="/dashboard/*"
         element={

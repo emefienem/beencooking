@@ -5,7 +5,7 @@ import {
 } from "../../../../shared/src/generated/prisma";
 import { TierLimit } from "../types/payment.types";
 import { RedisClient } from "../../../../shared/src/database/redis";
-import { VelocityLimit } from "../../../merchant/src/types/merchant.types";
+import { VelocityLimit } from "@shared/types/index.types";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 
 const prisma = new PrismaClient();

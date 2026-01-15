@@ -1,4 +1,4 @@
-import { PaymentMethod } from "@shared/generated/prisma";
+import { Currency, PaymentMethod } from "@shared/generated/prisma";
 
 /**
  * base interface that all payment rails must implement
@@ -57,7 +57,7 @@ export interface PaymentActorContext {
 
 export interface AuthorizationRequest {
   amount: number;
-  currency: string;
+  currency: Currency;
   paymentIntentId: string;
   merchantId: string;
   paymentMethod: PaymentMethod;

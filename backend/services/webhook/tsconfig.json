@@ -5,7 +5,7 @@
     "rootDir": "src",
     "composite": true
   },
-  "include": ["src"],
+  "include": ["src", "../../shared/src/domain/webhook/webhook.signer.ts"],
   "exclude": ["node_modules", "dist"],
   "references": [{ "path": "../../shared" }]
 }

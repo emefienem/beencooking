@@ -9,14 +9,14 @@ interface StoreMpesaContextInput {
   phoneNumber: string;
   amount: number;
   currency: string;
-  risk: RiskResult;
+  // risk: RiskResult;
 }
 
 export class MpesaContextService {
   constructor(private readonly shardRouter: ShardRouter) {}
 
   async store(input: StoreMpesaContextInput) {
-    return this.shardRouter.executeOnShard(input.merchantId, async (db) => {
+    return this.shardRouter.executeScoped(input.merchantId, async (db) => {
       return db.mpesaPaymentContext.create({
         data: {
           checkoutRequestId: input.checkoutRequestId,
@@ -25,8 +25,8 @@ export class MpesaContextService {
           phoneNumber: input.phoneNumber,
           amount: Math.round(input.amount * 100),
           currency: input.currency,
-          riskScore: input.risk.score,
-          riskRecommendation: input.risk.recommendation,
+          riskScore: 0,
+          riskRecommendation: "",
           status: "initiated",
         },
       });
@@ -38,7 +38,7 @@ export class MpesaContextService {
     checkoutRequestId: string,
     status: string
   ) {
-    return this.shardRouter.executeOnShard(merchantId, async (db) => {
+    return this.shardRouter.executeScoped(merchantId, async (db) => {
       return db.mpesaPaymentContext.update({
         where: {
           checkoutRequestId_merchantId: {
@@ -52,7 +52,7 @@ export class MpesaContextService {
   }
 
   async getByCheckoutId(merchantId: string, checkoutRequestId: string) {
-    return this.shardRouter.executeOnShard(merchantId, async (db) => {
+    return this.shardRouter.executeScoped(merchantId, async (db) => {
       return db.mpesaPaymentContext.findUnique({
         where: {
           checkoutRequestId_merchantId: {

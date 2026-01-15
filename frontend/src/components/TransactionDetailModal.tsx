@@ -4,7 +4,7 @@ import { formatMoney } from "@/utils/helper";
 import CreateRefundModal from "./CreateRefundModal";
 
 const TransactionDetailModal = ({ transaction, onClose, children }: any) => {
-  console.log(transaction);
+  // console.log(transaction);
   const [copied, setCopied] = useState(false);
   const [showRefundModal, setShowRefundModal] = useState(false);
   // close on ESC key

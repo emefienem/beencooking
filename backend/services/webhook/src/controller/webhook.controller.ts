@@ -1,8 +1,8 @@
 // backend/services/webhook/src/controller/merchant.webhook.controller.ts
 import { Router, Request, Response } from "express";
-import { authenticate } from "@shared/middleware/auth.middleware";
+import { authenticate } from "../http/middleware";
 import { WebhookConfigService } from "../service/webhook.config.service";
-import { WebhookService } from "../service/webhook.service";
+import { WebhookService } from "@shared/domain/webhook/webhook.service";
 import { ShardRouter } from "@shared/database/shard-router";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
 import { RedisClient } from "@shared/database/redis";

@@ -4,6 +4,7 @@ import { PrismaClient } from "../generated/prisma";
 import { getPrismaShard } from "./prisma-shard";
 import { Logger } from "../logger/logger";
 
+export type ShardOperation<T> = (db: PrismaClient) => Promise<T>;
 export class ShardRouter {
   private readonly SHARDING_ENABLED = process.env.SHARDING_ENABLED === "true";
   public readonly SHARD_COUNT = 4;
@@ -70,7 +71,8 @@ export class ShardRouter {
   }
 
   async execute<T>(
-    operation: (db: PrismaClient) => Promise<T>,
+    // operation: (db: PrismaClient) => Promise<T>,
+    operation: ShardOperation<T>,
     entityId?: string
   ): Promise<T> {
     const db = this.getClient(entityId);
@@ -89,14 +91,16 @@ export class ShardRouter {
 
   async executeScoped<T>(
     entityId: string,
-    operation: (db: PrismaClient) => Promise<T>
+    // operation: (db: PrismaClient) => Promise<T>
+    operation: ShardOperation<T>
   ): Promise<T> {
     return this.execute(operation, entityId);
   }
 
   // execute without routing (global lookup, admin ops)
   async executeGlobal<T>(
-    operation: (db: PrismaClient) => Promise<T | null>
+    // operation: (db: PrismaClient) => Promise<T | null>
+    operation: ShardOperation<T | null>
   ): Promise<T | null> {
     if (!this.SHARDING_ENABLED) {
       return operation(this.defaultClient);

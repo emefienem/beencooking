@@ -12,6 +12,7 @@ import { validate } from "@shared/validation/validate";
 import { Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
 import { getDeviceFingerprintFromHeaders } from "@shared/utils/helper";
+import { authenticate } from "../http/middleware";
 
 export class AuthController {
   public router: Router;
@@ -45,9 +46,9 @@ export class AuthController {
       "/password-reset/confirm",
       this.confirmPasswordReset.bind(this)
     );
-    this.router.post("/2fa/setup", this.setup2FA.bind(this));
-    this.router.post("/2fa/enable", this.enable2FA.bind(this));
-    this.router.post("/2fa/disable", this.disable2FA.bind(this));
+    this.router.post("/2fa/setup", authenticate, this.setup2FA.bind(this));
+    this.router.post("/2fa/enable", authenticate, this.enable2FA.bind(this));
+    this.router.post("/2fa/disable", authenticate, this.disable2FA.bind(this));
   }
 
   private async register(req: Request, res: Response): Promise<void> {

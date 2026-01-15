@@ -98,35 +98,35 @@ export class SEPARail implements IPaymentRail {
     });
 
     try {
-      const risk = await RiskScoringService.calculateRiskScore(
-        {
-          paymentIntentId: request.paymentIntentId,
-          paymentActorId: actor.actorId,
-          amount: request.amount,
-          currency: request.currency,
-          ipAddress: actor.ipAddress,
-          deviceFingerprint: actor.deviceFingerprint,
-          country: actor.country,
-        },
-        request.merchantId
-      );
-      if (risk.recommendation === "decline") {
-        return {
-          success: false,
-          authorizationId: crypto.randomUUID(),
-          externalId: "",
-          status: "declined",
-          amount: request.amount,
-          currency: request.currency,
-          declineCode: "high_risk",
-          declineReason: risk.rulesTriggered.join(", "),
-        };
-      }
+      // const risk = await RiskScoringService.calculateRiskScore(
+      //   {
+      //     paymentIntentId: request.paymentIntentId,
+      //     paymentActorId: actor.actorId,
+      //     amount: request.amount,
+      //     currency: request.currency,
+      //     ipAddress: actor.ipAddress,
+      //     deviceFingerprint: actor.deviceFingerprint,
+      //     country: actor.country,
+      //   },
+      //   request.merchantId
+      // );
+      // if (risk.recommendation === "decline") {
+      //   return {
+      //     success: false,
+      //     authorizationId: crypto.randomUUID(),
+      //     externalId: "",
+      //     status: "declined",
+      //     amount: request.amount,
+      //     currency: request.currency,
+      //     declineCode: "high_risk",
+      //     declineReason: risk.rulesTriggered.join(", "),
+      //   };
+      // }
       let urgency: "INSTANT" | "STANDARD" = "INSTANT";
 
-      if (risk.recommendation === "review") {
-        urgency = "STANDARD"; // not INSTANT
-      }
+      // if (risk.recommendation === "review") {
+      //   urgency = "STANDARD"; // not INSTANT
+      // }
 
       const response = await this.makeRequest("/transfers", "POST", {
         amount: {

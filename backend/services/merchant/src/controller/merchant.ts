@@ -3,8 +3,7 @@ import { Router, Request, Response } from "express";
 import { RedisClient } from "@shared/database/redis";
 import { Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
-import { authenticate } from "@shared/middleware/auth.middleware";
-import { ApiKeyService } from "../service/apikey.service";
+import { authenticate } from "../http/middleware";
 import { MerchantService } from "../service/merchant.service";
 import { ApiKeyEnvironment, Environment } from "@shared/generated/prisma";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
@@ -16,6 +15,7 @@ import {
   SupportedCountry,
 } from "@shared/domain/country/country.config";
 import { AuditService } from "@shared/logger/audit";
+import { ApiKeyService } from "@shared/domain/api-keys/apikey.service";
 export class MerchantController {
   public router: Router;
 
