@@ -1,6 +1,6 @@
 // backend/services/auth/src/kafka/producer.ts
 import { Kafka, Partitioners, Producer, ProducerRecord } from "kafkajs";
-import { Logger } from "@shared/logger/logger";
+import { Logger } from "../../../../shared/src/logger/logger";
 import { AuthEvent } from "../../src/types/auth.types";
 
 export class KafkaProducer {
