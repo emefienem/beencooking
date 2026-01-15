@@ -75,26 +75,27 @@ function PaymentCheckout() {
   const [hasProcessed, setHasProcessed] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
+    // let mounted = true;
 
     if (env && (env === "test" || env === "live")) {
       api.setEnvironmentDirect(env as Environment);
       setEnvSet(true);
 
-      api
-        .canShowSimulation()
-        .then((canSimulate) => {
-          if (mounted) setShowSimulation(canSimulate);
-        })
-        .catch(() => {
-          // silently fail for public pages without API keys
-          if (mounted) setShowSimulation(false);
-        });
+      // api
+      //   .canShowSimulation()
+      //   .then((canSimulate) => {
+      //     if (mounted) setShowSimulation(canSimulate);
+      //   })
+      //   .catch(() => {
+      //     // silently fail for public pages without API keys
+      //     if (mounted) setShowSimulation(false);
+      //   });
+      setShowSimulation(env === "test");
     }
 
-    return () => {
-      mounted = false;
-    };
+    // return () => {
+    //   mounted = false;
+    // };
   }, [env]);
 
   if (!paymentIntentId) {
