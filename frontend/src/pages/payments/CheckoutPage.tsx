@@ -17,7 +17,11 @@ import {
 } from "lucide-react";
 import api from "../../api/client";
 import { useParams } from "react-router-dom";
-import type { PaymentFailureCode, PaymentIntent } from "@/types/index.types";
+import type {
+  Environment,
+  PaymentFailureCode,
+  PaymentIntent,
+} from "@/types/index.types";
 import {
   detectCardBrand,
   formatCardNumber,
@@ -74,12 +78,18 @@ function PaymentCheckout() {
     let mounted = true;
 
     if (env && (env === "test" || env === "live")) {
-      api.setEnvironment(env);
+      api.setEnvironmentDirect(env as Environment);
       setEnvSet(true);
 
-      api.canShowSimulation().then((canSimulate) => {
-        if (mounted) setShowSimulation(canSimulate);
-      });
+      api
+        .canShowSimulation()
+        .then((canSimulate) => {
+          if (mounted) setShowSimulation(canSimulate);
+        })
+        .catch(() => {
+          // silently fail for public pages without API keys
+          if (mounted) setShowSimulation(false);
+        });
     }
 
     return () => {

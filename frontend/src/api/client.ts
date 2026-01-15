@@ -179,7 +179,17 @@ class ApiClient {
     }
 
     this.currentEnvironment = env;
-    localStorage.setItem("environment", env);
+    // localStorage.setItem("environment", env);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("environment", env);
+    }
+  }
+
+  setEnvironmentDirect(env: Environment): void {
+    this.currentEnvironment = env;
+    if (typeof window !== "undefined") {
+      localStorage.setItem("environment", env);
+    }
   }
 
   /** check if can use live mode */
