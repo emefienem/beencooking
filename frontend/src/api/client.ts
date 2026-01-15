@@ -35,18 +35,33 @@ class ApiClient {
 
   constructor() {
     // Load environment from localStorage or default to test
-    this.currentEnvironment =
-      (localStorage.getItem("environment") as Environment) || "test";
+    // this.currentEnvironment =
+    //   (localStorage.getItem("environment") as Environment) || "test";
 
+    // this.axiosInstance = axios.create({
+    //   headers: { "Content-Type": "application/json" },
+    // });
+    if (typeof window !== "undefined") {
+      this.currentEnvironment =
+        (localStorage.getItem("environment") as Environment) || "test";
+    } else {
+      this.currentEnvironment = "test";
+    }
     this.axiosInstance = axios.create({
       headers: { "Content-Type": "application/json" },
     });
 
     // ================= REQUEST INTERCEPTOR =================
     this.axiosInstance.interceptors.request.use((config) => {
-      const token = localStorage.getItem("access_token");
-      if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
+      // const token = localStorage.getItem("access_token");
+      // if (token && config.headers) {
+      //   config.headers.Authorization = `Bearer ${token}`;
+      // }
+      if (typeof window !== "undefined") {
+        const token = localStorage.getItem("access_token");
+        if (token && config.headers) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
       }
       return config;
     });
@@ -170,11 +185,15 @@ class ApiClient {
   // ================= AUTH =================
   login = async (email: string, password: string) => {
     const response = await this.axiosInstance.post<{
-      data: { accessToken: string; user: User };
+      data: { accessToken: string; user: User; refreshToken: string };
     }>(`${AUTH_URL}/login`, { email, password });
 
-    if (response.data.data.accessToken) {
+    // if (response.data.data.accessToken) {
+    //   localStorage.setItem("access_token", response.data.data.accessToken);
+    // }
+    if (response.data.data.accessToken && typeof window !== "undefined") {
       localStorage.setItem("access_token", response.data.data.accessToken);
+      localStorage.setItem("refresh_token", response.data.data.refreshToken);
     }
 
     return response;

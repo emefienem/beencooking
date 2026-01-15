@@ -21,18 +21,32 @@ function LoginPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [activeCountries, setActiveCountries] = useState<any[]>([]);
   const navigate = useNavigate();
-  useEffect(() => {
-    const fetchCountries = async () => {
-      try {
-        const countries = await api.getActiveCountries();
-        console.log(countries);
-        setActiveCountries(countries);
-      } catch (err: any) {
-        console.error("Failed to fetch countries", err);
-      }
-    };
 
-    fetchCountries();
+  // useEffect(() => {
+  //   const fetchCountries = async () => {
+  //     try {
+  //       const countries = await api.getActiveCountries();
+  //       console.log(countries);
+  //       setActiveCountries(countries);
+  //     } catch (err: any) {
+  //       console.error("Failed to fetch countries", err);
+  //     }
+  //   };
+
+  //   fetchCountries();
+  // }, []);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const fetchCountries = async () => {
+        try {
+          const countries = await api.getActiveCountries();
+          setActiveCountries(countries);
+        } catch (err) {
+          console.error("Failed to fetch countries", err);
+        }
+      };
+      fetchCountries();
+    }
   }, []);
 
   const [formData, setFormData] = useState({
