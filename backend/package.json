@@ -24,7 +24,8 @@
     "build:webhook": "npm run build:shared && cd services/webhook && tsc -b && tsc-alias"
   },
   "dependencies": {
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "tsconfig-paths": "^4.2.0"
   },
   "devDependencies": {
     "tsc-alias": "^1.8.16"
