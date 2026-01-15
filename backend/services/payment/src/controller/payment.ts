@@ -379,7 +379,7 @@ export class PaymentController {
       const paymentIntentId = req.params.id;
 
       if (!paymentIntentId)
-        return res.status(400).json({ error: "paymentIntentId is required" });
+        return res.status(400).json({ error: "PaymentIntentId required" });
 
       if (!paymentMethod)
         return res.status(400).json({ error: "paymentMethod is required" });

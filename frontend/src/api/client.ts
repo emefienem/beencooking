@@ -56,12 +56,10 @@ class ApiClient {
     });
 
     // ================= REQUEST INTERCEPTOR =================
+    // Fix: Single interceptor, not nested
     this.axiosInstance.interceptors.request.use((config) => {
-      // const token = localStorage.getItem("access_token");
-      // if (token && config.headers) {
-      //   config.headers.Authorization = `Bearer ${token}`;
-      // }
-      if (typeof window !== "undefined") {
+      // Only add auth token if NOT a public endpoint
+      if (!config.public && typeof window !== "undefined") {
         const token = localStorage.getItem("access_token");
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
