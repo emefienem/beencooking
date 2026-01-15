@@ -22,7 +22,7 @@ const ApiKeysPage = () => {
   const [showKey, setShowKey] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const [error, setError] = useState("");
-  const [currentEnv, setCurrentEnv] = useState(api.getEnvironment());
+  // const [currentEnv, setCurrentEnv] = useState(api.getEnvironment());
   const [canUseLive, setCanUseLive] = useState(false);
 
   // Load keys & environment
@@ -34,15 +34,15 @@ const ApiKeysPage = () => {
     init();
 
     // Listen for environment changes in localStorage
-    const handleEnvChange = () => setCurrentEnv(api.getEnvironment());
-    window.addEventListener("storage", handleEnvChange);
+    // const handleEnvChange = () => setCurrentEnv(api.getEnvironment());
+    // window.addEventListener("storage", handleEnvChange);
 
     // Close modal on ESC
     const handleEsc = (e: KeyboardEvent) => e.key === "Escape" && closeModal();
     window.addEventListener("keydown", handleEsc);
 
     return () => {
-      window.removeEventListener("storage", handleEnvChange);
+      // window.removeEventListener("storage", handleEnvChange);
       window.removeEventListener("keydown", handleEsc);
     };
   }, []);
@@ -437,6 +437,7 @@ const KeyRow = ({ keyData, onRevoke }: any) => {
             >
               <Copy className="w-4 h-4" />
             </button>
+            {copied && <span className="text-green-600 text-sm">Copied!</span>}
             <button
               onClick={() => onRevoke(keyData.id, keyData.name)}
               className="flex items-center gap-1 px-2 py-1 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
