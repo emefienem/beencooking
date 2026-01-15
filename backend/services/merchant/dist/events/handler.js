@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerEventHandlers = registerEventHandlers;
 // backend/services/merchant/src/events/handlers.ts
 const domain_events_1 = require("@shared/domain/events/domain.events");
-const apikey_service_1 = require("../../../../shared/src/domain/api-keys/apikey.service");
+const apikey_service_1 = require("@shared/domain/api-keys/apikey.service");
 const logger_1 = require("@shared/logger/logger");
 const merchant_service_1 = require("../service/merchant.service");
 /** REGISTER ALL EVENT HANDLERS */
