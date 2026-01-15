@@ -9,7 +9,7 @@
   "scripts": {
     "seed": "tsx prisma/seed.ts",
     "seed2": "tsx prisma/admin-seed.ts",
-    "build": "prisma generate && tsc -b && tsc-alias",
+    "build": "prisma generate && tsc -b && tsc-alias && cp -r src/generated dist/",
     "dev": "tsc -b -w"
   },
   "keywords": [],

@@ -1,5 +1,5 @@
 import { Decimal } from "@prisma/client/runtime/library";
-import { Environment, WebhookStatus } from "@shared/generated/prisma";
+import { Environment, WebhookStatus } from "../generated/prisma";
 export interface VelocityLimit {
     maxDailyVolume: Decimal;
     maxMonthlyVolume: Decimal;

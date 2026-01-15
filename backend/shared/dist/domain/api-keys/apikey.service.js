@@ -10,7 +10,7 @@ const shard_router_1 = require("../../database/shard-router");
 const logger_1 = require("../../logger/logger");
 const api_key_policy_1 = require("../../domain/api-keys/api.key.policy");
 const environment_resolver_1 = require("../../domain/environment/environment.resolver");
-const prisma_1 = require("@shared/generated/prisma");
+const prisma_1 = require("../../generated/prisma");
 const global_prisma_1 = require("../../database/global-prisma");
 class ApiKeyService {
     // ==================== INTERNAL HELPERS ====================

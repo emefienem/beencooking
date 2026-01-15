@@ -1,4 +1,4 @@
-import { ApiKeyEnvironment } from "@shared/generated/prisma";
+import { ApiKeyEnvironment } from "../../generated/prisma";
 /** CENTRALIZED API KEY RULES */
 export declare class ApiKeyPolicy {
     /** Check if merchant can generate live API keys */

@@ -5,7 +5,7 @@ exports.WebhookService = void 0;
 const logger_1 = require("../../logger/logger");
 const encryption_service_1 = require("../../utils/encryption.service");
 const webhook_signer_1 = require("./webhook.signer");
-const prisma_1 = require("@shared/generated/prisma");
+const prisma_1 = require("../../generated/prisma");
 const system_flag_guard_1 = require("../../guard/system.flag.guard");
 class WebhookService {
     constructor(shardRouter, redis) {

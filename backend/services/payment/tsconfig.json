@@ -3,17 +3,14 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
-    "composite": true
+    "composite": true,
+
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["../../shared/src/*"]
+    }
   },
-  "include": [
-    "src/**/*"
-    // "../../shared/src/types/**/*",
-    // "../merchant/src/service/apikey.service.ts"
-  ],
+  "include": ["src"],
   "exclude": ["node_modules", "dist"],
-  "references": [
-    { "path": "../../shared" }
-    // { "path": "../webhook" },
-    // { "path": "../merchant" }
-  ]
+  "references": [{ "path": "../../shared" }]
 }

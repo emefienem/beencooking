@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EnvironmentResolver = void 0;
 // backend/shared/src/domain/environment/environment.resolver.ts
-const prisma_1 = require("@shared/generated/prisma");
+const prisma_1 = require("../../generated/prisma");
 const merchant_mode_1 = require("./merchant.mode");
 /** SINGLE SOURCE OF TRUTH FOR ENVIRONMENT RESOLUTION */
 class EnvironmentResolver {

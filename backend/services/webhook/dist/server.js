@@ -1,0 +1,91 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+// backend/services/webhook/server.ts
+const express_1 = __importDefault(require("express"));
+const dotenv_1 = __importDefault(require("dotenv"));
+const cors_1 = __importDefault(require("cors"));
+const logger_1 = require("@shared/logger/logger");
+const prisma_1 = require("@shared/generated/prisma");
+const security_middleware_1 = require("@shared/middleware/security.middleware");
+const shard_router_1 = require("@shared/database/shard-router");
+const webhook_config_service_1 = require("./service/webhook.config.service");
+const webhook_controller_1 = require("./controller/webhook.controller");
+const webhook_ingress_1 = require("./controller/webhook.ingress");
+const redis_1 = require("@shared/database/redis");
+const prisma = new prisma_1.PrismaClient();
+// load environment variables
+dotenv_1.default.config();
+// ==================== APP INITIALIZATION ====================
+const app = (0, express_1.default)();
+const PORT = process.env.WEBHOOKPORT || 3003;
+let shardRouter;
+let redisClient;
+async function initializeService() {
+    try {
+        // initialize database shards
+        shardRouter = new shard_router_1.ShardRouter();
+        logger_1.Logger.info("Database shards initialized");
+        redisClient = new redis_1.RedisClient();
+        await redisClient.connect();
+        logger_1.Logger.info("Redis client connected");
+        // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
+        // helmet - Security headers
+        app.use(security_middleware_1.helmetConfig);
+        // request ID tracking
+        app.use(security_middleware_1.requestIdMiddleware);
+        // CORS - Whitelist origins
+        app.use((0, cors_1.default)(security_middleware_1.corsOptions));
+        // body parsing with size limits (prevent DOS)
+        app.use(express_1.default.json({ limit: "10kb" }));
+        // app.use(
+        //   express.json({
+        //     limit: "10kb",
+        //     verify: (req: any, _res, buf) => {
+        //       req.rawBody = buf.toString("utf8");
+        //     },
+        //   })
+        // );
+        app.use(security_middleware_1.requestTracing);
+        app.use(express_1.default.urlencoded({ extended: true, limit: "10kb" }));
+        // request logging
+        app.use(logger_1.requestLogger);
+        // health check
+        app.get("/health", (req, res) => {
+            res.json({
+                status: "ok",
+                timestamp: new Date().toISOString(),
+                uptime: process.uptime(),
+            });
+        });
+        const webhookConfigService = new webhook_config_service_1.WebhookConfigService(shardRouter);
+        const merchantWebhookController = new webhook_controller_1.WebhookController(webhookConfigService, shardRouter, redisClient);
+        app.use("/api/webhook", merchantWebhookController.router);
+        const webhookIngressController = new webhook_ingress_1.WebhookIngressController(shardRouter);
+        app.use("/webhooks", webhookIngressController.router);
+        // Error handling
+        // app.use(errorHandler);
+        // ==================== ERROR HANDLER ====================
+        app.use(logger_1.errorLogger);
+        // Start server
+        app.listen(PORT, () => {
+            logger_1.Logger.info(`Webhook Service running on port ${PORT}`);
+            logger_1.Logger.info(`📝 Environment: ${process.env.NODE_ENV || "development"}`);
+            logger_1.Logger.info(`🔒 Security: CORS, Helmet enabled`);
+        });
+    }
+    catch (error) {
+        logger_1.Logger.error("Failed to initialize service", error);
+        process.exit(1);
+    }
+}
+// graceful shutdown
+process.on("SIGTERM", async () => {
+    logger_1.Logger.info("SIGTERM received, shutting down gracefully");
+    if (prisma)
+        await prisma.$disconnect();
+    process.exit(0);
+});
+initializeService();

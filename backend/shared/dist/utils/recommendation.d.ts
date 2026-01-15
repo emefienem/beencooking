@@ -1,4 +1,4 @@
-import { RiskLevel } from "@shared/generated/prisma";
+import { RiskLevel } from "../generated/prisma";
 export type RiskRecommendation = "APPROVE" | "REVIEW" | "DECLINE";
 /**
  * Build a recommendation based on risk score and level.
