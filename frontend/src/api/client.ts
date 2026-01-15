@@ -322,7 +322,7 @@ class ApiClient {
   getPaymentIntent = async (id: string) => {
     return this.axiosInstance.get(
       `${PAYMENT_URL}${this.getEnvPrefix()}/intents/${id}`,
-      { public: true }
+      { public: true } as AxiosRequestConfig
     );
   };
 
@@ -330,7 +330,7 @@ class ApiClient {
     return this.axiosInstance.post(
       `${PAYMENT_URL}${this.getEnvPrefix()}/confirm-intent/${id}`,
       {},
-      { public: true }
+      { public: true } as AxiosRequestConfig
     );
   };
 
@@ -366,7 +366,7 @@ class ApiClient {
     return this.axiosInstance.post(
       `${PAYMENT_URL}${this.getEnvPrefix()}/process-payment/${id}`,
       data,
-      { headers, public: true }
+      { headers, public: true } as AxiosRequestConfig
     );
   };
 
@@ -374,7 +374,7 @@ class ApiClient {
     return this.axiosInstance.post(
       `${PAYMENT_URL}${this.getEnvPrefix()}/recover-intent/${id}`,
       {},
-      { public: true }
+      { public: true } as AxiosRequestConfig
     );
   };
 
