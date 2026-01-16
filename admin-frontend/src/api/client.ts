@@ -6,6 +6,8 @@ import axios, {
 import type {
   AdminLoginResponse,
   AdminProfile,
+  EarlyAccessResponse,
+  EarlyAccessStats,
   Merchant,
   SearchTransactionsResponse,
   Verify2FAResponse,
@@ -72,6 +74,39 @@ class AdminApiClient {
   // ==================== SYSTEM ====================
   getSystemHealth() {
     return this.client.get("/system/health");
+  }
+
+  getEarlyAccessRequests(
+    filters: Record<string, any>
+  ): Promise<EarlyAccessResponse> {
+    return this.client.get("/v1/early-access", { params: filters });
+  }
+
+  getEarlyAccessStats(): Promise<EarlyAccessStats> {
+    return this.client.get("/v1/early-access/stats");
+  }
+
+  async exportEarlyAccessRequests(filters: Record<string, any>) {
+    try {
+      const response = await this.client.get("/v1/early-access/export", {
+        params: filters,
+        responseType: "blob",
+      });
+
+      // Create download link
+      const blob = new Blob([response as any], { type: "text/csv" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `early-access-${Date.now()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Export failed:", error);
+      throw error;
+    }
   }
 
   toggleMaintenance(enabled: boolean) {

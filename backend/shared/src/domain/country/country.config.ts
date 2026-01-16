@@ -161,7 +161,7 @@ export const COUNTRY_CONFIGS: Record<SupportedCountry, CountryConfig> = {
     name: "Nigeria",
     currency: Currency.NGN,
     region: "AFRICA",
-    isActive: true, // Coming soon!
+    isActive: false, // Coming soon!
     flagEmoji: "🇳🇬",
     phonePrefix: "+234",
     kycRequired: true,

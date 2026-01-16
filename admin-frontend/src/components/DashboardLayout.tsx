@@ -15,6 +15,7 @@ import {
 import { DashboardOverview } from "../pages/Dashboard";
 import { MerchantsPage } from "../pages/MerchantPage";
 import { TransactionsPage } from "../pages/TransactionPage";
+import AdminEarlyAccess from "../pages/AdminEarlyAccess";
 
 export const AdminDashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -41,6 +42,7 @@ export const AdminDashboard = () => {
 
   const navigation = [
     { id: "dashboard", name: "Dashboard", icon: Home },
+    { id: "early-access", name: "Early Access", icon: Activity },
     { id: "merchants", name: "Merchants", icon: Users },
     { id: "transactions", name: "Transactions", icon: Activity },
     { id: "risk", name: "Risk Engine", icon: Shield },
@@ -129,6 +131,7 @@ export const AdminDashboard = () => {
         {/* Page Content */}
         <div className="flex-1 overflow-auto p-6">
           {currentPage === "dashboard" && <DashboardOverview />}
+          {currentPage === "early-access" && <AdminEarlyAccess />}
           {currentPage === "merchants" && <MerchantsPage />}
           {currentPage === "transactions" && <TransactionsPage />}
           {currentPage === "risk" && (

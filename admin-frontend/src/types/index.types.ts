@@ -49,3 +49,27 @@ export interface SearchTransactionsResponse {
   limit: number;
   offset: number;
 }
+
+export interface EarlyAccessRequest {
+  id: string;
+  email: string;
+  role: string;
+  country: string;
+  message?: string | null;
+  createdAt: string;
+}
+
+export interface EarlyAccessStats {
+  total: number;
+  last7Days: number;
+  last30Days: number;
+  byRole: { role: string; count: number }[];
+  byCountry: { country: string; count: number }[];
+}
+
+export interface EarlyAccessResponse {
+  requests: EarlyAccessRequest[];
+  total: number;
+  limit: number;
+  offset: number;
+}

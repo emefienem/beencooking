@@ -9,7 +9,7 @@ import {
   createRequirePermission,
 } from "../middleware/admin.auth.middleware";
 import { GlobalPrisma } from "@shared/database/global-prisma";
-import { AuditLogger } from "@shared/logger/logger";
+import { AuditLogger, Logger } from "@shared/logger/logger";
 import {
   AdminRole,
   Currency,
@@ -274,6 +274,24 @@ export class AdminController {
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
       this.deactivateGlobalKillSwitch.bind(this)
+    );
+
+    this.router.get(
+      "/v1/early-access",
+      this.adminAuthMiddleware,
+      this.getEarlyAccessRequests.bind(this)
+    );
+
+    this.router.get(
+      "/v1/early-access/stats",
+      this.adminAuthMiddleware,
+      this.getEarlyAccessStats.bind(this)
+    );
+
+    this.router.get(
+      "/v1/early-access/export",
+      this.adminAuthMiddleware,
+      this.exportEarlyAccessRequests.bind(this)
     );
   }
 
@@ -622,6 +640,75 @@ export class AdminController {
       return res.json(health);
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getEarlyAccessRequests(req: Request, res: Response) {
+    try {
+      const filters = {
+        role: req.query.role as string | undefined,
+        country: req.query.country as string | undefined,
+        search: req.query.search as string | undefined,
+        startDate: req.query.startDate
+          ? new Date(req.query.startDate as string)
+          : undefined,
+        endDate: req.query.endDate
+          ? new Date(req.query.endDate as string)
+          : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : 50,
+        offset: req.query.offset ? Number(req.query.offset) : 0,
+      };
+
+      const result = await this.adminService.getEarlyAccessRequests(filters);
+      res.json(result);
+    } catch (error: any) {
+      Logger.error("Failed to fetch early access requests", { error });
+      res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getEarlyAccessStats(req: Request, res: Response) {
+    try {
+      const stats = await this.adminService.getEarlyAccessStats();
+      res.json(stats);
+    } catch (error: any) {
+      Logger.error("Failed to fetch early access stats", { error });
+      res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async exportEarlyAccessRequests(req: Request, res: Response) {
+    try {
+      const filters = {
+        role: req.query.role as string | undefined,
+        country: req.query.country as string | undefined,
+        startDate: req.query.startDate
+          ? new Date(req.query.startDate as string)
+          : undefined,
+        endDate: req.query.endDate
+          ? new Date(req.query.endDate as string)
+          : undefined,
+      };
+
+      const { headers, rows } =
+        await this.adminService.exportEarlyAccessRequests(filters);
+
+      const csv = [
+        headers.join(","),
+        ...rows.map((row) =>
+          row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")
+        ),
+      ].join("\n");
+
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="early-access-${Date.now()}.csv"`
+      );
+      res.send(csv);
+    } catch (error: any) {
+      Logger.error("Failed to export early access requests", { error });
+      res.status(500).json({ error: error.message });
     }
   }
 

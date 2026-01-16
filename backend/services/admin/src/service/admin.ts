@@ -314,6 +314,133 @@ export class AdminService {
     );
   }
 
+  async getEarlyAccessRequests(filters: {
+    role?: string;
+    country?: string;
+    search?: string;
+    startDate?: Date;
+    endDate?: Date;
+    limit?: number;
+    offset?: number;
+  }) {
+    const limit = filters.limit || 50;
+    const offset = filters.offset || 0;
+
+    const where: any = {};
+
+    if (filters.role) where.role = filters.role;
+    if (filters.country) where.country = filters.country;
+    if (filters.search) {
+      where.OR = [
+        { email: { contains: filters.search, mode: "insensitive" } },
+        { message: { contains: filters.search, mode: "insensitive" } },
+      ];
+    }
+
+    if (filters.startDate || filters.endDate) {
+      where.createdAt = {};
+      if (filters.startDate) where.createdAt.gte = filters.startDate;
+      if (filters.endDate) where.createdAt.lte = filters.endDate;
+    }
+
+    const [requests, total] = await Promise.all([
+      GlobalPrisma.earlyAccessRequest.findMany({
+        where,
+        take: limit,
+        skip: offset,
+        orderBy: { createdAt: "desc" },
+      }),
+      GlobalPrisma.earlyAccessRequest.count({ where }),
+    ]);
+
+    return { requests, total, limit, offset };
+  }
+
+  async getEarlyAccessStats() {
+    const [total, byRole, byCountry, last7Days, last30Days] = await Promise.all(
+      [
+        GlobalPrisma.earlyAccessRequest.count(),
+        GlobalPrisma.earlyAccessRequest.groupBy({
+          by: ["role"],
+          _count: true,
+        }),
+        GlobalPrisma.earlyAccessRequest.groupBy({
+          by: ["country"],
+          _count: true,
+          orderBy: {
+            _count: {
+              country: "desc",
+            },
+          },
+          take: 10,
+        }),
+        GlobalPrisma.earlyAccessRequest.count({
+          where: {
+            createdAt: {
+              gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+            },
+          },
+        }),
+        GlobalPrisma.earlyAccessRequest.count({
+          where: {
+            createdAt: {
+              gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+            },
+          },
+        }),
+      ]
+    );
+
+    return {
+      total,
+      last7Days,
+      last30Days,
+      byRole: byRole.map((r) => ({
+        role: r.role,
+        count: r._count,
+      })),
+      byCountry: byCountry.map((c) => ({
+        country: c.country,
+        count: c._count,
+      })),
+    };
+  }
+
+  async exportEarlyAccessRequests(filters?: {
+    role?: string;
+    country?: string;
+    startDate?: Date;
+    endDate?: Date;
+  }) {
+    const where: any = {};
+
+    if (filters?.role) where.role = filters.role;
+    if (filters?.country) where.country = filters.country;
+
+    if (filters?.startDate || filters?.endDate) {
+      where.createdAt = {};
+      if (filters.startDate) where.createdAt.gte = filters.startDate;
+      if (filters.endDate) where.createdAt.lte = filters.endDate;
+    }
+
+    const requests = await GlobalPrisma.earlyAccessRequest.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Convert to CSV format
+    const headers = ["Email", "Role", "Country", "Message", "Created At"];
+    const rows = requests.map((r) => [
+      r.email,
+      r.role,
+      r.country,
+      r.message || "",
+      r.createdAt.toISOString(),
+    ]);
+
+    return { headers, rows, total: requests.length };
+  }
+
   async toggleMaintenanceMode(enabled: boolean, adminId: string) {
     await this.setSystemFlag("system:maintenance_mode", enabled);
 
