@@ -1,7 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute";
 import LandingPage from "./pages/LandingPage";
-import LoginPage from "./pages/LoginPage";
+// import LoginPage from "./pages/LoginPage";
 import PaymentCheckout from "./pages/payments/CheckoutPage";
 import ReportDisputePage from "./pages/disputes/ReportDisputePage";
 import React, { Suspense } from "react";
@@ -31,7 +31,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
+      {/* <Route path="/login" element={<LoginPage />} /> */}
       <Route path="/pay/:env/:paymentIntentId" element={<PaymentCheckout />} />
       <Route path="/report-dispute" element={<ReportDisputePage />} />
 
