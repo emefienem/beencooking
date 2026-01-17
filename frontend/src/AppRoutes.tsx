@@ -8,16 +8,16 @@ import React, { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
 
 const DashboardLayout = React.lazy(
-  () => import("./components/DashboardLayout")
+  () => import("./components/DashboardLayout"),
 );
 const DashboardPage = React.lazy(() => import("./pages/DashboardPage"));
 const TransactionsPage = React.lazy(() => import("./pages/TransactionPage"));
 const AnalyticsPage = React.lazy(() => import("./pages/Analytics"));
 const CreatePaymentPage = React.lazy(
-  () => import("./pages/payments/CreatePaymentPage")
+  () => import("./pages/payments/CreatePaymentPage"),
 );
 const RiskIntelligencePage = React.lazy(
-  () => import("./pages/RiskIntelligencePage")
+  () => import("./pages/RiskIntelligencePage"),
 );
 const SavingsDashboard = React.lazy(() => import("./pages/SavingsDashboard"));
 const RefundsPage = React.lazy(() => import("./pages/RefundPage"));

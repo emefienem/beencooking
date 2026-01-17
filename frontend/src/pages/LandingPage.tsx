@@ -580,7 +580,9 @@ import {
   Lock,
 } from "lucide-react";
 import axios from "axios";
-
+import transactionView from "@/assets/transactions.png";
+import transactionIntelligence from "@/assets/transaction-intelli.png";
+import riskIntelligence from "@/assets/risk-intelli.png";
 const LandingPage = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -606,7 +608,7 @@ const LandingPage = () => {
   const handleInputChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
+    >,
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -623,7 +625,7 @@ const LandingPage = () => {
         formData,
         {
           headers: { "Content-Type": "application/json" },
-        }
+        },
       );
 
       setSubmitStatus({
@@ -750,6 +752,67 @@ const LandingPage = () => {
           <div>
             <div className="text-4xl font-bold">EU → Global</div>
             <div className="text-pink-100">Expansion Strategy</div>
+          </div>
+        </div>
+      </section>
+
+      {/* PRODUCT PREVIEW */}
+      <section id="preview" className="py-24 px-6 bg-slate-50">
+        <div className="max-w-7xl mx-auto text-center mb-16">
+          <h2 className="text-4xl md:text-5xl font-bold mb-6">
+            See EBINUM in Action
+          </h2>
+          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+            A glimpse into the platform that's redefining payment infrastructure
+          </p>
+        </div>
+
+        <div className="max-w-6xl mx-auto space-y-12">
+          {/* Screenshot 1 */}
+          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+            <div className="p-6 border-b bg-slate-50">
+              <h3 className="text-xl font-bold">Transaction View</h3>
+              <p className="text-slate-600">Every transaction, occurred</p>
+            </div>
+            <div className="p-4 bg-slate-100">
+              <img
+                src={transactionView}
+                alt="EBINUM Transaction View"
+                className="w-full rounded-lg shadow-lg"
+              />
+            </div>
+          </div>
+
+          {/* Screenshot 2 */}
+          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+            <div className="p-6 border-b bg-slate-50">
+              <h3 className="text-xl font-bold">Transaction Intelligence</h3>
+              <p className="text-slate-600">Every payment, fully understood.</p>
+            </div>
+            <div className="p-4 bg-slate-100">
+              <img
+                src={transactionIntelligence}
+                alt="EBINUM Transaction Intelligence"
+                className="w-full rounded-lg shadow-lg"
+              />
+            </div>
+          </div>
+
+          {/* Screenshot 3 */}
+          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+            <div className="p-6 border-b bg-slate-50">
+              <h3 className="text-xl font-bold">Risk Intelligence</h3>
+              <p className="text-slate-600">
+                Built-in risk intelligence — not bolt-ons.
+              </p>
+            </div>
+            <div className="p-4 bg-slate-100">
+              <img
+                src={riskIntelligence}
+                alt="EBINUM Risk Intelligence"
+                className="w-full rounded-lg shadow-lg"
+              />
+            </div>
           </div>
         </div>
       </section>

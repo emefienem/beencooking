@@ -167,7 +167,7 @@ function DashboardLayout() {
           >
             <CreditCard className="w-8 h-8" />
             {sidebarExpanded && (
-              <span className="text-xl font-bold">PaymentFlow</span>
+              <span className="text-xl font-bold">EBINUM</span>
             )}
           </div>
           <button onClick={() => setSidebarExpanded(!sidebarExpanded)}>
@@ -281,8 +281,8 @@ function DashboardLayout() {
                       environment === "live"
                         ? "bg-green-600 text-white shadow-md"
                         : canUseLive
-                        ? "bg-white text-gray-700 border-2 border-gray-200 hover:border-green-600"
-                        : "bg-gray-100 text-gray-400 border-2 border-gray-200 cursor-not-allowed"
+                          ? "bg-white text-gray-700 border-2 border-gray-200 hover:border-green-600"
+                          : "bg-gray-100 text-gray-400 border-2 border-gray-200 cursor-not-allowed"
                     } disabled:opacity-50`}
                   >
                     <Zap className="w-4 h-4" />

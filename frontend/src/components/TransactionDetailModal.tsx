@@ -59,7 +59,7 @@ const TransactionDetailModal = ({ transaction, onClose, children }: any) => {
           <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-linear-to-r from-blue-50 to-indigo-50">
             <div>
               <h2 className="text-2xl font-bold text-gray-900">
-                Transaction Details
+                Transaction Intelligence
               </h2>
               <p className="text-sm text-gray-600 mt-1">
                 {new Date(transaction.createdAt).toLocaleString()}
@@ -189,7 +189,7 @@ const TransactionDetailModal = ({ transaction, onClose, children }: any) => {
                   <div className="font-medium text-red-600">
                     {formatMoney(
                       transaction.currency,
-                      transaction.refundedAmount
+                      transaction.refundedAmount,
                     )}
                   </div>
                 </div>
