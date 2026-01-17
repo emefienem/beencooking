@@ -613,7 +613,7 @@ const LandingPage = () => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
-
+  const MERCHANT_URL = import.meta.env.VITE_MERCHANT_URL;
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -621,7 +621,7 @@ const LandingPage = () => {
 
     try {
       const response = await axios.post(
-        "http://localhost:3004/api/merchant/v1/early-access",
+        `${MERCHANT_URL}/v1/early-access`,
         formData,
         {
           headers: { "Content-Type": "application/json" },
