@@ -697,21 +697,21 @@ const LandingPage = () => {
         <div className="max-w-5xl mx-auto">
           <div className="inline-flex items-center space-x-2 bg-blue-50 text-blue-600 px-5 py-2.5 rounded-full mb-8 border">
             <Sparkles className="w-4 h-4" />
-            <span>Next-generation payment infrastructure</span>
+            <span>Beyond payments into intelligence</span>
           </div>
 
           <h1 className="text-5xl md:text-7xl font-extrabold mb-8">
             Payments that do more than
             <br />
             <span className="bg-linear-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-              move money — they think
+              move money
             </span>
           </h1>
 
           <p className="text-xl md:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto">
-            EBINUM is building intelligent payment infrastructure for Europe’s
-            most complex payment environments — designed to scale globally,
-            including emerging markets.
+            EBINUM is building a payment intelligence network for Europe's most
+            complex payment environments — designed to help merchants
+            understand, optimize, and protect every transaction.
           </p>
 
           <button
@@ -821,10 +821,13 @@ const LandingPage = () => {
       <section id="features" className="py-24 px-6">
         <div className="max-w-7xl mx-auto text-center mb-20">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">Why EBINUM</h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            Built for regulated, high-performance payment systems — starting in
-            Europe, expanding globally.
-          </p>
+
+          <ul className="text-xl text-slate-600 max-w-2xl mx-auto space-y-3">
+            <li>✓ Real-time risk signals</li>
+            <li>✓ Clear explanations (why approved or declined)</li>
+            <li>✓ Optimization insights across cost, success, and fraud</li>
+            <li>✓ Built for cross-border Africa ↔ Europe merchants</li>
+          </ul>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 max-w-7xl mx-auto">
