@@ -821,13 +821,10 @@ const LandingPage = () => {
       <section id="features" className="py-24 px-6">
         <div className="max-w-7xl mx-auto text-center mb-20">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">Why EBINUM</h2>
-
-          <ul className="text-xl text-slate-600 max-w-2xl mx-auto space-y-3">
-            <li>✓ Real-time risk signals</li>
-            <li>✓ Clear explanations (why approved or declined)</li>
-            <li>✓ Optimization insights across cost, success, and fraud</li>
-            <li>✓ Built for cross-border Africa ↔ Europe merchants</li>
-          </ul>
+          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+            Built for regulated, high-performance payment systems, starting in
+            Europe, expanding globally.
+          </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 max-w-7xl mx-auto">
