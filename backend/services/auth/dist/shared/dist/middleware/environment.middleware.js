@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.environmentRouteMiddleware = environmentRouteMiddleware;
-const prisma_1 = require("@shared/generated/prisma");
+const prisma_1 = require("../generated/prisma");
 function environmentRouteMiddleware(req, res, next) {
     const pathEnv = extractEnvironmentFromPath(req.path);
     if (!pathEnv) {

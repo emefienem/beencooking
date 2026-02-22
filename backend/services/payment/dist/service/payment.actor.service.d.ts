@@ -25,12 +25,10 @@ export declare class PaymentActorService {
     /** get actor's payment history for risk analysis */
     getActorHistory(actorId: string): Promise<({
         paymentIntents: {
-            merchantId: string;
+            id: string;
+            merchantCustomerRef: string | null;
             amount: import("@shared/generated/prisma/runtime/library").Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            id: string;
-            paymentActorId: string | null;
-            merchantCustomerRef: string | null;
             description: string | null;
             metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             environment: import("@shared/generated/prisma").$Enums.Environment;
@@ -42,16 +40,19 @@ export declare class PaymentActorService {
             capturedAt: Date | null;
             createdAt: Date;
             cancelledAt: Date | null;
+            merchantId: string;
+            paymentActorId: string | null;
         }[];
     } & {
-        country: string | null;
         id: string;
         createdAt: Date;
         riskScore: number;
-        ipAddress: string | null;
+        updatedAt: Date;
         deviceFingerprint: string | null;
+        ipAddress: string | null;
         bankAccountHash: string | null;
         senderNameHash: string | null;
+        country: string | null;
         userAgent: string | null;
         totalPaid: import("@shared/generated/prisma/runtime/library").Decimal;
         transactionCount: number;
@@ -60,7 +61,6 @@ export declare class PaymentActorService {
         lastSeenAt: Date;
         isBlocked: boolean;
         blockReason: string | null;
-        updatedAt: Date;
     }) | null>;
     /** hash identifier (bank account, name) consistently */
     private hashIdentifier;

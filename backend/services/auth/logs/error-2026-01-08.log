@@ -1,4 +1,0 @@
-{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-08T08:49:19.270Z"}
-{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-01-08T08:49:19.277Z"}
-{"error":{"correlationId":"511c0041-a870-413b-a0d1-406379bee7df","email":"testing@gmail.com","error":"Invalid credentials"},"level":"error","message":"Login failed","timestamp":"2026-01-08T16:39:19.025Z"}
-{"error":{"correlationId":"511c0041-a870-413b-a0d1-406379bee7df","error":{}},"level":"error","message":"Login failed","timestamp":"2026-01-08T16:39:19.026Z"}

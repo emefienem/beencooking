@@ -1,4 +1,4 @@
-import { ApiKeyEnvironment } from "@shared/generated/prisma";
+import { ApiKeyEnvironment } from "../../generated/prisma";
 export declare class ApiKeyService {
     private static shardRouter;
     private static generate;
@@ -7,13 +7,13 @@ export declare class ApiKeyService {
     static generateLiveKey(merchantId: string, userId: string): Promise<{
         apiKey: string;
         name: string;
-        environment: import("@shared/generated/prisma").$Enums.ApiKeyEnvironment;
+        environment: import("../../generated/prisma").$Enums.ApiKeyEnvironment;
         message: string;
     }>;
     static createUserKey(merchantId: string, userId: string, name: string, environment: ApiKeyEnvironment): Promise<{
         apiKey: string;
         name: string;
-        environment: import("@shared/generated/prisma").$Enums.ApiKeyEnvironment;
+        environment: import("../../generated/prisma").$Enums.ApiKeyEnvironment;
         message: string;
     }>;
     private static createKey;
@@ -23,14 +23,14 @@ export declare class ApiKeyService {
         email: string;
         businessName: string;
         mode: import("../environment/merchant.mode").MerchantMode;
-        environment: import("@shared/generated/prisma").$Enums.ApiKeyEnvironment;
+        environment: import("../../generated/prisma").$Enums.ApiKeyEnvironment;
         keyName: string;
     } | null>;
     static revokeKey(userId: string, keyId: string): Promise<void>;
     static listKeys(userId: string, merchantId: string): Promise<{
         id: string;
         name: string;
-        environment: import("@shared/generated/prisma").$Enums.ApiKeyEnvironment;
+        environment: import("../../generated/prisma").$Enums.ApiKeyEnvironment;
         createdBy: string;
         status: string;
         isRevoked: boolean;

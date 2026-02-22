@@ -3,7 +3,7 @@ export type ShardOperation<T> = (db: PrismaClient) => Promise<T>;
 export declare class ShardRouter {
     private readonly SHARDING_ENABLED;
     readonly SHARD_COUNT = 4;
-    readonly shards: Map<number, PrismaClient<import("../generated/prisma").Prisma.PrismaClientOptions, never, import("@shared/generated/prisma/runtime/library").DefaultArgs>>;
+    readonly shards: Map<number, PrismaClient<import("../generated/prisma").Prisma.PrismaClientOptions, never, import("../generated/prisma/runtime/library").DefaultArgs>>;
     private defaultClient;
     constructor();
     private initializeSingleDatabase;

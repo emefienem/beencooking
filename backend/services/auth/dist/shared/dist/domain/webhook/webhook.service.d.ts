@@ -1,6 +1,6 @@
 import { ShardRouter } from "../../database/shard-router";
 import { WebhookEvent } from "../../types/index.types";
-import { Environment } from "@shared/generated/prisma";
+import { Environment } from "../../generated/prisma";
 import { RedisClient } from "../../database/redis";
 export declare class WebhookService {
     private shardRouter;
@@ -26,37 +26,37 @@ export declare class WebhookService {
     static processRetries(): Promise<void>;
     static getWebhookStatus(webhookId: string, userId: string): Promise<{
         id: string;
-        createdAt: Date;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         merchantId: string;
-        status: import("@shared/generated/prisma").$Enums.WebhookStatus;
         transactionId: string | null;
         event: string;
-        payload: import("@shared/generated/prisma/runtime/library").JsonValue;
+        payload: import("../../generated/prisma/runtime/library").JsonValue;
+        environment: import("../../generated/prisma").$Enums.Environment;
+        status: import("../../generated/prisma").$Enums.WebhookStatus;
         attempts: number;
         maxAttempts: number;
         lastAttemptAt: Date | null;
         nextRetryAt: Date | null;
         succeededAt: Date | null;
-        response: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+        response: import("../../generated/prisma/runtime/library").JsonValue | null;
         errorMessage: string | null;
+        createdAt: Date;
     } | null>;
     static getMerchantWebhooks(merchantId: string, userId: string, limit?: number): Promise<{
         id: string;
-        createdAt: Date;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         merchantId: string;
-        status: import("@shared/generated/prisma").$Enums.WebhookStatus;
         transactionId: string | null;
         event: string;
-        payload: import("@shared/generated/prisma/runtime/library").JsonValue;
+        payload: import("../../generated/prisma/runtime/library").JsonValue;
+        environment: import("../../generated/prisma").$Enums.Environment;
+        status: import("../../generated/prisma").$Enums.WebhookStatus;
         attempts: number;
         maxAttempts: number;
         lastAttemptAt: Date | null;
         nextRetryAt: Date | null;
         succeededAt: Date | null;
-        response: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+        response: import("../../generated/prisma/runtime/library").JsonValue | null;
         errorMessage: string | null;
+        createdAt: Date;
     }[]>;
     static retryWebhook(webhookId: string, userId: string): Promise<void>;
     static sendPaymentSucceeded(transactionId: string, environment: Environment): Promise<void>;

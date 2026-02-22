@@ -1,4 +1,4 @@
-import { UserRole } from "@shared/generated/prisma";
+import { UserRole } from "../generated/prisma";
 export interface ApiKeyVerifier {
     verify(apiKey: string): Promise<{
         userId: string;

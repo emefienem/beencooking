@@ -1,4 +1,4 @@
-import { PrismaClient } from "@shared/generated/prisma";
+import { PrismaClient } from "../generated/prisma";
 export declare const GlobalPrisma: PrismaClient<{
     datasources: {
         db: {
@@ -6,5 +6,5 @@ export declare const GlobalPrisma: PrismaClient<{
         };
     };
     log: ("warn" | "error")[];
-}, "warn" | "error", import("@shared/generated/prisma/runtime/library").DefaultArgs>;
+}, "warn" | "error", import("../generated/prisma/runtime/library").DefaultArgs>;
 //# sourceMappingURL=global-prisma.d.ts.map

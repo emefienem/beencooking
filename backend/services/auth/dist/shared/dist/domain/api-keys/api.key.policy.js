@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ApiKeyPolicy = void 0;
 // backend/shared/src/domain/api-keys/api.key.policy.ts
-const prisma_1 = require("@shared/generated/prisma");
+const prisma_1 = require("../../generated/prisma");
 const environment_resolver_1 = require("../environment/environment.resolver");
 const merchant_mode_1 = require("../environment/merchant.mode");
 /** CENTRALIZED API KEY RULES */

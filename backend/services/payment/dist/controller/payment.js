@@ -204,7 +204,7 @@ class PaymentController {
             const { paymentMethod, cardLast4, cardBrand, senderBankName, senderAccountLast4, simulation, } = req.body;
             const paymentIntentId = req.params.id;
             if (!paymentIntentId)
-                return res.status(400).json({ error: "paymentIntentId is required" });
+                return res.status(400).json({ error: "PaymentIntentId required" });
             if (!paymentMethod)
                 return res.status(400).json({ error: "paymentMethod is required" });
             logger_1.PaymentLogger.paymentProcessing(paymentIntentId, paymentMethod);

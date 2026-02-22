@@ -148,7 +148,7 @@ exports.COUNTRY_CONFIGS = {
         name: "Nigeria",
         currency: Currency.NGN,
         region: "AFRICA",
-        isActive: true, // Coming soon!
+        isActive: false, // Coming soon!
         flagEmoji: "🇳🇬",
         phonePrefix: "+234",
         kycRequired: true,

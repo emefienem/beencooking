@@ -121,6 +121,15 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
   Serializable: 'Serializable'
 });
 
+exports.Prisma.EarlyAccessRequestScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  role: 'role',
+  country: 'country',
+  message: 'message',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.GlobalUserScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -772,6 +781,7 @@ exports.ApiKeyEnvironment = exports.$Enums.ApiKeyEnvironment = {
 };
 
 exports.Prisma.ModelName = {
+  EarlyAccessRequest: 'EarlyAccessRequest',
   GlobalUser: 'GlobalUser',
   User: 'User',
   AdminProfile: 'AdminProfile',

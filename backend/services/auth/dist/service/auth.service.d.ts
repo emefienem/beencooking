@@ -33,11 +33,12 @@ export declare class AuthService {
             role: import("@shared/generated/prisma").$Enums.UserRole;
             merchant: {
                 businessName: string;
+                businessType: string | null;
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
+                userId: string;
                 businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
-                businessType: string | null;
                 businessEmail: string | null;
                 businessPhone: string | null;
                 limitedLive: boolean;
@@ -69,7 +70,6 @@ export declare class AuthService {
                 isVerified: boolean;
                 autoWithdraw: boolean;
                 withdrawThreshold: import("@shared/generated/prisma/runtime/library").Decimal | null;
-                userId: string;
             } | null;
             customer: {
                 email: string | null;
@@ -78,9 +78,9 @@ export declare class AuthService {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
+                userId: string;
                 phone: string | null;
                 linkedPaymentActorId: string | null;
-                userId: string;
             } | null;
         };
         requires2FA?: undefined;

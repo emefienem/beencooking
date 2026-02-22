@@ -26,13 +26,12 @@ export declare class WebhookService {
     static processRetries(): Promise<void>;
     static getWebhookStatus(webhookId: string, userId: string): Promise<{
         id: string;
-        createdAt: Date;
-        environment: import("../../generated/prisma").$Enums.Environment;
         merchantId: string;
-        status: import("../../generated/prisma").$Enums.WebhookStatus;
         transactionId: string | null;
         event: string;
         payload: import("../../generated/prisma/runtime/library").JsonValue;
+        environment: import("../../generated/prisma").$Enums.Environment;
+        status: import("../../generated/prisma").$Enums.WebhookStatus;
         attempts: number;
         maxAttempts: number;
         lastAttemptAt: Date | null;
@@ -40,16 +39,16 @@ export declare class WebhookService {
         succeededAt: Date | null;
         response: import("../../generated/prisma/runtime/library").JsonValue | null;
         errorMessage: string | null;
+        createdAt: Date;
     } | null>;
     static getMerchantWebhooks(merchantId: string, userId: string, limit?: number): Promise<{
         id: string;
-        createdAt: Date;
-        environment: import("../../generated/prisma").$Enums.Environment;
         merchantId: string;
-        status: import("../../generated/prisma").$Enums.WebhookStatus;
         transactionId: string | null;
         event: string;
         payload: import("../../generated/prisma/runtime/library").JsonValue;
+        environment: import("../../generated/prisma").$Enums.Environment;
+        status: import("../../generated/prisma").$Enums.WebhookStatus;
         attempts: number;
         maxAttempts: number;
         lastAttemptAt: Date | null;
@@ -57,6 +56,7 @@ export declare class WebhookService {
         succeededAt: Date | null;
         response: import("../../generated/prisma/runtime/library").JsonValue | null;
         errorMessage: string | null;
+        createdAt: Date;
     }[]>;
     static retryWebhook(webhookId: string, userId: string): Promise<void>;
     static sendPaymentSucceeded(transactionId: string, environment: Environment): Promise<void>;

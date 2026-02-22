@@ -150,6 +150,18 @@ enum RiskPhase {
   REFUND // later. stuffs
 }
 
+model EarlyAccessRequest {
+  id        String   @id @default(uuid())
+  email     String
+  role      String
+  country   String
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([country])
+}
+
 // ==================== USER & AUTH ====================
 model GlobalUser {
   id           String   @id

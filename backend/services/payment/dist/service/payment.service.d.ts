@@ -31,7 +31,7 @@ export declare class PaymentService {
         riskAnalysis: {
             score: number;
             level: import("@shared/generated/prisma").$Enums.RiskLevel;
-            recommendation: "APPROVE" | "REVIEW" | "DECLINE";
+            recommendation: "REVIEW" | "APPROVE" | "DECLINE";
             signals: import("../risk/risk.types").RiskSignal[];
         };
         expiresAt: Date;
@@ -76,15 +76,15 @@ export declare class PaymentService {
     getPublicPaymentIntent(id: string, pathEnvironment: "test" | "live"): Promise<PublicPaymentIntentDTO | null>;
     createRefund(input: RefundPaymentInput, pathEnvironment: "test" | "live"): Promise<{
         refund: {
-            merchantId: string;
-            amount: Prisma.Decimal;
-            transactionId: string;
-            reason: string;
             id: string;
+            amount: Prisma.Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.RefundStatus;
             createdAt: Date;
+            merchantId: string;
+            transactionId: string;
             processedAt: Date | null;
+            reason: string;
             notes: string | null;
         };
         refundAmount: number;
@@ -139,28 +139,28 @@ export declare class PaymentService {
     }>;
     createDispute(input: CreateDisputeInput, pathEnvironment: "test" | "live"): Promise<{
         data: {
-            merchantId: string;
-            amount: Prisma.Decimal;
-            transactionId: string;
-            reason: string;
             id: string;
+            amount: Prisma.Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
             createdAt: Date;
+            merchantId: string;
+            transactionId: string;
+            reason: string;
             resolvedAt: Date | null;
         };
         message: string;
     }>;
     resolveDispute(disputeId: string, outcome: "WON" | "LOST", pathEnvironment: "test" | "live"): Promise<{
         data: {
-            merchantId: string;
-            amount: Prisma.Decimal;
-            transactionId: string;
-            reason: string;
             id: string;
+            amount: Prisma.Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
             createdAt: Date;
+            merchantId: string;
+            transactionId: string;
+            reason: string;
             resolvedAt: Date | null;
         };
         message: string;
@@ -169,8 +169,6 @@ export declare class PaymentService {
         merchant: {
             id: string;
             createdAt: Date;
-            updatedAt: Date;
-            tier: import("@shared/generated/prisma").$Enums.MerchantTier;
             userId: string;
             businessName: string;
             businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
@@ -202,23 +200,25 @@ export declare class PaymentService {
             testCurrency: import("@shared/generated/prisma").$Enums.Currency;
             kycStatus: import("@shared/generated/prisma").$Enums.KYCStatus;
             verifiedAt: Date | null;
+            tier: import("@shared/generated/prisma").$Enums.MerchantTier;
             isVerified: boolean;
             autoWithdraw: boolean;
             withdrawThreshold: Prisma.Decimal | null;
+            updatedAt: Date;
         };
         transaction: {
-            merchantId: string;
-            paymentIntentId: string;
+            id: string;
             amount: Prisma.Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            id: string;
-            paymentActorId: string | null;
             metadata: Prisma.JsonValue | null;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.TransactionStatus;
             paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
             createdAt: Date;
             riskScore: number | null;
+            merchantId: string;
+            paymentActorId: string | null;
+            paymentIntentId: string;
             ipAddress: string | null;
             userAgent: string | null;
             riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel | null;
@@ -241,14 +241,14 @@ export declare class PaymentService {
             processedAt: Date | null;
         };
     } & {
-        merchantId: string;
-        amount: Prisma.Decimal;
-        transactionId: string;
-        reason: string;
         id: string;
+        amount: Prisma.Decimal;
         environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.DisputeStatus;
         createdAt: Date;
+        merchantId: string;
+        transactionId: string;
+        reason: string;
         resolvedAt: Date | null;
     })[] | null>;
     protected static simulatePaymentGateway(amount: number, method: PaymentMethod, options?: {
