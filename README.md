@@ -105,7 +105,7 @@ Before any service execution:
 Test transactions never reach payment rails
 
 5. KYC State Machine (Distributed)
-`UNVERIFIED → PENDING_KYC → VERIFIED`
+`NOT_STARTED → PENDING → APPROVED/REJECTED`
 
 Before live transactions:
 - Redis checks KYC state in <5ms
