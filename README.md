@@ -127,14 +127,14 @@ Each request is bound to:
   
 ### Flow
 `Incoming Request
-   ↓
+   ->
 Check idempotency store
-   ↓
+   ->
 If exists:
     - Same request → return cached response
     - Different payload → conflict error
     - Processing → "in progress" error
-   ↓
+   ->
 Else:
     - Store request hash
     - Execute payment
