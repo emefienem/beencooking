@@ -1,13 +1,12 @@
 # EBINUM Payment Infrastructure
 
 EBINUM is a payment execution + intelligence infrastructure system that enhances traditional payment processing with:
-
-Transaction explainability
-Risk intelligence & fraud detection
-Payment optimization signals
-Distributed ledger reliability guarantees
-Multi-environment strict isolation (test/live)
-Sharded, horizontally scalable database architecture
+- Transaction explainability
+- Risk intelligence & fraud detection
+- Payment optimization signals
+- Distributed ledger reliability guarantees
+- Multi-environment strict isolation (test/live)
+- Sharded, horizontally scalable database architecture
 
 Instead of only processing payments, EBINUM:
 `Processes → Explains → Secures → Optimizes → Learns from every transaction`
@@ -52,6 +51,7 @@ B1 --> E
 F[Payment Router<br/>Webhooks + Events]
 
 B3 --> F
+```
 
 ## ⚙️ Core System Principles
 1. Explainability Over Black-Box Payments
