@@ -79,9 +79,34 @@ EBINUM enforces strict environment isolation through scoped API keys.
 `sk_test_xxxxxxxxxxxxxxxxx
 sk_live_xxxxxxxxxxxxxxxxx`
 
+Each key is:
+- Hashed using SHA-256 before storage
+- Never stored in raw form
+- Bound to:
+* merchantId
+* environment (TEST | LIVE)
+* creation source (SYSTEM | USER)
+* revocation state
+
 ### Routing Rules
 `sk_test_*  → /v1/test/*
 sk_live_*  → /v1/live/*`
+- Routing is NOT just string-based
+- It is enforced via middleware + environment resolver + policy engine
+
+### Actual Flow in Your System
+1. API key received
+2. ApiKeyPolicy.validateKeyFormat()
+3. Hash computed
+4. Key looked up across shards (executeGlobal)
+5. Merchant resolved
+6. EnvironmentResolver.resolve(merchant)
+7. ApiKeyPolicy.canUseKey()
+8. Route checked via:
+- environmentRouteMiddleware
+9Final enforcement:
+- allowed → service execution
+- blocked → 403 BEFORE microservices
 
 ### 🔒 Strict Context Isolation Model
 EBINUM enforces zero cross-environment contamination.
@@ -89,28 +114,19 @@ EBINUM enforces zero cross-environment contamination.
 1. Path Separation
 `/v1/test/*   → sandbox execution layer
 /v1/live/*   → production financial ledger`
-Each route maps to completely isolated execution pipelines.
+Enforced by:
+`environmentRouteMiddleware`
 
-2. Guard Middleware Enforcement
-Before any service execution:
-1. API key validated
-2. Environment extracted
-3. Merchant KYC state verified
-4. Route compatibility checked
-5. Request either:
-- Allowed
-- Rejected at gateway (no service execution)
+This ensures:
+- invalid routes rejected early
+- environment mismatch blocked at gateway level
   
-3. Decoupled Execution Contexts
-Test transactions never reach payment rails
+2. Decoupled Execution Contexts
+Test and Live environments are logically isolated at the application layer, while data is physically distributed via deterministic sharding keyed on entity identity.
 
-5. KYC State Machine (Distributed)
-`NOT_STARTED → PENDING → APPROVED/REJECTED`
-
-Before live transactions:
-- Redis checks KYC state in <5ms
-- Only VERIFIED merchants can access /v1/live/*
-- State transitions are event-driven
+3. KYC State Machine (Distributed)
+`NOT_STARTED → PENDING → APPROVED/REJECTED → LIMITED → SUSPENDED`
+Only VERIFIED or LIMITED merchants can access live endpoints.
 
 ## 🧠 Idempotency System (Critical Payment Safety Layer)
 ### Purpose
