@@ -173,7 +173,7 @@ If one shard fails:
 - partial degradation instead of full outage
   
 ## ⚠️ Architectural Edge Cases & Design Decisions
-## Edge Case 1: Race Conditions in Payments
+### Edge Case 1: Race Conditions in Payments
 ### Problem
 Concurrent requests can cause double spending.
 
@@ -182,7 +182,7 @@ Redis distributed locking:
 `Acquire lock → Validate → Process → Release lock`
 Prevents overlapping balance modifications.
 
-## Edge Case 2: Cross-Shard Data Access
+### Edge Case 2: Cross-Shard Data Access
 ### Problem
 Querying distributed user data across shards increases latency.
 
@@ -194,7 +194,7 @@ Ensures:
 - No cross-shard joins
 - Faster transaction lookup
 
-## Edge Case 3: Service Failure Resilience
+### Edge Case 3: Service Failure Resilience
 ### Problem
 Risk engine failure could break payments.
 
