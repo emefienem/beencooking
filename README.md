@@ -13,48 +13,69 @@ Instead of only processing payments, EBINUM:
 `Processes → Explains → Secures → Optimizes → Learns from every transaction`
   
 ## 🏗️ High-Level System Architecture
-                                         ┌────────────────────┐
-                         │    API Gateway     │
-                         │ Auth + Routing +   │
-                         │ Env Isolation      │
-                         └─────────┬──────────┘
-                                   │
-          ┌────────────────────────┼────────────────────────┐
-          │                        │                        │
-          ▼                        ▼                        ▼
+flowchart TB
 
- ┌──────────────┐     ┌──────────────────┐     ┌────────────────────┐
- │ Auth Service │     │ Merchant Service │     │ Payment Service     │
- │ KYC + Roles  │     │ API Keys + Mgmt  │     │ Payment Intents     │
- └──────┬───────┘     └───────┬──────────┘     └─────────┬──────────┘
-         │                    │                          │
-         └────────────┬───────┴──────────────┬─────────┘
-                      ▼                      ▼
+%% =========================
+%% API GATEWAY LAYER
+%% =========================
+A[API Gateway<br/>Auth + Routing + Env Isolation]
 
-              ┌──────────────────────────────────┐
-              │   Risk Intelligence Engine       │
-              │ Heuristics + Signals + Scoring   │
-              └──────────────┬───────────────────┘
-                             ▼
+%% =========================
+%% CORE SERVICES
+%% =========================
+B1[Auth Service<br/>KYC + Roles]
+B2[Merchant Service<br/>API Keys + Onboarding]
+B3[Payment Service<br/>Payment Intents + Ledger]
 
-              ┌────────────────────────────┐
-              │        Redis Layer         │
-              │ Cache | Locks | KYC State  │
-              │ Idempotency Coordination   │
-              └────────────┬───────────────┘
-                           ▼
+A --> B1
+A --> B2
+A --> B3
 
-              ┌────────────────────────────┐
-              │  Sharded PostgreSQL Layer  │
-              │   Hash-based Routing       │
-              └────────────┬───────────────┘
-                           ▼
+%% =========================
+%% RISK ENGINE
+%% =========================
+C[Risk Intelligence Engine<br/>Heuristics + Signals + Scoring]
 
-              ┌────────────────────────────┐
-              │     Payment Router         │
-              │ Webhooks + Event Emission  │
-              └────────────────────────────┘
+B3 --> C
+B2 --> C
 
+%% =========================
+%% REDIS LAYER
+%% =========================
+D[(Redis Layer<br/>Cache + Locks + KYC State + Idempotency)]
+
+C --> D
+B3 --> D
+B2 --> D
+
+%% =========================
+%% DATABASE SHARDING
+%% =========================
+E[(Sharded PostgreSQL<br/>Hash-Based Routing)]
+
+B3 --> E
+B2 --> E
+B1 --> E
+
+%% =========================
+%% PAYMENT ROUTER / EVENTS
+%% =========================
+F[Payment Router<br/>Webhooks + Event System]
+
+B3 --> F
+
+%% =========================
+%% FLOW NOTES
+%% =========================
+classDef gateway fill:#1f2937,color:#fff;
+classDef service fill:#0ea5e9,color:#fff;
+classDef risk fill:#f97316,color:#fff;
+classDef data fill:#10b981,color:#fff;
+
+class A gateway;
+class B1,B2,B3 service;
+class C risk;
+class D,E data;
 ## ⚙️ Core System Principles
 1. Explainability Over Black-Box Payments
 Every transaction includes:
