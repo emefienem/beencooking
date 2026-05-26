@@ -13,6 +13,7 @@ Instead of only processing payments, EBINUM:
 `Processes → Explains → Secures → Optimizes → Learns from every transaction`
   
 ## 🏗️ High-Level System Architecture
+
 ```mermaid
 graph TD
 
