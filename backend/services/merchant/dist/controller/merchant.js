@@ -48,6 +48,7 @@ class MerchantController {
         this.router.get("/v1/live/audit-logs", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyAuditLogs.bind(this));
         this.router.get("/countries", this.getActiveCountries.bind(this));
         this.router.get("/countries/code", this.getCountryDetails.bind(this));
+        this.router.post("/v1/early-access", this.submitEarlyAccess.bind(this));
     }
     /** GET /v1/{env}/merchant/me */
     async getMyMerchant(req, res) {
@@ -294,6 +295,63 @@ class MerchantController {
             res.status(500).json({
                 success: false,
                 error: err.message,
+            });
+        }
+    }
+    async submitEarlyAccess(req, res) {
+        try {
+            const { email, role, country, message } = req.body;
+            // Validation
+            if (!email || !role || !country) {
+                return res.status(400).json({
+                    error: "Email, role, and country are required",
+                });
+            }
+            // Email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return res.status(400).json({
+                    error: "Invalid email address",
+                });
+            }
+            // Check for duplicate (prevent spam)
+            const existing = await global_prisma_1.GlobalPrisma.earlyAccessRequest.findFirst({
+                where: {
+                    email: email.toLowerCase(),
+                    createdAt: {
+                        gte: new Date(Date.now() - 24 * 60 * 60 * 1000), // Last 24 hours
+                    },
+                },
+            });
+            if (existing) {
+                return res.status(429).json({
+                    error: "You've already submitted a request recently",
+                });
+            }
+            // Create early access request
+            const request = await global_prisma_1.GlobalPrisma.earlyAccessRequest.create({
+                data: {
+                    email: email.toLowerCase(),
+                    role,
+                    country,
+                    message: message || null,
+                },
+            });
+            logger_1.Logger.info("Early access request created", {
+                id: request.id,
+                email: request.email,
+                role: request.role,
+                country: request.country,
+            });
+            res.status(201).json({
+                success: true,
+                message: "Thank you for your interest! We'll be in touch soon.",
+            });
+        }
+        catch (error) {
+            logger_1.Logger.error("Failed to create early access request", { error });
+            res.status(500).json({
+                error: "Failed to submit request. Please try again.",
             });
         }
     }

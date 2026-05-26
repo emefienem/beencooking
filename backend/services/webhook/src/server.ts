@@ -34,8 +34,15 @@ async function initializeService() {
     Logger.info("Database shards initialized");
 
     redisClient = new RedisClient();
-    await redisClient.connect();
-    Logger.info("Redis client connected");
+
+    const redisAvailable = await redisClient.connect();
+
+    if (redisAvailable) {
+      Logger.info("Redis client connected");
+    } else {
+      Logger.warn("Redis unavailable — service starting without Redis");
+    }
+
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
@@ -76,7 +83,7 @@ async function initializeService() {
     const merchantWebhookController = new WebhookController(
       webhookConfigService,
       shardRouter,
-      redisClient
+      redisClient,
     );
     app.use("/api/webhook", merchantWebhookController.router);
 

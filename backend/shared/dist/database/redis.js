@@ -41,45 +41,37 @@ class RedisClient {
             logger_1.Logger.warn("Redis connection closed");
         });
     }
-    async connect(maxRetries = 10, baseDelay = 1000 // ms
-    ) {
+    async connect(maxRetries = 10, baseDelay = 1000) {
         this.isConnecting = true;
         let attempt = 0;
-        let lastError = null;
         while (attempt < maxRetries) {
             try {
                 attempt++;
-                if (attempt === 1) {
-                    logger_1.Logger.info("Connecting to Redis...");
-                }
-                else {
-                    logger_1.Logger.info(`Redis connection attempt ${attempt}/${maxRetries}`);
-                }
+                logger_1.Logger.info(attempt === 1
+                    ? "Connecting to Redis..."
+                    : `Redis connection attempt ${attempt}/${maxRetries}`);
                 await this.client.connect();
                 this.connected = true;
                 this.isConnecting = false;
                 logger_1.Logger.info("✓ Redis connected successfully");
-                return;
+                return true;
             }
             catch (err) {
-                lastError = err;
-                const delay = Math.min(baseDelay * Math.pow(1.5, attempt - 1), 10000); // exponential backoff with cap
-                if (attempt >= maxRetries) {
-                    this.isConnecting = false;
-                    logger_1.Logger.error("✗ Redis connection failed after maximum retries", {
-                        attempts: maxRetries,
-                        lastError: err.message,
-                        url: process.env.REDIS_URL || "redis://localhost:6379",
-                    });
-                    throw new Error(`Failed to connect to Redis: ${err.message}`);
-                }
-                logger_1.Logger.warn(`Redis connection failed, retrying in ${delay}ms...`, {
+                const delay = Math.min(baseDelay * Math.pow(1.5, attempt - 1), 10000);
+                logger_1.Logger.warn("Redis connection failed", {
                     attempt,
                     error: err.message,
                 });
+                if (attempt >= maxRetries) {
+                    this.connected = false;
+                    this.isConnecting = false;
+                    logger_1.Logger.warn("Redis unavailable — continuing in degraded mode");
+                    return false;
+                }
                 await new Promise((resolve) => setTimeout(resolve, delay));
             }
         }
+        return false;
     }
     async disconnect() {
         if (this.connected) {

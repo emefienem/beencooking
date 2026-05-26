@@ -33,8 +33,13 @@ async function initializeService() {
         logger_1.Logger.info("Database shards initialized");
         // initialize Redis
         redisClient = new redis_1.RedisClient();
-        await redisClient.connect();
-        logger_1.Logger.info("Redis client connected");
+        const redisAvailable = await redisClient.connect();
+        if (redisAvailable) {
+            logger_1.Logger.info("Redis client connected");
+        }
+        else {
+            logger_1.Logger.warn("Redis unavailable — service starting without Redis");
+        }
         // initialize Kafka
         const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
         if (ENABLE_KAFKA) {

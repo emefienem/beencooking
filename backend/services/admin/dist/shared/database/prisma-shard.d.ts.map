@@ -1,0 +1,1 @@
+{"version":3,"file":"prisma-shard.d.ts","sourceRoot":"","sources":["../../src/database/prisma-shard.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,YAAY,EAAE,MAAM,qBAAqB,CAAC;AAInD,wBAAgB,cAAc,CAC5B,UAAU,EAAE,MAAM,EAClB,WAAW,EAAE,MAAM,GAClB,YAAY,CAad"}

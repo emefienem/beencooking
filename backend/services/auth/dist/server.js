@@ -42,8 +42,13 @@ async function initializeService() {
         }
         // initialize Redis
         redisClient = new redis_1.RedisClient();
-        await redisClient.connect();
-        logger_1.Logger.info("Redis client connected");
+        const redisAvailable = await redisClient.connect();
+        if (redisAvailable) {
+            logger_1.Logger.info("Redis client connected");
+        }
+        else {
+            logger_1.Logger.warn("Redis unavailable — service starting without Redis");
+        }
         shardRouter = new shard_router_1.ShardRouter();
         logger_1.Logger.info("Database shards initialized");
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================

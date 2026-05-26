@@ -3,7 +3,7 @@ export declare class RedisClient {
     private connected;
     private isConnecting;
     constructor();
-    connect(maxRetries?: number, baseDelay?: number): Promise<void>;
+    connect(maxRetries?: number, baseDelay?: number): Promise<boolean>;
     disconnect(): Promise<void>;
     set(key: string, value: string, ttl?: number): Promise<void>;
     get(key: string): Promise<string | null>;

@@ -34,8 +34,14 @@ async function initializeService() {
 
     // initialize Redis
     redisClient = new RedisClient();
-    await redisClient.connect();
-    Logger.info("Redis client connected");
+
+    const redisAvailable = await redisClient.connect();
+
+    if (redisAvailable) {
+      Logger.info("Redis client connected");
+    } else {
+      Logger.warn("Redis unavailable — service starting without Redis");
+    }
 
     auditService = new AuditService(shardRouter);
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
@@ -69,7 +75,7 @@ async function initializeService() {
     const merchantController = new MerchantController(
       redisClient,
       shardRouter,
-      auditService
+      auditService,
     );
     app.use("/api/merchant", merchantController.router);
 

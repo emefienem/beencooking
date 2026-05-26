@@ -1,10 +1,4 @@
 "use strict";
-// // backend/shared/src/middleware/auth.middleware.ts
-// import { Request, Response, NextFunction } from "express";
-// import { ApiKeyService } from "../../../services/merchant/src/service/apikey.service";
-// import { AuthService } from "../../../services/auth/src/service/auth.service";
-// import { Logger, SecurityLogger } from "../logger/logger";
-// import { ShardRouter } from "../database/shard-router";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createAuthMiddleware = createAuthMiddleware;
 const logger_1 = require("../logger/logger");

@@ -39,8 +39,14 @@ async function initializeService() {
 
     // initialize Redis
     redisClient = new RedisClient();
-    await redisClient.connect();
-    Logger.info("Redis client connected");
+
+    const redisAvailable = await redisClient.connect();
+
+    if (redisAvailable) {
+      Logger.info("Redis client connected");
+    } else {
+      Logger.warn("Redis unavailable — service starting without Redis");
+    }
 
     // initialize Kafka
     const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
@@ -113,7 +119,7 @@ async function initializeService() {
     const paymentController = new PaymentController(
       kafkaProducer,
       redisClient,
-      shardRouter
+      shardRouter,
     );
     app.use("/api/payments", paymentController.router);
 

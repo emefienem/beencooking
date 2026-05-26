@@ -45,49 +45,51 @@ export class RedisClient {
 
   async connect(
     maxRetries: number = 10,
-    baseDelay: number = 1000 // ms
-  ): Promise<void> {
+    baseDelay: number = 1000,
+  ): Promise<boolean> {
     this.isConnecting = true;
     let attempt = 0;
-    let lastError: any = null;
 
     while (attempt < maxRetries) {
       try {
         attempt++;
 
-        if (attempt === 1) {
-          Logger.info("Connecting to Redis...");
-        } else {
-          Logger.info(`Redis connection attempt ${attempt}/${maxRetries}`);
-        }
+        Logger.info(
+          attempt === 1
+            ? "Connecting to Redis..."
+            : `Redis connection attempt ${attempt}/${maxRetries}`,
+        );
 
         await this.client.connect();
+
         this.connected = true;
         this.isConnecting = false;
+
         Logger.info("✓ Redis connected successfully");
-        return;
+
+        return true;
       } catch (err: any) {
-        lastError = err;
-        const delay = Math.min(baseDelay * Math.pow(1.5, attempt - 1), 10000); // exponential backoff with cap
+        const delay = Math.min(baseDelay * Math.pow(1.5, attempt - 1), 10000);
 
-        if (attempt >= maxRetries) {
-          this.isConnecting = false;
-          Logger.error("✗ Redis connection failed after maximum retries", {
-            attempts: maxRetries,
-            lastError: err.message,
-            url: process.env.REDIS_URL || "redis://localhost:6379",
-          });
-          throw new Error(`Failed to connect to Redis: ${err.message}`);
-        }
-
-        Logger.warn(`Redis connection failed, retrying in ${delay}ms...`, {
+        Logger.warn("Redis connection failed", {
           attempt,
           error: err.message,
         });
 
+        if (attempt >= maxRetries) {
+          this.connected = false;
+          this.isConnecting = false;
+
+          Logger.warn("Redis unavailable — continuing in degraded mode");
+
+          return false;
+        }
+
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
+
+    return false;
   }
 
   async disconnect(): Promise<void> {
@@ -139,7 +141,7 @@ export class RedisClient {
     userId: string,
     sessionId: string,
     data: any,
-    ttl: number = 604800
+    ttl: number = 604800,
   ): Promise<void> {
     try {
       const key = `session:${userId}:${sessionId}`;
@@ -239,7 +241,7 @@ export class RedisClient {
   // ================== DISTRIBUTED LOCK ==================
   async acquireLock(
     resource: string,
-    ttl: number = 30
+    ttl: number = 30,
   ): Promise<string | null> {
     try {
       const lockKey = `lock:${resource}`;
@@ -290,7 +292,7 @@ export class RedisClient {
   async checkRateLimit(
     key: string,
     limit: number,
-    window: number
+    window: number,
   ): Promise<boolean> {
     try {
       const script = `

@@ -17,6 +17,7 @@ const logger_1 = require("../logger/logger");
 const whitelist = [
     "http://localhost:5173",
     "http://localhost:5174",
+    "https://ebinum.vercel.app",
 ];
 // add from environment variable
 if (process.env.ALLOWED_ORIGINS) {

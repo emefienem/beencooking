@@ -46,8 +46,14 @@ async function initializeService() {
 
     // initialize Redis
     redisClient = new RedisClient();
-    await redisClient.connect();
-    Logger.info("Redis client connected");
+
+    const redisAvailable = await redisClient.connect();
+
+    if (redisAvailable) {
+      Logger.info("Redis client connected");
+    } else {
+      Logger.warn("Redis unavailable — service starting without Redis");
+    }
 
     shardRouter = new ShardRouter();
     Logger.info("Database shards initialized");
@@ -86,7 +92,7 @@ async function initializeService() {
     const authController = new AuthController(
       kafkaProducer,
       redisClient,
-      shardRouter
+      shardRouter,
     );
     app.use("/api/auth", authController.router);
 

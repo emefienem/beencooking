@@ -14,6 +14,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
 
 
 /**
+ * Model EarlyAccessRequest
+ * 
+ */
+export type EarlyAccessRequest = $Result.DefaultSelection<Prisma.$EarlyAccessRequestPayload>
+/**
  * Model GlobalUser
  * 
  */
@@ -446,8 +451,8 @@ export const RiskPhase: typeof $Enums.RiskPhase
  * @example
  * ```
  * const prisma = new PrismaClient()
- * // Fetch zero or more GlobalUsers
- * const globalUsers = await prisma.globalUser.findMany()
+ * // Fetch zero or more EarlyAccessRequests
+ * const earlyAccessRequests = await prisma.earlyAccessRequest.findMany()
  * ```
  *
  *
@@ -467,8 +472,8 @@ export class PrismaClient<
    * @example
    * ```
    * const prisma = new PrismaClient()
-   * // Fetch zero or more GlobalUsers
-   * const globalUsers = await prisma.globalUser.findMany()
+   * // Fetch zero or more EarlyAccessRequests
+   * const earlyAccessRequests = await prisma.earlyAccessRequest.findMany()
    * ```
    *
    *
@@ -558,6 +563,16 @@ export class PrismaClient<
   }>>
 
       /**
+   * `prisma.earlyAccessRequest`: Exposes CRUD operations for the **EarlyAccessRequest** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EarlyAccessRequests
+    * const earlyAccessRequests = await prisma.earlyAccessRequest.findMany()
+    * ```
+    */
+  get earlyAccessRequest(): Prisma.EarlyAccessRequestDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.globalUser`: Exposes CRUD operations for the **GlobalUser** model.
     * Example usage:
     * ```ts
@@ -1347,6 +1362,7 @@ export namespace Prisma {
 
 
   export const ModelName: {
+    EarlyAccessRequest: 'EarlyAccessRequest',
     GlobalUser: 'GlobalUser',
     User: 'User',
     AdminProfile: 'AdminProfile',
@@ -1400,10 +1416,84 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "paymentActor" | "customer" | "paymentIntent" | "transaction" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "apiMetric" | "auditLog"
+      modelProps: "earlyAccessRequest" | "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "paymentActor" | "customer" | "paymentIntent" | "transaction" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "apiMetric" | "auditLog"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
+      EarlyAccessRequest: {
+        payload: Prisma.$EarlyAccessRequestPayload<ExtArgs>
+        fields: Prisma.EarlyAccessRequestFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EarlyAccessRequestFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EarlyAccessRequestFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>
+          }
+          findFirst: {
+            args: Prisma.EarlyAccessRequestFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EarlyAccessRequestFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>
+          }
+          findMany: {
+            args: Prisma.EarlyAccessRequestFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>[]
+          }
+          create: {
+            args: Prisma.EarlyAccessRequestCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>
+          }
+          createMany: {
+            args: Prisma.EarlyAccessRequestCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EarlyAccessRequestCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>[]
+          }
+          delete: {
+            args: Prisma.EarlyAccessRequestDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>
+          }
+          update: {
+            args: Prisma.EarlyAccessRequestUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>
+          }
+          deleteMany: {
+            args: Prisma.EarlyAccessRequestDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EarlyAccessRequestUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EarlyAccessRequestUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>[]
+          }
+          upsert: {
+            args: Prisma.EarlyAccessRequestUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EarlyAccessRequestPayload>
+          }
+          aggregate: {
+            args: Prisma.EarlyAccessRequestAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEarlyAccessRequest>
+          }
+          groupBy: {
+            args: Prisma.EarlyAccessRequestGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EarlyAccessRequestGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EarlyAccessRequestCountArgs<ExtArgs>
+            result: $Utils.Optional<EarlyAccessRequestCountAggregateOutputType> | number
+          }
+        }
+      }
       GlobalUser: {
         payload: Prisma.$GlobalUserPayload<ExtArgs>
         fields: Prisma.GlobalUserFieldRefs
@@ -4090,6 +4180,7 @@ export namespace Prisma {
     omit?: Prisma.GlobalOmitConfig
   }
   export type GlobalOmitConfig = {
+    earlyAccessRequest?: EarlyAccessRequestOmit
     globalUser?: GlobalUserOmit
     user?: UserOmit
     adminProfile?: AdminProfileOmit
@@ -4555,6 +4646,1014 @@ export namespace Prisma {
   /**
    * Models
    */
+
+  /**
+   * Model EarlyAccessRequest
+   */
+
+  export type AggregateEarlyAccessRequest = {
+    _count: EarlyAccessRequestCountAggregateOutputType | null
+    _min: EarlyAccessRequestMinAggregateOutputType | null
+    _max: EarlyAccessRequestMaxAggregateOutputType | null
+  }
+
+  export type EarlyAccessRequestMinAggregateOutputType = {
+    id: string | null
+    email: string | null
+    role: string | null
+    country: string | null
+    message: string | null
+    createdAt: Date | null
+  }
+
+  export type EarlyAccessRequestMaxAggregateOutputType = {
+    id: string | null
+    email: string | null
+    role: string | null
+    country: string | null
+    message: string | null
+    createdAt: Date | null
+  }
+
+  export type EarlyAccessRequestCountAggregateOutputType = {
+    id: number
+    email: number
+    role: number
+    country: number
+    message: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type EarlyAccessRequestMinAggregateInputType = {
+    id?: true
+    email?: true
+    role?: true
+    country?: true
+    message?: true
+    createdAt?: true
+  }
+
+  export type EarlyAccessRequestMaxAggregateInputType = {
+    id?: true
+    email?: true
+    role?: true
+    country?: true
+    message?: true
+    createdAt?: true
+  }
+
+  export type EarlyAccessRequestCountAggregateInputType = {
+    id?: true
+    email?: true
+    role?: true
+    country?: true
+    message?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type EarlyAccessRequestAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EarlyAccessRequest to aggregate.
+     */
+    where?: EarlyAccessRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EarlyAccessRequests to fetch.
+     */
+    orderBy?: EarlyAccessRequestOrderByWithRelationInput | EarlyAccessRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EarlyAccessRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EarlyAccessRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EarlyAccessRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EarlyAccessRequests
+    **/
+    _count?: true | EarlyAccessRequestCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EarlyAccessRequestMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EarlyAccessRequestMaxAggregateInputType
+  }
+
+  export type GetEarlyAccessRequestAggregateType<T extends EarlyAccessRequestAggregateArgs> = {
+        [P in keyof T & keyof AggregateEarlyAccessRequest]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEarlyAccessRequest[P]>
+      : GetScalarType<T[P], AggregateEarlyAccessRequest[P]>
+  }
+
+
+
+
+  export type EarlyAccessRequestGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EarlyAccessRequestWhereInput
+    orderBy?: EarlyAccessRequestOrderByWithAggregationInput | EarlyAccessRequestOrderByWithAggregationInput[]
+    by: EarlyAccessRequestScalarFieldEnum[] | EarlyAccessRequestScalarFieldEnum
+    having?: EarlyAccessRequestScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EarlyAccessRequestCountAggregateInputType | true
+    _min?: EarlyAccessRequestMinAggregateInputType
+    _max?: EarlyAccessRequestMaxAggregateInputType
+  }
+
+  export type EarlyAccessRequestGroupByOutputType = {
+    id: string
+    email: string
+    role: string
+    country: string
+    message: string | null
+    createdAt: Date
+    _count: EarlyAccessRequestCountAggregateOutputType | null
+    _min: EarlyAccessRequestMinAggregateOutputType | null
+    _max: EarlyAccessRequestMaxAggregateOutputType | null
+  }
+
+  type GetEarlyAccessRequestGroupByPayload<T extends EarlyAccessRequestGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EarlyAccessRequestGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EarlyAccessRequestGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EarlyAccessRequestGroupByOutputType[P]>
+            : GetScalarType<T[P], EarlyAccessRequestGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EarlyAccessRequestSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    email?: boolean
+    role?: boolean
+    country?: boolean
+    message?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["earlyAccessRequest"]>
+
+  export type EarlyAccessRequestSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    email?: boolean
+    role?: boolean
+    country?: boolean
+    message?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["earlyAccessRequest"]>
+
+  export type EarlyAccessRequestSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    email?: boolean
+    role?: boolean
+    country?: boolean
+    message?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["earlyAccessRequest"]>
+
+  export type EarlyAccessRequestSelectScalar = {
+    id?: boolean
+    email?: boolean
+    role?: boolean
+    country?: boolean
+    message?: boolean
+    createdAt?: boolean
+  }
+
+  export type EarlyAccessRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "role" | "country" | "message" | "createdAt", ExtArgs["result"]["earlyAccessRequest"]>
+
+  export type $EarlyAccessRequestPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EarlyAccessRequest"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      email: string
+      role: string
+      country: string
+      message: string | null
+      createdAt: Date
+    }, ExtArgs["result"]["earlyAccessRequest"]>
+    composites: {}
+  }
+
+  type EarlyAccessRequestGetPayload<S extends boolean | null | undefined | EarlyAccessRequestDefaultArgs> = $Result.GetResult<Prisma.$EarlyAccessRequestPayload, S>
+
+  type EarlyAccessRequestCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EarlyAccessRequestFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EarlyAccessRequestCountAggregateInputType | true
+    }
+
+  export interface EarlyAccessRequestDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EarlyAccessRequest'], meta: { name: 'EarlyAccessRequest' } }
+    /**
+     * Find zero or one EarlyAccessRequest that matches the filter.
+     * @param {EarlyAccessRequestFindUniqueArgs} args - Arguments to find a EarlyAccessRequest
+     * @example
+     * // Get one EarlyAccessRequest
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EarlyAccessRequestFindUniqueArgs>(args: SelectSubset<T, EarlyAccessRequestFindUniqueArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EarlyAccessRequest that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EarlyAccessRequestFindUniqueOrThrowArgs} args - Arguments to find a EarlyAccessRequest
+     * @example
+     * // Get one EarlyAccessRequest
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EarlyAccessRequestFindUniqueOrThrowArgs>(args: SelectSubset<T, EarlyAccessRequestFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EarlyAccessRequest that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EarlyAccessRequestFindFirstArgs} args - Arguments to find a EarlyAccessRequest
+     * @example
+     * // Get one EarlyAccessRequest
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EarlyAccessRequestFindFirstArgs>(args?: SelectSubset<T, EarlyAccessRequestFindFirstArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EarlyAccessRequest that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EarlyAccessRequestFindFirstOrThrowArgs} args - Arguments to find a EarlyAccessRequest
+     * @example
+     * // Get one EarlyAccessRequest
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EarlyAccessRequestFindFirstOrThrowArgs>(args?: SelectSubset<T, EarlyAccessRequestFindFirstOrThrowArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EarlyAccessRequests that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EarlyAccessRequestFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EarlyAccessRequests
+     * const earlyAccessRequests = await prisma.earlyAccessRequest.findMany()
+     * 
+     * // Get first 10 EarlyAccessRequests
+     * const earlyAccessRequests = await prisma.earlyAccessRequest.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const earlyAccessRequestWithIdOnly = await prisma.earlyAccessRequest.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EarlyAccessRequestFindManyArgs>(args?: SelectSubset<T, EarlyAccessRequestFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EarlyAccessRequest.
+     * @param {EarlyAccessRequestCreateArgs} args - Arguments to create a EarlyAccessRequest.
+     * @example
+     * // Create one EarlyAccessRequest
+     * const EarlyAccessRequest = await prisma.earlyAccessRequest.create({
+     *   data: {
+     *     // ... data to create a EarlyAccessRequest
+     *   }
+     * })
+     * 
+     */
+    create<T extends EarlyAccessRequestCreateArgs>(args: SelectSubset<T, EarlyAccessRequestCreateArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EarlyAccessRequests.
+     * @param {EarlyAccessRequestCreateManyArgs} args - Arguments to create many EarlyAccessRequests.
+     * @example
+     * // Create many EarlyAccessRequests
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EarlyAccessRequestCreateManyArgs>(args?: SelectSubset<T, EarlyAccessRequestCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EarlyAccessRequests and returns the data saved in the database.
+     * @param {EarlyAccessRequestCreateManyAndReturnArgs} args - Arguments to create many EarlyAccessRequests.
+     * @example
+     * // Create many EarlyAccessRequests
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EarlyAccessRequests and only return the `id`
+     * const earlyAccessRequestWithIdOnly = await prisma.earlyAccessRequest.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EarlyAccessRequestCreateManyAndReturnArgs>(args?: SelectSubset<T, EarlyAccessRequestCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EarlyAccessRequest.
+     * @param {EarlyAccessRequestDeleteArgs} args - Arguments to delete one EarlyAccessRequest.
+     * @example
+     * // Delete one EarlyAccessRequest
+     * const EarlyAccessRequest = await prisma.earlyAccessRequest.delete({
+     *   where: {
+     *     // ... filter to delete one EarlyAccessRequest
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EarlyAccessRequestDeleteArgs>(args: SelectSubset<T, EarlyAccessRequestDeleteArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EarlyAccessRequest.
+     * @param {EarlyAccessRequestUpdateArgs} args - Arguments to update one EarlyAccessRequest.
+     * @example
+     * // Update one EarlyAccessRequest
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EarlyAccessRequestUpdateArgs>(args: SelectSubset<T, EarlyAccessRequestUpdateArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EarlyAccessRequests.
+     * @param {EarlyAccessRequestDeleteManyArgs} args - Arguments to filter EarlyAccessRequests to delete.
+     * @example
+     * // Delete a few EarlyAccessRequests
+     * const { count } = await prisma.earlyAccessRequest.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EarlyAccessRequestDeleteManyArgs>(args?: SelectSubset<T, EarlyAccessRequestDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EarlyAccessRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EarlyAccessRequestUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EarlyAccessRequests
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EarlyAccessRequestUpdateManyArgs>(args: SelectSubset<T, EarlyAccessRequestUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EarlyAccessRequests and returns the data updated in the database.
+     * @param {EarlyAccessRequestUpdateManyAndReturnArgs} args - Arguments to update many EarlyAccessRequests.
+     * @example
+     * // Update many EarlyAccessRequests
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EarlyAccessRequests and only return the `id`
+     * const earlyAccessRequestWithIdOnly = await prisma.earlyAccessRequest.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EarlyAccessRequestUpdateManyAndReturnArgs>(args: SelectSubset<T, EarlyAccessRequestUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EarlyAccessRequest.
+     * @param {EarlyAccessRequestUpsertArgs} args - Arguments to update or create a EarlyAccessRequest.
+     * @example
+     * // Update or create a EarlyAccessRequest
+     * const earlyAccessRequest = await prisma.earlyAccessRequest.upsert({
+     *   create: {
+     *     // ... data to create a EarlyAccessRequest
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EarlyAccessRequest we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EarlyAccessRequestUpsertArgs>(args: SelectSubset<T, EarlyAccessRequestUpsertArgs<ExtArgs>>): Prisma__EarlyAccessRequestClient<$Result.GetResult<Prisma.$EarlyAccessRequestPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EarlyAccessRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EarlyAccessRequestCountArgs} args - Arguments to filter EarlyAccessRequests to count.
+     * @example
+     * // Count the number of EarlyAccessRequests
+     * const count = await prisma.earlyAccessRequest.count({
+     *   where: {
+     *     // ... the filter for the EarlyAccessRequests we want to count
+     *   }
+     * })
+    **/
+    count<T extends EarlyAccessRequestCountArgs>(
+      args?: Subset<T, EarlyAccessRequestCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EarlyAccessRequestCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EarlyAccessRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EarlyAccessRequestAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EarlyAccessRequestAggregateArgs>(args: Subset<T, EarlyAccessRequestAggregateArgs>): Prisma.PrismaPromise<GetEarlyAccessRequestAggregateType<T>>
+
+    /**
+     * Group by EarlyAccessRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EarlyAccessRequestGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EarlyAccessRequestGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EarlyAccessRequestGroupByArgs['orderBy'] }
+        : { orderBy?: EarlyAccessRequestGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EarlyAccessRequestGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEarlyAccessRequestGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EarlyAccessRequest model
+   */
+  readonly fields: EarlyAccessRequestFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EarlyAccessRequest.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EarlyAccessRequestClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EarlyAccessRequest model
+   */
+  interface EarlyAccessRequestFieldRefs {
+    readonly id: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly email: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly role: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly country: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly message: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly createdAt: FieldRef<"EarlyAccessRequest", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EarlyAccessRequest findUnique
+   */
+  export type EarlyAccessRequestFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * Filter, which EarlyAccessRequest to fetch.
+     */
+    where: EarlyAccessRequestWhereUniqueInput
+  }
+
+  /**
+   * EarlyAccessRequest findUniqueOrThrow
+   */
+  export type EarlyAccessRequestFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * Filter, which EarlyAccessRequest to fetch.
+     */
+    where: EarlyAccessRequestWhereUniqueInput
+  }
+
+  /**
+   * EarlyAccessRequest findFirst
+   */
+  export type EarlyAccessRequestFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * Filter, which EarlyAccessRequest to fetch.
+     */
+    where?: EarlyAccessRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EarlyAccessRequests to fetch.
+     */
+    orderBy?: EarlyAccessRequestOrderByWithRelationInput | EarlyAccessRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EarlyAccessRequests.
+     */
+    cursor?: EarlyAccessRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EarlyAccessRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EarlyAccessRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EarlyAccessRequests.
+     */
+    distinct?: EarlyAccessRequestScalarFieldEnum | EarlyAccessRequestScalarFieldEnum[]
+  }
+
+  /**
+   * EarlyAccessRequest findFirstOrThrow
+   */
+  export type EarlyAccessRequestFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * Filter, which EarlyAccessRequest to fetch.
+     */
+    where?: EarlyAccessRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EarlyAccessRequests to fetch.
+     */
+    orderBy?: EarlyAccessRequestOrderByWithRelationInput | EarlyAccessRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EarlyAccessRequests.
+     */
+    cursor?: EarlyAccessRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EarlyAccessRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EarlyAccessRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EarlyAccessRequests.
+     */
+    distinct?: EarlyAccessRequestScalarFieldEnum | EarlyAccessRequestScalarFieldEnum[]
+  }
+
+  /**
+   * EarlyAccessRequest findMany
+   */
+  export type EarlyAccessRequestFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * Filter, which EarlyAccessRequests to fetch.
+     */
+    where?: EarlyAccessRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EarlyAccessRequests to fetch.
+     */
+    orderBy?: EarlyAccessRequestOrderByWithRelationInput | EarlyAccessRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EarlyAccessRequests.
+     */
+    cursor?: EarlyAccessRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EarlyAccessRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EarlyAccessRequests.
+     */
+    skip?: number
+    distinct?: EarlyAccessRequestScalarFieldEnum | EarlyAccessRequestScalarFieldEnum[]
+  }
+
+  /**
+   * EarlyAccessRequest create
+   */
+  export type EarlyAccessRequestCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * The data needed to create a EarlyAccessRequest.
+     */
+    data: XOR<EarlyAccessRequestCreateInput, EarlyAccessRequestUncheckedCreateInput>
+  }
+
+  /**
+   * EarlyAccessRequest createMany
+   */
+  export type EarlyAccessRequestCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EarlyAccessRequests.
+     */
+    data: EarlyAccessRequestCreateManyInput | EarlyAccessRequestCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EarlyAccessRequest createManyAndReturn
+   */
+  export type EarlyAccessRequestCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * The data used to create many EarlyAccessRequests.
+     */
+    data: EarlyAccessRequestCreateManyInput | EarlyAccessRequestCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EarlyAccessRequest update
+   */
+  export type EarlyAccessRequestUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * The data needed to update a EarlyAccessRequest.
+     */
+    data: XOR<EarlyAccessRequestUpdateInput, EarlyAccessRequestUncheckedUpdateInput>
+    /**
+     * Choose, which EarlyAccessRequest to update.
+     */
+    where: EarlyAccessRequestWhereUniqueInput
+  }
+
+  /**
+   * EarlyAccessRequest updateMany
+   */
+  export type EarlyAccessRequestUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EarlyAccessRequests.
+     */
+    data: XOR<EarlyAccessRequestUpdateManyMutationInput, EarlyAccessRequestUncheckedUpdateManyInput>
+    /**
+     * Filter which EarlyAccessRequests to update
+     */
+    where?: EarlyAccessRequestWhereInput
+    /**
+     * Limit how many EarlyAccessRequests to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EarlyAccessRequest updateManyAndReturn
+   */
+  export type EarlyAccessRequestUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * The data used to update EarlyAccessRequests.
+     */
+    data: XOR<EarlyAccessRequestUpdateManyMutationInput, EarlyAccessRequestUncheckedUpdateManyInput>
+    /**
+     * Filter which EarlyAccessRequests to update
+     */
+    where?: EarlyAccessRequestWhereInput
+    /**
+     * Limit how many EarlyAccessRequests to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EarlyAccessRequest upsert
+   */
+  export type EarlyAccessRequestUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * The filter to search for the EarlyAccessRequest to update in case it exists.
+     */
+    where: EarlyAccessRequestWhereUniqueInput
+    /**
+     * In case the EarlyAccessRequest found by the `where` argument doesn't exist, create a new EarlyAccessRequest with this data.
+     */
+    create: XOR<EarlyAccessRequestCreateInput, EarlyAccessRequestUncheckedCreateInput>
+    /**
+     * In case the EarlyAccessRequest was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EarlyAccessRequestUpdateInput, EarlyAccessRequestUncheckedUpdateInput>
+  }
+
+  /**
+   * EarlyAccessRequest delete
+   */
+  export type EarlyAccessRequestDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+    /**
+     * Filter which EarlyAccessRequest to delete.
+     */
+    where: EarlyAccessRequestWhereUniqueInput
+  }
+
+  /**
+   * EarlyAccessRequest deleteMany
+   */
+  export type EarlyAccessRequestDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EarlyAccessRequests to delete
+     */
+    where?: EarlyAccessRequestWhereInput
+    /**
+     * Limit how many EarlyAccessRequests to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EarlyAccessRequest without action
+   */
+  export type EarlyAccessRequestDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EarlyAccessRequest
+     */
+    select?: EarlyAccessRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EarlyAccessRequest
+     */
+    omit?: EarlyAccessRequestOmit<ExtArgs> | null
+  }
+
 
   /**
    * Model GlobalUser
@@ -45245,6 +46344,18 @@ export namespace Prisma {
   export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+  export const EarlyAccessRequestScalarFieldEnum: {
+    id: 'id',
+    email: 'email',
+    role: 'role',
+    country: 'country',
+    message: 'message',
+    createdAt: 'createdAt'
+  };
+
+  export type EarlyAccessRequestScalarFieldEnum = (typeof EarlyAccessRequestScalarFieldEnum)[keyof typeof EarlyAccessRequestScalarFieldEnum]
+
+
   export const GlobalUserScalarFieldEnum: {
     id: 'id',
     email: 'email',
@@ -45913,6 +47024,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'DateTime'
+   */
+  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+    
+
+
+  /**
+   * Reference to a field of type 'DateTime[]'
+   */
+  export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+  /**
    * Reference to a field of type 'UserRole'
    */
   export type EnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserRole'>
@@ -45958,20 +47083,6 @@ export namespace Prisma {
    * Reference to a field of type 'Boolean'
    */
   export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
-    
-
-
-  /**
-   * Reference to a field of type 'DateTime'
-   */
-  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
-    
-
-
-  /**
-   * Reference to a field of type 'DateTime[]'
-   */
-  export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
 
 
@@ -46229,6 +47340,63 @@ export namespace Prisma {
    * Deep Input Types
    */
 
+
+  export type EarlyAccessRequestWhereInput = {
+    AND?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
+    OR?: EarlyAccessRequestWhereInput[]
+    NOT?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
+    id?: StringFilter<"EarlyAccessRequest"> | string
+    email?: StringFilter<"EarlyAccessRequest"> | string
+    role?: StringFilter<"EarlyAccessRequest"> | string
+    country?: StringFilter<"EarlyAccessRequest"> | string
+    message?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    createdAt?: DateTimeFilter<"EarlyAccessRequest"> | Date | string
+  }
+
+  export type EarlyAccessRequestOrderByWithRelationInput = {
+    id?: SortOrder
+    email?: SortOrder
+    role?: SortOrder
+    country?: SortOrder
+    message?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EarlyAccessRequestWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
+    OR?: EarlyAccessRequestWhereInput[]
+    NOT?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
+    email?: StringFilter<"EarlyAccessRequest"> | string
+    role?: StringFilter<"EarlyAccessRequest"> | string
+    country?: StringFilter<"EarlyAccessRequest"> | string
+    message?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    createdAt?: DateTimeFilter<"EarlyAccessRequest"> | Date | string
+  }, "id">
+
+  export type EarlyAccessRequestOrderByWithAggregationInput = {
+    id?: SortOrder
+    email?: SortOrder
+    role?: SortOrder
+    country?: SortOrder
+    message?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: EarlyAccessRequestCountOrderByAggregateInput
+    _max?: EarlyAccessRequestMaxOrderByAggregateInput
+    _min?: EarlyAccessRequestMinOrderByAggregateInput
+  }
+
+  export type EarlyAccessRequestScalarWhereWithAggregatesInput = {
+    AND?: EarlyAccessRequestScalarWhereWithAggregatesInput | EarlyAccessRequestScalarWhereWithAggregatesInput[]
+    OR?: EarlyAccessRequestScalarWhereWithAggregatesInput[]
+    NOT?: EarlyAccessRequestScalarWhereWithAggregatesInput | EarlyAccessRequestScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    email?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    role?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    country?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    message?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"EarlyAccessRequest"> | Date | string
+  }
 
   export type GlobalUserWhereInput = {
     AND?: GlobalUserWhereInput | GlobalUserWhereInput[]
@@ -49332,6 +50500,69 @@ export namespace Prisma {
     userAgent?: StringNullableWithAggregatesFilter<"AuditLog"> | string | null
     metadata?: JsonNullableWithAggregatesFilter<"AuditLog">
     createdAt?: DateTimeWithAggregatesFilter<"AuditLog"> | Date | string
+  }
+
+  export type EarlyAccessRequestCreateInput = {
+    id?: string
+    email: string
+    role: string
+    country: string
+    message?: string | null
+    createdAt?: Date | string
+  }
+
+  export type EarlyAccessRequestUncheckedCreateInput = {
+    id?: string
+    email: string
+    role: string
+    country: string
+    message?: string | null
+    createdAt?: Date | string
+  }
+
+  export type EarlyAccessRequestUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    country?: StringFieldUpdateOperationsInput | string
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EarlyAccessRequestUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    country?: StringFieldUpdateOperationsInput | string
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EarlyAccessRequestCreateManyInput = {
+    id?: string
+    email: string
+    role: string
+    country: string
+    message?: string | null
+    createdAt?: Date | string
+  }
+
+  export type EarlyAccessRequestUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    country?: StringFieldUpdateOperationsInput | string
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EarlyAccessRequestUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    country?: StringFieldUpdateOperationsInput | string
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type GlobalUserCreateInput = {
@@ -52898,6 +54129,114 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
+  export type StringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type DateTimeFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeFilter<$PrismaModel> | Date | string
+  }
+
+  export type SortOrderInput = {
+    sort: SortOrder
+    nulls?: NullsOrder
+  }
+
+  export type EarlyAccessRequestCountOrderByAggregateInput = {
+    id?: SortOrder
+    email?: SortOrder
+    role?: SortOrder
+    country?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EarlyAccessRequestMaxOrderByAggregateInput = {
+    id?: SortOrder
+    email?: SortOrder
+    role?: SortOrder
+    country?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EarlyAccessRequestMinOrderByAggregateInput = {
+    id?: SortOrder
+    email?: SortOrder
+    role?: SortOrder
+    country?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StringWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[] | ListStringFieldRefInput<$PrismaModel>
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedStringFilter<$PrismaModel>
+    _max?: NestedStringFilter<$PrismaModel>
+  }
+
+  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedDateTimeFilter<$PrismaModel>
+    _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
   export type EnumUserRoleFilter<$PrismaModel = never> = {
     equals?: $Enums.UserRole | EnumUserRoleFieldRefInput<$PrismaModel>
     in?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
@@ -52924,21 +54263,6 @@ export namespace Prisma {
     not?: NestedBoolFilter<$PrismaModel> | boolean
   }
 
-  export type StringNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringNullableFilter<$PrismaModel> | string | null
-  }
-
   export type DateTimeNullableFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -52948,17 +54272,6 @@ export namespace Prisma {
     gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
-  export type DateTimeFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeFilter<$PrismaModel> | Date | string
   }
 
   export type AdminProfileNullableScalarRelationFilter = {
@@ -52981,11 +54294,6 @@ export namespace Prisma {
   export type AdminTwoFactorSetupNullableScalarRelationFilter = {
     is?: AdminTwoFactorSetupWhereInput | null
     isNot?: AdminTwoFactorSetupWhereInput | null
-  }
-
-  export type SortOrderInput = {
-    sort: SortOrder
-    nulls?: NullsOrder
   }
 
   export type AdminSessionOrderByRelationAggregateInput = {
@@ -53050,24 +54358,6 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
-  export type StringWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[] | ListStringFieldRefInput<$PrismaModel>
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedStringFilter<$PrismaModel>
-    _max?: NestedStringFilter<$PrismaModel>
-  }
-
   export type EnumUserRoleWithAggregatesFilter<$PrismaModel = never> = {
     equals?: $Enums.UserRole | EnumUserRoleFieldRefInput<$PrismaModel>
     in?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
@@ -53106,24 +54396,6 @@ export namespace Prisma {
     _max?: NestedBoolFilter<$PrismaModel>
   }
 
-  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
-  }
-
   export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -53136,20 +54408,6 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
-  }
-
-  export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedDateTimeFilter<$PrismaModel>
-    _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
   export type MerchantNullableScalarRelationFilter = {
@@ -55587,6 +56845,18 @@ export namespace Prisma {
     _max?: NestedEnumEnvironmentNullableFilter<$PrismaModel>
   }
 
+  export type StringFieldUpdateOperationsInput = {
+    set?: string
+  }
+
+  export type NullableStringFieldUpdateOperationsInput = {
+    set?: string | null
+  }
+
+  export type DateTimeFieldUpdateOperationsInput = {
+    set?: Date | string
+  }
+
   export type AdminProfileCreateNestedOneWithoutUserInput = {
     create?: XOR<AdminProfileCreateWithoutUserInput, AdminProfileUncheckedCreateWithoutUserInput>
     connectOrCreate?: AdminProfileCreateOrConnectWithoutUserInput
@@ -55639,10 +56909,6 @@ export namespace Prisma {
     connect?: AdminTwoFactorSetupWhereUniqueInput
   }
 
-  export type StringFieldUpdateOperationsInput = {
-    set?: string
-  }
-
   export type EnumUserRoleFieldUpdateOperationsInput = {
     set?: $Enums.UserRole
   }
@@ -55659,16 +56925,8 @@ export namespace Prisma {
     set?: boolean
   }
 
-  export type NullableStringFieldUpdateOperationsInput = {
-    set?: string | null
-  }
-
   export type NullableDateTimeFieldUpdateOperationsInput = {
     set?: Date | string | null
-  }
-
-  export type DateTimeFieldUpdateOperationsInput = {
-    set?: Date | string
   }
 
   export type AdminProfileUpdateOneWithoutUserNestedInput = {
@@ -57302,32 +58560,6 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
-  export type NestedEnumUserRoleFilter<$PrismaModel = never> = {
-    equals?: $Enums.UserRole | EnumUserRoleFieldRefInput<$PrismaModel>
-    in?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
-    notIn?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
-    not?: NestedEnumUserRoleFilter<$PrismaModel> | $Enums.UserRole
-  }
-
-  export type NestedEnumSupportedCountryFilter<$PrismaModel = never> = {
-    equals?: $Enums.SupportedCountry | EnumSupportedCountryFieldRefInput<$PrismaModel>
-    in?: $Enums.SupportedCountry[] | ListEnumSupportedCountryFieldRefInput<$PrismaModel>
-    notIn?: $Enums.SupportedCountry[] | ListEnumSupportedCountryFieldRefInput<$PrismaModel>
-    not?: NestedEnumSupportedCountryFilter<$PrismaModel> | $Enums.SupportedCountry
-  }
-
-  export type NestedEnumCurrencyFilter<$PrismaModel = never> = {
-    equals?: $Enums.Currency | EnumCurrencyFieldRefInput<$PrismaModel>
-    in?: $Enums.Currency[] | ListEnumCurrencyFieldRefInput<$PrismaModel>
-    notIn?: $Enums.Currency[] | ListEnumCurrencyFieldRefInput<$PrismaModel>
-    not?: NestedEnumCurrencyFilter<$PrismaModel> | $Enums.Currency
-  }
-
-  export type NestedBoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
   export type NestedStringNullableFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel> | null
     in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
@@ -57340,17 +58572,6 @@ export namespace Prisma {
     startsWith?: string | StringFieldRefInput<$PrismaModel>
     endsWith?: string | StringFieldRefInput<$PrismaModel>
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
-  }
-
-  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
   export type NestedDateTimeFilter<$PrismaModel = never> = {
@@ -57392,6 +58613,85 @@ export namespace Prisma {
     not?: NestedIntFilter<$PrismaModel> | number
   }
 
+  export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type NestedIntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
+  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedDateTimeFilter<$PrismaModel>
+    _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumUserRoleFilter<$PrismaModel = never> = {
+    equals?: $Enums.UserRole | EnumUserRoleFieldRefInput<$PrismaModel>
+    in?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
+    not?: NestedEnumUserRoleFilter<$PrismaModel> | $Enums.UserRole
+  }
+
+  export type NestedEnumSupportedCountryFilter<$PrismaModel = never> = {
+    equals?: $Enums.SupportedCountry | EnumSupportedCountryFieldRefInput<$PrismaModel>
+    in?: $Enums.SupportedCountry[] | ListEnumSupportedCountryFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SupportedCountry[] | ListEnumSupportedCountryFieldRefInput<$PrismaModel>
+    not?: NestedEnumSupportedCountryFilter<$PrismaModel> | $Enums.SupportedCountry
+  }
+
+  export type NestedEnumCurrencyFilter<$PrismaModel = never> = {
+    equals?: $Enums.Currency | EnumCurrencyFieldRefInput<$PrismaModel>
+    in?: $Enums.Currency[] | ListEnumCurrencyFieldRefInput<$PrismaModel>
+    notIn?: $Enums.Currency[] | ListEnumCurrencyFieldRefInput<$PrismaModel>
+    not?: NestedEnumCurrencyFilter<$PrismaModel> | $Enums.Currency
+  }
+
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
   export type NestedEnumUserRoleWithAggregatesFilter<$PrismaModel = never> = {
     equals?: $Enums.UserRole | EnumUserRoleFieldRefInput<$PrismaModel>
     in?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
@@ -57430,34 +58730,6 @@ export namespace Prisma {
     _max?: NestedBoolFilter<$PrismaModel>
   }
 
-  export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
-  }
-
-  export type NestedIntNullableFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableFilter<$PrismaModel> | number | null
-  }
-
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -57470,20 +58742,6 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
-  }
-
-  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedDateTimeFilter<$PrismaModel>
-    _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
   export type NestedEnumAdminRoleFilter<$PrismaModel = never> = {
