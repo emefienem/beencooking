@@ -23,11 +23,11 @@ export declare class AdminService {
     }): Promise<{
         requests: {
             id: string;
-            createdAt: Date;
-            message: string | null;
             email: string;
             role: string;
             country: string;
+            message: string | null;
+            createdAt: Date;
         }[];
         total: number;
         limit: number;
@@ -210,24 +210,24 @@ export declare class AdminService {
         refunds: {
             id: string;
             createdAt: Date;
-            status: import("@shared/generated/prisma").$Enums.RefundStatus;
-            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             merchantId: string;
             environment: import("@shared/generated/prisma").$Enums.Environment;
-            reason: string;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            status: import("@shared/generated/prisma").$Enums.RefundStatus;
             processedAt: Date | null;
             transactionId: string;
+            reason: string;
             notes: string | null;
         }[];
         dispute: {
             id: string;
             createdAt: Date;
-            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
-            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             merchantId: string;
             environment: import("@shared/generated/prisma").$Enums.Environment;
-            reason: string;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
             transactionId: string;
+            reason: string;
             resolvedAt: Date | null;
         }[];
         createdAt: Date;
@@ -296,17 +296,17 @@ export declare class AdminService {
         logs: {
             id: string;
             createdAt: Date;
-            actor: string;
-            actorType: string | null;
-            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             userId: string | null;
             merchantId: string | null;
             environment: import("@shared/generated/prisma").$Enums.Environment | null;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             ipAddress: string | null;
             userAgent: string | null;
+            actor: string;
+            actorType: string | null;
+            action: string;
             resource: string | null;
             resourceId: string | null;
-            action: string;
         }[];
         total: number;
         limit: number;
