@@ -459,6 +459,7 @@ export class PaymentController {
         data: {
           transactionId: result.transactionId,
           status: result.status,
+          failureReason: result.failureReason,
           amount: result.amount,
           fee: result.fee,
           netAmount: result.netAmount,

@@ -119,10 +119,10 @@ const RiskIntelligenceDashboard = ({ riskAnalysis }: Props) => {
               level === "LOW"
                 ? "bg-green-500"
                 : level === "MEDIUM"
-                ? "bg-yellow-500"
-                : level === "HIGH"
-                ? "bg-orange-500"
-                : "bg-red-500"
+                  ? "bg-yellow-500"
+                  : level === "HIGH"
+                    ? "bg-orange-500"
+                    : "bg-red-500"
             }`}
             style={{ width: `${score}%` }}
           />
@@ -284,7 +284,7 @@ const RiskIntelligenceDashboard = ({ riskAnalysis }: Props) => {
           <TrendingUp className="w-5 h-5 text-blue-600 mt-0.5 shrink-0" />
           <div className="text-sm text-blue-900">
             <span className="font-semibold">EBINUM Intelligence: </span>
-            {getIntelligenceInsight(signals, level)}
+            {getIntelligenceInsight(signals, level, recommendation)}
           </div>
         </div>
       </div>
@@ -375,7 +375,11 @@ const RiskIntelligenceDashboard = ({ riskAnalysis }: Props) => {
 };
 
 // generate contextual intelligence insights
-function getIntelligenceInsight(signals: Signal[], level: RiskLevel) {
+function getIntelligenceInsight(
+  signals: Signal[],
+  level: RiskLevel,
+  recommendation: "APPROVE" | "REVIEW" | "DECLINE",
+) {
   if (!signals || signals.length === 0) {
     return "Analyzing transaction patterns...";
   }
@@ -384,11 +388,14 @@ function getIntelligenceInsight(signals: Signal[], level: RiskLevel) {
   const highSignals = signals.filter((s) => s.severity === "high");
 
   if (criticalSignals.length > 0) {
-    return `Critical risk detected: ${criticalSignals[0].description}. Blocking recommended to prevent potential fraud.`;
+    if (recommendation === "DECLINE") {
+      return `Critical risk detected: ${criticalSignals[0].description}. Blocking recommended to prevent potential fraud.`;
+    }
+    return `Critical signal flagged: ${criticalSignals[0].description}. Other factors kept the overall score in range, so this transaction is marked for ${recommendation === "REVIEW" ? "manual review" : "standard processing"} rather than an automatic block.`;
   }
 
   if (highSignals.length > 0) {
-    return `${highSignals.length} high-risk signals detected. Consider requesting additional verification (3DS, phone confirmation).`;
+    return `${highSignals.length} high-risk signal${highSignals.length > 1 ? "s" : ""} detected. Consider requesting additional verification (3DS, phone confirmation).`;
   }
 
   if (level === "LOW") {

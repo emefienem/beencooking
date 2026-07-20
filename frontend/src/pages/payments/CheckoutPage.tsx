@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast, Toaster } from "react-hot-toast";
 import {
   CreditCard,
@@ -12,7 +12,6 @@ import {
   ArrowLeft,
   TestTube,
   AlertCircle,
-  AlertTriangle,
 } from "lucide-react";
 import api from "../../api/client";
 import { useParams } from "react-router-dom";
@@ -74,6 +73,7 @@ function PaymentCheckout() {
   const [failureCode, setFailureCode] = useState<string | null>(null);
   const [hasProcessed, setHasProcessed] = useState(false);
 
+  const queryClient = useQueryClient();
   useEffect(() => {
     // let mounted = true;
 
@@ -106,7 +106,7 @@ function PaymentCheckout() {
   const {
     data: intent,
     isLoading: loadingIntent,
-    refetch: refetchIntent,
+    // refetch: refetchIntent,
   } = useQuery<PaymentIntent>({
     queryKey: ["payment-intent", paymentIntentId, env],
     queryFn: () =>
@@ -120,34 +120,46 @@ function PaymentCheckout() {
 
   // Confirm payment intent
   const confirmMutation = useMutation({
-    mutationFn: async () => {
-      return api.confirmPaymentIntent(paymentIntentId);
-    },
-    onSuccess: (res: any) => {
+    mutationFn: () => api.confirmPaymentIntent(paymentIntentId),
+
+    onSuccess: async (res: any) => {
       const status = res.data.data?.status;
+
+      // Refresh cached payment intent
+      await queryClient.invalidateQueries({
+        queryKey: ["payment-intent", paymentIntentId, env],
+      });
 
       if (status === "SUCCEEDED") {
         setPaymentComplete(true);
         toast.success("Payment successful!");
-      } else if (status === "PROCESSING" && !hasProcessed) {
-        setHasProcessed(true);
-        processPaymentMutation.mutate(res.data.data);
-      } else {
-        toast.error("Payment could not be confirmed.");
-        setPaymentFailed(true);
+        return;
       }
+
+      if (status === "PROCESSING") {
+        if (!hasProcessed) {
+          setHasProcessed(true);
+          processPaymentMutation.mutate(res.data.data);
+        }
+        return;
+      }
+
+      setPaymentFailed(true);
+      toast.error("Payment could not be confirmed.");
     },
+
     onError: (error: any) => {
       const errMsg = error?.response?.data?.error;
       const errData = error?.response?.data?.data;
 
       if (errMsg === "Payment intent already succeeded") {
         setPaymentComplete(true);
-        const status = errData?.status || "SUCCEEDED";
-        toast.success(`Payment already ${status}`);
-      } else {
-        toast.error(errMsg || error.message || "Something went wrong");
+        toast.success(`Payment already ${errData?.status || "SUCCEEDED"}`);
+        return;
       }
+
+      setPaymentFailed(true);
+      toast.error(errMsg || "Unable to confirm payment");
     },
   });
 
@@ -204,6 +216,9 @@ function PaymentCheckout() {
     },
     onSuccess: (result: any) => {
       const data = result.data.data;
+      queryClient.invalidateQueries({
+        queryKey: ["payment-intent", paymentIntentId, env],
+      });
       if (data.status === "SUCCEEDED") {
         setSimulationOutcome(undefined);
         setSimulationFailureCode(undefined);
@@ -236,8 +251,15 @@ function PaymentCheckout() {
       ) {
         toast.error("Payment is already in progress. Please wait.");
       } else {
+        setFailureReason(
+          errorResponse?.error || "Payment could not be processed.",
+        );
+
+        setFailureCode(errorResponse?.data?.failureCode || null);
+
         setPaymentFailed(true);
-        toast.error(error.message);
+
+        toast.error(errorResponse?.error || "Payment failed");
       }
     },
   });
@@ -269,7 +291,6 @@ function PaymentCheckout() {
       }
     }
 
-    // Confirm the payment
     confirmMutation.mutate();
   };
 
@@ -300,30 +321,35 @@ function PaymentCheckout() {
     );
   }
 
-  if (intent?.status === "REQUIRES_CONFIRMATION" && !paymentFailed) {
-    return (
-      <div className="min-h-screen bg-linear-to-br from-yellow-50 to-orange-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
-          <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Something went wrong
-          </h2>
-          <p className="text-gray-600 mb-6">
-            Your payment couldn't be completed. Please try again.
-          </p>
-          <button
-            onClick={() => {
-              clearIdempotencyKey(storageKey);
-              refetchIntent();
-            }}
-            className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
-          >
-            Retry payment
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // if (
+  //   intent?.status === "REQUIRES_CONFIRMATION" &&
+  //   attemptedPayment &&
+  //   !paymentFailed
+  // ) {
+  //   return (
+  //     <div className="min-h-screen bg-linear-to-br from-yellow-50 to-orange-100 flex items-center justify-center p-4">
+  //       <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
+  //         <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
+  //         <h2 className="text-2xl font-bold text-gray-900 mb-2">
+  //           Something went wrong
+  //         </h2>
+  //         <p className="text-gray-600 mb-6">
+  //           Your payment couldn't be completed. Please try again.
+  //         </p>
+  //         <button
+  //           onClick={() => {
+  //             clearIdempotencyKey(storageKey);
+  //             setAttemptedPayment(false);
+  //             refetchIntent();
+  //           }}
+  //           className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
+  //         >
+  //           Retry payment
+  //         </button>
+  //       </div>
+  //     </div>
+  //   );
+  // }
 
   if (paymentComplete) {
     return (

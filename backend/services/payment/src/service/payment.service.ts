@@ -771,504 +771,6 @@ export class PaymentService {
   }
 
   // ================= PROCESS PAYMENT =================
-  // async processPayment(
-  //   input: {
-  //     paymentIntentId: string;
-  //     paymentMethod: PaymentMethod;
-  //     cardToken?: string;
-  //     cardLast4?: string;
-  //     cardBrand?: string;
-  //     senderBankName?: string;
-  //     senderAccountLast4?: string;
-  //     ipAddress?: string;
-  //     userAgent?: string;
-  //     simulation?: {
-  //       outcome?: "success" | "fail";
-  //       failureCode?: PaymentFailureCode;
-  //     };
-  //     deviceFingerprint?: string;
-  //   },
-  //   pathEnvironment: "test" | "live",
-  // ) {
-  //   const {
-  //     paymentIntentId,
-  //     paymentMethod,
-  //     cardToken,
-  //     cardLast4,
-  //     cardBrand,
-  //     senderBankName,
-  //     senderAccountLast4,
-  //     ipAddress,
-  //     userAgent,
-  //     simulation,
-  //     deviceFingerprint,
-  //   } = input;
-
-  //   const t0 = performance.now();
-  //   const marks: Record<string, number> = {};
-  //   const mark = (label: string) => {
-  //     marks[label] = performance.now() - t0;
-  //   };
-
-  //   await SystemFlagGuard.checkFlags(["maintenance", "payments"]);
-  //   mark("flagCheck");
-  //   const lockKey = `payment:${paymentIntentId}`;
-  //   const lock = await this.redis.acquireLock(lockKey, 60);
-  //   mark("lockAcquire");
-  //   if (!lock) throw new Error("Payment already processing");
-
-  //   try {
-  //     const paymentIntent = await this.shardRouter.executeGlobal(async (db) => {
-  //       const found = await db.paymentIntent.findUnique({
-  //         where: { id: paymentIntentId },
-  //         select: {
-  //           id: true,
-  //           amount: true,
-  //           currency: true,
-  //           status: true,
-  //           merchantId: true,
-  //           paymentActorId: true,
-  //           expiresAt: true,
-  //           environment: true,
-  //           merchantCustomerRef: true,
-  //           merchant: {
-  //             select: {
-  //               id: true,
-  //               userId: true,
-  //               isVerified: true,
-  //               kycStatus: true,
-  //               liveBalance: true,
-  //               testBalance: true,
-  //             },
-  //           },
-  //           riskScore: {
-  //             select: {
-  //               id: true,
-  //               score: true,
-  //               level: true,
-  //             },
-  //           },
-  //         },
-  //       });
-
-  //       if (!found) return null;
-
-  //       return {
-  //         ...found,
-  //         merchantUserId: found.merchant.userId,
-  //       };
-  //     });
-  //     mark("globalLookup");
-  //     if (!paymentIntent) throw new Error("Payment intent not found");
-  //     if (!paymentIntent.paymentActorId)
-  //       throw new Error("Payment actor not found");
-  //     const merchantUserId = paymentIntent.merchantUserId;
-
-  //     const intentEnv = paymentIntent.environment === "LIVE" ? "live" : "test";
-
-  //     if (intentEnv !== pathEnvironment) {
-  //       throw new Error(
-  //         `Environment mismatch: intent is ${
-  //           paymentIntent.environment
-  //         }, request is ${pathEnvironment.toUpperCase()}`,
-  //       );
-  //     }
-  //     const country = await this.getCachedCountryFromIP(ipAddress);
-  //     mark("countryLookup");
-
-  //     const shouldRunRiskEngine = SystemFlagGuard.isRiskEngineEnabled();
-  //     let finalRisk;
-
-  //     if (shouldRunRiskEngine) {
-  //       finalRisk = await RiskScoringService.calculateRiskScore(
-  //         {
-  //           context: "TRANSACTION",
-  //           paymentIntentId,
-  //           paymentActorId: paymentIntent.paymentActorId,
-  //           amount: Number(paymentIntent.amount),
-  //           currency: paymentIntent.currency,
-  //           ipAddress,
-  //           country,
-  //           deviceFingerprint,
-  //         },
-  //         merchantUserId,
-  //       );
-
-  //       Logger.info("Phase 2 risk scoring completed", {
-  //         paymentIntentId,
-  //         riskScore: finalRisk.score,
-  //         riskLevel: finalRisk.level,
-  //         previousScore: paymentIntent.riskScore?.score,
-  //         previousLevel: paymentIntent.riskScore?.level,
-  //         isUpdate: !!paymentIntent.riskScore?.id,
-  //       });
-
-  //       AuditLogger.audit("phase2.risk.scoring.completed", {
-  //         actor: "system",
-  //         actorType: "SYSTEM",
-  //         id: paymentIntentId,
-  //         riskScore: finalRisk.score,
-  //         riskLevel: finalRisk.level,
-  //         previousScore: paymentIntent.riskScore?.score,
-  //         previousLevel: paymentIntent.riskScore?.level,
-  //         isUpdate: !!paymentIntent.riskScore?.id,
-  //       });
-  //     } else {
-  //       Logger.warn("Risk engine disabled - skipping Phase 2 risk assessment", {
-  //         paymentIntentId,
-  //       });
-
-  //       finalRisk = {
-  //         score: 50,
-  //         level: "MEDIUM" as RiskLevel,
-  //         recommendation: "REVIEW" as const,
-  //         signals: [],
-  //         summary: { total_signals: 0, critical_signals: 0, high_signals: 0 },
-  //         rulesTriggered: ["RISK_ENGINE_DISABLED"],
-  //       };
-  //     }
-  //     mark("riskScoring");
-
-  //     if (paymentIntent.status === PaymentIntentStatus.CANCELLED)
-  //       throw new Error("Payment intent was cancelled");
-
-  //     if (paymentIntent.expiresAt && paymentIntent.expiresAt < new Date()) {
-  //       await this.shardRouter.executeScoped(merchantUserId, async (db) =>
-  //         db.paymentIntent.update({
-  //           where: { id: paymentIntentId },
-  //           data: { status: PaymentIntentStatus.EXPIRED },
-  //         }),
-  //       );
-  //       throw new Error("Payment intent has expired");
-  //     }
-
-  //     const amount = Number(paymentIntent.amount);
-  //     const currency = paymentIntent.currency;
-  //     const environment = paymentIntent.environment;
-  //     const merchantId = paymentIntent.merchantId;
-  //     const merchant = paymentIntent.merchant;
-  //     const paymentActorId = paymentIntent.paymentActorId;
-  //     const riskScore = finalRisk.score ?? 0;
-  //     const riskLevel = finalRisk.level;
-
-  //     const fee =
-  //       amount * PaymentService.FEE_PERCENTAGE + PaymentService.FEE_FIXED;
-  //     const netAmount = amount - fee;
-
-  //     const [merchantMode, railType] = [
-  //       EnvironmentResolver.resolve(merchant),
-  //       PaymentRouter.route(merchant),
-  //     ];
-  //     if (merchantMode === MerchantMode.SUSPENDED)
-  //       throw new Error("Merchant account is suspended");
-
-  //     if (environment === "LIVE") {
-  //       if (merchantMode === MerchantMode.TEST) {
-  //         throw new Error("Cannot process live payments in test mode");
-  //       }
-  //       if (!merchant.isVerified) {
-  //         throw new Error("Merchant not verified for live payments");
-  //       }
-  //     }
-
-  //     if (railType === "LIMITED_REAL_RAILS" && environment === "LIVE") {
-  //       const limits = await this.cacheService.getLimitedModeLimits();
-  //       await LimitedModeGuard.enforce(
-  //         this.shardRouter,
-  //         merchantUserId,
-  //         merchantId,
-  //         amount,
-  //         limits,
-  //       );
-  //     }
-
-  //     if (environment === "LIVE" && simulation) {
-  //       SecurityLogger.suspiciousActivity("LIVE simulation attempt blocked", {
-  //         paymentIntentId: paymentIntentId,
-  //       });
-
-  //       throw new Error("Simulation not allowed in LIVE environment");
-  //     }
-
-  //     let gateway: any;
-  //     if (environment === "TEST" && simulation) {
-  //       gateway = await PaymentService.simulatePaymentGateway(
-  //         amount,
-  //         paymentMethod,
-  //         {
-  //           forceOutcome: simulation.outcome,
-  //           forceFailureCode: simulation.failureCode,
-  //         },
-  //         riskScore,
-  //       );
-  //     } else if (environment === "TEST") {
-  //       gateway = await PaymentService.simulatePaymentGateway(
-  //         amount,
-  //         paymentMethod,
-  //         undefined,
-  //         riskScore,
-  //       );
-  //     } else {
-  //       // REAL rails for LIVE environment
-  //       // This would be where you call your actual payment processor
-  //       gateway = {
-  //         success: true, // Placeholder
-  //       };
-  //     }
-  //     mark("gatewayCall");
-
-  //     if (!gateway) throw new Error("Payment gateway was not executed");
-
-  //     const transactionId = crypto.randomUUID();
-  //     const gatewaySucceeded = !!gateway?.success;
-  //     const blocked = finalRisk.level === RiskLevel.BLOCKED;
-  //     const finalStatus = blocked
-  //       ? PaymentIntentStatus.FAILED
-  //       : gatewaySucceeded
-  //         ? PaymentIntentStatus.SUCCEEDED
-  //         : PaymentIntentStatus.FAILED;
-  //     const now = new Date();
-
-  //     const result = await this.shardRouter.executeScoped(
-  //       merchantUserId,
-  //       async (db) =>
-  //         db.$transaction(
-  //           async (tx) => {
-  //             // single conditional status transition — the Redis lock already
-  //             // guarantees single-flight per intent, so this replaces the earlier
-  //             // separate findUnique + status branching with one statement.
-  //             const introUpdate = await tx.paymentIntent.updateMany({
-  //               where: {
-  //                 id: paymentIntentId,
-  //                 status: {
-  //                   in: [
-  //                     PaymentIntentStatus.REQUIRES_CONFIRMATION,
-  //                     PaymentIntentStatus.PROCESSING,
-  //                   ],
-  //                 },
-  //               },
-  //               data: {
-  //                 status: finalStatus,
-  //                 paymentMethod,
-  //                 capturedAt: !blocked && gatewaySucceeded ? now : null,
-  //               },
-  //             });
-  //             if (introUpdate.count === 0) {
-  //               throw new Error("Payment intent not in a processable state");
-  //             }
-
-  //             if (blocked) {
-  //               SecurityLogger.suspiciousActivity(
-  //                 "Payment blocked by Phase 2 risk scoring",
-  //                 {
-  //                   paymentIntentId,
-  //                   riskScore: finalRisk.score,
-  //                   riskLevel: finalRisk.level,
-  //                   recommendation: finalRisk.recommendation,
-  //                   customerIp: ipAddress,
-  //                 },
-  //               );
-  //               throw new Error("Payment blocked due to high risk");
-  //             }
-
-  //             // transaction record
-  //             await tx.transaction.create({
-  //               data: {
-  //                 id: transactionId,
-  //                 paymentIntentId,
-  //                 merchantId,
-  //                 paymentActorId,
-  //                 amount,
-  //                 fee,
-  //                 netAmount,
-  //                 currency,
-  //                 environment,
-  //                 status: finalStatus,
-  //                 paymentMethod,
-  //                 cardLast4:
-  //                   paymentMethod === PaymentMethod.CARD ? cardLast4 : null,
-  //                 cardBrand:
-  //                   paymentMethod === PaymentMethod.CARD ? cardBrand : null,
-  //                 cardToken:
-  //                   paymentMethod === PaymentMethod.CARD ? cardToken : null,
-  //                 senderBankName:
-  //                   paymentMethod === PaymentMethod.BANK_TRANSFER
-  //                     ? senderBankName
-  //                     : null,
-  //                 senderAccountMasked:
-  //                   paymentMethod === PaymentMethod.BANK_TRANSFER
-  //                     ? senderAccountLast4
-  //                     : null,
-  //                 failureReason: gatewaySucceeded
-  //                   ? null
-  //                   : gateway.failureReason,
-  //                 failureCode: gatewaySucceeded ? null : gateway.failureCode,
-  //                 ipAddress,
-  //                 userAgent,
-  //                 riskScore,
-  //                 riskLevel,
-  //                 metadata: {
-  //                   riskSignals: finalRisk.signals,
-  //                   riskSummary: finalRisk.summary,
-  //                   riskRecommendation: finalRisk.recommendation,
-  //                   scoringPhase: "phase2",
-  //                   rulesTriggered: finalRisk.rulesTriggered,
-  //                 } as unknown as Prisma.InputJsonValue,
-  //                 createdAt: now,
-  //                 processedAt: now,
-  //               },
-  //             });
-
-  //             // atomic balance increment + log — only on success. No pre-read:
-  //             // `increment` is atomic server-side, so balanceBefore is derived
-  //             // arithmetically instead of costing a separate SELECT.
-  //             if (gatewaySucceeded) {
-  //               const balanceField = this.getBalanceField(environment);
-  //               const updatedMerchant = await tx.merchant.update({
-  //                 where: { id: merchantId },
-  //                 data: {
-  //                   [balanceField]: { increment: netAmount },
-  //                   updatedAt: now,
-  //                 },
-  //                 select: { [balanceField]: true },
-  //               });
-  //               const balanceAfter = Number(updatedMerchant[balanceField]);
-  //               const balanceBefore = balanceAfter - netAmount;
-
-  //               await tx.balanceLog.create({
-  //                 data: {
-  //                   merchantId,
-  //                   amount: netAmount,
-  //                   balanceBefore,
-  //                   balanceAfter,
-  //                   environment,
-  //                   reason: `Payment received - Transaction ${transactionId}`,
-  //                   createdAt: now,
-  //                 },
-  //               });
-  //             }
-
-  //             return {
-  //               transactionId,
-  //               status: finalStatus as "SUCCEEDED" | "FAILED",
-  //               environment,
-  //               amount,
-  //               fee,
-  //               netAmount,
-  //             };
-  //           },
-  //           { maxWait: 10000, timeout: 15000 },
-  //         ),
-  //     );
-  //     mark("dbTransaction");
-
-  //     if (paymentActorId) {
-  //       this.actorService
-  //         .updateActorMetrics(
-  //           merchantUserId,
-  //           paymentActorId,
-  //           amount,
-  //           riskScore,
-  //           gateway.success,
-  //         )
-  //         .catch((err) =>
-  //           Logger.error("Failed to update actor metrics", {
-  //             error: err.message,
-  //             paymentActorId,
-  //           }),
-  //         );
-  //     }
-
-  //     AuditLogger.audit("payment.processed.success", {
-  //       actor: "system",
-  //       actorType: "SYSTEM",
-  //       transactionId: result.transactionId,
-  //       status: result.status,
-  //       environment: result.environment,
-  //       amount: result.amount,
-  //     });
-
-  //     PaymentLogger.paymentCompleted(
-  //       paymentIntentId,
-  //       result.transactionId,
-  //       result.amount,
-  //     );
-
-  //     this.publishPaymentEventAsync(
-  //       gateway,
-  //       result,
-  //       paymentIntentId,
-  //       merchantId,
-  //       paymentMethod,
-  //       paymentIntent.merchantCustomerRef,
-  //       currency,
-  //       now,
-  //     ).catch((err) =>
-  //       Logger.error("Payment event publish dispatch failed", {
-  //         error: err.message,
-  //       }),
-  //     );
-  //     mark("backgroundDispatched");
-
-  //     Logger.info("processPayment perf", {
-  //       paymentIntentId,
-  //       totalMs: Math.round(marks["backgroundDispatched"] * 100) / 100,
-  //       deltasMs: {
-  //         flagCheck: Math.round(marks["flagCheck"] * 100) / 100,
-  //         lockAcquire:
-  //           Math.round((marks["lockAcquire"] - marks["flagCheck"]) * 100) / 100,
-  //         globalLookup:
-  //           Math.round((marks["globalLookup"] - marks["lockAcquire"]) * 100) /
-  //           100,
-  //         countryLookup:
-  //           Math.round((marks["countryLookup"] - marks["globalLookup"]) * 100) /
-  //           100,
-  //         riskScoring:
-  //           Math.round((marks["riskScoring"] - marks["countryLookup"]) * 100) /
-  //           100,
-  //         gatewayCall:
-  //           Math.round((marks["gatewayCall"] - marks["riskScoring"]) * 100) /
-  //           100,
-  //         dbTransaction:
-  //           Math.round((marks["dbTransaction"] - marks["gatewayCall"]) * 100) /
-  //           100,
-  //         backgroundDispatched:
-  //           Math.round(
-  //             (marks["backgroundDispatched"] - marks["dbTransaction"]) * 100,
-  //           ) / 100,
-  //       },
-  //     });
-
-  //     const isLive = result.environment === "LIVE";
-
-  //     const safeResult = {
-  //       ...result,
-  //       failureReason:
-  //         result.status === "FAILED"
-  //           ? isLive
-  //             ? "Payment could not be completed"
-  //             : gateway.failureReason
-  //           : null,
-  //       failureCode:
-  //         result.status === "FAILED"
-  //           ? isLive
-  //             ? PaymentFailureCode.GATEWAY_ERROR
-  //             : gateway.failureCode
-  //           : null,
-  //     };
-  //     return safeResult;
-  //   } catch (error: any) {
-  //     Logger.error("Payment processing failed", {
-  //       paymentIntentId,
-  //       error: error.message,
-  //       stack: error.stack,
-  //     });
-
-  //     throw error;
-  //   } finally {
-  //     await this.redis.releaseLock(lockKey, lock);
-  //   }
-  // }
   async processPayment(
     input: {
       paymentIntentId: string;
@@ -1316,7 +818,7 @@ export class PaymentService {
     if (!lock) throw new Error("Payment already processing");
 
     try {
-      // Parallelize: locator lookup + country lookup are independent of
+      // parallelize: locator lookup + country lookup are independent of
       // each other, so no reason to pay their cost sequentially.
       const [cachedMerchantUserId, country] = await Promise.all([
         this.redis.get(`payment:intent:${paymentIntentId}`),
@@ -1356,8 +858,6 @@ export class PaymentService {
       let paymentIntent: any = null;
 
       if (cachedMerchantUserId) {
-        // Fast path: we know the shard, go straight there — no executeGlobal
-        // shard scan needed.
         paymentIntent = await this.shardRouter.executeScoped(
           cachedMerchantUserId,
           async (db) => {
@@ -1371,9 +871,6 @@ export class PaymentService {
         );
 
         if (!paymentIntent) {
-          // Locator was stale/wrong (shouldn't normally happen since
-          // merchantUserId never changes for a given intent, but guards
-          // against cache corruption or a bug) — fall through below.
           Logger.warn(
             "Cached payment intent locator was stale, falling back to global lookup",
             { paymentIntentId, cachedMerchantUserId },
@@ -1433,10 +930,6 @@ export class PaymentService {
           }, request is ${pathEnvironment.toUpperCase()}`,
         );
       }
-
-      // country was already resolved above, in parallel with the locator
-      // lookup — kept as a zero-cost marker so downstream deltas stay
-      // comparable to prior benchmark runs.
       mark("countryLookup");
 
       const shouldRunRiskEngine = SystemFlagGuard.isRiskEngineEnabled();
@@ -1451,6 +944,7 @@ export class PaymentService {
             amount: Number(paymentIntent.amount),
             currency: paymentIntent.currency,
             ipAddress,
+            userAgent,
             country,
             deviceFingerprint,
           },
@@ -1935,75 +1429,6 @@ export class PaymentService {
     }
   }
 
-  // private async publishPaymentEventAsync(
-  //   gateway: any,
-  //   result: {
-  //     transactionId: string;
-  //     status: "SUCCEEDED" | "FAILED";
-  //     environment: Environment;
-  //     amount: number;
-  //   },
-  //   paymentIntentId: string,
-  //   merchantId: string,
-  //   paymentMethod: PaymentMethod,
-  //   merchantCustomerRef: string | null,
-  //   currency: Currency,
-  //   now: Date,
-  // ) {
-  //   const shouldPublishEvents = SystemFlagGuard.isWebhooksEnabled();
-  //   if (!shouldPublishEvents || !this.kafka) {
-  //     if (shouldPublishEvents) {
-  //       Logger.warn(
-  //         "Webhooks enabled but Kafka producer unavailable — skipping publish",
-  //       );
-  //     }
-  //     return;
-  //   }
-
-  //   try {
-  //     if (gateway.success) {
-  //       await this.kafka.publishPaymentSucceeded(
-  //         result.transactionId,
-  //         paymentIntentId,
-  //         merchantId,
-  //         {
-  //           amount: result.amount,
-  //           currency,
-  //           paymentMethod,
-  //           merchantCustomerRef,
-  //           environment: result.environment,
-  //           processedAt: now,
-  //         },
-  //       );
-  //       Logger.info("Payment succeeded event published", {
-  //         transactionId: result.transactionId,
-  //       });
-  //     } else {
-  //       await this.kafka.publishPaymentFailed(
-  //         paymentIntentId,
-  //         merchantId,
-  //         gateway.failureReason || "Payment failed",
-  //         {
-  //           transactionId: result.transactionId,
-  //           amount: result.amount,
-  //           currency,
-  //           failureCode: gateway.failureCode,
-  //           environment: result.environment,
-  //         },
-  //       );
-  //       Logger.info("Payment failed event published", {
-  //         paymentIntentId,
-  //         transactionId: result.transactionId,
-  //       });
-  //     }
-  //   } catch (kafkaError: any) {
-  //     Logger.error("Failed to publish payment event", {
-  //       error: kafkaError.message,
-  //       transactionId: result.transactionId,
-  //     });
-  //   }
-  // }
-
   async getPublicPaymentIntent(
     id: string,
     pathEnvironment: "test" | "live",
@@ -2061,35 +1486,72 @@ export class PaymentService {
     failureReason?: string;
     failureCode?: PaymentFailureCode;
   }> {
-    // await new Promise((r) => setTimeout(r, 500 + Math.random() * 700));
     const latency = Number(process.env.SIMULATED_GATEWAY_LATENCY_MS ?? "0");
 
     if (latency > 0) {
       await new Promise((resolve) => setTimeout(resolve, latency));
     }
 
-    if (options?.forceOutcome === "success") {
-      return { success: true };
-    }
+    const failureMessages: Record<PaymentFailureCode, string> = {
+      [PaymentFailureCode.INSUFFICIENT_FUNDS]:
+        "The account has insufficient funds.",
 
-    if (options?.forceOutcome === "fail") {
+      [PaymentFailureCode.CARD_DECLINED]:
+        "The card was declined by the issuing bank.",
+
+      [PaymentFailureCode.INVALID_CARD]:
+        "The card details provided are invalid.",
+
+      [PaymentFailureCode.EXPIRED_CARD]: "The card has expired.",
+
+      [PaymentFailureCode.NETWORK_ERROR]:
+        "A network error occurred while processing the payment.",
+
+      [PaymentFailureCode.FRAUD_SUSPECTED]:
+        "The payment was declined because fraud was suspected.",
+
+      [PaymentFailureCode.RISK_BLOCKED]:
+        "The payment was blocked by the payment risk engine.",
+
+      [PaymentFailureCode.GATEWAY_ERROR]:
+        "The payment gateway encountered an unexpected error.",
+    };
+
+    // Force success
+    if (options?.forceOutcome === "success") {
       return {
-        success: false,
-        failureCode:
-          options.forceFailureCode ?? PaymentFailureCode.GATEWAY_ERROR,
-        failureReason: "Simulated failure",
+        success: true,
       };
     }
 
-    let failureRate = 0.05;
-    if (riskScore) {
-      if (riskScore > 80) failureRate = 0.3;
-      else if (riskScore > 60) failureRate = 0.15;
-      else if (riskScore > 40) failureRate = 0.1;
+    // Force failure
+    if (options?.forceOutcome === "fail") {
+      const failureCode =
+        options.forceFailureCode ?? PaymentFailureCode.GATEWAY_ERROR;
+
+      return {
+        success: false,
+        failureCode,
+        failureReason: failureMessages[failureCode],
+      };
     }
 
+    // Default failure probability
+    let failureRate = 0.05;
+
+    if (riskScore !== undefined) {
+      if (riskScore > 80) {
+        failureRate = 0.3;
+      } else if (riskScore > 60) {
+        failureRate = 0.15;
+      } else if (riskScore > 40) {
+        failureRate = 0.1;
+      }
+    }
+
+    // Random failure
     if (Math.random() < failureRate) {
-      const failures = [
+      const failures: PaymentFailureCode[] = [
         PaymentFailureCode.INSUFFICIENT_FUNDS,
         PaymentFailureCode.CARD_DECLINED,
         PaymentFailureCode.INVALID_CARD,
@@ -2105,11 +1567,14 @@ export class PaymentService {
       return {
         success: false,
         failureCode,
-        failureReason: "Simulated gateway failure",
+        failureReason: failureMessages[failureCode],
       };
     }
 
-    return { success: true };
+    // Success
+    return {
+      success: true,
+    };
   }
 
   private isPrivateOrLoopback(ip: string): boolean {

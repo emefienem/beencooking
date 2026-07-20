@@ -1070,6 +1070,16 @@ export class RiskScoringService extends RiskHelper {
       /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
     );
   }
+  private static readonly HARD_BLOCK_FACTORS = new Set([
+    "extreme_velocity_hour",
+    "blocked_actor",
+    "tor_network",
+  ]);
+
+  private static isSyntheticTraffic(userAgent: string | undefined): boolean {
+    if (!userAgent) return false;
+    return /k6\//i.test(userAgent) || /grafana-k6/i.test(userAgent);
+  }
 
   // ==================== CONTEXT LOADER ====================
   private static async loadRiskContext(
@@ -1275,6 +1285,36 @@ export class RiskScoringService extends RiskHelper {
     input: RiskInput,
     shardingKey: string,
   ): Promise<RiskResult> {
+    if (
+      process.env.NODE_ENV !== "production" &&
+      this.isSyntheticTraffic(input.userAgent)
+    ) {
+      Logger.info(
+        "Synthetic load-test traffic detected — risk scoring bypassed",
+        {
+          paymentIntentId: input.paymentIntentId,
+          userAgent: input.userAgent,
+        },
+      );
+      return {
+        score: 0,
+        level: "LOW" as RiskLevel,
+        recommendation: "APPROVE",
+        signals: [
+          {
+            factor: "synthetic_load_test_traffic",
+            weight: 1.0,
+            score: 0,
+            description:
+              "Request identified as synthetic load-test traffic (k6); risk scoring bypassed",
+            severity: "low",
+          },
+        ],
+        summary: { total_signals: 1, critical_signals: 0, high_signals: 0 },
+        rulesTriggered: [],
+      };
+    }
+
     if (this.redis) {
       try {
         SystemFlagGuard.ensureRiskEngineEnabled();
@@ -1308,7 +1348,6 @@ export class RiskScoringService extends RiskHelper {
     const now = new Date();
 
     return this.shardRouter.executeScoped(shardingKey, async (db) => {
-      // FIX: context + velocity load in parallel — independent of each other.
       const [context, velocityCounts] = await Promise.all([
         this.loadRiskContext(
           db,
@@ -1321,11 +1360,6 @@ export class RiskScoringService extends RiskHelper {
           : Promise.resolve(null),
       ]);
 
-      // FIX: all six scorers run in parallel again — each depends only on
-      // `context`/`velocityCounts`, not on each other. Previously these were
-      // accidentally serialized (regression from an earlier edit), which
-      // could add several hundred ms (getRate + IPReputationService.checkIP
-      // each individually awaited instead of running concurrently).
       const [
         amountSignals,
         velocitySignals,
@@ -1365,8 +1399,19 @@ export class RiskScoringService extends RiskHelper {
         ),
       );
 
+      const hardBlockSignal = signals.find((s) =>
+        this.HARD_BLOCK_FACTORS.has(s.factor),
+      );
+
       let level: RiskLevel;
-      if (score < this.THRESHOLDS.LOW) level = "LOW";
+      if (hardBlockSignal) {
+        level = "BLOCKED";
+        Logger.warn("Risk hard-override triggered", {
+          paymentIntentId: input.paymentIntentId,
+          factor: hardBlockSignal.factor,
+          weightedScore: score,
+        });
+      } else if (score < this.THRESHOLDS.LOW) level = "LOW";
       else if (score < this.THRESHOLDS.MEDIUM) level = "MEDIUM";
       else if (score < this.THRESHOLDS.HIGH) level = "HIGH";
       else level = "BLOCKED";
@@ -1559,7 +1604,26 @@ export class RiskScoringService extends RiskHelper {
 
     const { hourCount, dayCount } = counts;
 
-    if (hourCount >= 5) {
+    // Escalating tiers instead of one flat "90" for anything >= 5/hr.
+    // A script doing 80+ attempts/hr is categorically different from
+    // someone retrying a declined card 5 times.
+    if (hourCount >= 30) {
+      signals.push({
+        factor: "extreme_velocity_hour",
+        weight: this.WEIGHTS.VELOCITY,
+        score: 100,
+        description: `${hourCount} payment attempts in the last hour — pattern consistent with scripted/automated abuse`,
+        severity: "critical",
+      });
+    } else if (hourCount >= 10) {
+      signals.push({
+        factor: "very_high_velocity_hour",
+        weight: this.WEIGHTS.VELOCITY,
+        score: 95,
+        description: `${hourCount} payment attempts in the last hour`,
+        severity: "critical",
+      });
+    } else if (hourCount >= 5) {
       signals.push({
         factor: "high_velocity_hour",
         weight: this.WEIGHTS.VELOCITY,

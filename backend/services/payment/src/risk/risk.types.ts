@@ -22,6 +22,7 @@ export interface RiskInput {
   ipAddress?: string;
   country?: SupportedCountry;
   deviceFingerprint?: string;
+  userAgent?: string;
   merchantCountry?: SupportedCountry;
 }
 
