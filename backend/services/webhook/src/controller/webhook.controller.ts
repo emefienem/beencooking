@@ -2,10 +2,10 @@
 import { Router, Request, Response } from "express";
 import { authenticate } from "../http/middleware";
 import { WebhookConfigService } from "../service/webhook.config.service";
-import { WebhookService } from "@shared/domain/webhook/webhook.service";
 import { ShardRouter } from "@shared/database/shard-router";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
 import { RedisClient } from "@shared/database/redis";
+import { WebhookService } from "../service/webhook.service";
 
 export class WebhookController {
   public router: Router;
@@ -14,7 +14,7 @@ export class WebhookController {
   constructor(
     private readonly webhookConfigService: WebhookConfigService,
     private shardRouter: ShardRouter,
-    private redisClient: RedisClient
+    private redisClient: RedisClient,
   ) {
     this.router = Router();
     this.initializeRoutes();
@@ -28,42 +28,42 @@ export class WebhookController {
       "/v1/test/configure",
       authenticate,
       environmentRouteMiddleware,
-      this.configureWebhook.bind(this)
+      this.configureWebhook.bind(this),
     );
 
     this.router.post(
       "/v1/test/verify",
       authenticate,
       environmentRouteMiddleware,
-      this.verifyWebhook.bind(this)
+      this.verifyWebhook.bind(this),
     );
 
     this.router.post(
       "/v1/test/rotate-secret",
       authenticate,
       environmentRouteMiddleware,
-      this.rotateSecret.bind(this)
+      this.rotateSecret.bind(this),
     );
 
     this.router.get(
       "/v1/test/deliveries",
       authenticate,
       environmentRouteMiddleware,
-      this.listWebhooks.bind(this)
+      this.listWebhooks.bind(this),
     );
 
     this.router.get(
       "/v1/test/deliveries/:id",
       authenticate,
       environmentRouteMiddleware,
-      this.getWebhook.bind(this)
+      this.getWebhook.bind(this),
     );
 
     this.router.post(
       "/v1/test/deliveries/:id/retry",
       authenticate,
       environmentRouteMiddleware,
-      this.retryWebhook.bind(this)
+      this.retryWebhook.bind(this),
     );
 
     // ==================== LIVE ENVIRONMENT ROUTES ====================
@@ -71,42 +71,42 @@ export class WebhookController {
       "/v1/live/configure",
       authenticate,
       environmentRouteMiddleware,
-      this.configureWebhook.bind(this)
+      this.configureWebhook.bind(this),
     );
 
     this.router.post(
       "/v1/live/verify",
       authenticate,
       environmentRouteMiddleware,
-      this.verifyWebhook.bind(this)
+      this.verifyWebhook.bind(this),
     );
 
     this.router.post(
       "/v1/live/rotate-secret",
       authenticate,
       environmentRouteMiddleware,
-      this.rotateSecret.bind(this)
+      this.rotateSecret.bind(this),
     );
 
     this.router.get(
       "/v1/live/deliveries",
       authenticate,
       environmentRouteMiddleware,
-      this.listWebhooks.bind(this)
+      this.listWebhooks.bind(this),
     );
 
     this.router.get(
       "/v1/live/deliveries/:id",
       authenticate,
       environmentRouteMiddleware,
-      this.getWebhook.bind(this)
+      this.getWebhook.bind(this),
     );
 
     this.router.post(
       "/v1/live/deliveries/:id/retry",
       authenticate,
       environmentRouteMiddleware,
-      this.retryWebhook.bind(this)
+      this.retryWebhook.bind(this),
     );
 
     // this.router.post("/events", authenticate, this.handleWebhook.bind(this));
@@ -131,7 +131,7 @@ export class WebhookController {
       req.user.userId,
       url,
       events,
-      environment
+      environment,
     );
 
     res.status(201).json({
@@ -151,7 +151,7 @@ export class WebhookController {
     const result = await this.webhookConfigService.rotateSecret(
       req.merchant.id,
       req.user.userId,
-      environment
+      environment,
     );
 
     res.json({
@@ -176,7 +176,7 @@ export class WebhookController {
         req.merchant.id,
         req.user.userId,
         token,
-        environment
+        environment,
       );
       res.json({ success: true, environment: pathEnv, data: result });
     } catch (error: any) {
@@ -195,7 +195,7 @@ export class WebhookController {
     const webhooks = await WebhookService.getMerchantWebhooks(
       req.merchant.id,
       req.user.userId,
-      limit
+      limit,
     );
 
     res.json({
@@ -213,7 +213,7 @@ export class WebhookController {
 
     const webhook = await WebhookService.getWebhookStatus(
       req.params.id,
-      req.user.userId
+      req.user.userId,
     );
 
     if (!webhook) {

@@ -2,10 +2,10 @@
 import { Router, Request, Response } from "express";
 import { ShardRouter } from "@shared/database/shard-router";
 import { Logger } from "@shared/logger/logger";
-import { WebhookSigner } from "../../../../shared/src/domain/webhook/webhook.signer";
+import { WebhookSigner } from "../service/webhook.signer";
 import { EncryptionService } from "@shared/utils/encryption.service";
 import { Environment, WebhookStatus } from "@shared/generated/prisma";
-import { WebhookService } from "@shared/domain/webhook/webhook.service";
+import { WebhookService } from "../service/webhook.service";
 
 export class WebhookIngressController {
   public router: Router;

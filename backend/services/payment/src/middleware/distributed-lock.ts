@@ -1,6 +1,7 @@
 // backend/services/payment/src/middleware/distributed-lock.ts
 import { Request, Response, NextFunction } from "express";
 import { RedisClient } from "../../../../shared/src/database/redis";
+import { Logger } from "@shared/logger/logger";
 
 export function distributedLock(redisClient: RedisClient) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -21,8 +22,13 @@ export function distributedLock(redisClient: RedisClient) {
     (req as any).resourceId = resourceId;
 
     const lockKey = `request:${req.method}:${req.path}:${resourceId}`;
+    const acquireStart = performance.now();
     const lockValue = await redisClient.acquireLock(lockKey, 30);
 
+    Logger.info("DistributedLock acquire", {
+      ms: performance.now() - acquireStart,
+      resourceId,
+    });
     if (!lockValue) {
       return res.status(409).json({
         success: false,

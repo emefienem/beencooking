@@ -20,21 +20,43 @@ export async function recoverStuckPaymentIntents(shardRouter: ShardRouter) {
         merchant: { select: { userId: true } },
       },
       take: 100,
-    })
+    }),
   );
 
-  if (!stuckIntents) throw new Error("No stucked intents");
+  if (!stuckIntents) return;
+
+  if (stuckIntents.length === 0) {
+    Logger.info("No stuck payment intents found");
+    return;
+  }
 
   for (const intent of stuckIntents) {
-    await shardRouter.executeScoped(intent.merchant.userId, async (db) => {
-      await db.paymentIntent.update({
-        where: { id: intent.id },
-        data: {
-          status: PaymentIntentStatus.REQUIRES_CONFIRMATION,
-          processingStartedAt: null,
-        },
+    const recovered = await shardRouter.executeScoped(
+      intent.merchant.userId,
+      async (db) => {
+        // Atomic compare-and-swap: only reset if it's STILL processing.
+        // Prevents stomping an intent that succeeded/failed between the
+        // findMany above and this update.
+        const result = await db.paymentIntent.updateMany({
+          where: {
+            id: intent.id,
+            status: PaymentIntentStatus.PROCESSING,
+          },
+          data: {
+            status: PaymentIntentStatus.REQUIRES_CONFIRMATION,
+            processingStartedAt: null,
+          },
+        });
+        return result.count > 0;
+      },
+    );
+
+    if (!recovered) {
+      Logger.info("Skipped intent — state changed before recovery", {
+        paymentIntentId: intent.id,
       });
-    });
+      continue;
+    }
 
     Logger.warn("Recovered stuck payment intent", {
       paymentIntentId: intent.id,

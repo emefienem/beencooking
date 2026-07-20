@@ -1,10 +1,10 @@
 "use strict";
+// backend/services/payment/src/kafka/producer.ts (updated)
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.KafkaProducer = void 0;
-// backend/services/payment/src/kafka/producer.ts
 const crypto_1 = __importDefault(require("crypto"));
 const kafkajs_1 = require("kafkajs");
 const logger_1 = require("../../../../shared/src/logger/logger");
@@ -15,10 +15,7 @@ class KafkaProducer {
             clientId: "payment-service",
             brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(","),
             retry: {
-                // initialRetryTime: 100,
                 retries: 0,
-                // maxRetryTime: 30000,
-                // multiplier: 2,
             },
         });
         this.producer = this.kafka.producer({
@@ -29,30 +26,31 @@ class KafkaProducer {
         });
     }
     async connect() {
-        // await this.producer.connect();
-        // this.connected = true;
-        // Logger.info("Payment Kafka producer connected");
         try {
             await this.producer.connect();
             this.connected = true;
             logger_1.Logger.info("Kafka producer connected");
         }
         catch (error) {
-            // Logger.error("Failed to connect Kafka producer", error);
             console.warn("Kafka not available — running in degraded mode");
-            // throw error;
+            // Don't throw - allow service to run without Kafka
         }
     }
     async disconnect() {
         if (this.connected) {
             await this.producer.disconnect();
             this.connected = false;
-            logger_1.Logger.info("Payment Kafka producer disconnected");
+            logger_1.Logger.info("Kafka producer disconnected");
         }
     }
     async publishEvent(topic, event) {
-        if (!this.connected)
-            throw new Error("Kafka producer not connected");
+        if (!this.connected) {
+            logger_1.Logger.warn("Kafka not connected - event not published", {
+                topic,
+                eventType: event.type,
+            });
+            return;
+        }
         const message = {
             topic,
             messages: [
@@ -75,8 +73,8 @@ class KafkaProducer {
             eventId: event.id,
         });
     }
-    // helpers for specific events
-    async publishPaymentIntentCreated(paymentIntentId, merchantId, amount, currency, country) {
+    // Payment Intent Events
+    async publishPaymentIntentCreated(paymentIntentId, merchantId, amount, currency, country, additionalData) {
         const event = {
             id: crypto_1.default.randomUUID(),
             type: "payment.intent.created",
@@ -90,11 +88,13 @@ class KafkaProducer {
                 amount,
                 currency,
                 country,
+                ...additionalData,
             },
         };
         await this.publishEvent("payments.events", event);
     }
-    async publishPaymentSucceeded(transactionId, paymentIntentId, merchantId) {
+    // Payment Succeeded Event
+    async publishPaymentSucceeded(transactionId, paymentIntentId, merchantId, additionalData) {
         const event = {
             id: crypto_1.default.randomUUID(),
             type: "payment.succeeded",
@@ -102,11 +102,18 @@ class KafkaProducer {
             version: "1.0",
             source: "payment-service",
             correlation_id: crypto_1.default.randomUUID(),
-            data: { transactionId, paymentIntentId, merchantId },
+            data: {
+                transactionId,
+                paymentIntentId,
+                merchantId,
+                ...additionalData,
+                processedAt: additionalData?.processedAt?.toISOString(),
+            },
         };
         await this.publishEvent("payments.events", event);
     }
-    async publishPaymentFailed(paymentIntentId, merchantId, reason) {
+    // Payment Failed Event
+    async publishPaymentFailed(paymentIntentId, merchantId, reason, additionalData) {
         const event = {
             id: crypto_1.default.randomUUID(),
             type: "payment.failed",
@@ -114,7 +121,89 @@ class KafkaProducer {
             version: "1.0",
             source: "payment-service",
             correlation_id: crypto_1.default.randomUUID(),
-            data: { paymentIntentId, merchantId, reason },
+            data: {
+                paymentIntentId,
+                merchantId,
+                reason,
+                ...additionalData,
+            },
+        };
+        await this.publishEvent("payments.events", event);
+    }
+    // Payment Cancelled Event
+    async publishPaymentCancelled(paymentIntentId, merchantId, additionalData) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "payment.cancelled",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: crypto_1.default.randomUUID(),
+            data: {
+                paymentIntentId,
+                merchantId,
+                ...additionalData,
+            },
+        };
+        await this.publishEvent("payments.events", event);
+    }
+    // Refund Events
+    async publishRefundCreated(refundId, transactionId, merchantId, amount, currency, reason, environment) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "payment.refund.created",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: crypto_1.default.randomUUID(),
+            data: {
+                refundId,
+                transactionId,
+                merchantId,
+                amount,
+                currency,
+                reason,
+                environment,
+            },
+        };
+        await this.publishEvent("payments.events", event);
+    }
+    // Dispute Events
+    async publishDisputeCreated(disputeId, transactionId, merchantId, amount, currency, reason, environment) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "dispute.created",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: crypto_1.default.randomUUID(),
+            data: {
+                disputeId,
+                transactionId,
+                merchantId,
+                amount,
+                currency,
+                reason,
+                environment,
+            },
+        };
+        await this.publishEvent("payments.events", event);
+    }
+    async publishDisputeResolved(disputeId, transactionId, merchantId, outcome, environment) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "dispute.resolved",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: crypto_1.default.randomUUID(),
+            data: {
+                disputeId,
+                transactionId,
+                merchantId,
+                outcome,
+                environment,
+            },
         };
         await this.publishEvent("payments.events", event);
     }

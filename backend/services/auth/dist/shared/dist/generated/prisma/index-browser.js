@@ -124,8 +124,13 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 exports.Prisma.EarlyAccessRequestScalarFieldEnum = {
   id: 'id',
   email: 'email',
+  companyName: 'companyName',
   role: 'role',
+  industry: 'industry',
   country: 'country',
+  currentPaymentProvider: 'currentPaymentProvider',
+  biggestPaymentChallenge: 'biggestPaymentChallenge',
+  monthlyPaymentVolume: 'monthlyPaymentVolume',
   message: 'message',
   createdAt: 'createdAt'
 };

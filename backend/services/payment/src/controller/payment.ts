@@ -10,24 +10,38 @@ import { authenticate } from "../http/middleware";
 import { environmentRouteMiddleware } from "@shared/middleware/environment.middleware";
 import { Environment } from "@shared/generated/prisma";
 import { IdempotencyMiddleware } from "../middleware/idempotency.middleware";
+import { RefundService } from "../service/refund.service";
+import { DisputeService } from "../service/dispute.service";
 
 export class PaymentController {
   public router: Router;
   private paymentService: PaymentService;
+  private refundService: RefundService;
+  private disputeService: DisputeService;
   private idempotency: IdempotencyMiddleware;
 
   constructor(
     private kafkaProducer: KafkaProducer,
     private redisClient: RedisClient,
-    private shardRouter: ShardRouter
+    private shardRouter: ShardRouter,
   ) {
     this.router = Router();
     this.paymentService = new PaymentService(
       shardRouter,
       redisClient,
-      kafkaProducer
+      kafkaProducer,
     );
-    this.idempotency = new IdempotencyMiddleware(this.shardRouter);
+    this.refundService = new RefundService(
+      shardRouter,
+      redisClient,
+      kafkaProducer,
+    );
+    this.disputeService = new DisputeService(
+      shardRouter,
+      redisClient,
+      kafkaProducer,
+    );
+    this.idempotency = new IdempotencyMiddleware(shardRouter, redisClient);
 
     this.initializeRoutes();
   }
@@ -38,67 +52,62 @@ export class PaymentController {
       "/v1/test/create-intent",
       environmentRouteMiddleware,
       authenticate,
-      this.createPaymentIntent.bind(this)
+      this.createPaymentIntent.bind(this),
     );
     this.router.get(
       "/v1/test/intents/:id",
       environmentRouteMiddleware,
-      this.getPayment.bind(this)
+      this.getPayment.bind(this),
     );
     this.router.post(
       "/v1/test/confirm-intent/:id",
       environmentRouteMiddleware,
-      this.confirmPayment.bind(this)
+      this.confirmPayment.bind(this),
     );
     this.router.post(
       "/v1/test/cancel-intent/:id",
       environmentRouteMiddleware,
-      this.cancelPaymentIntent.bind(this)
+      this.cancelPaymentIntent.bind(this),
     );
     this.router.post(
       "/v1/test/process-payment/:id",
       environmentRouteMiddleware,
-      this.processPayment.bind(this)
-    );
-    this.router.post(
-      "/v1/test/recover-intent/:id",
-      environmentRouteMiddleware,
-      this.recoverPayment.bind(this)
+      this.processPayment.bind(this),
     );
     this.router.post(
       "/v1/test/refund",
       environmentRouteMiddleware,
       authenticate,
-      this.refundPayment.bind(this)
+      this.refundPayment.bind(this),
     );
     this.router.get(
       "/v1/test/get-refunds",
       environmentRouteMiddleware,
       authenticate,
-      this.getRefunds.bind(this)
+      this.getRefunds.bind(this),
     );
     this.router.get(
       "/v1/test/get-refund/:id",
       environmentRouteMiddleware,
       authenticate,
-      this.getRefundById.bind(this)
+      this.getRefundById.bind(this),
     );
     this.router.post(
       "/v1/test/disputes/create",
       environmentRouteMiddleware,
-      this.createDispute.bind(this)
+      this.createDispute.bind(this),
     );
     this.router.post(
       "/v1/test/disputes/:id/resolve",
       environmentRouteMiddleware,
       authenticate,
-      this.resolveDispute.bind(this)
+      this.resolveDispute.bind(this),
     );
     this.router.get(
       "/v1/test/disputes",
       environmentRouteMiddleware,
       authenticate,
-      this.getDisputes.bind(this)
+      this.getDisputes.bind(this),
     );
 
     // ==================== LIVE ENVIRONMENT ROUTES ====================
@@ -106,68 +115,63 @@ export class PaymentController {
       "/v1/live/create-intent",
       environmentRouteMiddleware,
       authenticate,
-      this.createPaymentIntent.bind(this)
+      this.createPaymentIntent.bind(this),
     );
     this.router.get(
       "/v1/live/intents/:id",
       environmentRouteMiddleware,
-      this.getPayment.bind(this)
+      this.getPayment.bind(this),
     );
     this.router.post(
       "/v1/live/confirm-intent/:id",
       environmentRouteMiddleware,
-      this.confirmPayment.bind(this)
+      this.confirmPayment.bind(this),
     );
     this.router.post(
       "/v1/live/cancel-intent/:id",
       environmentRouteMiddleware,
-      this.cancelPaymentIntent.bind(this)
+      this.cancelPaymentIntent.bind(this),
     );
     this.router.post(
       "/v1/live/process-payment/:id",
       environmentRouteMiddleware,
-      this.processPayment.bind(this)
-    );
-    this.router.post(
-      "/v1/live/recover-intent/:id",
-      environmentRouteMiddleware,
-      this.recoverPayment.bind(this)
+      this.processPayment.bind(this),
     );
     this.router.post(
       "/v1/live/refund",
       environmentRouteMiddleware,
       authenticate,
-      this.refundPayment.bind(this)
+      this.refundPayment.bind(this),
     );
     this.router.get(
       "/v1/live/get-refunds",
       environmentRouteMiddleware,
       authenticate,
-      this.getRefunds.bind(this)
+      this.getRefunds.bind(this),
     );
 
     this.router.get(
       "/v1/live/get-refund/:id",
       environmentRouteMiddleware,
       authenticate,
-      this.getRefundById.bind(this)
+      this.getRefundById.bind(this),
     );
     this.router.post(
       "/v1/live/disputes/create",
       environmentRouteMiddleware,
-      this.createDispute.bind(this)
+      this.createDispute.bind(this),
     );
     this.router.post(
       "/v1/live/disputes/:id/resolve",
       environmentRouteMiddleware,
       authenticate,
-      this.resolveDispute.bind(this)
+      this.resolveDispute.bind(this),
     );
     this.router.get(
       "/v1/live/disputes",
       environmentRouteMiddleware,
       authenticate,
-      this.getDisputes.bind(this)
+      this.getDisputes.bind(this),
     );
   }
 
@@ -184,14 +188,38 @@ export class PaymentController {
       (req.headers["x-forwarded-for"] as string)?.split(",")[0] ||
       req.socket.remoteAddress ||
       "";
+    const rateIpKey = `rate:ip:create-intent:${ipAddress}`;
+    const rateMerchantKey = `rate:merchant:${merchantId}:${pathEnv}:create-intent`;
+    // layer 1 - IP protection
+    const ipAllowed = await this.redisClient.checkRateLimit(rateIpKey, 300, 60);
 
-    const rateKey = `rate:create-intent:${merchantId}`;
-    const allowed = await this.redisClient.checkRateLimit(rateKey, 50, 60);
-
-    if (!allowed) {
+    if (!ipAllowed) {
       SecurityLogger.rateLimitExceeded(ipAddress, "/create-intent");
       return res.status(429).json({
-        error: "Too many payment intent requests",
+        error: "Too many requests",
+      });
+    }
+
+    // layer 2 - Merchant protection
+    const merchantAllowed = await this.redisClient.checkRateLimit(
+      rateMerchantKey,
+      300,
+      60,
+    );
+
+    if (!merchantAllowed) {
+      SecurityLogger.rateLimitExceeded(merchantId, "/create-intent");
+
+      return res.status(429).json({
+        error: "Merchant rate limit exceeded",
+      });
+    }
+
+    const idempotencyKey = req.headers["idempotency-key"] as string;
+
+    if (!idempotencyKey) {
+      return res.status(400).json({
+        error: "Idempotency-Key header is required",
       });
     }
 
@@ -212,20 +240,27 @@ export class PaymentController {
         return res.status(400).json({ error: "Valid amount is required" });
       }
 
-      const result = await this.paymentService.createPaymentIntent(
-        {
-          merchantId,
-          amount,
-          description,
-          ipAddress,
-          deviceFingerprint,
-          userAgent,
-          bankAccountNumber,
-          senderName,
-          merchantCustomerRef,
-          metadata,
-        },
-        environment
+      const result = await this.idempotency.process(
+        idempotencyKey,
+        `${merchantId}:${environment}:create-intent`,
+        "/create-intent",
+        req.body,
+        () =>
+          this.paymentService.createPaymentIntent(
+            {
+              merchantId,
+              amount,
+              description,
+              ipAddress,
+              deviceFingerprint,
+              userAgent,
+              bankAccountNumber,
+              senderName,
+              merchantCustomerRef,
+              metadata,
+            },
+            environment,
+          ),
       );
 
       PaymentLogger.intentCreated(merchantId, result.id, Number(result.amount));
@@ -265,11 +300,12 @@ export class PaymentController {
       "";
 
     const pathEnv = req.pathEnvironment;
-    const rateKey = `rate:confirm:${ipAddress}`;
-    const allowed = await this.redisClient.checkRateLimit(rateKey, 20, 60);
+    const rateIpKey = `rate:ip:confirm:${ipAddress}`;
+    const ipAllowed = await this.redisClient.checkRateLimit(rateIpKey, 300, 60);
 
-    if (!allowed) {
+    if (!ipAllowed) {
       SecurityLogger.rateLimitExceeded(ipAddress, "/confirm-intent");
+
       return res.status(429).json({
         error: "Too many confirmation attempts",
       });
@@ -278,7 +314,7 @@ export class PaymentController {
     try {
       const result = await this.paymentService.confirmPaymentIntent(
         req.params.id,
-        pathEnv
+        pathEnv,
       );
 
       res.json({
@@ -314,7 +350,7 @@ export class PaymentController {
     try {
       const result = await this.paymentService.cancelPaymentIntent(
         paymentIntentId,
-        pathEnv
+        pathEnv,
       );
 
       res.json({
@@ -348,13 +384,15 @@ export class PaymentController {
       "";
 
     const pathEnv = req.pathEnvironment;
-    const rateKey = `rate:process:${ipAddress}`;
-    const allowed = await this.redisClient.checkRateLimit(rateKey, 5, 60);
+    const rateIpKey = `rate:ip:process:${ipAddress}`;
 
-    if (!allowed) {
+    const ipAllowed = await this.redisClient.checkRateLimit(rateIpKey, 300, 60);
+
+    if (!ipAllowed) {
       SecurityLogger.rateLimitExceeded(ipAddress, "/process-payment");
+
       return res.status(429).json({
-        error: "Too many payment attempts",
+        error: "Too many requests",
       });
     }
 
@@ -388,7 +426,7 @@ export class PaymentController {
 
       const result = await this.idempotency.process(
         idempotencyKey,
-        paymentIntentId,
+        `${paymentIntentId}:${pathEnv}:process-payment`,
         "/process-payment",
         req.body,
         () =>
@@ -405,14 +443,14 @@ export class PaymentController {
               simulation,
               deviceFingerprint: getDeviceFingerprintFromHeaders(req),
             },
-            pathEnv
-          )
+            pathEnv,
+          ),
       );
 
       PaymentLogger.paymentCompleted(
         paymentIntentId,
         result.transactionId,
-        result.amount
+        result.amount,
       );
 
       res.json({
@@ -435,43 +473,6 @@ export class PaymentController {
     }
   }
 
-  private async recoverPayment(req: Request, res: Response) {
-    const pathEnv = req.pathEnvironment;
-
-    try {
-      const paymentIntentId = req.params.id;
-
-      if (!paymentIntentId) {
-        return res.status(400).json({
-          success: false,
-          error: "Payment Intent ID is required",
-        });
-      }
-
-      const result = await this.paymentService.recoverPaymentIntent(
-        paymentIntentId,
-        pathEnv
-      );
-
-      res.json({
-        success: true,
-        environment: pathEnv,
-        data: result,
-      });
-    } catch (error: any) {
-      Logger.error("Failed to recover payment intent", {
-        error: error.message,
-        environment: pathEnv,
-      });
-
-      res.status(400).json({
-        success: false,
-        environment: pathEnv,
-        error: error.message,
-      });
-    }
-  }
-
   private async getPayment(req: Request, res: Response) {
     // if (!req.merchant) {
     //   return res.status(403).json({ error: "Merchant access required" });
@@ -480,7 +481,7 @@ export class PaymentController {
     try {
       const result = await this.paymentService.getPublicPaymentIntent(
         req.params.id,
-        pathEnv
+        pathEnv,
       );
 
       if (!result) {
@@ -518,14 +519,14 @@ export class PaymentController {
         return res.status(400).json({ error: "transactionId is required" });
       }
 
-      const result = await this.paymentService.createRefund(
+      const result = await this.refundService.createRefund(
         {
           transactionId,
           amount,
           reason,
           notes,
         },
-        pathEnv
+        pathEnv,
       );
 
       res.status(201).json({
@@ -565,11 +566,11 @@ export class PaymentController {
           : undefined,
       };
 
-      const result = await this.paymentService.getRefunds(
+      const result = await this.refundService.getRefunds(
         merchantId,
         userId,
         pathEnv,
-        filters
+        filters,
       );
 
       res.json({
@@ -601,11 +602,11 @@ export class PaymentController {
       const userId = req.user?.userId!;
       const { id } = req.params;
 
-      const refund = await this.paymentService.getRefundById(
+      const refund = await this.refundService.getRefundById(
         id,
         merchantId,
         userId,
-        pathEnv
+        pathEnv,
       );
 
       res.json({
@@ -637,13 +638,13 @@ export class PaymentController {
           .json({ error: "transactionId and reason are required" });
       }
 
-      const result = await this.paymentService.createDispute(
+      const result = await this.disputeService.createDispute(
         {
           transactionId,
           amount,
           reason,
         },
-        pathEnv
+        pathEnv,
       );
 
       res.status(201).json({
@@ -676,10 +677,10 @@ export class PaymentController {
           .json({ error: "Valid disputeId and outcome are required" });
       }
 
-      const result = await this.paymentService.resolveDispute(
+      const result = await this.disputeService.resolveDispute(
         disputeId,
         outcome,
-        pathEnv
+        pathEnv,
       );
 
       res.json({
@@ -706,10 +707,10 @@ export class PaymentController {
     const status = req.query.status as "OPEN" | "WON" | "LOST" | undefined;
 
     try {
-      const disputes = await this.paymentService.getDisputes(
+      const disputes = await this.disputeService.getDisputes(
         merchantId,
         pathEnv,
-        status
+        status,
       );
 
       res.json({

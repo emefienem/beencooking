@@ -9,6 +9,8 @@ const helper_1 = require("@shared/utils/helper");
 const middleware_1 = require("../http/middleware");
 const environment_middleware_1 = require("@shared/middleware/environment.middleware");
 const idempotency_middleware_1 = require("../middleware/idempotency.middleware");
+const refund_service_1 = require("../service/refund.service");
+const dispute_service_1 = require("../service/dispute.service");
 class PaymentController {
     constructor(kafkaProducer, redisClient, shardRouter) {
         this.kafkaProducer = kafkaProducer;
@@ -16,7 +18,9 @@ class PaymentController {
         this.shardRouter = shardRouter;
         this.router = (0, express_1.Router)();
         this.paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer);
-        this.idempotency = new idempotency_middleware_1.IdempotencyMiddleware(this.shardRouter);
+        this.refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer);
+        this.disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, kafkaProducer);
+        this.idempotency = new idempotency_middleware_1.IdempotencyMiddleware(shardRouter, redisClient);
         this.initializeRoutes();
     }
     initializeRoutes() {
@@ -65,6 +69,12 @@ class PaymentController {
                 error: "Too many payment intent requests",
             });
         }
+        const idempotencyKey = req.headers["idempotency-key"];
+        if (!idempotencyKey) {
+            return res.status(400).json({
+                error: "Idempotency-Key header is required",
+            });
+        }
         const deviceFingerprint = (0, helper_1.getDeviceFingerprintFromHeaders)(req);
         const userAgent = req.headers["user-agent"];
         try {
@@ -72,7 +82,7 @@ class PaymentController {
             if (!amount || amount <= 0) {
                 return res.status(400).json({ error: "Valid amount is required" });
             }
-            const result = await this.paymentService.createPaymentIntent({
+            const result = await this.idempotency.process(idempotencyKey, `${merchantId}:${environment}:create-intent`, "/create-intent", req.body, () => this.paymentService.createPaymentIntent({
                 merchantId,
                 amount,
                 description,
@@ -83,7 +93,7 @@ class PaymentController {
                 senderName,
                 merchantCustomerRef,
                 metadata,
-            }, environment);
+            }, environment));
             logger_1.PaymentLogger.intentCreated(merchantId, result.id, Number(result.amount));
             res.status(201).json({
                 success: true,
@@ -208,7 +218,7 @@ class PaymentController {
             if (!paymentMethod)
                 return res.status(400).json({ error: "paymentMethod is required" });
             logger_1.PaymentLogger.paymentProcessing(paymentIntentId, paymentMethod);
-            const result = await this.idempotency.process(idempotencyKey, paymentIntentId, "/process-payment", req.body, () => this.paymentService.processPayment({
+            const result = await this.idempotency.process(idempotencyKey, `${paymentIntentId}:${pathEnv}:process-payment`, "/process-payment", req.body, () => this.paymentService.processPayment({
                 paymentIntentId,
                 paymentMethod,
                 cardLast4,
@@ -308,7 +318,7 @@ class PaymentController {
             if (!transactionId) {
                 return res.status(400).json({ error: "transactionId is required" });
             }
-            const result = await this.paymentService.createRefund({
+            const result = await this.refundService.createRefund({
                 transactionId,
                 amount,
                 reason,
@@ -348,7 +358,7 @@ class PaymentController {
                     ? parseInt(req.query.offset)
                     : undefined,
             };
-            const result = await this.paymentService.getRefunds(merchantId, userId, pathEnv, filters);
+            const result = await this.refundService.getRefunds(merchantId, userId, pathEnv, filters);
             res.json({
                 success: true,
                 environment: pathEnv,
@@ -376,7 +386,7 @@ class PaymentController {
             const merchantId = req.merchant.id;
             const userId = req.user?.userId;
             const { id } = req.params;
-            const refund = await this.paymentService.getRefundById(id, merchantId, userId, pathEnv);
+            const refund = await this.refundService.getRefundById(id, merchantId, userId, pathEnv);
             res.json({
                 success: true,
                 environment: pathEnv,
@@ -404,7 +414,7 @@ class PaymentController {
                     .status(400)
                     .json({ error: "transactionId and reason are required" });
             }
-            const result = await this.paymentService.createDispute({
+            const result = await this.disputeService.createDispute({
                 transactionId,
                 amount,
                 reason,
@@ -436,7 +446,7 @@ class PaymentController {
                     .status(400)
                     .json({ error: "Valid disputeId and outcome are required" });
             }
-            const result = await this.paymentService.resolveDispute(disputeId, outcome, pathEnv);
+            const result = await this.disputeService.resolveDispute(disputeId, outcome, pathEnv);
             res.json({
                 success: true,
                 environment: pathEnv,
@@ -459,7 +469,7 @@ class PaymentController {
         const merchantId = req.merchant.id;
         const status = req.query.status;
         try {
-            const disputes = await this.paymentService.getDisputes(merchantId, pathEnv, status);
+            const disputes = await this.disputeService.getDisputes(merchantId, pathEnv, status);
             res.json({
                 success: true,
                 environment: pathEnv,

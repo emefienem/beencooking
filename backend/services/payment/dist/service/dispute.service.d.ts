@@ -1,0 +1,128 @@
+import { Decimal } from "@shared/generated/prisma/runtime/library";
+import { ShardRouter } from "@shared/database/shard-router";
+import { RedisClient } from "@shared/database/redis";
+import { KafkaProducer } from "../kafka/producer";
+import { CreateDisputeInput } from "../types/payment.types";
+export declare class DisputeService {
+    private shardRouter;
+    private redis;
+    private kafka;
+    private cacheService;
+    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer);
+    /** get balance for specific environment */
+    private getBalanceField;
+    createDispute(input: CreateDisputeInput, pathEnvironment: "test" | "live"): Promise<{
+        data: {
+            merchantId: string;
+            id: string;
+            amount: Decimal;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            createdAt: Date;
+            transactionId: string;
+            reason: string;
+            resolvedAt: Date | null;
+        };
+        message: string;
+    }>;
+    resolveDispute(disputeId: string, outcome: "WON" | "LOST", pathEnvironment: "test" | "live"): Promise<{
+        data: {
+            merchantId: string;
+            id: string;
+            amount: Decimal;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            createdAt: Date;
+            transactionId: string;
+            reason: string;
+            resolvedAt: Date | null;
+        };
+        message: string;
+    }>;
+    getDisputes(merchantId: string, pathEnvironment: "test" | "live", status?: "OPEN" | "WON" | "LOST"): Promise<({
+        merchant: {
+            id: string;
+            createdAt: Date;
+            userId: string;
+            businessName: string;
+            businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
+            businessType: string | null;
+            businessEmail: string | null;
+            businessPhone: string | null;
+            limitedLive: boolean;
+            isSuspended: boolean;
+            suspendedAt: Date | null;
+            suspendedReason: string | null;
+            webhookUrlTest: string | null;
+            webhookUrlLive: string | null;
+            webhookSecretTest: string | null;
+            webhookSecretLive: string | null;
+            webhookEvents: string[];
+            webhookVerifiedTest: boolean;
+            webhookVerifiedLive: boolean;
+            webhooksPaused: boolean;
+            webhooksPausedAt: Date | null;
+            webhooksPausedBy: string | null;
+            verificationTokenTest: string | null;
+            verificationExpiresAtTest: Date | null;
+            verificationTokenLive: string | null;
+            verificationExpiresAtLive: Date | null;
+            liveBalance: Decimal;
+            testBalance: Decimal;
+            heldBalance: Decimal;
+            liveCurrency: import("@shared/generated/prisma").$Enums.Currency;
+            testCurrency: import("@shared/generated/prisma").$Enums.Currency;
+            kycStatus: import("@shared/generated/prisma").$Enums.KYCStatus;
+            verifiedAt: Date | null;
+            tier: import("@shared/generated/prisma").$Enums.MerchantTier;
+            isVerified: boolean;
+            autoWithdraw: boolean;
+            withdrawThreshold: Decimal | null;
+            updatedAt: Date;
+        };
+        transaction: {
+            merchantId: string;
+            ipAddress: string | null;
+            id: string;
+            amount: Decimal;
+            currency: import("@shared/generated/prisma").$Enums.Currency;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.TransactionStatus;
+            paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
+            createdAt: Date;
+            riskScore: number | null;
+            paymentActorId: string | null;
+            paymentIntentId: string;
+            userAgent: string | null;
+            riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel | null;
+            fee: Decimal;
+            netAmount: Decimal;
+            refundedAmount: Decimal;
+            originalAmount: Decimal | null;
+            originalCurrency: import("@shared/generated/prisma").$Enums.Currency | null;
+            exchangeRate: Decimal | null;
+            cardLast4: string | null;
+            cardBrand: string | null;
+            cardToken: string | null;
+            senderBankName: string | null;
+            senderAccountMasked: string | null;
+            isFraud: boolean | null;
+            fraudLabeledAt: Date | null;
+            fraudLabeledBy: string | null;
+            failureReason: string | null;
+            failureCode: string | null;
+            processedAt: Date | null;
+        };
+    } & {
+        merchantId: string;
+        id: string;
+        amount: Decimal;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+        createdAt: Date;
+        transactionId: string;
+        reason: string;
+        resolvedAt: Date | null;
+    })[] | null>;
+}

@@ -1,7 +1,14 @@
 import { VelocityLimit, VelocityCheckResult } from "@shared/types/index.types";
-import { Environment } from "@shared/generated/prisma";
+import { Environment, PrismaClient } from "@shared/generated/prisma";
+export interface VelocityStats {
+    dailyVolume: number;
+    dailyCount: number;
+    monthlyVolume: number;
+    monthlyCount: number;
+}
 declare class VelocityCheckService {
-    checkVelocityLimits(merchantId: string, amount: number, limits: VelocityLimit, environment?: Environment): Promise<VelocityCheckResult>;
+    getVelocityStats(db: PrismaClient, merchantId: string, environment?: Environment): Promise<VelocityStats>;
+    checkAgainstLimits(stats: VelocityStats, amount: number, limits: VelocityLimit, environment?: Environment): VelocityCheckResult;
 }
 export declare const velocityCheckService: VelocityCheckService;
 export {};

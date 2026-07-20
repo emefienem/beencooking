@@ -15,12 +15,14 @@ const webhook_config_service_1 = require("./service/webhook.config.service");
 const webhook_controller_1 = require("./controller/webhook.controller");
 const webhook_ingress_1 = require("./controller/webhook.ingress");
 const redis_1 = require("@shared/database/redis");
+const webhook_consumer_1 = require("./consumer/webhook.consumer");
 const prisma = new prisma_1.PrismaClient();
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
 const app = (0, express_1.default)();
 const PORT = process.env.WEBHOOKPORT || 3003;
+let eventConsumer;
 let shardRouter;
 let redisClient;
 async function initializeService() {
@@ -35,6 +37,23 @@ async function initializeService() {
         }
         else {
             logger_1.Logger.warn("Redis unavailable — service starting without Redis");
+        }
+        const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
+        if (ENABLE_KAFKA) {
+            eventConsumer = new webhook_consumer_1.WebhookEventConsumer(shardRouter, redisClient, process.env.KAFKA_BROKERS?.split(",") || ["localhost:9092"]);
+            try {
+                await eventConsumer.connect();
+                await eventConsumer.subscribeToEvents();
+                logger_1.Logger.info("Kafka consumer connected and subscribed to events");
+            }
+            catch (error) {
+                logger_1.Logger.warn("Kafka not available — webhook service running in degraded mode");
+                // Allow service to run without Kafka
+            }
+        }
+        else {
+            logger_1.Logger.info("Kafka disabled — webhook service running without event consumption");
+            logger_1.Logger.info("⚠️  Webhooks will only work via direct API calls");
         }
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
@@ -74,6 +93,17 @@ async function initializeService() {
         // app.use(errorHandler);
         // ==================== ERROR HANDLER ====================
         app.use(logger_1.errorLogger);
+        // ==================== START CRON JOB FOR RETRIES ====================
+        // Run retry processor every minute
+        setInterval(async () => {
+            try {
+                // This will be handled by the consumer
+                logger_1.Logger.debug("Webhook retry processor running");
+            }
+            catch (error) {
+                logger_1.Logger.error("Webhook retry processor failed", error);
+            }
+        }, 60000);
         // Start server
         app.listen(PORT, () => {
             logger_1.Logger.info(`Webhook Service running on port ${PORT}`);

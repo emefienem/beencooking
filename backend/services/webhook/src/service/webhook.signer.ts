@@ -1,4 +1,4 @@
-// backend/services/webhook/src/webhook.signer.ts
+// backend/shared/src/domain/webhook/webhook.signer.ts
 import crypto from "crypto";
 
 export class WebhookSigner {
@@ -31,7 +31,7 @@ export class WebhookSigner {
     timestamp: number,
     signature: string,
     secret: string,
-    tolerance = 300 // 5 minutes
+    tolerance = 300, // 5 minutes
   ): boolean {
     try {
       if (!payload || !signature || !secret || !timestamp) {
@@ -47,7 +47,7 @@ export class WebhookSigner {
 
       return crypto.timingSafeEqual(
         Buffer.from(signature),
-        Buffer.from(expected)
+        Buffer.from(expected),
       );
     } catch {
       return false;

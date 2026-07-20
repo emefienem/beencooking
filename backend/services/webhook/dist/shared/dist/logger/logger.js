@@ -286,7 +286,8 @@ exports.SecurityLogger = {
 exports.AuditLogger = {
     audit(action, meta) {
         const { actor, actorType, merchantId, userId, environment, resource, resourceId, ipAddress, userAgent, ...metadata } = meta;
-        getAuditService().log({
+        getAuditService()
+            .log({
             action,
             actor,
             actorType,
@@ -298,6 +299,9 @@ exports.AuditLogger = {
             ipAddress,
             userAgent,
             metadata,
+        })
+            .catch((err) => {
+            Logger.error("Audit log write failed", err, { action, merchantId });
         });
     },
     // balanceChanged(

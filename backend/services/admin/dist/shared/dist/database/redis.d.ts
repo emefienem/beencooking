@@ -3,10 +3,13 @@ export declare class RedisClient {
     private connected;
     private isConnecting;
     private redisAvailable;
-    constructor();
+    private memoryStore;
+    private useMemoryFallback;
+    constructor(useMemoryFallback?: boolean);
     connect(maxRetries?: number, baseDelay?: number): Promise<boolean>;
     disconnect(): Promise<void>;
     private ensureConnection;
+    private isRedisAvailable;
     setSession(userId: string, sessionId: string, data: any, ttl?: number): Promise<boolean>;
     getSession(userId: string, sessionId: string): Promise<any | null>;
     deleteSession(userId: string, sessionId: string): Promise<boolean>;
@@ -27,10 +30,13 @@ export declare class RedisClient {
     del(key: string): Promise<boolean>;
     isHealthy(): Promise<boolean>;
     isConnected(): boolean;
+    isUsingMemoryFallback(): boolean;
+    getMemoryStats(): any;
     getConnectionStatus(): {
         connected: boolean;
         isConnecting: boolean;
         redisAvailable: boolean;
+        usingMemoryFallback: boolean;
         url: string;
     };
 }

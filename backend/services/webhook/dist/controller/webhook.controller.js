@@ -4,8 +4,8 @@ exports.WebhookController = void 0;
 // backend/services/webhook/src/controller/merchant.webhook.controller.ts
 const express_1 = require("express");
 const middleware_1 = require("../http/middleware");
-const webhook_service_1 = require("@shared/domain/webhook/webhook.service");
 const environment_middleware_1 = require("@shared/middleware/environment.middleware");
+const webhook_service_1 = require("../service/webhook.service");
 class WebhookController {
     constructor(webhookConfigService, shardRouter, redisClient) {
         this.webhookConfigService = webhookConfigService;

@@ -42,19 +42,35 @@ const logColors = {
 winston.addColors(logColors);
 
 // custom format for development
+// const devFormat = winston.format.combine(
+//   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
+//   winston.format.colorize({ all: true }),
+//   winston.format.printf(
+//     (info) => `${info.timestamp} [${info.level}]: ${info.message}`,
+//   ),
+// );
 const devFormat = winston.format.combine(
   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
   winston.format.colorize({ all: true }),
-  winston.format.printf(
-    (info) => `${info.timestamp} [${info.level}]: ${info.message}`
-  )
+  winston.format.printf((info) => {
+    const { timestamp, level, message, ...meta } = info;
+    // strip winston's internal symbols/fields, keep only what we actually passed
+    const cleanMeta = Object.keys(meta).filter((k) => !k.startsWith("Symbol("));
+    const metaStr = cleanMeta.length
+      ? " " +
+        JSON.stringify(
+          cleanMeta.reduce((acc, k) => ({ ...acc, [k]: meta[k] }), {}),
+        )
+      : "";
+    return `${timestamp} [${level}]: ${message}${metaStr}`;
+  }),
 );
 
 // custom format for production (JSON)
 const prodFormat = winston.format.combine(
   winston.format.timestamp(),
   winston.format.errors({ stack: true }),
-  winston.format.json()
+  winston.format.json(),
 );
 
 // determine log level based on environment
@@ -80,7 +96,7 @@ transports.push(
     maxSize: "20m",
     maxFiles: "14d", // keep logs for 14 days
     format: prodFormat,
-  })
+  }),
 );
 
 // file transport for all logs (production only)
@@ -92,7 +108,7 @@ if (process.env.NODE_ENV === "production") {
       maxSize: "20m",
       maxFiles: "14d",
       format: prodFormat,
-    })
+    }),
   );
 
   // deparate file for HTTP requests
@@ -104,7 +120,7 @@ if (process.env.NODE_ENV === "production") {
       maxSize: "20m",
       maxFiles: "7d",
       format: prodFormat,
-    })
+    }),
   );
 }
 
@@ -126,7 +142,7 @@ export class Logger {
   static error(
     message: string,
     error?: Error | unknown,
-    meta?: Record<string, any>
+    meta?: Record<string, any>,
   ) {
     const errorMeta =
       error instanceof Error
@@ -228,7 +244,7 @@ export function errorLogger(
   error: Error,
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
   Logger.error("Unhandled error", error, {
     method: req.method,
@@ -358,19 +374,23 @@ export const AuditLogger = {
       ...metadata
     } = meta;
 
-    getAuditService().log({
-      action,
-      actor,
-      actorType,
-      merchantId,
-      userId,
-      environment: environment,
-      resource,
-      resourceId,
-      ipAddress,
-      userAgent,
-      metadata,
-    });
+    getAuditService()
+      .log({
+        action,
+        actor,
+        actorType,
+        merchantId,
+        userId,
+        environment: environment,
+        resource,
+        resourceId,
+        ipAddress,
+        userAgent,
+        metadata,
+      })
+      .catch((err) => {
+        Logger.error("Audit log write failed", err, { action, merchantId });
+      });
   },
   // balanceChanged(
   //   merchantId: string,

@@ -38,7 +38,7 @@ export function detectCardBrand(number: string): string {
 export function formatMoney(
   currency: string,
   amount: number,
-  locale?: string
+  locale?: string,
 ): string {
   if (isNaN(amount)) return "Invalid amount";
 
@@ -63,7 +63,7 @@ export function formatMoney(
 }
 
 export function deriveRiskRecommendation(
-  level: "LOW" | "MEDIUM" | "HIGH" | "BLOCKED"
+  level: "LOW" | "MEDIUM" | "HIGH" | "BLOCKED",
 ) {
   switch (level) {
     case "LOW":
@@ -75,4 +75,19 @@ export function deriveRiskRecommendation(
     case "BLOCKED":
       return "Transaction blocked due to severe fraud risk.";
   }
+}
+
+export function getOrCreateIdempotencyKey(key: string) {
+  let value = sessionStorage.getItem(key);
+
+  if (!value) {
+    value = crypto.randomUUID();
+    sessionStorage.setItem(key, value);
+  }
+
+  return value;
+}
+
+export function clearIdempotencyKey(key: string) {
+  sessionStorage.removeItem(key);
 }

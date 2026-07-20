@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.WebhookIngressController = void 0;
 // backend/services/webhook/src/controller/webhook.ingress.controller.ts
 const express_1 = require("express");
-const webhook_service_1 = require("@shared/domain/webhook/webhook.service");
+const webhook_service_1 = require("../service/webhook.service");
 class WebhookIngressController {
     constructor(shardRouter) {
         this.shardRouter = shardRouter;

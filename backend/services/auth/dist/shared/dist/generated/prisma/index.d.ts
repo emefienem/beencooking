@@ -4660,8 +4660,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMinAggregateOutputType = {
     id: string | null
     email: string | null
+    companyName: string | null
     role: string | null
+    industry: string | null
     country: string | null
+    currentPaymentProvider: string | null
+    biggestPaymentChallenge: string | null
+    monthlyPaymentVolume: string | null
     message: string | null
     createdAt: Date | null
   }
@@ -4669,8 +4674,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMaxAggregateOutputType = {
     id: string | null
     email: string | null
+    companyName: string | null
     role: string | null
+    industry: string | null
     country: string | null
+    currentPaymentProvider: string | null
+    biggestPaymentChallenge: string | null
+    monthlyPaymentVolume: string | null
     message: string | null
     createdAt: Date | null
   }
@@ -4678,8 +4688,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCountAggregateOutputType = {
     id: number
     email: number
+    companyName: number
     role: number
+    industry: number
     country: number
+    currentPaymentProvider: number
+    biggestPaymentChallenge: number
+    monthlyPaymentVolume: number
     message: number
     createdAt: number
     _all: number
@@ -4689,8 +4704,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMinAggregateInputType = {
     id?: true
     email?: true
+    companyName?: true
     role?: true
+    industry?: true
     country?: true
+    currentPaymentProvider?: true
+    biggestPaymentChallenge?: true
+    monthlyPaymentVolume?: true
     message?: true
     createdAt?: true
   }
@@ -4698,8 +4718,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMaxAggregateInputType = {
     id?: true
     email?: true
+    companyName?: true
     role?: true
+    industry?: true
     country?: true
+    currentPaymentProvider?: true
+    biggestPaymentChallenge?: true
+    monthlyPaymentVolume?: true
     message?: true
     createdAt?: true
   }
@@ -4707,8 +4732,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCountAggregateInputType = {
     id?: true
     email?: true
+    companyName?: true
     role?: true
+    industry?: true
     country?: true
+    currentPaymentProvider?: true
+    biggestPaymentChallenge?: true
+    monthlyPaymentVolume?: true
     message?: true
     createdAt?: true
     _all?: true
@@ -4789,8 +4819,13 @@ export namespace Prisma {
   export type EarlyAccessRequestGroupByOutputType = {
     id: string
     email: string
+    companyName: string | null
     role: string
+    industry: string | null
     country: string
+    currentPaymentProvider: string | null
+    biggestPaymentChallenge: string | null
+    monthlyPaymentVolume: string | null
     message: string | null
     createdAt: Date
     _count: EarlyAccessRequestCountAggregateOutputType | null
@@ -4815,8 +4850,13 @@ export namespace Prisma {
   export type EarlyAccessRequestSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -4824,8 +4864,13 @@ export namespace Prisma {
   export type EarlyAccessRequestSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -4833,8 +4878,13 @@ export namespace Prisma {
   export type EarlyAccessRequestSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -4842,13 +4892,18 @@ export namespace Prisma {
   export type EarlyAccessRequestSelectScalar = {
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }
 
-  export type EarlyAccessRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "role" | "country" | "message" | "createdAt", ExtArgs["result"]["earlyAccessRequest"]>
+  export type EarlyAccessRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "companyName" | "role" | "industry" | "country" | "currentPaymentProvider" | "biggestPaymentChallenge" | "monthlyPaymentVolume" | "message" | "createdAt", ExtArgs["result"]["earlyAccessRequest"]>
 
   export type $EarlyAccessRequestPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "EarlyAccessRequest"
@@ -4856,8 +4911,13 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       email: string
+      companyName: string | null
       role: string
+      industry: string | null
       country: string
+      currentPaymentProvider: string | null
+      biggestPaymentChallenge: string | null
+      monthlyPaymentVolume: string | null
       message: string | null
       createdAt: Date
     }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -5285,8 +5345,13 @@ export namespace Prisma {
   interface EarlyAccessRequestFieldRefs {
     readonly id: FieldRef<"EarlyAccessRequest", 'String'>
     readonly email: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly companyName: FieldRef<"EarlyAccessRequest", 'String'>
     readonly role: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly industry: FieldRef<"EarlyAccessRequest", 'String'>
     readonly country: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly currentPaymentProvider: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly biggestPaymentChallenge: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly monthlyPaymentVolume: FieldRef<"EarlyAccessRequest", 'String'>
     readonly message: FieldRef<"EarlyAccessRequest", 'String'>
     readonly createdAt: FieldRef<"EarlyAccessRequest", 'DateTime'>
   }
@@ -46347,8 +46412,13 @@ export namespace Prisma {
   export const EarlyAccessRequestScalarFieldEnum: {
     id: 'id',
     email: 'email',
+    companyName: 'companyName',
     role: 'role',
+    industry: 'industry',
     country: 'country',
+    currentPaymentProvider: 'currentPaymentProvider',
+    biggestPaymentChallenge: 'biggestPaymentChallenge',
+    monthlyPaymentVolume: 'monthlyPaymentVolume',
     message: 'message',
     createdAt: 'createdAt'
   };
@@ -47347,8 +47417,13 @@ export namespace Prisma {
     NOT?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
     id?: StringFilter<"EarlyAccessRequest"> | string
     email?: StringFilter<"EarlyAccessRequest"> | string
+    companyName?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     role?: StringFilter<"EarlyAccessRequest"> | string
+    industry?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     country?: StringFilter<"EarlyAccessRequest"> | string
+    currentPaymentProvider?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    biggestPaymentChallenge?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    monthlyPaymentVolume?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     message?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     createdAt?: DateTimeFilter<"EarlyAccessRequest"> | Date | string
   }
@@ -47356,8 +47431,13 @@ export namespace Prisma {
   export type EarlyAccessRequestOrderByWithRelationInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrderInput | SortOrder
     role?: SortOrder
+    industry?: SortOrderInput | SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrderInput | SortOrder
+    biggestPaymentChallenge?: SortOrderInput | SortOrder
+    monthlyPaymentVolume?: SortOrderInput | SortOrder
     message?: SortOrderInput | SortOrder
     createdAt?: SortOrder
   }
@@ -47368,8 +47448,13 @@ export namespace Prisma {
     OR?: EarlyAccessRequestWhereInput[]
     NOT?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
     email?: StringFilter<"EarlyAccessRequest"> | string
+    companyName?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     role?: StringFilter<"EarlyAccessRequest"> | string
+    industry?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     country?: StringFilter<"EarlyAccessRequest"> | string
+    currentPaymentProvider?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    biggestPaymentChallenge?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    monthlyPaymentVolume?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     message?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     createdAt?: DateTimeFilter<"EarlyAccessRequest"> | Date | string
   }, "id">
@@ -47377,8 +47462,13 @@ export namespace Prisma {
   export type EarlyAccessRequestOrderByWithAggregationInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrderInput | SortOrder
     role?: SortOrder
+    industry?: SortOrderInput | SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrderInput | SortOrder
+    biggestPaymentChallenge?: SortOrderInput | SortOrder
+    monthlyPaymentVolume?: SortOrderInput | SortOrder
     message?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: EarlyAccessRequestCountOrderByAggregateInput
@@ -47392,8 +47482,13 @@ export namespace Prisma {
     NOT?: EarlyAccessRequestScalarWhereWithAggregatesInput | EarlyAccessRequestScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
     email?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    companyName?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     role?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    industry?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     country?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    currentPaymentProvider?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
+    biggestPaymentChallenge?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
+    monthlyPaymentVolume?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     message?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"EarlyAccessRequest"> | Date | string
   }
@@ -50505,8 +50600,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCreateInput = {
     id?: string
     email: string
+    companyName?: string | null
     role: string
+    industry?: string | null
     country: string
+    currentPaymentProvider?: string | null
+    biggestPaymentChallenge?: string | null
+    monthlyPaymentVolume?: string | null
     message?: string | null
     createdAt?: Date | string
   }
@@ -50514,8 +50614,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUncheckedCreateInput = {
     id?: string
     email: string
+    companyName?: string | null
     role: string
+    industry?: string | null
     country: string
+    currentPaymentProvider?: string | null
+    biggestPaymentChallenge?: string | null
+    monthlyPaymentVolume?: string | null
     message?: string | null
     createdAt?: Date | string
   }
@@ -50523,8 +50628,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -50532,8 +50642,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -50541,8 +50656,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCreateManyInput = {
     id?: string
     email: string
+    companyName?: string | null
     role: string
+    industry?: string | null
     country: string
+    currentPaymentProvider?: string | null
+    biggestPaymentChallenge?: string | null
+    monthlyPaymentVolume?: string | null
     message?: string | null
     createdAt?: Date | string
   }
@@ -50550,8 +50670,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -50559,8 +50684,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -54163,8 +54293,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCountOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrder
     role?: SortOrder
+    industry?: SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrder
+    biggestPaymentChallenge?: SortOrder
+    monthlyPaymentVolume?: SortOrder
     message?: SortOrder
     createdAt?: SortOrder
   }
@@ -54172,8 +54307,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMaxOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrder
     role?: SortOrder
+    industry?: SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrder
+    biggestPaymentChallenge?: SortOrder
+    monthlyPaymentVolume?: SortOrder
     message?: SortOrder
     createdAt?: SortOrder
   }
@@ -54181,8 +54321,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMinOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrder
     role?: SortOrder
+    industry?: SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrder
+    biggestPaymentChallenge?: SortOrder
+    monthlyPaymentVolume?: SortOrder
     message?: SortOrder
     createdAt?: SortOrder
   }

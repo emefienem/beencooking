@@ -1,7 +1,7 @@
-// backend/services/webhook/src/service/webhook.service.ts
+// backend/shared/src/domain/webhook/webhook.service.ts
 import { AuditLogger, Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
-import { WebhookEvent, WebhookUpdateData } from "../../types/index.types";
+import { WebhookEvent, WebhookUpdateData } from "../types";
 import { EncryptionService } from "@shared/utils/encryption.service";
 import { WebhookSigner } from "./webhook.signer";
 import { Environment, WebhookStatus } from "@shared/generated/prisma";
@@ -12,13 +12,15 @@ export class WebhookService {
   private static shardRouter: ShardRouter;
   private static redis: RedisClient;
 
-  constructor(private shardRouter: ShardRouter, private redis: RedisClient) {}
+  constructor(
+    private shardRouter: ShardRouter,
+    private redis: RedisClient,
+  ) {}
 
   static initialize(shardRouter: ShardRouter, redis?: RedisClient) {
     this.shardRouter = shardRouter;
     if (redis) {
       this.redis = redis;
-      SystemFlagGuard.initialize(redis);
     }
     Logger.info("WebhookService initialized with ShardRouter");
   }
@@ -45,7 +47,7 @@ export class WebhookService {
 
   static async sendWebhook(
     event: WebhookEvent,
-    environment: Environment
+    environment: Environment,
   ): Promise<void> {
     try {
       if (this.redis) {
@@ -116,12 +118,12 @@ export class WebhookService {
           reason: !merchant.webhookEvents?.includes(event.event)
             ? "EVENT_NOT_SUBSCRIBED"
             : !url
-            ? "URL_MISSING"
-            : !secret
-            ? "SECRET_MISSING"
-            : !verified
-            ? "NOT_VERIFIED"
-            : "UNKNOWN",
+              ? "URL_MISSING"
+              : !secret
+                ? "SECRET_MISSING"
+                : !verified
+                  ? "NOT_VERIFIED"
+                  : "UNKNOWN",
           merchantId: event.merchantId,
           environment,
         });
@@ -145,7 +147,7 @@ export class WebhookService {
               attempts: 0,
             },
           });
-        }
+        },
       );
 
       AuditLogger.audit("webhook.created", {
@@ -178,7 +180,7 @@ export class WebhookService {
 
   private static async deliverWebhook(
     webhookId: string,
-    userId: string
+    userId: string,
   ): Promise<void> {
     if (this.redis) {
       const webhooksEnabled = await SystemFlagGuard.isWebhooksEnabled();
@@ -345,7 +347,7 @@ export class WebhookService {
           attempts: newAttempts,
           nextRetryAt: updateData.nextRetryAt,
           error: errMsg,
-        }
+        },
       );
     }
   }
@@ -386,7 +388,7 @@ export class WebhookService {
           },
         },
         take: 100,
-      })
+      }),
     );
 
     if (!webhooks) throw new Error("Failed to fetch webhooks for retry");
@@ -417,7 +419,7 @@ export class WebhookService {
               errorMessage: "Webhook no longer deliverable for environment",
               nextRetryAt: null,
             },
-          })
+          }),
         );
         continue;
       }
@@ -435,7 +437,7 @@ export class WebhookService {
     }
 
     Logger.info(
-      `Processed ${totalProcessed} webhook retries across all shards`
+      `Processed ${totalProcessed} webhook retries across all shards`,
     );
   }
 
@@ -454,7 +456,7 @@ export class WebhookService {
   static async getMerchantWebhooks(
     merchantId: string,
     userId: string,
-    limit = 50
+    limit = 50,
   ) {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
@@ -495,7 +497,7 @@ export class WebhookService {
 
   static async sendPaymentSucceeded(
     transactionId: string,
-    environment: Environment
+    environment: Environment,
   ): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
@@ -535,7 +537,7 @@ export class WebhookService {
             processedAt: transaction.processedAt,
           },
         },
-        environment
+        environment,
       );
 
       Logger.info("Payment succeeded webhook sent", {
@@ -552,7 +554,7 @@ export class WebhookService {
 
   static async sendPaymentFailed(
     transactionId: string,
-    environment: Environment
+    environment: Environment,
   ): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
@@ -589,7 +591,7 @@ export class WebhookService {
             createdAt: transaction.createdAt,
           },
         },
-        environment
+        environment,
       );
 
       Logger.info("Payment failed webhook sent", {
@@ -606,7 +608,7 @@ export class WebhookService {
 
   static async sendRefundCreated(
     refundId: string,
-    environment: Environment
+    environment: Environment,
   ): Promise<void> {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
@@ -643,7 +645,7 @@ export class WebhookService {
             createdAt: refund.createdAt,
           },
         },
-        environment
+        environment,
       );
     } catch (error: any) {
       Logger.error("Failed to send refund webhook", {
@@ -733,7 +735,7 @@ export class WebhookService {
             event: body.event,
             payload: { path: ["id"], equals: body.id },
           },
-        })
+        }),
     );
 
     if (exists) return;
@@ -750,7 +752,7 @@ export class WebhookService {
           attempts: 1,
           succeededAt: new Date(),
         },
-      })
+      }),
     );
 
     // Dispatch internal handlers

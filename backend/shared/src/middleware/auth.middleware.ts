@@ -3,14 +3,16 @@ import { ApiKeyVerifier, TokenVerifier } from "../auth/auth-ports";
 import { Logger, SecurityLogger } from "../logger/logger";
 import { ShardRouter } from "../database/shard-router";
 
+const shardRouter = new ShardRouter();
+
 export function createAuthMiddleware(
   apiKeyVerifier: ApiKeyVerifier,
-  tokenVerifier: TokenVerifier
+  tokenVerifier: TokenVerifier,
 ) {
   return async function authenticate(
     req: Request,
     res: Response,
-    next: NextFunction
+    next: NextFunction,
   ) {
     try {
       const authHeader = req.headers.authorization;
@@ -32,7 +34,7 @@ export function createAuthMiddleware(
         if (!keyData) {
           SecurityLogger.unauthorizedAccess(
             req.ip ?? "unknown",
-            "Invalid API key"
+            "Invalid API key",
           );
           return res.status(401).json({ error: "Invalid API key" });
         }
@@ -83,15 +85,13 @@ export function createAuthMiddleware(
 
 // helpers
 async function getMerchant(userId: string) {
-  const router = new ShardRouter();
-  return router.executeScoped(userId, (db) =>
-    db.merchant.findUnique({ where: { userId } })
+  return shardRouter.executeScoped(userId, (db) =>
+    db.merchant.findUnique({ where: { userId } }),
   );
 }
 
 async function getCustomer(userId: string) {
-  const router = new ShardRouter();
-  return router.executeScoped(userId, (db) =>
-    db.customer.findUnique({ where: { userId } })
+  return shardRouter.executeScoped(userId, (db) =>
+    db.customer.findUnique({ where: { userId } }),
   );
 }

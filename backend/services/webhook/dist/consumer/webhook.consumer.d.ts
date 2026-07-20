@@ -1,0 +1,24 @@
+import { ShardRouter } from "@shared/database/shard-router";
+import { RedisClient } from "@shared/database/redis";
+export declare class WebhookEventConsumer {
+    private shardRouter;
+    private redisClient;
+    private brokers;
+    private kafka;
+    private consumer;
+    private connected;
+    constructor(shardRouter: ShardRouter, redisClient: RedisClient, brokers?: string[]);
+    connect(): Promise<void>;
+    disconnect(): Promise<void>;
+    subscribeToEvents(): Promise<void>;
+    private handleMessage;
+    private routeEvent;
+    private getEnvironment;
+    private handlePaymentIntentCreated;
+    private handlePaymentSucceeded;
+    private handlePaymentFailed;
+    private handlePaymentCancelled;
+    private handleRefundCreated;
+    private handleDisputeCreated;
+    private handleDisputeResolved;
+}

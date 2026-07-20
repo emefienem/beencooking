@@ -11,13 +11,13 @@ export declare class MpesaContextService {
     private readonly shardRouter;
     constructor(shardRouter: ShardRouter);
     store(input: StoreMpesaContextInput): Promise<{
+        merchantId: string;
         id: string;
         amount: number;
         currency: string;
         status: string;
         createdAt: Date;
         riskScore: number;
-        merchantId: string;
         paymentActorId: string;
         updatedAt: Date;
         checkoutRequestId: string;
@@ -25,13 +25,13 @@ export declare class MpesaContextService {
         riskRecommendation: string;
     }>;
     updateStatus(merchantId: string, checkoutRequestId: string, status: string): Promise<{
+        merchantId: string;
         id: string;
         amount: number;
         currency: string;
         status: string;
         createdAt: Date;
         riskScore: number;
-        merchantId: string;
         paymentActorId: string;
         updatedAt: Date;
         checkoutRequestId: string;
@@ -39,13 +39,13 @@ export declare class MpesaContextService {
         riskRecommendation: string;
     }>;
     getByCheckoutId(merchantId: string, checkoutRequestId: string): Promise<{
+        merchantId: string;
         id: string;
         amount: number;
         currency: string;
         status: string;
         createdAt: Date;
         riskScore: number;
-        merchantId: string;
         paymentActorId: string;
         updatedAt: Date;
         checkoutRequestId: string;

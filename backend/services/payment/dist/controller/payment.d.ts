@@ -8,6 +8,8 @@ export declare class PaymentController {
     private shardRouter;
     router: Router;
     private paymentService;
+    private refundService;
+    private disputeService;
     private idempotency;
     constructor(kafkaProducer: KafkaProducer, redisClient: RedisClient, shardRouter: ShardRouter);
     private initializeRoutes;

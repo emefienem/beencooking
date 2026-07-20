@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import api from "../../api/client";
 import type { PaymentIntent } from "../../types/index.types";
 import { useMerchant } from "@/context/AuthContext";
+import { clearIdempotencyKey, getOrCreateIdempotencyKey } from "@/utils/helper";
 
 type CreatePaymentData = {
   amount: number;
@@ -30,13 +31,19 @@ function CreatePaymentPage() {
       console.error("Failed to fetch merchant", err);
     }
   }, [env]);
-
+  const STORAGE_KEY = "create-payment-intent";
   const createMutation = useMutation<PaymentIntent, Error, CreatePaymentData>({
-    mutationFn: (data: CreatePaymentData) =>
-      api.createPaymentIntent(data).then((res) => res.data.data),
+    mutationFn: async (data) => {
+      const idempotencyKey = getOrCreateIdempotencyKey(STORAGE_KEY);
+
+      const res = await api.createPaymentIntent(data, idempotencyKey);
+
+      return res.data.data;
+    },
     onSuccess: (result) => {
+      clearIdempotencyKey(STORAGE_KEY);
       setPaymentLink(
-        `${window.location.origin}/pay/${env}/${result.paymentIntentId}`
+        `${window.location.origin}/pay/${env}/${result.paymentIntentId}`,
       );
       toast.success("Payment link created!");
     },

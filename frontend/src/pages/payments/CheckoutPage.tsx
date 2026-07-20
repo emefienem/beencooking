@@ -12,7 +12,6 @@ import {
   ArrowLeft,
   TestTube,
   AlertCircle,
-  RefreshCw,
   AlertTriangle,
 } from "lucide-react";
 import api from "../../api/client";
@@ -23,10 +22,12 @@ import type {
   PaymentIntent,
 } from "@/types/index.types";
 import {
+  clearIdempotencyKey,
   detectCardBrand,
   formatCardNumber,
   formatExpiryDate,
   formatMoney,
+  getOrCreateIdempotencyKey,
   validateCardNumber,
 } from "@/utils/helper";
 import CountdownTimer from "@/components/CountdownTimer";
@@ -65,7 +66,6 @@ function PaymentCheckout() {
   const [paymentComplete, setPaymentComplete] = useState(false);
   const [paymentFailed, setPaymentFailed] = useState(false);
   const [paymentCancelled, setPaymentCancelled] = useState(false);
-  const [paymentStuck, setPaymentStuck] = useState(false); // Add this state
 
   const [envSet, setEnvSet] = useState(false);
   const [transactionId, setTransactionId] = useState<string | null>(null);
@@ -106,72 +106,15 @@ function PaymentCheckout() {
   const {
     data: intent,
     isLoading: loadingIntent,
-    refetch: refetchIntent, // Add this for refreshing intent status
+    refetch: refetchIntent,
   } = useQuery<PaymentIntent>({
     queryKey: ["payment-intent", paymentIntentId, env],
     queryFn: () =>
       api.getPaymentIntent(paymentIntentId).then((res) => res.data.data),
     enabled: envSet && !!paymentIntentId,
     refetchInterval: (query) => {
-      // If payment is in processing state for more than 1 minute, poll more frequently
-      const intent = query.state.data;
-      if (intent?.status === "PROCESSING") {
-        const processingStart = intent.processingStartedAt
-          ? new Date(intent.processingStartedAt).getTime()
-          : 0;
-        const processingTime = Date.now() - processingStart;
-
-        // If processing for more than 1 minute, poll every 10 seconds
-        if (processingTime > 60000) {
-          return 10000; // 10 seconds
-        }
-      }
-      return false; // Don't poll by default
-    },
-  });
-
-  // Check if payment is stuck (processing for more than 2 minutes)
-  useEffect(() => {
-    if (intent?.status === "PROCESSING" && intent.processingStartedAt) {
-      const processingStart = new Date(intent.processingStartedAt).getTime();
-      const processingTime = Date.now() - processingStart;
-
-      if (processingTime > 120000) {
-        // 2 minutes
-        setPaymentStuck(true);
-      } else {
-        setPaymentStuck(false);
-      }
-    } else {
-      setPaymentStuck(false);
-    }
-  }, [intent]);
-
-  const recoverMutation = useMutation({
-    mutationFn: async () => {
-      return api.recoverPaymentIntent(paymentIntentId);
-    },
-    onSuccess: (response: any) => {
-      const data = response.data.data;
-      const status = data.status;
-
-      toast.success("Payment recovered!");
-
-      if (status === "REQUIRES_CONFIRMATION") {
-        // Payment was stuck and has been reset
-        setPaymentStuck(false);
-        toast.success("Payment has been reset. You can try again.");
-
-        // Refresh the intent data
-        refetchIntent();
-      } else if (status === "SUCCEEDED") {
-        setPaymentComplete(true);
-        toast.success("Payment was already successful!");
-      }
-    },
-    onError: (error: any) => {
-      const errorMessage = error.response?.data?.error || error.message;
-      toast.error(`Recovery failed: ${errorMessage}`);
+      const status = query.state.data?.status;
+      return status === "PROCESSING" ? 10000 : false;
     },
   });
 
@@ -220,6 +163,7 @@ function PaymentCheckout() {
   });
 
   // Process payment with simulation support
+  const storageKey = `process-payment:${paymentIntentId}`;
   const processPaymentMutation = useMutation({
     mutationFn: async (confirmedIntent?: any) => {
       const currentStatus = confirmedIntent?.status || intent?.status;
@@ -253,11 +197,8 @@ function PaymentCheckout() {
       }
 
       // Add idempotency key
-      const idempotencyKey =
-        localStorage.getItem(`idempotency:${paymentIntentId}`) ||
-        `idemp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-      localStorage.setItem(`idempotency:${paymentIntentId}`, idempotencyKey);
+      const idempotencyKey = getOrCreateIdempotencyKey(storageKey);
 
       return api.processPayment(paymentIntentId, paymentData, idempotencyKey);
     },
@@ -267,9 +208,9 @@ function PaymentCheckout() {
         setSimulationOutcome(undefined);
         setSimulationFailureCode(undefined);
         setPaymentComplete(true);
-        setPaymentStuck(false);
         toast.success("Payment successful!");
         setTransactionId(data?.transactionId);
+        clearIdempotencyKey(storageKey);
       } else if (data.status === "PROCESSING") {
         toast.loading("Payment is being processed. This may take a moment...", {
           duration: 10000,
@@ -294,7 +235,6 @@ function PaymentCheckout() {
         errorResponse?.error === "Payment is already being processed"
       ) {
         toast.error("Payment is already in progress. Please wait.");
-        setPaymentStuck(true);
       } else {
         setPaymentFailed(true);
         toast.error(error.message);
@@ -333,10 +273,6 @@ function PaymentCheckout() {
     confirmMutation.mutate();
   };
 
-  const handleRecoverPayment = () => {
-    recoverMutation.mutate();
-  };
-
   if (loadingIntent) {
     return (
       <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
@@ -359,6 +295,31 @@ function PaymentCheckout() {
           <p className="text-gray-600">
             This payment link is invalid or has expired.
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (intent?.status === "REQUIRES_CONFIRMATION" && !paymentFailed) {
+    return (
+      <div className="min-h-screen bg-linear-to-br from-yellow-50 to-orange-100 flex items-center justify-center p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
+          <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            Something went wrong
+          </h2>
+          <p className="text-gray-600 mb-6">
+            Your payment couldn't be completed. Please try again.
+          </p>
+          <button
+            onClick={() => {
+              clearIdempotencyKey(storageKey);
+              refetchIntent();
+            }}
+            className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
+          >
+            Retry payment
+          </button>
         </div>
       </div>
     );
@@ -407,7 +368,7 @@ function PaymentCheckout() {
   }
 
   const retryAllowed = !["fraud_suspected", "risk_blocked"].includes(
-    failureCode ?? ""
+    failureCode ?? "",
   );
 
   if (paymentFailed) {
@@ -555,41 +516,6 @@ function PaymentCheckout() {
                 )}
               </div>
 
-              {/* Stuck Payment Warning */}
-              {paymentStuck && (
-                <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                  <div className="flex items-start">
-                    <AlertTriangle className="w-5 h-5 text-yellow-600 mr-2 mt-0.5" />
-                    <div>
-                      <p className="font-medium text-yellow-800">
-                        Payment Stuck in Processing
-                      </p>
-                      <p className="text-sm text-yellow-700 mt-1">
-                        This payment has been processing for a while. You can
-                        try to recover it.
-                      </p>
-                      <button
-                        onClick={handleRecoverPayment}
-                        disabled={recoverMutation.isPending}
-                        className="mt-2 flex items-center text-sm text-yellow-800 hover:text-yellow-900"
-                      >
-                        {recoverMutation.isPending ? (
-                          <>
-                            <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                            Recovering...
-                          </>
-                        ) : (
-                          <>
-                            <RefreshCw className="w-3 h-3 mr-1" />
-                            Recover Payment
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               <div className="border-t pt-4">
                 <div className="flex items-center text-green-600 text-sm">
                   <Lock className="w-4 h-4 mr-2" />
@@ -621,7 +547,7 @@ function PaymentCheckout() {
                         value={simulationOutcome || ""}
                         onChange={(e) =>
                           setSimulationOutcome(
-                            e.target.value as "success" | "fail" | undefined
+                            e.target.value as "success" | "fail" | undefined,
                           )
                         }
                         disabled={
@@ -645,7 +571,7 @@ function PaymentCheckout() {
                           value={simulationFailureCode || ""}
                           onChange={(e) =>
                             setSimulationFailureCode(
-                              e.target.value as PaymentFailureCode
+                              e.target.value as PaymentFailureCode,
                             )
                           }
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -680,7 +606,7 @@ function PaymentCheckout() {
               )}
 
               {/* Processing State Banner */}
-              {intent?.status === "PROCESSING" && !paymentStuck && (
+              {intent?.status === "PROCESSING" && (
                 <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <div className="flex items-center">
                     <Loader2 className="w-5 h-5 text-blue-600 mr-2 animate-spin" />
@@ -882,8 +808,7 @@ function PaymentCheckout() {
                 disabled={
                   confirmMutation.isPending ||
                   processPaymentMutation.isPending ||
-                  intent?.status === "PROCESSING" ||
-                  paymentStuck
+                  intent?.status === "PROCESSING"
                 }
                 className="w-full mt-8 bg-indigo-600 text-white py-4 rounded-lg font-semibold text-lg hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
@@ -895,32 +820,10 @@ function PaymentCheckout() {
                   </>
                 ) : intent?.status === "PROCESSING" ? (
                   "Payment in Progress..."
-                ) : paymentStuck ? (
-                  "Payment Stuck - Use Recovery"
                 ) : (
                   `Pay ${intent.amount} ${intent.currency}`
                 )}
               </button>
-
-              {paymentStuck && (
-                <button
-                  onClick={handleRecoverPayment}
-                  disabled={recoverMutation.isPending}
-                  className="w-full mt-4 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                >
-                  {recoverMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Recovering Payment...
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Recover Stuck Payment
-                    </>
-                  )}
-                </button>
-              )}
 
               <p className="text-center text-sm text-gray-600 mt-4">
                 By completing this payment, you agree to our Terms of Service

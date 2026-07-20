@@ -9,22 +9,28 @@ const redis_1 = require("redis");
 const logger_1 = require("../logger/logger");
 const memory_lock_1 = require("./memory-lock");
 const crypto_1 = __importDefault(require("crypto"));
+const COMMAND_TIMEOUT_MS = 250; // hard ceiling per redis op
+const BREAKER_FAILURE_THRESHOLD = 3; // trip breaker after N consecutive failures
+const BREAKER_COOLDOWN_MS = 10_000; // stop trying redis for this long once tripped
 class RedisClient {
     constructor(useMemoryFallback = true) {
         this.connected = false;
         this.isConnecting = false;
         this.redisAvailable = false;
         this.useMemoryFallback = true;
+        // circuit breaker state
+        this.consecutiveFailures = 0;
+        this.breakerOpenUntil = 0;
         this.useMemoryFallback = useMemoryFallback;
         this.memoryStore = new memory_lock_1.MemoryStore();
         const redisUrl = process.env.REDIS_URL || "redis://localhost:6379";
         this.client = (0, redis_1.createClient)({
             url: redisUrl,
             socket: {
-                reconnectStrategy: false, // handling reconnection "ourselves"
+                reconnectStrategy: false,
+                connectTimeout: 3000, // don't let initial connect hang forever either
             },
         });
-        // Only log errors during normal operation, not during connection attempts
         this.client.on("error", (err) => {
             if (this.connected) {
                 logger_1.Logger.error("Redis error during operation", {
@@ -36,13 +42,14 @@ class RedisClient {
             this.redisAvailable = false;
         });
         this.client.on("connect", () => {
-            if (!this.isConnecting) {
+            if (!this.isConnecting)
                 logger_1.Logger.info("Redis reconnected");
-            }
         });
         this.client.on("ready", () => {
             this.connected = true;
             this.redisAvailable = true;
+            this.consecutiveFailures = 0;
+            this.breakerOpenUntil = 0;
             logger_1.Logger.info("Redis is ready");
         });
         this.client.on("end", () => {
@@ -69,20 +76,14 @@ class RedisClient {
             }
             catch (err) {
                 const delay = Math.min(baseDelay * Math.pow(1.5, attempt - 1), 10000);
-                logger_1.Logger.warn("Redis connection failed", {
-                    attempt,
-                    error: err.message,
-                });
+                logger_1.Logger.warn("Redis connection failed", { attempt, error: err.message });
                 if (attempt >= maxRetries) {
                     this.connected = false;
                     this.redisAvailable = false;
                     this.isConnecting = false;
-                    if (this.useMemoryFallback) {
-                        logger_1.Logger.warn("Redis unavailable — using in-memory fallback");
-                    }
-                    else {
-                        logger_1.Logger.warn("Redis unavailable — continuing in degraded mode");
-                    }
+                    logger_1.Logger.warn(this.useMemoryFallback
+                        ? "Redis unavailable — using in-memory fallback"
+                        : "Redis unavailable — continuing in degraded mode");
                     return false;
                 }
                 await new Promise((resolve) => setTimeout(resolve, delay));
@@ -103,449 +104,293 @@ class RedisClient {
                 await this.client.disconnect();
             }
         }
-        if (this.memoryStore) {
+        if (this.memoryStore)
             this.memoryStore.destroy();
+    }
+    // ================== CORE: fast-fail wrapper + circuit breaker ==================
+    /** Is it even worth trying Redis right now? */
+    canAttemptRedis() {
+        if (!this.connected || !this.redisAvailable)
+            return false;
+        if (Date.now() < this.breakerOpenUntil)
+            return false; // breaker tripped, cooling down
+        return true;
+    }
+    recordSuccess() {
+        this.consecutiveFailures = 0;
+    }
+    recordFailure() {
+        if (Date.now() < this.breakerOpenUntil) {
+            return;
+        }
+        this.consecutiveFailures++;
+        if (this.consecutiveFailures >= BREAKER_FAILURE_THRESHOLD) {
+            this.breakerOpenUntil = Date.now() + BREAKER_COOLDOWN_MS;
+            logger_1.Logger.warn("Redis circuit breaker tripped — pausing redis attempts", {
+                cooldownMs: BREAKER_COOLDOWN_MS,
+                consecutiveFailures: this.consecutiveFailures,
+            });
         }
     }
-    // ================== PRIVATE HELPERS ==================
-    async ensureConnection() {
-        if (!this.redisAvailable || !this.connected) {
-            return false;
+    /**
+     * Runs a redis operation with a hard timeout. No ping-before-command —
+     * the command itself is the health check. On timeout or error, records
+     * a breaker failure and rejects so callers fall back to memory.
+     */
+    async withRedis(op) {
+        if (!this.canAttemptRedis()) {
+            throw new Error("redis-unavailable");
         }
+        let timer;
+        const timeout = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("redis-timeout")), COMMAND_TIMEOUT_MS);
+        });
         try {
-            await this.client.ping();
-            return true;
+            const result = await Promise.race([op(), timeout]);
+            clearTimeout(timer);
+            this.recordSuccess();
+            return result;
         }
         catch (err) {
-            this.connected = false;
-            this.redisAvailable = false;
-            return false;
+            clearTimeout(timer);
+            this.recordFailure();
+            logger_1.Logger.warn("Redis operation failed", {
+                error: err.message,
+                breakerOpen: Date.now() < this.breakerOpenUntil,
+                consecutiveFailures: this.consecutiveFailures,
+            });
+            throw err;
         }
-    }
-    isRedisAvailable() {
-        return this.connected && this.redisAvailable;
     }
     // ================== SESSIONS ==================
     async setSession(userId, sessionId, data, ttl = 604800) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                const key = `session:${userId}:${sessionId}`;
-                await this.client.set(key, JSON.stringify(data), { EX: ttl });
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to set session in Redis, falling back to memory", {
-                    userId,
-                    sessionId,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => this.client.set(`session:${userId}:${sessionId}`, JSON.stringify(data), {
+                EX: ttl,
+            }));
+            return true;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            logger_1.Logger.debug("Using memory fallback for setSession", {
-                userId,
-                sessionId,
-            });
-            return this.memoryStore.setSession(userId, sessionId, data, ttl);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.setSession(userId, sessionId, data, ttl)
+                : false;
         }
-        return false;
     }
     async getSession(userId, sessionId) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                const key = `session:${userId}:${sessionId}`;
-                const data = await this.client.get(key);
-                if (data) {
-                    return JSON.parse(data);
-                }
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to get session from Redis, falling back to memory", {
-                    userId,
-                    sessionId,
-                    error: err.message,
-                });
-            }
+        try {
+            const data = await this.withRedis(() => this.client.get(`session:${userId}:${sessionId}`));
+            return data ? JSON.parse(data) : null;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            logger_1.Logger.debug("Using memory fallback for getSession", {
-                userId,
-                sessionId,
-            });
-            return this.memoryStore.getSession(userId, sessionId);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.getSession(userId, sessionId)
+                : null;
         }
-        return null;
     }
     async deleteSession(userId, sessionId) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                const key = `session:${userId}:${sessionId}`;
-                await this.client.del(key);
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to delete session from Redis, falling back to memory", {
-                    userId,
-                    sessionId,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => this.client.del(`session:${userId}:${sessionId}`));
+            return true;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            return this.memoryStore.deleteSession(userId, sessionId);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.deleteSession(userId, sessionId)
+                : false;
         }
-        return false;
     }
     async deleteAllSessions(userId) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
+        try {
+            await this.withRedis(async () => {
                 const keys = await this.client.keys(`session:${userId}:*`);
-                if (keys.length > 0) {
+                if (keys.length > 0)
                     await this.client.del(keys);
-                    logger_1.Logger.info("Deleted all sessions for user", {
-                        userId,
-                        count: keys.length,
-                    });
-                }
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to delete sessions from Redis, falling back to memory", {
-                    userId,
-                    error: err.message,
-                });
-            }
+            });
+            return true;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            return this.memoryStore.deleteAllSessions(userId);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.deleteAllSessions(userId)
+                : false;
         }
-        return false;
     }
     // ================== CACHING ==================
     async cache(key, data, ttl = 3600) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                await this.client.set(`cache:${key}`, JSON.stringify(data), {
-                    EX: ttl,
-                });
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to cache in Redis, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => this.client.set(`cache:${key}`, JSON.stringify(data), { EX: ttl }));
+            return true;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            return this.memoryStore.cache(key, data, ttl);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.cache(key, data, ttl)
+                : false;
         }
-        return false;
     }
     async getCache(key) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                const data = await this.client.get(`cache:${key}`);
-                if (data) {
-                    return JSON.parse(data);
-                }
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to get cache from Redis, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            const data = await this.withRedis(() => this.client.get(`cache:${key}`));
+            return data ? JSON.parse(data) : null;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            return this.memoryStore.getCache(key);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.getCache(key) : null;
         }
-        return null;
     }
     async invalidateCache(pattern) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
+        try {
+            await this.withRedis(async () => {
                 const keys = await this.client.keys(`cache:${pattern}`);
-                if (keys.length > 0) {
+                if (keys.length > 0)
                     await this.client.del(keys);
-                    logger_1.Logger.info("Cache invalidated in Redis", {
-                        pattern,
-                        count: keys.length,
-                    });
-                }
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to invalidate cache in Redis, falling back to memory", {
-                    pattern,
-                    error: err.message,
-                });
-            }
+            });
+            return true;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            return this.memoryStore.invalidateCache(pattern);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.invalidateCache(pattern)
+                : false;
         }
-        return false;
     }
     // ================== DISTRIBUTED LOCK ==================
     async acquireLock(resource, ttl = 30) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                const lockKey = `lock:${resource}`;
-                const lockValue = crypto_1.default.randomUUID();
-                const result = await this.client.set(lockKey, lockValue, {
-                    NX: true,
-                    EX: ttl,
-                });
-                if (result === "OK") {
-                    return lockValue;
-                }
-                return null;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to acquire lock in Redis, falling back to memory", {
-                    resource,
-                    error: err.message,
-                });
-            }
+        try {
+            const lockValue = crypto_1.default.randomUUID();
+            const result = await this.withRedis(() => this.client.set(`lock:${resource}`, lockValue, { NX: true, EX: ttl }));
+            return result === "OK" ? lockValue : null;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            logger_1.Logger.debug("Using memory fallback for acquireLock", { resource });
-            return this.memoryStore.acquireLock(resource, ttl);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.acquireLock(resource, ttl)
+                : null;
         }
-        return null;
     }
     async releaseLock(resource, lockValue) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                const script = `
-          if redis.call("get", KEYS[1]) == ARGV[1] then
-            return redis.call("del", KEYS[1])
-          else
-            return 0
-          end
-        `;
-                const result = await this.client.eval(script, {
-                    keys: [`lock:${resource}`],
-                    arguments: [lockValue],
-                });
-                return result === 1;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Failed to release lock in Redis, falling back to memory", {
-                    resource,
-                    error: err.message,
-                });
-            }
+        try {
+            const script = `
+        if redis.call("get", KEYS[1]) == ARGV[1] then
+          return redis.call("del", KEYS[1])
+        else
+          return 0
+        end
+      `;
+            const result = await this.withRedis(() => this.client.eval(script, {
+                keys: [`lock:${resource}`],
+                arguments: [lockValue],
+            }));
+            return result === 1;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            return this.memoryStore.releaseLock(resource, lockValue);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.releaseLock(resource, lockValue)
+                : false;
         }
-        return false;
     }
     // ================== RATE LIMITING ==================
     async checkRateLimit(key, limit, window) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                const script = `
-          local current = redis.call("incr", KEYS[1])
-          if current == 1 then
-            redis.call("expire", KEYS[1], ARGV[1])
-          end
-          return current
-        `;
-                const result = await this.client.eval(script, {
-                    keys: [key],
-                    arguments: [window.toString()],
-                });
-                return result <= limit;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Rate limit check failed in Redis, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            const script = `
+        local current = redis.call("incr", KEYS[1])
+        if current == 1 then
+          redis.call("expire", KEYS[1], ARGV[1])
+        end
+        return current
+      `;
+            const result = await this.withRedis(() => this.client.eval(script, {
+                keys: [key],
+                arguments: [window.toString()],
+            }));
+            return result <= limit;
         }
-        // Fallback to memory
-        if (this.useMemoryFallback) {
-            return this.memoryStore.checkRateLimit(key, limit, window);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.checkRateLimit(key, limit, window)
+                : true; // fail open
         }
-        // Fail open if all else fails
-        return true;
     }
     // ================== SET OPERATIONS ==================
     async sadd(key, value) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                await this.client.sAdd(key, value);
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis SADD failed, falling back to memory", {
-                    key,
-                    value,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => this.client.sAdd(key, value));
+            return true;
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.sadd(key, value);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.sadd(key, value) : false;
         }
-        return false;
     }
     async srem(key, value) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                await this.client.sRem(key, value);
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis SREM failed, falling back to memory", {
-                    key,
-                    value,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => this.client.sRem(key, value));
+            return true;
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.srem(key, value);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.srem(key, value) : false;
         }
-        return false;
     }
     async smembers(key) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                return await this.client.sMembers(key);
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis SMEMBERS failed, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            return await this.withRedis(() => this.client.sMembers(key));
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.smembers(key);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.smembers(key) : [];
         }
-        return [];
     }
     // ================== COUNTERS ==================
     async incr(key) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                return await this.client.incr(key);
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis INCR failed, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            return await this.withRedis(() => this.client.incr(key));
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.incr(key);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.incr(key) : 0;
         }
-        return 0;
     }
     async expire(key, ttl) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                await this.client.expire(key, ttl);
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis EXPIRE failed, falling back to memory", {
-                    key,
-                    ttl,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => this.client.expire(key, ttl));
+            return true;
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.expire(key, ttl);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.expire(key, ttl) : false;
         }
-        return false;
     }
     async set(key, value, ttl) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                if (ttl) {
-                    await this.client.set(key, value, { EX: ttl });
-                }
-                else {
-                    await this.client.set(key, value);
-                }
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis SET failed, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => ttl
+                ? this.client.set(key, value, { EX: ttl })
+                : this.client.set(key, value));
+            return true;
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.set(key, value, ttl);
+        catch {
+            return this.useMemoryFallback
+                ? this.memoryStore.set(key, value, ttl)
+                : false;
         }
-        return false;
     }
     async get(key) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                return await this.client.get(key);
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis GET failed, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            return await this.withRedis(() => this.client.get(key));
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.get(key);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.get(key) : null;
         }
-        return null;
     }
     async del(key) {
-        if (this.isRedisAvailable() && (await this.ensureConnection())) {
-            try {
-                await this.client.del(key);
-                return true;
-            }
-            catch (err) {
-                logger_1.Logger.warn("Redis DEL failed, falling back to memory", {
-                    key,
-                    error: err.message,
-                });
-            }
+        try {
+            await this.withRedis(() => this.client.del(key));
+            return true;
         }
-        if (this.useMemoryFallback) {
-            return this.memoryStore.del(key);
+        catch {
+            return this.useMemoryFallback ? this.memoryStore.del(key) : false;
         }
-        return false;
     }
     // ================== HEALTH CHECK ==================
     async isHealthy() {
-        if (this.isRedisAvailable()) {
+        if (this.canAttemptRedis()) {
             try {
-                await this.client.ping();
+                await this.withRedis(() => this.client.ping());
                 return true;
             }
-            catch (err) {
-                logger_1.Logger.warn("Redis health check failed", { error: err.message });
+            catch {
+                // fall through
             }
         }
-        // Memory fallback is always healthy
         return this.useMemoryFallback;
     }
     // ================== CONNECTION STATUS ==================
@@ -564,6 +409,8 @@ class RedisClient {
             isConnecting: this.isConnecting,
             redisAvailable: this.redisAvailable,
             usingMemoryFallback: this.useMemoryFallback && !this.isConnected(),
+            breakerOpen: Date.now() < this.breakerOpenUntil,
+            consecutiveFailures: this.consecutiveFailures,
             url: process.env.REDIS_URL || "redis://localhost:6379",
         };
     }

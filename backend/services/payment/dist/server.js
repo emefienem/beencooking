@@ -17,6 +17,7 @@ const logger_1 = require("@shared/logger/logger");
 const security_middleware_1 = require("@shared/middleware/security.middleware");
 const maintenance_middleware_1 = require("@shared/middleware/maintenance.middleware");
 const scheduler_1 = require("./jobs/scheduler");
+const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -55,9 +56,6 @@ async function initializeService() {
         else {
             console.warn("Kafka disabled — running in degraded mode");
         }
-        // kafkaProducer = new KafkaProducer();
-        // await kafkaProducer.connect();
-        // Logger.info("Kafka producer connected");
         if (ENABLE_KAFKA) {
             kafkaConsumer = new consumer_1.KafkaConsumer(shardRouter, redisClient);
             try {
@@ -119,6 +117,10 @@ async function initializeService() {
         logger_1.Logger.error(error);
         process.exit(1);
     }
+    await system_flag_guard_1.SystemFlagGuard.initialize();
+    setInterval(() => {
+        system_flag_guard_1.SystemFlagGuard.refresh();
+    }, 60000);
 }
 // graceful shutdown
 process.on("SIGTERM", async () => {

@@ -4,15 +4,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PaymentService = void 0;
-// backend/services/payment/src/service/payment.service.ts
 const crypto_1 = __importDefault(require("crypto"));
 const prisma_1 = require("@shared/generated/prisma");
 const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
 const risk_service_1 = require("../risk/risk.service");
-const webhook_service_1 = require("@shared/domain/webhook/webhook.service");
+// import { WebhookService } from "@shared/domain/webhook/webhook.service";
 const velocity_check_1 = require("../cache/velocity-check");
-const ipinfo_1 = __importDefault(require("ipinfo"));
 const cache_service_1 = require("../cache/cache.service");
 const payment_actor_service_1 = require("./payment.actor.service");
 const payment_types_1 = require("../types/payment.types");
@@ -21,7 +19,6 @@ const payment_router_1 = require("@shared/domain/payments/payment.router");
 const environment_resolver_1 = require("@shared/domain/environment/environment.resolver");
 const merchant_mode_1 = require("@shared/domain/environment/merchant.mode");
 const limited_mode_guard_1 = require("@shared/domain/environment/limited.mode.guard");
-const balanceHelper_1 = require("../utils/balanceHelper");
 const country_config_1 = require("@shared/domain/country/country.config");
 const helper_1 = require("@shared/utils/helper");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
@@ -30,33 +27,11 @@ class PaymentService {
         this.shardRouter = shardRouter;
         this.redis = redis;
         this.kafka = kafka;
-        this.cacheService = new cache_service_1.CacheService(redis);
-        this.actorService = new payment_actor_service_1.PaymentActorService(shardRouter);
+        this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
+        this.actorService = new payment_actor_service_1.PaymentActorService(shardRouter, redis);
         risk_service_1.RiskScoringService.initialize(shardRouter, redis);
-        webhook_service_1.WebhookService.initialize(shardRouter, redis);
-        system_flag_guard_1.SystemFlagGuard.initialize(redis);
-    }
-    /**
-     * Helper: Find merchant's userId by searching all the shards
-     */
-    async findMerchantUserId(merchantId) {
-        const result = await this.shardRouter.executeGlobal(async (db) => {
-            const merchant = await db.merchant.findUnique({
-                where: { id: merchantId },
-                select: { userId: true },
-            });
-            if (!merchant)
-                return null;
-            return merchant.userId;
-        });
-        if (!result) {
-            throw new Error(`Merchant not found: ${merchantId}`);
-        }
-        logger_1.Logger.info("Found merchant userId", {
-            merchantId,
-            userId: result,
-        });
-        return result;
+        // WebhookService.initialize(shardRouter, redis);
+        system_flag_guard_1.SystemFlagGuard.initialize();
     }
     getMerchantCurrency(merchant, environment) {
         return environment === "LIVE"
@@ -67,257 +42,276 @@ class PaymentService {
     getBalanceField(environment) {
         return environment === "LIVE" ? "liveBalance" : "testBalance";
     }
+    /**
+     * Link device to actor - optimized with batching and caching
+     */
     async linkDeviceToActor(paymentActorId, fingerprint, shardingKey, userAgent) {
-        await this.shardRouter.executeScoped(shardingKey, async (db) => {
-            // First, find or create the global device
-            let device = await db.actorDevice.findUnique({
-                where: { fingerprint },
-            });
-            if (!device) {
-                device = await db.actorDevice.create({
-                    data: {
-                        fingerprint,
-                        deviceType: (0, helper_1.inferDeviceType)(userAgent),
-                        firstSeenAt: new Date(),
-                        lastSeenAt: new Date(),
-                    },
-                });
-            }
-            else {
-                await db.actorDevice.update({
+        // try to get device from cache first
+        const deviceCacheKey = `device:${fingerprint}`;
+        const cachedDevice = await this.redis.getCache(deviceCacheKey);
+        let device;
+        if (cachedDevice) {
+            device = cachedDevice;
+            logger_1.Logger.debug("Device cache hit", { fingerprint, deviceId: device.id });
+        }
+        else {
+            // device not in cache, get from DB
+            device = await this.shardRouter.executeScoped(shardingKey, async (db) => {
+                let found = await db.actorDevice.findUnique({
                     where: { fingerprint },
-                    data: { lastSeenAt: new Date() },
                 });
-            }
-            // Link device to actor
-            const existingLink = await db.paymentActorDevice.findFirst({
+                if (!found) {
+                    found = await db.actorDevice.create({
+                        data: {
+                            fingerprint,
+                            deviceType: (0, helper_1.inferDeviceType)(userAgent),
+                            firstSeenAt: new Date(),
+                            lastSeenAt: new Date(),
+                        },
+                    });
+                }
+                else {
+                    // update last seen asynchronously
+                    db.actorDevice
+                        .update({
+                        where: { fingerprint },
+                        data: { lastSeenAt: new Date() },
+                    })
+                        .catch(() => { });
+                }
+                return found;
+            });
+            // cache device for 1 hour
+            await this.redis.cache(deviceCacheKey, device, 3600);
+        }
+        // check link existence using Redis set
+        const linkKey = `device:link:${paymentActorId}:${device.id}`;
+        const linkExists = await this.redis.get(linkKey);
+        if (linkExists) {
+            // link exists, update confidence asynchronously
+            this.updateDeviceConfidenceAsync(shardingKey, paymentActorId, device.id);
+            return;
+        }
+        // create link
+        const existingLink = await this.shardRouter.executeScoped(shardingKey, async (db) => {
+            return db.paymentActorDevice.findFirst({
                 where: {
                     paymentActorId,
                     actorDeviceId: device.id,
                 },
             });
-            if (!existingLink) {
+        });
+        if (!existingLink) {
+            await this.shardRouter.executeScoped(shardingKey, async (db) => {
                 await db.paymentActorDevice.create({
                     data: {
                         paymentActorId,
                         actorDeviceId: device.id,
-                        confidence: 0.5, // Initial confidence
+                        confidence: 0.5,
                         linkedAt: new Date(),
                     },
                 });
-            }
-            else {
-                // Increase confidence each time we see this device-actor pair
+            });
+            // cache the link
+            await this.redis.cache(linkKey, "exists", 3600);
+        }
+        else {
+            // update confidence
+            await this.shardRouter.executeScoped(shardingKey, async (db) => {
+                const newConfidence = Math.min(existingLink.confidence + 0.1, 1.0);
                 await db.paymentActorDevice.update({
                     where: { id: existingLink.id },
-                    data: {
-                        confidence: Math.min(existingLink.confidence + 0.1, 1.0),
+                    data: { confidence: newConfidence },
+                });
+            });
+            // Update cache
+            await this.redis.cache(linkKey, "exists", 3600);
+        }
+    }
+    /**
+     * Update device confidence asynchronously
+     */
+    async updateDeviceConfidenceAsync(shardingKey, paymentActorId, deviceId) {
+        try {
+            await this.shardRouter.executeScoped(shardingKey, async (db) => {
+                const link = await db.paymentActorDevice.findFirst({
+                    where: {
+                        paymentActorId,
+                        actorDeviceId: deviceId,
                     },
                 });
-            }
-        });
+                if (link) {
+                    const newConfidence = Math.min(link.confidence + 0.1, 1.0);
+                    await db.paymentActorDevice.update({
+                        where: { id: link.id },
+                        data: { confidence: newConfidence },
+                    });
+                }
+            });
+        }
+        catch (error) {
+            logger_1.Logger.warn("Failed to update device confidence asynchronously", {
+                paymentActorId,
+                deviceId,
+                error,
+            });
+        }
     }
     // ================= CREATE PAYMENT INTENT =================
     async createPaymentIntent(input, environment) {
-        const { merchantId, amount, 
-        // currency = "USD",
-        description, ipAddress, deviceFingerprint, userAgent, bankAccountNumber, senderName, merchantCustomerRef, metadata, } = input;
+        const { merchantId, amount, description, ipAddress, deviceFingerprint, userAgent, bankAccountNumber, senderName, merchantCustomerRef, metadata, } = input;
+        // --- perf instrumentation ---
+        const start = performance.now();
         await system_flag_guard_1.SystemFlagGuard.checkFlags(["maintenance", "payments"]);
-        const lockKey = `intent:create:${merchantId}:${environment}`;
-        const lockValue = await this.redis.acquireLock(lockKey, 30); // 30 seconds lock
-        if (!lockValue) {
-            throw new Error("Intent creation is locked");
+        const [merchantUserId, customerCountry] = await Promise.all([
+            this.cacheService.getMerchantUserId(merchantId),
+            this.getCachedCountryFromIP(ipAddress),
+        ]);
+        if (!merchantUserId)
+            throw new Error(`Merchant not found: ${merchantId}`);
+        const { id: paymentActorId, isNew: isNewActor } = await this.actorService.findOrCreatePaymentActor({
+            deviceFingerprint,
+            ipAddress,
+            bankAccountNumber,
+            senderName,
+            country: customerCountry,
+            userAgent,
+        }, merchantUserId);
+        if (deviceFingerprint) {
+            this.linkDeviceToActor(paymentActorId, deviceFingerprint, merchantUserId, userAgent).catch((err) => logger_1.Logger.warn("Device link failed", {
+                paymentActorId,
+                error: err.message,
+            }));
         }
-        try {
-            const merchantUserId = await this.findMerchantUserId(merchantId);
-            const customerCountry = await PaymentService.getCountryFromIP(ipAddress);
-            // if (!customerCountry)
-            //   throw new Error("Unable to determine customer country");
-            // if (!CountryService.isCountryActive(customerCountry!)) {
-            //   throw new Error(
-            //     `Payments from ${customerCountry} are not supported yet`
-            //   );
-            // }
-            // find or create PaymentActor
-            const { id: paymentActorId, isNew: isNewActor } = await this.actorService.findOrCreatePaymentActor({
-                deviceFingerprint,
-                ipAddress,
-                bankAccountNumber,
-                senderName,
-                country: customerCountry,
-                userAgent,
-            }, merchantUserId);
-            // LINK DEVICE TO ACTOR
-            if (deviceFingerprint) {
-                await this.linkDeviceToActor(paymentActorId, deviceFingerprint, merchantUserId, userAgent);
+        const quickRisk = this.quickRiskEstimate(amount, customerCountry);
+        const paymentIntent = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
+            const tScope0 = performance.now();
+            const merchant = await this.cacheService.getMerchant(merchantId);
+            if (!merchant)
+                throw new Error(`Merchant not found: ${merchantId}`);
+            const merchantMode = environment_resolver_1.EnvironmentResolver.resolve(merchant);
+            if (merchantMode === merchant_mode_1.MerchantMode.SUSPENDED) {
+                throw new Error("This account is suspended");
             }
-            // verify merchant and create payment intent
-            const paymentIntent = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
-                const merchant = await db.merchant.findUnique({
-                    where: { id: merchantId },
-                });
-                if (!merchant)
-                    throw new Error(`Merchant not found: ${merchantId}`);
-                const merchantMode = environment_resolver_1.EnvironmentResolver.resolve(merchant);
-                if (merchantMode === merchant_mode_1.MerchantMode.SUSPENDED) {
-                    throw new Error("This account is suspended");
+            if (environment === "LIVE") {
+                if (!merchant.isVerified) {
+                    throw new Error("Live payments require KYC approval");
                 }
-                if (environment === "LIVE") {
-                    // live environment requires KYC approval
-                    if (!merchant.isVerified) {
-                        throw new Error("Live payments require KYC approval");
-                    }
-                    if (merchantMode === merchant_mode_1.MerchantMode.TEST) {
-                        throw new Error("This account is in test mode. Complete KYC to process live payments");
-                    }
-                    // if (merchantMode === MerchantMode.SUSPENDED) {
-                    //   throw new Error("Merchant account is suspended");
-                    // }
+                if (merchantMode === merchant_mode_1.MerchantMode.TEST) {
+                    throw new Error("This account is in test mode. Complete KYC to process live payments");
                 }
-                const currency = this.getMerchantCurrency(merchant, environment);
-                const merchantContext = (0, merchant_context_factory_1.buildMerchantContext)(merchant);
-                // get tier limits
-                const [tierLimit, velocityLimit] = await Promise.all([
-                    this.cacheService.getTierLimit(merchantContext.tier),
-                    this.cacheService.getVelocityLimit(merchantContext.tier),
-                ]);
-                if (!tierLimit || !velocityLimit) {
-                    throw new Error(`Limits not found for tier: ${merchant.tier}`);
-                }
-                if (amount > Number(tierLimit.maxAmount)) {
-                    throw new Error(`Amount ${amount} exceeds tier limit ${tierLimit.maxAmount}`);
-                }
-                // check velocity
-                const velocityCheck = await velocity_check_1.velocityCheckService.checkVelocityLimits(merchantId, amount, velocityLimit, environment);
-                if (!velocityCheck.allowed)
-                    throw new Error(velocityCheck.reason || "Velocity limit exceeded");
-                const expiresAt = new Date(Date.now() + PaymentService.INTENT_EXPIRY_MINUTES * 60000);
-                // create payment intent
-                const intent = db.paymentIntent.create({
-                    data: {
-                        merchantId,
-                        paymentActorId,
-                        merchantCustomerRef,
-                        amount: new library_1.Decimal(amount),
-                        currency,
-                        description: description || "",
-                        metadata: metadata ?? {},
-                        status: prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
-                        environment,
-                        expiresAt,
-                    },
-                });
-                logger_1.AuditLogger.audit("payment.intent.created", {
-                    actor: merchant.businessName,
-                    actorType: "MERCHANT",
+            }
+            const currency = this.getMerchantCurrency(merchant, environment);
+            const merchantContext = (0, merchant_context_factory_1.buildMerchantContext)(merchant);
+            const tierLimit = await this.cacheService.getTierLimit(merchantContext.tier);
+            const velocityLimit = await this.cacheService.getVelocityLimit(merchantContext.tier);
+            if (!tierLimit || !velocityLimit) {
+                throw new Error(`Limits not found for tier: ${merchant.tier}`);
+            }
+            if (amount > Number(tierLimit.maxAmount)) {
+                throw new Error(`Amount ${amount} exceeds tier limit ${tierLimit.maxAmount}`);
+            }
+            const stats = await this.cacheService.getCachedVelocityStats(merchantId, environment, () => velocity_check_1.velocityCheckService.getVelocityStats(db, merchantId, environment));
+            const velocityCheck = velocity_check_1.velocityCheckService.checkAgainstLimits(stats, amount, velocityLimit, environment);
+            if (!velocityCheck.allowed)
+                throw new Error(velocityCheck.reason || "Velocity limit exceeded");
+            const expiresAt = new Date(Date.now() + PaymentService.INTENT_EXPIRY_MINUTES * 60000);
+            const intent = await db.paymentIntent.create({
+                data: {
                     merchantId,
-                    amount,
+                    paymentActorId,
+                    merchantCustomerRef,
+                    amount: new library_1.Decimal(amount),
                     currency,
+                    description: description || "",
+                    metadata: metadata ?? {},
+                    status: prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
                     environment,
                     expiresAt,
-                    // action: "create",
-                });
-                return intent;
-            });
-            const shouldRunRiskEngine = await system_flag_guard_1.SystemFlagGuard.isRiskEngineEnabled();
-            let riskResult;
-            if (shouldRunRiskEngine) {
-                riskResult = await risk_service_1.RiskScoringService.calculateRiskScore({
-                    context: "INTENT",
-                    paymentIntentId: paymentIntent.id,
-                    paymentActorId,
-                    amount,
-                    currency: paymentIntent.currency,
-                    ipAddress,
-                    country: customerCountry,
-                    deviceFingerprint,
-                }, merchantUserId);
-                logger_1.Logger.info("Risk scoring completed", {
-                    paymentIntentId: paymentIntent.id,
-                    paymentActorId: paymentActorId,
-                    riskScore: riskResult.score,
-                    riskLevel: riskResult.level,
-                    isNewActor,
-                });
-                logger_1.AuditLogger.audit("phase1.risk.scoring.completed", {
-                    actor: "system",
-                    actorType: "SYSTEM",
-                    paymentIntentId: paymentIntent.id,
-                    paymentActorId,
-                    riskScore: riskResult.score,
-                    riskLevel: riskResult.level,
-                    isNewActor,
-                    environment: paymentIntent.environment,
-                });
-            }
-            else {
-                // default risk assessment when engine is disabled
-                logger_1.Logger.warn("Risk engine disabled - using default risk level", {
-                    paymentIntentId: paymentIntent.id,
-                });
-                riskResult = {
-                    score: 50,
-                    level: "MEDIUM",
-                    recommendation: "REVIEW",
-                    signals: [],
-                    summary: { total_signals: 0, critical_signals: 0, high_signals: 0 },
-                    rulesTriggered: ["RISK_ENGINE_DISABLED"],
-                };
-            }
-            logger_1.PaymentLogger.intentCreated(merchantId, paymentIntent.id, amount);
-            // send webhook (with graceful degradation)
-            const shouldSendWebhook = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
-            if (shouldSendWebhook) {
-                try {
-                    await webhook_service_1.WebhookService.sendWebhook({
-                        event: webhook_service_1.WebhookService.EVENTS.PAYMENT_INTENT_CREATED,
-                        merchantId,
-                        data: {
-                            id: paymentIntent.id,
-                            amount,
-                            currency: paymentIntent.currency,
-                            environment,
-                            riskScore: riskResult.score,
-                            riskLevel: riskResult.level,
-                            merchantCustomerRef,
-                        },
-                    }, environment);
-                }
-                catch (webhookError) {
-                    logger_1.Logger.error("Webhook failed", { error: webhookError.message });
-                }
-            }
-            else {
-                logger_1.Logger.info("Webhook skipped - webhooks disabled", {
-                    paymentIntentId: paymentIntent.id,
-                });
-            }
-            // return paymentIntent;
-            return {
-                id: paymentIntent.id,
-                amount: paymentIntent.amount,
-                currency: paymentIntent.currency,
-                status: paymentIntent.status,
-                environment: paymentIntent.environment,
-                riskAnalysis: {
-                    score: riskResult.score,
-                    level: riskResult.level,
-                    recommendation: riskResult.recommendation,
-                    signals: riskResult.signals.slice(0, 5), // Top 5 signals
                 },
-                expiresAt: paymentIntent.expiresAt,
-            };
+            });
+            logger_1.AuditLogger.audit("payment.intent.created", {
+                actor: merchant.businessName,
+                actorType: "MERCHANT",
+                merchantId,
+                amount,
+                currency,
+                environment,
+                expiresAt,
+            });
+            return intent;
+        });
+        const flags = {
+            risk: system_flag_guard_1.SystemFlagGuard.isRiskEngineEnabled(),
+            webhooks: system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled(),
+        };
+        this.runBackgroundPostCreate(paymentIntent.id, paymentActorId, merchantUserId, merchantId, amount, paymentIntent.currency, environment, flags, ipAddress, customerCountry, deviceFingerprint, merchantCustomerRef).catch((err) => logger_1.Logger.error("post-create background work failed", {
+            intentId: paymentIntent.id,
+            err: err.message,
+        }));
+        logger_1.Logger.info("createPaymentIntent perf", {
+            paymentIntentId: paymentIntent.id,
+            durationMs: Math.round(performance.now() - start),
+        });
+        return {
+            id: paymentIntent.id,
+            amount: paymentIntent.amount,
+            currency: paymentIntent.currency,
+            status: paymentIntent.status,
+            environment: paymentIntent.environment,
+            riskAnalysis: quickRisk,
+            expiresAt: paymentIntent.expiresAt,
+        };
+    }
+    quickRiskEstimate(amount, country) {
+        // pure in-memory logic, zero I/O — a coarse pre-screen only
+        const score = amount >= 200000 ? 60 : amount >= 50000 ? 35 : 10;
+        return {
+            score,
+            level: score >= 60 ? "MEDIUM" : "LOW",
+            recommendation: "APPROVE",
+            signals: [],
+        };
+    }
+    async runBackgroundPostCreate(paymentIntentId, paymentActorId, merchantUserId, merchantId, amount, currency, environment, flags, ipAddress, country, deviceFingerprint, merchantCustomerRef) {
+        const promises = [];
+        if (flags.risk) {
+            promises.push(risk_service_1.RiskScoringService.calculateRiskScore({
+                context: "INTENT",
+                paymentIntentId,
+                paymentActorId,
+                amount,
+                currency,
+                ipAddress,
+                country,
+                deviceFingerprint,
+            }, merchantUserId));
         }
-        finally {
-            await this.redis.releaseLock(lockKey, lockValue);
+        if (flags.webhooks && this.kafka) {
+            promises.push(this.kafka.publishPaymentIntentCreated(paymentIntentId, merchantId, amount, currency, country, {
+                merchantCustomerRef,
+                environment,
+            }));
         }
+        else if (flags.webhooks) {
+            logger_1.Logger.warn("Webhooks enabled but Kafka producer unavailable — skipping publish");
+        }
+        await Promise.allSettled(promises);
+        // risk result is now persisted by calculateRiskScore itself;
+        // confirmPaymentIntent reads it fresh from DB/cache at confirm-time
     }
     // ================= CONFIRM PAYMENT =================
     async confirmPaymentIntent(paymentIntentId, pathEnvironment) {
-        // ENFORCE SYSTEM FLAGS
+        const t0 = performance.now();
+        const marks = {};
+        const mark = (label) => {
+            marks[label] = performance.now() - t0;
+        };
         await system_flag_guard_1.SystemFlagGuard.checkFlags(["maintenance", "payments"]);
+        mark("flagCheck");
         const lockKey = `intent:confirm:${paymentIntentId}`;
         const lock = await this.redis.acquireLock(lockKey, 30); // 30 sec lock
+        mark("lockAcquire");
         if (!lock)
             throw new Error("Intent already locked");
         try {
@@ -345,6 +339,7 @@ class PaymentService {
                     merchantUserId: candidate.merchant.userId,
                 };
             });
+            mark("globalLookup");
             if (!intent)
                 throw new Error("Payment intent not found");
             const intentEnv = intent.environment === "LIVE" ? "live" : "test";
@@ -372,6 +367,7 @@ class PaymentService {
             }
             if (intent.status !== prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION)
                 throw new Error(`Payment intent already ${intent.status.toLowerCase()}`);
+            mark("expiryCheck");
             // update using merchantUserId as shard key
             const updated = await this.shardRouter.executeScoped(intent.merchantUserId, async (db) => {
                 const result = db.paymentIntent.update({
@@ -400,6 +396,21 @@ class PaymentService {
                     environment: intent.environment,
                 });
                 return result;
+            });
+            mark("updateScoped");
+            logger_1.Logger.info("confirmPaymentIntent perf", {
+                paymentIntentId,
+                totalMs: Math.round(marks["updateScoped"] * 100) / 100,
+                deltasMs: {
+                    flagCheck: Math.round(marks["flagCheck"] * 100) / 100,
+                    lockAcquire: Math.round((marks["lockAcquire"] - marks["flagCheck"]) * 100) / 100,
+                    globalLookup: Math.round((marks["globalLookup"] - marks["lockAcquire"]) * 100) /
+                        100,
+                    expiryCheck: Math.round((marks["expiryCheck"] - marks["globalLookup"]) * 100) /
+                        100,
+                    updateScoped: Math.round((marks["updateScoped"] - marks["expiryCheck"]) * 100) /
+                        100,
+                },
             });
             return updated;
         }
@@ -457,11 +468,37 @@ class PaymentService {
                 status: intent.status,
             });
             // webhook
-            await webhook_service_1.WebhookService.sendWebhook({
-                event: webhook_service_1.WebhookService.EVENTS.PAYMENT_CANCELLED,
-                merchantId: intent.merchantId,
-                data: { id: paymentIntentId },
-            }, intent.environment);
+            // await WebhookService.sendWebhook(
+            //   {
+            //     event: WebhookService.EVENTS.PAYMENT_CANCELLED,
+            //     merchantId: intent.merchantId,
+            //     data: { id: paymentIntentId },
+            //   },
+            //   intent.environment,
+            // );
+            // PUBLISH EVENT INSTEAD OF DIRECT WEBHOOK CALL
+            const shouldPublishEvents = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
+            if (shouldPublishEvents) {
+                try {
+                    await this.kafka.publishPaymentCancelled(paymentIntentId, intent.merchantId, {
+                        environment: intent.environment,
+                    });
+                    logger_1.Logger.info("Payment intent cancelled event published", {
+                        paymentIntentId: paymentIntentId,
+                    });
+                }
+                catch (kafkaError) {
+                    logger_1.Logger.error("Failed to publish cancel payment intent event", {
+                        error: kafkaError.message,
+                        paymentIntentId: paymentIntentId,
+                    });
+                }
+            }
+            else {
+                logger_1.Logger.info("Event publishing disabled - skipping", {
+                    paymentIntentId: paymentIntentId,
+                });
+            }
             return { status: prisma_1.PaymentIntentStatus.CANCELLED };
         }
         finally {
@@ -471,10 +508,16 @@ class PaymentService {
     // ================= PROCESS PAYMENT =================
     async processPayment(input, pathEnvironment) {
         const { paymentIntentId, paymentMethod, cardToken, cardLast4, cardBrand, senderBankName, senderAccountLast4, ipAddress, userAgent, simulation, deviceFingerprint, } = input;
-        // ENFORCE SYSTEM FLAGS
+        const t0 = performance.now();
+        const marks = {};
+        const mark = (label) => {
+            marks[label] = performance.now() - t0;
+        };
         await system_flag_guard_1.SystemFlagGuard.checkFlags(["maintenance", "payments"]);
+        mark("flagCheck");
         const lockKey = `payment:${paymentIntentId}`;
-        const lock = await this.redis.acquireLock(lockKey, 60); // 60 seconds lock
+        const lock = await this.redis.acquireLock(lockKey, 60);
+        mark("lockAcquire");
         if (!lock)
             throw new Error("Payment already processing");
         try {
@@ -490,6 +533,7 @@ class PaymentService {
                     merchantUserId: found.merchant.userId,
                 };
             });
+            mark("globalLookup");
             if (!paymentIntent)
                 throw new Error("Payment intent not found");
             if (!paymentIntent.paymentActorId)
@@ -499,9 +543,9 @@ class PaymentService {
             if (intentEnv !== pathEnvironment) {
                 throw new Error(`Environment mismatch: intent is ${paymentIntent.environment}, request is ${pathEnvironment.toUpperCase()}`);
             }
-            const country = await PaymentService.getCountryFromIP(ipAddress);
-            // risk scoring with graceful degradation
-            const shouldRunRiskEngine = await system_flag_guard_1.SystemFlagGuard.isRiskEngineEnabled();
+            const country = await this.getCachedCountryFromIP(ipAddress);
+            mark("countryLookup");
+            const shouldRunRiskEngine = system_flag_guard_1.SystemFlagGuard.isRiskEngineEnabled();
             let finalRisk;
             if (shouldRunRiskEngine) {
                 finalRisk = await risk_service_1.RiskScoringService.calculateRiskScore({
@@ -532,20 +576,6 @@ class PaymentService {
                     previousLevel: paymentIntent.riskScore?.level,
                     isUpdate: !!paymentIntent.riskScore?.id,
                 });
-                // Block high-risk payments
-                // if (finalRisk.level === RiskLevel.BLOCKED) {
-                //   await this.shardRouter.executeScoped(merchantUserId, async (db) => {
-                //     await db.paymentIntent.update({
-                //       where: { id: paymentIntentId },
-                //       data: { status: PaymentIntentStatus.FAILED },
-                //     });
-                //   });
-                //   SecurityLogger.suspiciousActivity(
-                //     "Payment blocked by Phase 2 risk scoring",
-                //     { paymentIntentId, riskScore: finalRisk.score }
-                //   );
-                //   throw new Error("Payment blocked due to high risk");
-                // }
             }
             else {
                 logger_1.Logger.warn("Risk engine disabled - skipping Phase 2 risk assessment", {
@@ -560,9 +590,9 @@ class PaymentService {
                     rulesTriggered: ["RISK_ENGINE_DISABLED"],
                 };
             }
+            mark("riskScoring");
             if (paymentIntent.status === prisma_1.PaymentIntentStatus.CANCELLED)
                 throw new Error("Payment intent was cancelled");
-            // check if intent has expired
             if (paymentIntent.expiresAt && paymentIntent.expiresAt < new Date()) {
                 await this.shardRouter.executeScoped(merchantUserId, async (db) => db.paymentIntent.update({
                     where: { id: paymentIntentId },
@@ -578,11 +608,12 @@ class PaymentService {
             const paymentActorId = paymentIntent.paymentActorId;
             const riskScore = finalRisk.score ?? 0;
             const riskLevel = finalRisk.level;
-            // calculate fees
             const fee = amount * PaymentService.FEE_PERCENTAGE + PaymentService.FEE_FIXED;
             const netAmount = amount - fee;
-            const merchantMode = environment_resolver_1.EnvironmentResolver.resolve(merchant);
-            const railType = payment_router_1.PaymentRouter.route(merchant);
+            const [merchantMode, railType] = [
+                environment_resolver_1.EnvironmentResolver.resolve(merchant),
+                payment_router_1.PaymentRouter.route(merchant),
+            ];
             if (merchantMode === merchant_mode_1.MerchantMode.SUSPENDED)
                 throw new Error("Merchant account is suspended");
             if (environment === "LIVE") {
@@ -593,11 +624,10 @@ class PaymentService {
                     throw new Error("Merchant not verified for live payments");
                 }
             }
-            // limited mode checks
             if (railType === "LIMITED_REAL_RAILS" && environment === "LIVE") {
                 const limits = await this.cacheService.getLimitedModeLimits();
                 await limited_mode_guard_1.LimitedModeGuard.enforce(this.shardRouter, merchantUserId, merchantId, amount, limits);
-            } /** TODO: STILL CHECK OTHER RAILS */
+            }
             if (environment === "LIVE" && simulation) {
                 logger_1.SecurityLogger.suspiciousActivity("LIVE simulation attempt blocked", {
                     paymentIntentId: paymentIntentId,
@@ -616,21 +646,18 @@ class PaymentService {
             }
             else {
                 // REAL rails for LIVE environment
-                // gateway = await this.railsService.processPayment(...)
-                // For now, simulate but mark as real
-                //       gateway = await this.railsService.processPayment({
-                //   amount,
-                //   method: paymentMethod,
-                // });
+                // This would be where you call your actual payment processor
+                gateway = {
+                    success: true, // Placeholder
+                };
             }
+            mark("gatewayCall");
             if (!gateway)
                 throw new Error("Payment gateway was not executed");
             const transactionId = crypto_1.default.randomUUID();
             const status = gateway?.success ? "SUCCEEDED" : "FAILED";
             const now = new Date();
-            // execute DB updates in atomic transaction with increased timeout
             const result = await this.shardRouter.executeScoped(merchantUserId, async (db) => db.$transaction(async (tx) => {
-                // re-fetch intent inside transaction for locking
                 const intent = await tx.paymentIntent.findUnique({
                     where: { id: paymentIntentId },
                     select: {
@@ -664,17 +691,6 @@ class PaymentService {
                     });
                     throw new Error("Payment blocked due to high risk");
                 }
-                //               if (finalRisk.level === RiskLevel.HIGH || finalRisk.score > 70) {
-                //   Logger.warn("High-risk payment requires review", {
-                //     paymentIntentId,
-                //     riskScore: finalRisk.score,
-                //     riskLevel: finalRisk.level,
-                //     recommendation: finalRisk.recommendation,
-                //   });
-                //   // Here you could implement additional verification steps
-                //   // like 3DS, phone verification, or manual review
-                // }
-                // create transaction record
                 await tx.transaction.create({
                     data: {
                         id: transactionId,
@@ -688,7 +704,6 @@ class PaymentService {
                         environment,
                         status,
                         paymentMethod,
-                        // isSimulated,
                         cardLast4: paymentMethod === prisma_1.PaymentMethod.CARD ? cardLast4 : null,
                         cardBrand: paymentMethod === prisma_1.PaymentMethod.CARD ? cardBrand : null,
                         cardToken: paymentMethod === prisma_1.PaymentMethod.CARD ? cardToken : null,
@@ -708,14 +723,13 @@ class PaymentService {
                             riskSignals: finalRisk.signals,
                             riskSummary: finalRisk.summary,
                             riskRecommendation: finalRisk.recommendation,
-                            scoringPhase: "phase2", // or 'phase1'
+                            scoringPhase: "phase2",
                             rulesTriggered: finalRisk.rulesTriggered,
                         },
                         createdAt: now,
                         processedAt: now,
                     },
                 });
-                // update paymentIntent status
                 await tx.paymentIntent.update({
                     where: { id: paymentIntentId },
                     data: {
@@ -724,10 +738,8 @@ class PaymentService {
                         capturedAt: gateway.success ? now : null,
                     },
                 });
-                // update merchant balance and log (only on success)
                 if (gateway.success) {
                     const balanceField = this.getBalanceField(environment);
-                    // get current balance before update
                     const currentMerchant = await tx.merchant.findUnique({
                         where: { id: merchantId },
                         select: { [balanceField]: true },
@@ -736,7 +748,6 @@ class PaymentService {
                         throw new Error("Merchant not found");
                     const balanceBefore = Number(currentMerchant[balanceField]);
                     const balanceAfter = balanceBefore + netAmount;
-                    // update balance
                     await tx.merchant.update({
                         where: { id: merchantId },
                         data: {
@@ -744,7 +755,6 @@ class PaymentService {
                             updatedAt: now,
                         },
                     });
-                    // log balance change
                     await tx.balanceLog.create({
                         data: {
                             merchantId,
@@ -769,8 +779,7 @@ class PaymentService {
                 maxWait: 10000,
                 timeout: 15000,
             }));
-            // a post-transaction operations (async, non-blocking)
-            // update actor metrics (does not await, fire and forget)
+            mark("dbTransaction");
             if (paymentActorId) {
                 this.actorService
                     .updateActorMetrics(merchantUserId, paymentActorId, amount, riskScore, gateway.success)
@@ -788,22 +797,80 @@ class PaymentService {
                 amount: result.amount,
             });
             logger_1.PaymentLogger.paymentCompleted(paymentIntentId, result.transactionId, result.amount);
-            const shouldSendWebhook = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
-            if (shouldSendWebhook) {
-                if (gateway.success) {
-                    webhook_service_1.WebhookService.sendPaymentSucceeded(result.transactionId, result.environment).catch((err) => logger_1.Logger.error("Webhook failed", { error: err.message }));
-                }
-                else {
-                    webhook_service_1.WebhookService.sendPaymentFailed(result.transactionId, result.environment).catch((err) => logger_1.Logger.error("Webhook failed", { error: err.message }));
-                }
-            }
-            else {
-                logger_1.Logger.info("Webhooks disabled - skipping webhook delivery", {
-                    transactionId: result.transactionId,
-                });
-            }
+            // // PUBLISH EVENTS INSTEAD OF DIRECT WEBHOOK CALLS
+            // const shouldPublishEvents = SystemFlagGuard.isWebhooksEnabled();
+            // if (shouldPublishEvents) {
+            //   try {
+            //     if (gateway.success && this.kafka) {
+            //       this.kafka.publishPaymentSucceeded(
+            //         result.transactionId,
+            //         paymentIntentId,
+            //         merchantId,
+            //         {
+            //           amount,
+            //           currency,
+            //           paymentMethod,
+            //           merchantCustomerRef: paymentIntent.merchantCustomerRef,
+            //           environment,
+            //           processedAt: now,
+            //         },
+            //       );
+            //       Logger.info("Payment succeeded event published", {
+            //         transactionId: result.transactionId,
+            //       });
+            //     } else {
+            //       await this.kafka.publishPaymentFailed(
+            //         paymentIntentId,
+            //         merchantId,
+            //         gateway.failureReason || "Payment failed",
+            //         {
+            //           transactionId: result.transactionId,
+            //           amount,
+            //           currency,
+            //           failureCode: gateway.failureCode,
+            //           environment,
+            //         },
+            //       );
+            //       Logger.info("Payment failed event published", {
+            //         paymentIntentId,
+            //         transactionId: result.transactionId,
+            //       });
+            //     }
+            //   } catch (kafkaError: any) {
+            //     Logger.error("Failed to publish payment event", {
+            //       error: kafkaError.message,
+            //       transactionId: result.transactionId,
+            //     });
+            //   }
+            // } else {
+            //   Logger.info("Event publishing disabled - skipping", {
+            //     transactionId: result.transactionId,
+            //   });
+            // }
+            this.publishPaymentEventAsync(gateway, result, paymentIntentId, merchantId, paymentMethod, paymentIntent.merchantCustomerRef, currency, now).catch((err) => logger_1.Logger.error("Payment event publish dispatch failed", {
+                error: err.message,
+            }));
+            mark("backgroundDispatched");
+            logger_1.Logger.info("processPayment perf", {
+                paymentIntentId,
+                totalMs: Math.round(marks["backgroundDispatched"] * 100) / 100,
+                deltasMs: {
+                    flagCheck: Math.round(marks["flagCheck"] * 100) / 100,
+                    lockAcquire: Math.round((marks["lockAcquire"] - marks["flagCheck"]) * 100) / 100,
+                    globalLookup: Math.round((marks["globalLookup"] - marks["lockAcquire"]) * 100) /
+                        100,
+                    countryLookup: Math.round((marks["countryLookup"] - marks["globalLookup"]) * 100) /
+                        100,
+                    riskScoring: Math.round((marks["riskScoring"] - marks["countryLookup"]) * 100) /
+                        100,
+                    gatewayCall: Math.round((marks["gatewayCall"] - marks["riskScoring"]) * 100) /
+                        100,
+                    dbTransaction: Math.round((marks["dbTransaction"] - marks["gatewayCall"]) * 100) /
+                        100,
+                    backgroundDispatched: Math.round((marks["backgroundDispatched"] - marks["dbTransaction"]) * 100) / 100,
+                },
+            });
             const isLive = result.environment === "LIVE";
-            // return result;
             const safeResult = {
                 ...result,
                 failureReason: result.status === "FAILED"
@@ -829,6 +896,49 @@ class PaymentService {
         }
         finally {
             await this.redis.releaseLock(lockKey, lock);
+        }
+    }
+    async publishPaymentEventAsync(gateway, result, paymentIntentId, merchantId, paymentMethod, merchantCustomerRef, currency, now) {
+        const shouldPublishEvents = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
+        if (!shouldPublishEvents || !this.kafka) {
+            if (shouldPublishEvents) {
+                logger_1.Logger.warn("Webhooks enabled but Kafka producer unavailable — skipping publish");
+            }
+            return;
+        }
+        try {
+            if (gateway.success) {
+                await this.kafka.publishPaymentSucceeded(result.transactionId, paymentIntentId, merchantId, {
+                    amount: result.amount,
+                    currency,
+                    paymentMethod,
+                    merchantCustomerRef,
+                    environment: result.environment,
+                    processedAt: now,
+                });
+                logger_1.Logger.info("Payment succeeded event published", {
+                    transactionId: result.transactionId,
+                });
+            }
+            else {
+                await this.kafka.publishPaymentFailed(paymentIntentId, merchantId, gateway.failureReason || "Payment failed", {
+                    transactionId: result.transactionId,
+                    amount: result.amount,
+                    currency,
+                    failureCode: gateway.failureCode,
+                    environment: result.environment,
+                });
+                logger_1.Logger.info("Payment failed event published", {
+                    paymentIntentId,
+                    transactionId: result.transactionId,
+                });
+            }
+        }
+        catch (kafkaError) {
+            logger_1.Logger.error("Failed to publish payment event", {
+                error: kafkaError.message,
+                transactionId: result.transactionId,
+            });
         }
     }
     async recoverPaymentIntent(paymentIntentId, pathEnvironment) {
@@ -899,383 +1009,6 @@ class PaymentService {
             },
         };
     }
-    // ==================== REFUNDS ====================
-    async createRefund(input, pathEnvironment) {
-        const { transactionId, amount, reason, notes } = input;
-        const lockKey = `refund:create:${transactionId}`;
-        const lock = await this.redis.acquireLock(lockKey, 60); // 60 seconds lock
-        if (!lock)
-            throw new Error("Refund already in progress");
-        try {
-            // find transaction across shards
-            const transaction = await this.shardRouter.executeGlobal(async (db) => {
-                return db.transaction.findUnique({
-                    where: { id: transactionId },
-                    include: { merchant: true },
-                });
-            });
-            if (!transaction)
-                throw new Error("Transaction not found");
-            const txnEnv = transaction.environment === "LIVE" ? "live" : "test";
-            if (txnEnv !== pathEnvironment)
-                throw new Error(`Cannot refund ${transaction.environment}, transaction in ${pathEnvironment.toUpperCase()} environment`);
-            const merchantUserId = transaction.merchant.userId;
-            const balanceField = this.getBalanceField(transaction.environment);
-            const refundAmount = amount || parseFloat(transaction.amount.toString());
-            const balanceHelper = new balanceHelper_1.BalanceHelper(this.shardRouter);
-            // critical: create refund + adjust balance in transaction
-            const createdRefund = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
-                return db.$transaction(async (tx) => {
-                    const txn = await tx.transaction.findUnique({
-                        where: { id: transactionId },
-                        include: { merchant: true },
-                    });
-                    if (!txn)
-                        throw new Error("Transaction not found");
-                    if (txn.status !== "SUCCEEDED")
-                        throw new Error("Can only refund succeeded transactions");
-                    const existingRefunds = await tx.refund.findMany({
-                        where: {
-                            transactionId,
-                            status: { in: ["PENDING", "SUCCEEDED"] },
-                        },
-                    });
-                    const totalRefunded = existingRefunds.reduce((sum, r) => sum + parseFloat(r.amount.toString()), 0);
-                    if (totalRefunded + refundAmount >
-                        parseFloat(txn.amount.toString()))
-                        throw new Error("Total refunds would exceed transaction amount");
-                    const createdRefund = await tx.refund.create({
-                        data: {
-                            transactionId,
-                            merchantId: txn.merchantId,
-                            amount: new library_1.Decimal(refundAmount),
-                            environment: txn.environment,
-                            reason,
-                            notes,
-                            status: "PENDING",
-                        },
-                    });
-                    await balanceHelper.adjustBalanceOnTx(tx, merchantUserId, balanceField, refundAmount, {
-                        hold: false,
-                        reason: `REFUND for transaction ${transactionId}`,
-                        metadata: { refundId: createdRefund.id },
-                    });
-                    // mark refund as succeeded
-                    await tx.refund.update({
-                        where: { id: createdRefund.id },
-                        data: { status: "SUCCEEDED", processedAt: new Date() },
-                    });
-                    return createdRefund;
-                });
-            });
-            // non-critical: update refundedAmount and transaction status outside transaction
-            const db = this.shardRouter.getClient(merchantUserId);
-            const updatedTransaction = await db.transaction.findUnique({
-                where: { id: transactionId },
-                select: { amount: true, refundedAmount: true },
-            });
-            if (updatedTransaction) {
-                const totalAmount = parseFloat(updatedTransaction.amount.toString());
-                const totalRefunded = parseFloat(updatedTransaction.refundedAmount.toString()) +
-                    refundAmount;
-                const status = totalRefunded >= totalAmount
-                    ? "REFUNDED"
-                    : totalRefunded > 0
-                        ? "PARTIALLY_REFUNDED"
-                        : "SUCCEEDED";
-                await db.transaction.update({
-                    where: { id: transactionId },
-                    data: { refundedAmount: { increment: refundAmount }, status },
-                });
-            }
-            logger_1.AuditLogger.audit("payment.refunded", {
-                actor: "merchant", // Get from request context in controller
-                actorType: "MERCHANT",
-                merchantId: transaction.merchantId,
-                refundId: createdRefund.id,
-                environment: transaction.environment,
-            });
-            // trigger webhook
-            await webhook_service_1.WebhookService.sendRefundCreated(createdRefund.id, transaction.environment);
-            return {
-                refund: createdRefund,
-                refundAmount: parseFloat(createdRefund.amount.toString()),
-            };
-        }
-        finally {
-            await this.redis.releaseLock(lockKey, lock);
-        }
-    }
-    async getRefunds(merchantId, userId, pathEnvironment, filters) {
-        const environment = pathEnvironment === "live" ? "LIVE" : "TEST";
-        const limit = filters?.limit || 50;
-        const offset = filters?.offset || 0;
-        return this.shardRouter.executeScoped(userId, async (db) => {
-            const where = {
-                merchantId,
-                environment,
-            };
-            if (filters?.status) {
-                where.status = filters.status;
-            }
-            if (filters?.transactionId) {
-                where.transactionId = filters.transactionId;
-            }
-            if (filters?.startDate || filters?.endDate) {
-                where.createdAt = {};
-                if (filters.startDate) {
-                    where.createdAt.gte = new Date(filters.startDate);
-                }
-                if (filters.endDate) {
-                    where.createdAt.lte = new Date(filters.endDate);
-                }
-            }
-            const [refunds, total] = await Promise.all([
-                db.refund.findMany({
-                    where,
-                    include: {
-                        transaction: {
-                            select: {
-                                id: true,
-                                amount: true,
-                                currency: true,
-                                status: true,
-                            },
-                        },
-                    },
-                    orderBy: { createdAt: "desc" },
-                    take: limit,
-                    skip: offset,
-                }),
-                db.refund.count({ where }),
-            ]);
-            return {
-                refunds: refunds.map((refund) => ({
-                    id: refund.id,
-                    transactionId: refund.transactionId,
-                    amount: parseFloat(refund.amount.toString()),
-                    currency: refund.transaction.currency,
-                    status: refund.status,
-                    reason: refund.reason,
-                    notes: refund.notes,
-                    environment: refund.environment,
-                    createdAt: refund.createdAt,
-                    processedAt: refund.processedAt,
-                    transaction: {
-                        id: refund.transaction.id,
-                        amount: parseFloat(refund.transaction.amount.toString()),
-                        status: refund.transaction.status,
-                    },
-                })),
-                total,
-                limit,
-                offset,
-            };
-        });
-    }
-    async getRefundById(refundId, merchantId, userId, pathEnvironment) {
-        const environment = pathEnvironment === "live" ? "LIVE" : "TEST";
-        return this.shardRouter.executeScoped(userId, async (db) => {
-            const refund = await db.refund.findFirst({
-                where: {
-                    id: refundId,
-                    merchantId,
-                    environment,
-                },
-                include: {
-                    transaction: {
-                        select: {
-                            id: true,
-                            amount: true,
-                            currency: true,
-                            status: true,
-                            paymentMethod: true,
-                            createdAt: true,
-                        },
-                    },
-                },
-            });
-            if (!refund)
-                throw new Error("Refund not found");
-            return {
-                id: refund.id,
-                transactionId: refund.transactionId,
-                amount: parseFloat(refund.amount.toString()),
-                currency: refund.transaction.currency,
-                status: refund.status,
-                reason: refund.reason,
-                notes: refund.notes,
-                environment: refund.environment,
-                createdAt: refund.createdAt,
-                processedAt: refund.processedAt,
-                transaction: {
-                    id: refund.transaction.id,
-                    amount: parseFloat(refund.transaction.amount.toString()),
-                    status: refund.transaction.status,
-                    paymentMethod: refund.transaction.paymentMethod,
-                    createdAt: refund.transaction.createdAt,
-                },
-            };
-        });
-    }
-    // ==================== DISPUTES ====================
-    async createDispute(input, pathEnvironment) {
-        const { transactionId, amount, reason } = input;
-        const lockKey = `dispute:create:${transactionId}`;
-        const lock = await this.redis.acquireLock(lockKey, 60);
-        if (!lock)
-            throw new Error("Dispute already in progress");
-        try {
-            const transaction = await this.shardRouter.executeGlobal(async (db) => {
-                return db.transaction.findUnique({
-                    where: { id: transactionId },
-                    include: { merchant: true, dispute: true },
-                });
-            });
-            if (!transaction)
-                throw new Error("Transaction not found");
-            const txnEnv = transaction.environment === "LIVE" ? "live" : "test";
-            if (txnEnv !== pathEnvironment)
-                throw new Error(`Cannot dispute ${transaction.environment}, transaction in ${pathEnvironment.toUpperCase()} environment`);
-            if (transaction.status !== prisma_1.TransactionStatus.SUCCEEDED)
-                throw new Error("Can only dispute succeeded transactions");
-            if (transaction.dispute && transaction.dispute.length > 0)
-                throw new Error("Transaction already has an active dispute");
-            const merchantUserId = transaction.merchant.userId;
-            const environment = transaction.environment;
-            const disputeAmount = amount || parseFloat(transaction.amount.toString());
-            const balanceField = this.getBalanceField(environment);
-            const balanceHelper = new balanceHelper_1.BalanceHelper(this.shardRouter);
-            // create dispute and hold funds atomically
-            const dispute = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
-                return db.$transaction(async (tx) => {
-                    // create dispute
-                    const newDispute = await tx.dispute.create({
-                        data: {
-                            transactionId,
-                            merchantId: transaction.merchantId,
-                            amount: new library_1.Decimal(disputeAmount),
-                            environment,
-                            reason,
-                            status: prisma_1.DisputeStatus.OPEN,
-                        },
-                    });
-                    // adjust balance and log on the same transaction
-                    await balanceHelper.adjustBalanceOnTx(tx, merchantUserId, balanceField, disputeAmount, {
-                        hold: true,
-                        reason: "DISPUTE_HOLD",
-                        metadata: { disputeId: newDispute.id },
-                    });
-                    return newDispute;
-                });
-            });
-            logger_1.AuditLogger.audit("disputed.created", {
-                actor: "customer",
-                actorType: "CUSTOMER",
-                disputeId: dispute.id,
-                merchantId: transaction.merchantId,
-                environment: dispute.environment,
-            });
-            return {
-                data: dispute,
-                message: "Dispute created and funds held successfully",
-            };
-        }
-        finally {
-            await this.redis.releaseLock(lockKey, lock);
-        }
-    }
-    async resolveDispute(disputeId, outcome, pathEnvironment) {
-        const lockKey = `dispute:resolve:${disputeId}`;
-        const lock = await this.redis.acquireLock(lockKey, 60); // 60 seconds lock
-        if (!lock)
-            throw new Error("Dispute resolution in progress");
-        try {
-            const dispute = await this.shardRouter.executeGlobal(async (db) => {
-                return db.dispute.findUnique({
-                    where: { id: disputeId },
-                    include: { merchant: true, transaction: true },
-                });
-            });
-            if (!dispute)
-                throw new Error("Dispute not found");
-            const disputeEnv = dispute.environment === "LIVE" ? "live" : "test";
-            if (disputeEnv !== pathEnvironment)
-                throw new Error(`Cannot dispute ${dispute.environment}, transaction in ${pathEnvironment.toUpperCase()} environment`);
-            if (dispute.status !== prisma_1.DisputeStatus.OPEN)
-                throw new Error("Dispute already resolved");
-            const merchantUserId = dispute.merchant.userId;
-            // const merchantId = dispute.merchant.id;
-            const balanceField = this.getBalanceField(dispute.environment);
-            const balanceHelper = new balanceHelper_1.BalanceHelper(this.shardRouter);
-            const resolvedDispute = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
-                return db.$transaction(async (tx) => {
-                    // update dispute status
-                    const updatedDispute = await tx.dispute.update({
-                        where: { id: disputeId },
-                        data: { status: outcome, resolvedAt: new Date() },
-                    });
-                    const txnId = dispute.transactionId;
-                    // adjust held funds depending on outcome
-                    if (outcome === "LOST") {
-                        // release held funds back to merchant
-                        await balanceHelper.adjustBalanceOnTx(tx, merchantUserId, 
-                        // merchantId,
-                        balanceField, parseFloat(dispute.amount.toString()), {
-                            hold: false,
-                            reason: "DISPUTE_RELEASE",
-                            metadata: { disputeId: disputeId },
-                        });
-                        await tx.transaction.update({
-                            where: { id: txnId },
-                            data: { status: prisma_1.TransactionStatus.DISPUTED },
-                        });
-                    }
-                    else if (outcome === "WON") {
-                        // optionally, i can keep funds deducted for refund/penalty
-                        // implement the custom logic here
-                        await tx.transaction.update({
-                            where: { id: txnId },
-                            data: { status: prisma_1.TransactionStatus.SUCCEEDED }, // CHANGE LATER (probably to DISPUTED_WON) OR MAYBE NOT
-                        });
-                    }
-                    return updatedDispute;
-                });
-            });
-            logger_1.AuditLogger.audit("dispute.resolved", {
-                actor: "admin",
-                actorType: "ADMIN",
-                disputeId: resolvedDispute.id,
-                outcome,
-                environment: resolvedDispute.environment,
-            });
-            return {
-                data: resolvedDispute,
-                message: `Dispute resolved as ${outcome}`,
-            };
-        }
-        finally {
-            await this.redis.releaseLock(lockKey, lock);
-        }
-    }
-    async getDisputes(merchantId, pathEnvironment, status) {
-        const env = pathEnvironment === "live" ? "LIVE" : "TEST";
-        const disputes = await this.shardRouter.executeGlobal(async (db) => {
-            return db.dispute.findMany({
-                where: {
-                    merchantId,
-                    environment: env,
-                    ...(status ? { status } : {}),
-                },
-                include: {
-                    merchant: true,
-                    transaction: true,
-                },
-                orderBy: { createdAt: "desc" },
-            });
-        });
-        return disputes;
-    }
     // ==================== HELPERS ====================
     static async simulatePaymentGateway(amount, method, options, riskScore) {
         await new Promise((r) => setTimeout(r, 500 + Math.random() * 700));
@@ -1318,35 +1051,54 @@ class PaymentService {
         }
         return { success: true };
     }
-    // protected static async getCountryFromIP(
-    //   ip?: string
-    // ): Promise<string | undefined> {
-    //   if (!ip) return undefined;
-    //   try {
-    //     const token = process.env.IPINFO_TOKEN;
-    //     const info = await ipinfo(ip, token ? { token } : undefined);
-    //     return info.country;
-    //   } catch {
-    //     return undefined;
-    //   }
-    // }
+    isPrivateOrLoopback(ip) {
+        return (ip === "127.0.0.1" ||
+            ip === "::1" ||
+            ip.startsWith("::ffff:127.") ||
+            ip.startsWith("10.") ||
+            ip.startsWith("192.168.") ||
+            /^172\.(1[6-9]|2\d|3[01])\./.test(ip));
+    }
+    async getCachedCountryFromIP(ip) {
+        if (!ip || this.isPrivateOrLoopback(ip))
+            return undefined;
+        const cacheKey = `ip:country:${ip}`;
+        const cached = await this.redis.getCache(cacheKey);
+        if (cached !== null && cached !== undefined) {
+            return cached === "__none__" ? undefined : cached;
+        }
+        const country = await PaymentService.getCountryFromIP(ip);
+        // cache positive results long (rarely changes), negative results short
+        // (retry sooner in case it was a transient ipinfo.io failure)
+        await this.redis.cache(cacheKey, country ?? "__none__", country ? 86400 : 300);
+        return country;
+    }
     static async getCountryFromIP(ip) {
         if (!ip)
             return undefined;
+        const token = process.env.IPINFO_TOKEN;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1500);
         try {
-            const token = process.env.IPINFO_TOKEN;
-            const info = await (0, ipinfo_1.default)(ip, token ? { token } : undefined);
+            const res = await fetch(`https://ipinfo.io/${ip}/json${token ? `?token=${token}` : ""}`, { signal: controller.signal });
+            const info = await res.json();
             const countryCode = info.country?.toUpperCase();
             if (!countryCode)
                 return undefined;
-            //untime validation against enum
             if (Object.values(country_config_1.SupportedCountry).includes(countryCode)) {
                 return countryCode;
             }
             return undefined;
         }
-        catch {
+        catch (err) {
+            logger_1.Logger.warn("getCountryFromIP failed or timed out", {
+                ip,
+                error: err.message,
+            });
             return undefined;
+        }
+        finally {
+            clearTimeout(timer);
         }
     }
 }

@@ -1,4 +1,5 @@
 // backend/services/payment/src/kafka/producer.ts
+
 import crypto from "crypto";
 import { Kafka, Producer, ProducerRecord } from "kafkajs";
 import { Logger } from "../../../../shared/src/logger/logger";
@@ -23,10 +24,7 @@ export class KafkaProducer {
       clientId: "payment-service",
       brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(","),
       retry: {
-        // initialRetryTime: 100,
         retries: 0,
-        // maxRetryTime: 30000,
-        // multiplier: 2,
       },
     });
 
@@ -39,17 +37,13 @@ export class KafkaProducer {
   }
 
   async connect(): Promise<void> {
-    // await this.producer.connect();
-    // this.connected = true;
-    // Logger.info("Payment Kafka producer connected");
     try {
       await this.producer.connect();
       this.connected = true;
       Logger.info("Kafka producer connected");
     } catch (error) {
-      // Logger.error("Failed to connect Kafka producer", error);
       console.warn("Kafka not available — running in degraded mode");
-      // throw error;
+      // Don't throw - allow service to run without Kafka
     }
   }
 
@@ -57,12 +51,18 @@ export class KafkaProducer {
     if (this.connected) {
       await this.producer.disconnect();
       this.connected = false;
-      Logger.info("Payment Kafka producer disconnected");
+      Logger.info("Kafka producer disconnected");
     }
   }
 
   async publishEvent(topic: string, event: PaymentEvent): Promise<void> {
-    if (!this.connected) throw new Error("Kafka producer not connected");
+    if (!this.connected) {
+      Logger.warn("Kafka not connected - event not published", {
+        topic,
+        eventType: event.type,
+      });
+      return;
+    }
 
     const message: ProducerRecord = {
       topic,
@@ -88,13 +88,19 @@ export class KafkaProducer {
     });
   }
 
-  // helpers for specific events
+  // Payment Intent Events
   async publishPaymentIntentCreated(
     paymentIntentId: string,
     merchantId: string,
     amount: number,
     currency: string,
-    country?: string
+    country?: string,
+    additionalData?: {
+      riskScore?: number;
+      riskLevel?: string;
+      merchantCustomerRef?: string;
+      environment?: string;
+    },
   ): Promise<void> {
     const event: PaymentEvent = {
       id: crypto.randomUUID(),
@@ -109,15 +115,25 @@ export class KafkaProducer {
         amount,
         currency,
         country,
+        ...additionalData,
       },
     };
     await this.publishEvent("payments.events", event);
   }
 
+  // Payment Succeeded Event
   async publishPaymentSucceeded(
     transactionId: string,
     paymentIntentId: string,
-    merchantId: string
+    merchantId: string,
+    additionalData?: {
+      amount?: number;
+      currency?: string;
+      paymentMethod?: string;
+      merchantCustomerRef: string | null;
+      environment?: string;
+      processedAt?: Date;
+    },
   ): Promise<void> {
     const event: PaymentEvent = {
       id: crypto.randomUUID(),
@@ -126,15 +142,29 @@ export class KafkaProducer {
       version: "1.0",
       source: "payment-service",
       correlation_id: crypto.randomUUID(),
-      data: { transactionId, paymentIntentId, merchantId },
+      data: {
+        transactionId,
+        paymentIntentId,
+        merchantId,
+        ...additionalData,
+        processedAt: additionalData?.processedAt?.toISOString(),
+      },
     };
     await this.publishEvent("payments.events", event);
   }
 
+  // Payment Failed Event
   async publishPaymentFailed(
     paymentIntentId: string,
     merchantId: string,
-    reason: string
+    reason: string,
+    additionalData?: {
+      transactionId?: string;
+      amount?: number;
+      currency?: string;
+      failureCode?: string;
+      environment?: string;
+    },
   ): Promise<void> {
     const event: PaymentEvent = {
       id: crypto.randomUUID(),
@@ -143,7 +173,123 @@ export class KafkaProducer {
       version: "1.0",
       source: "payment-service",
       correlation_id: crypto.randomUUID(),
-      data: { paymentIntentId, merchantId, reason },
+      data: {
+        paymentIntentId,
+        merchantId,
+        reason,
+        ...additionalData,
+      },
+    };
+    await this.publishEvent("payments.events", event);
+  }
+
+  // Payment Cancelled Event
+  async publishPaymentCancelled(
+    paymentIntentId: string,
+    merchantId: string,
+    additionalData?: {
+      amount?: number;
+      currency?: string;
+      environment?: string;
+    },
+  ): Promise<void> {
+    const event: PaymentEvent = {
+      id: crypto.randomUUID(),
+      type: "payment.cancelled",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "payment-service",
+      correlation_id: crypto.randomUUID(),
+      data: {
+        paymentIntentId,
+        merchantId,
+        ...additionalData,
+      },
+    };
+    await this.publishEvent("payments.events", event);
+  }
+
+  // Refund Events
+  async publishRefundCreated(
+    refundId: string,
+    transactionId: string,
+    merchantId: string,
+    amount: number,
+    currency: string,
+    reason: string,
+    environment: string,
+  ): Promise<void> {
+    const event: PaymentEvent = {
+      id: crypto.randomUUID(),
+      type: "payment.refund.created",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "payment-service",
+      correlation_id: crypto.randomUUID(),
+      data: {
+        refundId,
+        transactionId,
+        merchantId,
+        amount,
+        currency,
+        reason,
+        environment,
+      },
+    };
+    await this.publishEvent("payments.events", event);
+  }
+
+  // Dispute Events
+  async publishDisputeCreated(
+    disputeId: string,
+    transactionId: string,
+    merchantId: string,
+    amount: number,
+    currency: string,
+    reason: string,
+    environment: string,
+  ): Promise<void> {
+    const event: PaymentEvent = {
+      id: crypto.randomUUID(),
+      type: "dispute.created",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "payment-service",
+      correlation_id: crypto.randomUUID(),
+      data: {
+        disputeId,
+        transactionId,
+        merchantId,
+        amount,
+        currency,
+        reason,
+        environment,
+      },
+    };
+    await this.publishEvent("payments.events", event);
+  }
+
+  async publishDisputeResolved(
+    disputeId: string,
+    transactionId: string,
+    merchantId: string,
+    outcome: string,
+    environment: string,
+  ): Promise<void> {
+    const event: PaymentEvent = {
+      id: crypto.randomUUID(),
+      type: "dispute.resolved",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "payment-service",
+      correlation_id: crypto.randomUUID(),
+      data: {
+        disputeId,
+        transactionId,
+        merchantId,
+        outcome,
+        environment,
+      },
     };
     await this.publishEvent("payments.events", event);
   }

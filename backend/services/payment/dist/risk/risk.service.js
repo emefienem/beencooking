@@ -24,16 +24,11 @@ class RiskScoringService extends risk_helper_1.RiskHelper {
         this.shardRouter = shardRouter;
         if (redis) {
             this.redis = redis;
-            system_flag_guard_1.SystemFlagGuard.initialize(redis);
+            system_flag_guard_1.SystemFlagGuard.initialize();
         }
     }
     // ==================== MAIN SCORING FUNCTION ====================
-    static async calculateRiskScore(input, shardingKey
-    // options?: {
-    //   isUpdate?: boolean;
-    //   existingRiskScoreId?: string;
-    // }
-    ) {
+    static async calculateRiskScore(input, shardingKey) {
         // CHECK IF RISK ENGINE IS ENABLED
         if (this.redis) {
             try {
@@ -73,18 +68,15 @@ class RiskScoringService extends risk_helper_1.RiskHelper {
         }
         const signals = [];
         // calculate all component scores with explanations
-        const amountSignals = await this.scoreAmountWithExplanation(input.amount, input.currency, input.paymentActorId, shardingKey);
-        signals.push(...amountSignals);
-        const velocitySignals = await this.scoreVelocityWithExplanation(input.paymentActorId, shardingKey);
-        signals.push(...velocitySignals);
-        const deviceSignals = await this.scoreDeviceWithExplanation(input.paymentActorId, input.deviceFingerprint, shardingKey);
-        signals.push(...deviceSignals);
-        const ipSignals = await this.scoreIPWithExplanation(input.ipAddress, shardingKey);
-        signals.push(...ipSignals);
-        const locationSignals = await this.scoreLocationWithExplanation(input.country, input.merchantCountry);
-        signals.push(...locationSignals);
-        const actorSignals = await this.scoreActorHistoryWithExplanation(input.paymentActorId, shardingKey);
-        signals.push(...actorSignals);
+        const [amountSignals, velocitySignals, deviceSignals, ipSignals, locationSignals, actorSignals,] = await Promise.all([
+            this.scoreAmountWithExplanation(input.amount, input.currency, input.paymentActorId, shardingKey),
+            this.scoreVelocityWithExplanation(input.paymentActorId, shardingKey),
+            this.scoreDeviceWithExplanation(input.paymentActorId, input.deviceFingerprint, shardingKey),
+            this.scoreIPWithExplanation(input.ipAddress, shardingKey),
+            this.scoreLocationWithExplanation(input.country, input.merchantCountry),
+            this.scoreActorHistoryWithExplanation(input.paymentActorId, shardingKey),
+        ]);
+        signals.push(...amountSignals, ...velocitySignals, ...deviceSignals, ...ipSignals, ...locationSignals, ...actorSignals);
         // calculate weighted total score
         const score = Math.round(signals.reduce((total, signal) => {
             return total + signal.score * signal.weight;
@@ -491,8 +483,32 @@ class RiskScoringService extends risk_helper_1.RiskHelper {
             });
             return signals;
         }
-        // Check external reputation
-        const rep = await ipreputation_1.IPReputationService.checkIP(ipAddress);
+        // Non-blocking IP reputation check
+        // If we need immediate result for high-risk decisions, wait for it
+        // Otherwise, use cached/default and let background processing handle it
+        let rep;
+        try {
+            // Use waitForResult: true only for critical flows where we need accurate IP data
+            // For normal flows, this will use cache or return default without blocking
+            rep = await ipreputation_1.IPReputationService.checkIP(ipAddress, {
+                waitForResult: false, // Don't block on external API calls
+                timeoutMs: 500, // Short timeout if we do need to wait
+            });
+        }
+        catch (err) {
+            logger_1.Logger.warn("IP reputation check threw unexpectedly", {
+                ipAddress,
+                error: err.message,
+            });
+            signals.push({
+                factor: "ip_reputation_unavailable",
+                weight: this.WEIGHTS.IP,
+                score: 30,
+                description: "IP reputation check unavailable",
+                severity: "medium",
+            });
+            return signals;
+        }
         if (rep.isTor) {
             signals.push({
                 factor: "tor_network",
@@ -538,7 +554,7 @@ class RiskScoringService extends risk_helper_1.RiskHelper {
                 severity: "high",
             });
         }
-        // Check historical success from this IP
+        // Check historical success from this IP (this is fast, stays synchronous)
         if (shardingKey && this.shardRouter) {
             const successCount = await this.shardRouter.executeScoped(shardingKey, async (db) => {
                 return db.transaction.count({

@@ -23,7 +23,7 @@ export class MerchantController {
   constructor(
     private redisClient: RedisClient,
     private shardRouter: ShardRouter,
-    private auditService: AuditService
+    private auditService: AuditService,
   ) {
     this.router = Router();
     this.initializeRoutes();
@@ -36,21 +36,21 @@ export class MerchantController {
       "/v1/test/update",
       authenticate,
       environmentRouteMiddleware,
-      this.updateMerchant.bind(this)
+      this.updateMerchant.bind(this),
     );
 
     this.router.post(
       "/v1/test/tier/refresh",
       authenticate,
       environmentRouteMiddleware,
-      this.refreshMerchantTier.bind(this)
+      this.refreshMerchantTier.bind(this),
     );
 
     this.router.get(
       "/v1/test/me",
       authenticate,
       environmentRouteMiddleware,
-      this.getMyMerchant.bind(this)
+      this.getMyMerchant.bind(this),
     );
 
     // this.router.get(
@@ -64,28 +64,28 @@ export class MerchantController {
       "/v1/test/api-keys",
       authenticate,
       environmentRouteMiddleware,
-      this.createApiKey.bind(this)
+      this.createApiKey.bind(this),
     );
 
     this.router.get(
       "/v1/test/api-keys",
       authenticate,
       environmentRouteMiddleware,
-      this.getApiKeys.bind(this)
+      this.getApiKeys.bind(this),
     );
 
     this.router.post(
       "/v1/test/api-keys/:id/revoke",
       authenticate,
       environmentRouteMiddleware,
-      this.revokeApiKey.bind(this)
+      this.revokeApiKey.bind(this),
     );
 
     this.router.get(
       "/v1/test/audit-logs",
       authenticate,
       environmentRouteMiddleware,
-      this.getMyAuditLogs.bind(this)
+      this.getMyAuditLogs.bind(this),
     );
 
     // ==================== LIVE ENVIRONMENT ROUTES ====================
@@ -93,49 +93,49 @@ export class MerchantController {
       "/v1/live/update",
       authenticate,
       environmentRouteMiddleware,
-      this.updateMerchant.bind(this)
+      this.updateMerchant.bind(this),
     );
 
     this.router.post(
       "/v1/live/tier/refresh",
       authenticate,
       environmentRouteMiddleware,
-      this.refreshMerchantTier.bind(this)
+      this.refreshMerchantTier.bind(this),
     );
 
     this.router.get(
       "/v1/live/me",
       authenticate,
       environmentRouteMiddleware,
-      this.getMyMerchant.bind(this)
+      this.getMyMerchant.bind(this),
     );
 
     this.router.post(
       "/v1/live/api-keys",
       authenticate,
       environmentRouteMiddleware,
-      this.createApiKey.bind(this)
+      this.createApiKey.bind(this),
     );
 
     this.router.get(
       "/v1/live/api-keys",
       authenticate,
       environmentRouteMiddleware,
-      this.getApiKeys.bind(this)
+      this.getApiKeys.bind(this),
     );
 
     this.router.post(
       "/v1/live/api-keys/:id/revoke",
       authenticate,
       environmentRouteMiddleware,
-      this.revokeApiKey.bind(this)
+      this.revokeApiKey.bind(this),
     );
 
     this.router.get(
       "/v1/live/audit-logs",
       authenticate,
       environmentRouteMiddleware,
-      this.getMyAuditLogs.bind(this)
+      this.getMyAuditLogs.bind(this),
     );
 
     this.router.get("/countries", this.getActiveCountries.bind(this));
@@ -171,7 +171,7 @@ export class MerchantController {
               createdAt: true,
             },
           });
-        }
+        },
       );
 
       if (!merchant) {
@@ -279,7 +279,7 @@ export class MerchantController {
       const updated = await MerchantService.updateMerchant(
         userId,
         merchantId,
-        req.body
+        req.body,
       );
 
       res.json({ ...updated, environment: pathEnv });
@@ -342,7 +342,7 @@ export class MerchantController {
         merchantId,
         userId,
         name,
-        environment
+        environment,
       );
 
       // a message if a live key was automatically revoked
@@ -350,7 +350,7 @@ export class MerchantController {
       if (environment === ApiKeyEnvironment.LIVE) {
         const liveKeys = await ApiKeyService.listKeys(merchantId, userId);
         const activeLiveKeys = liveKeys.filter(
-          (k) => k.environment === ApiKeyEnvironment.LIVE && !k.isRevoked
+          (k) => k.environment === ApiKeyEnvironment.LIVE && !k.isRevoked,
         );
         if (activeLiveKeys.length > 5) {
           message +=
@@ -431,7 +431,7 @@ export class MerchantController {
       const logs = await this.auditService.getMerchantLogs(
         merchantId,
         environment,
-        limit
+        limit,
       );
 
       res.json({
@@ -448,12 +448,31 @@ export class MerchantController {
 
   private async submitEarlyAccess(req: Request, res: Response) {
     try {
-      const { email, role, country, message } = req.body;
+      const {
+        email,
+        companyName,
+        role,
+        industry,
+        country,
+        currentPaymentProvider,
+        biggestPaymentChallenge,
+        monthlyPaymentVolume,
+        message,
+      } = req.body;
 
       // Validation
-      if (!email || !role || !country) {
+      if (!email || !role || !country || !biggestPaymentChallenge) {
         return res.status(400).json({
-          error: "Email, role, and country are required",
+          error: "Please fill in all required fields.",
+        });
+      }
+
+      if (
+        (role === "Merchant" || role === "Founder") &&
+        (!companyName || !industry)
+      ) {
+        return res.status(400).json({
+          error: "Company name and industry are required.",
         });
       }
 
@@ -485,8 +504,13 @@ export class MerchantController {
       const request = await GlobalPrisma.earlyAccessRequest.create({
         data: {
           email: email.toLowerCase(),
+          companyName,
           role,
+          industry,
           country,
+          currentPaymentProvider,
+          biggestPaymentChallenge,
+          monthlyPaymentVolume,
           message: message || null,
         },
       });
@@ -494,7 +518,9 @@ export class MerchantController {
       Logger.info("Early access request created", {
         id: request.id,
         email: request.email,
+        companyName: request.companyName,
         role: request.role,
+        industry: request.industry,
         country: request.country,
       });
 

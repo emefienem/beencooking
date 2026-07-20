@@ -1,18 +1,70 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SystemFlagGuard = void 0;
+// backend/shared/guards/system.flag.guard.ts
 const logger_1 = require("../logger/logger");
+const global_prisma_1 = require("../database/global-prisma");
 class SystemFlagGuard {
-    static initialize(redis) {
-        this.redis = redis;
+    // private static redis: RedisClient;
+    static async initialize() {
+        const flags = await global_prisma_1.GlobalPrisma.systemSetting.findMany();
+        this.cache.clear();
+        for (const flag of flags) {
+            this.cache.set(flag.key, flag.value);
+        }
+        this.initialized = true;
+        logger_1.Logger.info(`Loaded ${flags.length} system flags into memory`);
     }
+    static async refresh() {
+        try {
+            const flags = await global_prisma_1.GlobalPrisma.systemSetting.findMany();
+            for (const flag of flags) {
+                this.cache.set(flag.key, flag.value);
+            }
+            logger_1.Logger.info("System flag cache refreshed");
+        }
+        catch (err) {
+            logger_1.Logger.error("Failed to refresh system flags", {
+                error: err.message,
+            });
+        }
+    }
+    /**
+     * Get a system flag value with Redis cache + database fallback
+     * Follows the same pattern as AdminService.getSystemFlag()
+     */
+    static getSystemFlagValue(key, defaultValue) {
+        if (!this.initialized) {
+            logger_1.Logger.warn("SystemFlagGuard not initialized");
+            return defaultValue;
+        }
+        return this.cache.get(key) ?? defaultValue;
+    }
+    /**
+     * Non-blocking Redis cache update
+     */
+    // private static async updateRedisCache(
+    //   key: string,
+    //   value: string,
+    // ): Promise<void> {
+    //   try {
+    //     if (this.redis.isConnected()) {
+    //       // Cache with TTL of 1 hour - system flags rarely change
+    //       await this.redis.set(key, value, 3600);
+    //       // Logger.debug(`Updated Redis cache for ${key} = ${value}`);
+    //     }
+    //   } catch (err) {
+    //     // Redis failure is non-critical - just log
+    //     Logger.warn(`Redis SET failed for ${key}`, { error: err });
+    //   }
+    // }
     /**
      * Check if maintenance mode is active
      * @throws Error if maintenance mode is enabled
      */
     static async ensureNotInMaintenanceMode() {
-        const isMaintenanceMode = await this.redis.get("system:maintenance_mode");
-        if (isMaintenanceMode === "true") {
+        const value = await this.getSystemFlagValue("system:maintenance_mode", "false");
+        if (value === "true") {
             logger_1.Logger.warn("Operation blocked: System in maintenance mode");
             throw new Error("System is currently under maintenance. Please try again later.");
         }
@@ -21,9 +73,9 @@ class SystemFlagGuard {
      * Check if payments are enabled
      * @throws Error if payments are disabled
      */
-    static async ensurePaymentsEnabled() {
-        const paymentsEnabled = await this.redis.get("system:payments_enabled");
-        if (paymentsEnabled === "false") {
+    static ensurePaymentsEnabled() {
+        const value = this.getSystemFlagValue("system:payments_enabled", "true");
+        if (value === "false") {
             logger_1.Logger.warn("Operation blocked: Payments disabled");
             throw new Error("Payment processing is temporarily unavailable. Please try again later.");
         }
@@ -32,9 +84,9 @@ class SystemFlagGuard {
      * Check if webhooks are enabled
      * @throws Error if webhooks are disabled
      */
-    static async ensureWebhooksEnabled() {
-        const webhooksEnabled = await this.redis.get("system:webhooks_enabled");
-        if (webhooksEnabled === "false") {
+    static ensureWebhooksEnabled() {
+        const value = this.getSystemFlagValue("system:webhooks_enabled", "true");
+        if (value === "false") {
             logger_1.Logger.warn("Webhook blocked: Webhooks disabled");
             throw new Error("Webhook delivery is temporarily disabled.");
         }
@@ -43,9 +95,9 @@ class SystemFlagGuard {
      * Check if risk engine is enabled
      * @throws Error if risk engine is disabled
      */
-    static async ensureRiskEngineEnabled() {
-        const riskEngineEnabled = await this.redis.get("system:risk_engine_enabled");
-        if (riskEngineEnabled === "false") {
+    static ensureRiskEngineEnabled() {
+        const value = this.getSystemFlagValue("system:risk_engine_enabled", "true");
+        if (value === "false") {
             logger_1.Logger.warn("Risk scoring blocked: Risk engine disabled");
             throw new Error("Risk assessment is temporarily unavailable.");
         }
@@ -54,35 +106,40 @@ class SystemFlagGuard {
      * Check if risk engine is enabled (non-throwing version)
      * Returns false if disabled, allowing graceful degradation
      */
-    static async isRiskEngineEnabled() {
-        const riskEngineEnabled = await this.redis.get("system:risk_engine_enabled");
-        return riskEngineEnabled !== "false";
+    static isRiskEngineEnabled() {
+        const value = this.getSystemFlagValue("system:risk_engine_enabled", "true");
+        return value === "true";
     }
     /**
      * Check if webhooks are enabled (non-throwing version)
      * Returns false if disabled, allowing graceful degradation
      */
-    static async isWebhooksEnabled() {
-        const webhooksEnabled = await this.redis.get("system:webhooks_enabled");
-        return webhooksEnabled !== "false";
+    static isWebhooksEnabled() {
+        const value = this.getSystemFlagValue("system:webhooks_enabled", "true");
+        return value === "true";
     }
     /**
      * Batch check multiple flags
      */
     static async checkFlags(flags) {
-        const checks = flags.map((flag) => {
+        for (const flag of flags) {
             switch (flag) {
                 case "maintenance":
-                    return this.ensureNotInMaintenanceMode();
+                    await this.ensureNotInMaintenanceMode();
+                    break;
                 case "payments":
-                    return this.ensurePaymentsEnabled();
+                    this.ensurePaymentsEnabled();
+                    break;
                 case "webhooks":
-                    return this.ensureWebhooksEnabled();
+                    this.ensureWebhooksEnabled();
+                    break;
                 case "riskEngine":
-                    return this.ensureRiskEngineEnabled();
+                    this.ensureRiskEngineEnabled();
+                    break;
             }
-        });
-        await Promise.all(checks);
+        }
     }
 }
 exports.SystemFlagGuard = SystemFlagGuard;
+SystemFlagGuard.cache = new Map();
+SystemFlagGuard.initialized = false;

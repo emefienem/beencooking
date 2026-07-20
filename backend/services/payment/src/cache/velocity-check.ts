@@ -1,49 +1,61 @@
 // backend/services/merchant/src/service/velocity-check.service.ts
 import { VelocityLimit, VelocityCheckResult } from "@shared/types/index.types";
-import { PrismaClient, Environment } from "@shared/generated/prisma";
+import { Environment, PrismaClient } from "@shared/generated/prisma";
 
-const prisma = new PrismaClient();
+export interface VelocityStats {
+  dailyVolume: number;
+  dailyCount: number;
+  monthlyVolume: number;
+  monthlyCount: number;
+}
 
 class VelocityCheckService {
-  public async checkVelocityLimits(
+  async getVelocityStats(
+    db: PrismaClient,
     merchantId: string,
-    amount: number,
-    limits: VelocityLimit,
-    environment?: Environment
-  ): Promise<VelocityCheckResult> {
+    environment?: Environment,
+  ): Promise<VelocityStats> {
     const now = new Date();
-
-    // Get daily stats
     const dayStart = new Date(now);
     dayStart.setHours(0, 0, 0, 0);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    const whereClause: any = {
-      merchantId,
-      status: "SUCCEEDED",
-      createdAt: { gte: dayStart },
+    const baseWhere: any = { merchantId, status: "SUCCEEDED" };
+    if (environment) baseWhere.environment = environment;
+
+    const [dailyStats, monthlyStats] = await Promise.all([
+      db.transaction.aggregate({
+        where: { ...baseWhere, createdAt: { gte: dayStart } },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      db.transaction.aggregate({
+        where: { ...baseWhere, createdAt: { gte: monthStart } },
+        _sum: { amount: true },
+        _count: true,
+      }),
+    ]);
+
+    return {
+      dailyVolume: dailyStats._sum.amount?.toNumber() || 0,
+      dailyCount: dailyStats._count,
+      monthlyVolume: monthlyStats._sum.amount?.toNumber() || 0,
+      monthlyCount: monthlyStats._count,
     };
+  }
 
-    // Filter by environment if provided
-    if (environment) {
-      whereClause.environment = environment;
-    }
+  checkAgainstLimits(
+    stats: VelocityStats,
+    amount: number,
+    limits: VelocityLimit,
+    environment?: Environment,
+  ): VelocityCheckResult {
+    const { dailyVolume, dailyCount, monthlyVolume, monthlyCount } = stats;
 
-    const dailyStats = await prisma.transaction.aggregate({
-      where: whereClause,
-      _sum: { amount: true },
-      _count: true,
-    });
-
-    const dailyVolume = dailyStats._sum.amount?.toNumber() || 0;
-    const dailyCount = dailyStats._count;
-
-    // Check daily volume
     if (dailyVolume + amount > limits.maxDailyVolume.toNumber()) {
       return {
         allowed: false,
-        reason: `Daily volume limit exceeded for ${
-          environment || "all environments"
-        }`,
+        reason: `Daily volume limit exceeded for ${environment || "all environments"}`,
         details: {
           dailyVolume,
           maxDailyVolume: limits.maxDailyVolume.toNumber(),
@@ -51,14 +63,10 @@ class VelocityCheckService {
         },
       };
     }
-
-    // Check daily count
     if (dailyCount + 1 > limits.maxDailyCount) {
       return {
         allowed: false,
-        reason: `Daily transaction count limit exceeded for ${
-          environment || "all environments"
-        }`,
+        reason: `Daily transaction count limit exceeded for ${environment || "all environments"}`,
         details: {
           dailyCount,
           maxDailyCount: limits.maxDailyCount,
@@ -66,36 +74,10 @@ class VelocityCheckService {
         },
       };
     }
-
-    // Get monthly stats
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    const monthWhereClause: any = {
-      merchantId,
-      status: "SUCCEEDED",
-      createdAt: { gte: monthStart },
-    };
-
-    if (environment) {
-      monthWhereClause.environment = environment;
-    }
-
-    const monthlyStats = await prisma.transaction.aggregate({
-      where: monthWhereClause,
-      _sum: { amount: true },
-      _count: true,
-    });
-
-    const monthlyVolume = monthlyStats._sum.amount?.toNumber() || 0;
-    const monthlyCount = monthlyStats._count;
-
-    // Check monthly volume
     if (monthlyVolume + amount > limits.maxMonthlyVolume.toNumber()) {
       return {
         allowed: false,
-        reason: `Monthly volume limit exceeded for ${
-          environment || "all environments"
-        }`,
+        reason: `Monthly volume limit exceeded for ${environment || "all environments"}`,
         details: {
           monthlyVolume,
           maxMonthlyVolume: limits.maxMonthlyVolume.toNumber(),
@@ -103,14 +85,10 @@ class VelocityCheckService {
         },
       };
     }
-
-    // Check monthly count
     if (monthlyCount + 1 > limits.maxMonthlyCount) {
       return {
         allowed: false,
-        reason: `Monthly transaction count limit exceeded for ${
-          environment || "all environments"
-        }`,
+        reason: `Monthly transaction count limit exceeded for ${environment || "all environments"}`,
         details: {
           monthlyCount,
           maxMonthlyCount: limits.maxMonthlyCount,
@@ -121,6 +99,17 @@ class VelocityCheckService {
 
     return { allowed: true };
   }
+
+  // async checkVelocityLimits(
+  //   db: PrismaClient,
+  //   merchantId: string,
+  //   amount: number,
+  //   limits: VelocityLimit,
+  //   environment?: Environment,
+  // ): Promise<VelocityCheckResult> {
+  //   const stats = await this.getVelocityStats(db, merchantId, environment);
+  //   return this.checkAgainstLimits(stats, amount, limits, environment);
+  // }
 }
 
 export const velocityCheckService = new VelocityCheckService();

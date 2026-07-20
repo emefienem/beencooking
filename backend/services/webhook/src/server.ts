@@ -15,6 +15,9 @@ import { WebhookConfigService } from "./service/webhook.config.service";
 import { WebhookController } from "./controller/webhook.controller";
 import { WebhookIngressController } from "./controller/webhook.ingress";
 import { RedisClient } from "@shared/database/redis";
+import { WebhookEventConsumer } from "./consumer/webhook.consumer";
+import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
+import { WebhookService } from "./service/webhook.service";
 
 const prisma = new PrismaClient();
 
@@ -25,6 +28,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.WEBHOOKPORT || 3003;
 
+let eventConsumer: WebhookEventConsumer;
 let shardRouter: ShardRouter;
 let redisClient: RedisClient;
 async function initializeService() {
@@ -41,6 +45,31 @@ async function initializeService() {
       Logger.info("Redis client connected");
     } else {
       Logger.warn("Redis unavailable — service starting without Redis");
+    }
+    const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
+
+    if (ENABLE_KAFKA) {
+      eventConsumer = new WebhookEventConsumer(
+        shardRouter,
+        redisClient,
+        process.env.KAFKA_BROKERS?.split(",") || ["localhost:9092"],
+      );
+
+      try {
+        await eventConsumer.connect();
+        await eventConsumer.subscribeToEvents();
+        Logger.info("Kafka consumer connected and subscribed to events");
+      } catch (error) {
+        Logger.warn(
+          "Kafka not available — webhook service running in degraded mode",
+        );
+        // Allow service to run without Kafka
+      }
+    } else {
+      Logger.info(
+        "Kafka disabled — webhook service running without event consumption",
+      );
+      Logger.info("Webhooks will only work via direct API calls");
     }
 
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
@@ -79,6 +108,8 @@ async function initializeService() {
       });
     });
 
+    await SystemFlagGuard.initialize();
+    WebhookService.initialize(shardRouter, redisClient);
     const webhookConfigService = new WebhookConfigService(shardRouter);
     const merchantWebhookController = new WebhookController(
       webhookConfigService,
@@ -95,6 +126,15 @@ async function initializeService() {
 
     // ==================== ERROR HANDLER ====================
     app.use(errorLogger);
+
+    // ==================== START CRON JOB FOR RETRIES ====================
+    setInterval(async () => {
+      try {
+        await WebhookService.processRetries();
+      } catch (err) {
+        Logger.error("Webhook retry processor failed", err);
+      }
+    }, 60000);
 
     // Start server
     app.listen(PORT, () => {

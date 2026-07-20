@@ -1,5 +1,5 @@
 import { Decimal } from "@prisma/client/runtime/library";
-import { Environment, WebhookStatus } from "@shared/generated/prisma";
+import { Environment } from "@shared/generated/prisma";
 
 export interface VelocityLimit {
   maxDailyVolume: Decimal;
@@ -30,19 +30,4 @@ export interface TransactionDailyStats {
   total_amount: Decimal;
   net_amount: Decimal;
   avg_risk_score: number | null;
-}
-
-export interface WebhookEvent {
-  event: string;
-  data: any;
-  merchantId: string;
-  transactionId?: string;
-}
-
-export interface WebhookUpdateData {
-  status: WebhookStatus;
-  attempts: number;
-  lastAttemptAt: Date;
-  nextRetryAt?: Date;
-  errorMessage: string;
 }

@@ -45,7 +45,23 @@ const logColors = {
 };
 winston_1.default.addColors(logColors);
 // custom format for development
-const devFormat = winston_1.default.format.combine(winston_1.default.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }), winston_1.default.format.colorize({ all: true }), winston_1.default.format.printf((info) => `${info.timestamp} [${info.level}]: ${info.message}`));
+// const devFormat = winston.format.combine(
+//   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
+//   winston.format.colorize({ all: true }),
+//   winston.format.printf(
+//     (info) => `${info.timestamp} [${info.level}]: ${info.message}`,
+//   ),
+// );
+const devFormat = winston_1.default.format.combine(winston_1.default.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }), winston_1.default.format.colorize({ all: true }), winston_1.default.format.printf((info) => {
+    const { timestamp, level, message, ...meta } = info;
+    // strip winston's internal symbols/fields, keep only what we actually passed
+    const cleanMeta = Object.keys(meta).filter((k) => !k.startsWith("Symbol("));
+    const metaStr = cleanMeta.length
+        ? " " +
+            JSON.stringify(cleanMeta.reduce((acc, k) => ({ ...acc, [k]: meta[k] }), {}))
+        : "";
+    return `${timestamp} [${level}]: ${message}${metaStr}`;
+}));
 // custom format for production (JSON)
 const prodFormat = winston_1.default.format.combine(winston_1.default.format.timestamp(), winston_1.default.format.errors({ stack: true }), winston_1.default.format.json());
 // determine log level based on environment
@@ -286,7 +302,8 @@ exports.SecurityLogger = {
 exports.AuditLogger = {
     audit(action, meta) {
         const { actor, actorType, merchantId, userId, environment, resource, resourceId, ipAddress, userAgent, ...metadata } = meta;
-        getAuditService().log({
+        getAuditService()
+            .log({
             action,
             actor,
             actorType,
@@ -298,6 +315,9 @@ exports.AuditLogger = {
             ipAddress,
             userAgent,
             metadata,
+        })
+            .catch((err) => {
+            Logger.error("Audit log write failed", err, { action, merchantId });
         });
     },
     // balanceChanged(

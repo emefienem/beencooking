@@ -1,4 +1,6 @@
 import { ShardRouter } from "@shared/database/shard-router";
+import { RiskLevel } from "@shared/generated/prisma";
+import { RedisClient } from "@shared/database/redis";
 interface PaymentActorIdentifiers {
     deviceFingerprint?: string;
     ipAddress?: string;
@@ -7,24 +9,62 @@ interface PaymentActorIdentifiers {
     country?: string;
     userAgent?: string;
 }
+interface ActorMetricsUpdate {
+    ipEnriched?: boolean;
+    deviceFingerprint?: string;
+    ipAddress?: string;
+    country?: string;
+    userAgent?: string;
+    [key: string]: any;
+}
 export declare class PaymentActorService {
     private shardRouter;
-    constructor(shardRouter: ShardRouter);
+    private redis;
+    private cacheService;
+    constructor(shardRouter: ShardRouter, redis: RedisClient);
     /**
-     * Find or create a PaymentActor based on identity signals.
-     * This is the KEY function for anonymous payment handling.
+     * Find or create a PaymentActor with caching
      */
     findOrCreatePaymentActor(identifiers: PaymentActorIdentifiers, shardKey?: string): Promise<{
         id: string;
         isNew: boolean;
     }>;
-    /** update actor's risk metrics after a transaction */
-    updateActorMetrics(merchantUserId: string, actorId: string, amount: number, riskScore: number, success: boolean): Promise<void>;
-    /** block a payment actor (e.g., after fraud detection) */
+    /**
+     * Update actor last seen asynchronously (fire and forget)
+     */
+    private updateActorLastSeen;
+    /**
+     * Update actor identifiers asynchronously
+     */
+    private updateActorIdentifiers;
+    /**
+     * Update actor's risk metrics after a transaction
+     * Now supports additional metadata updates
+     */
+    updateActorMetrics(merchantUserId: string, actorId: string, amount: number, riskScore: number, success: boolean, additionalMetrics?: ActorMetricsUpdate): Promise<void>;
+    /**
+     * Update actor with enrichment data (IP reputation, geolocation, etc.)
+     */
+    enrichActor(merchantUserId: string, actorId: string, enrichmentData: {
+        ipAddress?: string;
+        country?: string;
+        deviceFingerprint?: string;
+        userAgent?: string;
+        riskScore?: number;
+        riskLevel?: RiskLevel;
+        metadata?: Record<string, any>;
+    }): Promise<void>;
+    /**
+     * Update actor's device association confidence
+     */
+    /** block a payment actor */
     blockActor(actorId: string, reason: string): Promise<void>;
+    /** unblock a payment actor */
+    unblockActor(actorId: string, reason?: string): Promise<void>;
     /** get actor's payment history for risk analysis */
     getActorHistory(actorId: string): Promise<({
         paymentIntents: {
+            merchantId: string;
             id: string;
             merchantCustomerRef: string | null;
             amount: import("@shared/generated/prisma/runtime/library").Decimal;
@@ -40,16 +80,15 @@ export declare class PaymentActorService {
             capturedAt: Date | null;
             createdAt: Date;
             cancelledAt: Date | null;
-            merchantId: string;
             paymentActorId: string | null;
         }[];
     } & {
+        ipAddress: string | null;
         id: string;
         createdAt: Date;
         riskScore: number;
         updatedAt: Date;
         deviceFingerprint: string | null;
-        ipAddress: string | null;
         bankAccountHash: string | null;
         senderNameHash: string | null;
         country: string | null;
@@ -62,6 +101,18 @@ export declare class PaymentActorService {
         isBlocked: boolean;
         blockReason: string | null;
     }) | null>;
+    /** get actor's risk summary */
+    getActorRiskSummary(actorId: string): Promise<{
+        id: string;
+        riskScore: number;
+        totalPaid: import("@shared/generated/prisma/runtime/library").Decimal;
+        transactionCount: number;
+        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
+        firstSeenAt: Date;
+        lastSeenAt: Date;
+        isBlocked: boolean;
+        blockReason: string | null;
+    } | null>;
     /** hash identifier (bank account, name) consistently */
     private hashIdentifier;
 }
