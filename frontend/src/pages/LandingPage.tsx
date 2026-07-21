@@ -121,6 +121,9 @@ const LandingPage = () => {
           </div>
 
           <div className="hidden md:flex items-center space-x-8">
+            <a href="/docs" className="text-slate-700 hover:text-blue-600">
+              Docs
+            </a>
             <a href="#features" className="text-slate-700 hover:text-blue-600">
               Features
             </a>
@@ -148,6 +151,13 @@ const LandingPage = () => {
         {mobileMenuOpen && (
           <div className="md:hidden bg-white/95 backdrop-blur-xl border-t">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
+              <a
+                href="/docs"
+                className="text-slate-700 hover:text-blue-600"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Docs
+              </a>
               <a
                 href="#features"
                 className="text-slate-700 hover:text-blue-600"

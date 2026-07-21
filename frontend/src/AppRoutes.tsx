@@ -26,11 +26,13 @@ const ApiKeysPage = React.lazy(() => import("./pages/ApiKeyPage"));
 const WebhookManagement = React.lazy(() => import("./pages/WebhookPage"));
 const AuditLogsPage = React.lazy(() => import("./pages/AuditLogPage"));
 const ProfilePage = React.lazy(() => import("./pages/ProfilePage"));
+const DocsPage = React.lazy(() => import("./pages/DocsPage"));
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/docs" element={<DocsPage />} />
       <Route path="/loginttoebinum" element={<LoginPage />} />
       <Route path="/pay/:env/:paymentIntentId" element={<PaymentCheckout />} />
       <Route path="/report-dispute" element={<ReportDisputePage />} />
