@@ -53,13 +53,6 @@ export class MerchantController {
       this.getMyMerchant.bind(this),
     );
 
-    // this.router.get(
-    //   "/v1/test/merchant/balance",
-    //   authenticate,
-    //   environmentRouteMiddleware,
-    //   this.getBalance.bind(this)
-    // );
-
     this.router.post(
       "/v1/test/api-keys",
       authenticate,

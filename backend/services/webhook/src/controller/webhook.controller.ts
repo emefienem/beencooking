@@ -108,8 +108,6 @@ export class WebhookController {
       environmentRouteMiddleware,
       this.retryWebhook.bind(this),
     );
-
-    // this.router.post("/events", authenticate, this.handleWebhook.bind(this));
   }
 
   private async configureWebhook(req: Request, res: Response) {

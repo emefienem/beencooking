@@ -1240,6 +1240,16 @@ export class PaymentService {
                 amount,
                 fee,
                 netAmount,
+                intelligence: {
+                  risk: {
+                    score: finalRisk.score,
+                    level: finalRisk.level,
+                    recommendation: finalRisk.recommendation,
+                    signals: finalRisk.signals,
+                    summary: finalRisk.summary,
+                    rulesTriggered: finalRisk.rulesTriggered,
+                  },
+                },
               };
             },
             { maxWait: 10000, timeout: 15000 },

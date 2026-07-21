@@ -570,7 +570,6 @@ model PaymentActor {
   paymentActorDevice PaymentActorDevice[]
 
   // indexes for fast lookups during payment creation
-  @@unique([deviceFingerprint, ipAddress])
   @@index([bankAccountHash])
   @@index([senderNameHash])
   @@index([deviceFingerprint])
@@ -637,6 +636,7 @@ model PaymentIntent {
   transaction  Transaction?
   riskScore    RiskScore?
 
+  @@index([merchantId, status, createdAt])
   @@index([merchantId, environment])
   @@index([merchantId])
   @@index([paymentActorId])
@@ -703,6 +703,7 @@ model Transaction {
   dispute       Dispute[]
 
   @@index([merchantId, environment])
+  @@index([merchantId, createdAt])
   @@index([merchantId])
   @@index([paymentActorId])
   @@index([status])
@@ -813,6 +814,7 @@ model RiskScore {
   paymentIntent PaymentIntent @relation(fields: [paymentIntentId], references: [id])
   paymentActor  PaymentActor? @relation(fields: [paymentActorId], references: [id])
 
+  @@index([paymentActorId, createdAt])
   @@index([paymentActorId])
   @@index([score])
   @@map("risk_scores")

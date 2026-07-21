@@ -5,7 +5,7 @@ import { ApiKeyEnvironment } from "@shared/generated/prisma";
 export function environmentRouteMiddleware(
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
   const pathEnv = extractEnvironmentFromPath(req.path);
   if (!pathEnv) {

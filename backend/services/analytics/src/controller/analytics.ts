@@ -4,7 +4,7 @@ import {
   analyticsQuerySchema,
   transactionQuerySchema,
 } from "../analytics.schema";
-import e, { Request, Response, Router } from "express";
+import { Request, Response, Router } from "express";
 import {
   DisputeStatus,
   Environment,
@@ -34,7 +34,7 @@ export class AnalyticsController {
       authenticate,
       environmentRouteMiddleware,
       validate(analyticsQuerySchema),
-      this.getMerchantAnalytics.bind(this)
+      this.getMerchantAnalytics.bind(this),
     );
 
     this.router.get(
@@ -42,35 +42,35 @@ export class AnalyticsController {
       authenticate,
       environmentRouteMiddleware,
       validate(transactionQuerySchema),
-      this.getMerchantTransactionsHandler.bind(this)
+      this.getMerchantTransactionsHandler.bind(this),
     );
 
     this.router.get(
       "/v1/test/merchant/transaction-volume",
       authenticate,
       environmentRouteMiddleware,
-      this.getTransactionVolume.bind(this)
+      this.getTransactionVolume.bind(this),
     );
 
     this.router.get(
       "/v1/test/merchant/revenue",
       authenticate,
       environmentRouteMiddleware,
-      this.getRevenueBreakdown.bind(this)
+      this.getRevenueBreakdown.bind(this),
     );
 
     this.router.get(
       "/v1/test/merchant/risk",
       authenticate,
       environmentRouteMiddleware,
-      this.getRiskAnalytics.bind(this)
+      this.getRiskAnalytics.bind(this),
     );
 
     this.router.get(
       "/v1/test/merchant/savings",
       authenticate,
       environmentRouteMiddleware,
-      this.getSavingsStats.bind(this)
+      this.getSavingsStats.bind(this),
     );
 
     // ==================== LIVE ENVIRONMENT ROUTES ====================
@@ -79,7 +79,7 @@ export class AnalyticsController {
       authenticate,
       environmentRouteMiddleware,
       validate(analyticsQuerySchema),
-      this.getMerchantAnalytics.bind(this)
+      this.getMerchantAnalytics.bind(this),
     );
 
     this.router.get(
@@ -87,35 +87,35 @@ export class AnalyticsController {
       authenticate,
       environmentRouteMiddleware,
       validate(transactionQuerySchema),
-      this.getMerchantTransactionsHandler.bind(this)
+      this.getMerchantTransactionsHandler.bind(this),
     );
 
     this.router.get(
       "/v1/live/merchant/transaction-volume",
       authenticate,
       environmentRouteMiddleware,
-      this.getTransactionVolume.bind(this)
+      this.getTransactionVolume.bind(this),
     );
 
     this.router.get(
       "/v1/live/merchant/revenue",
       authenticate,
       environmentRouteMiddleware,
-      this.getRevenueBreakdown.bind(this)
+      this.getRevenueBreakdown.bind(this),
     );
 
     this.router.get(
       "/v1/live/merchant/risk",
       authenticate,
       environmentRouteMiddleware,
-      this.getRiskAnalytics.bind(this)
+      this.getRiskAnalytics.bind(this),
     );
 
     this.router.get(
       "/v1/live/merchant/savings",
       authenticate,
       environmentRouteMiddleware,
-      this.getSavingsStats.bind(this)
+      this.getSavingsStats.bind(this),
     );
   }
 
@@ -137,7 +137,7 @@ export class AnalyticsController {
           status: status as TransactionStatus | undefined,
           startDate: startDate ? new Date(startDate as string) : undefined,
           endDate: endDate ? new Date(endDate as string) : undefined,
-        }
+        },
       );
 
       res.json({ ...result, environment });
@@ -156,7 +156,7 @@ export class AnalyticsController {
       status?: TransactionStatus;
       startDate?: Date;
       endDate?: Date;
-    } = {}
+    } = {},
   ) {
     const { limit = 50, offset = 0, status, startDate, endDate } = options;
 
@@ -293,7 +293,7 @@ export class AnalyticsController {
         `;
 
           return [stats, dailyData];
-        }
+        },
       );
 
       res.json({
@@ -348,7 +348,7 @@ export class AnalyticsController {
           GROUP BY time_bucket
           ORDER BY time_bucket ASC
         `);
-        }
+        },
       );
 
       res.json({ success: true, data: volumeData });
@@ -382,7 +382,7 @@ export class AnalyticsController {
             _sum: { amount: true },
             _count: true,
           });
-        }
+        },
       );
 
       res.json({ success: true, data: breakdown });
@@ -474,7 +474,7 @@ export class AnalyticsController {
         // calculate actual chargeback fees saved from prevented transactions
         const disputesLost = potentialDisputesPrevented._count || 0;
         const disputeAmountLost = Number(
-          potentialDisputesPrevented._sum.amount || 0
+          potentialDisputesPrevented._sum.amount || 0,
         );
 
         // real chargeback fee calculation (using actual dispute data)
