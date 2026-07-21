@@ -4,7 +4,6 @@ exports.DisputeService = void 0;
 const prisma_1 = require("@shared/generated/prisma");
 const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
-const risk_service_1 = require("../risk/risk.service");
 // import { WebhookService } from "@shared/domain/webhook/webhook.service";
 const cache_service_1 = require("../cache/cache.service");
 const balanceHelper_1 = require("../utils/balanceHelper");
@@ -15,9 +14,6 @@ class DisputeService {
         this.redis = redis;
         this.kafka = kafka;
         this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
-        risk_service_1.RiskScoringService.initialize(shardRouter, redis);
-        // WebhookService.initialize(shardRouter, redis);
-        system_flag_guard_1.SystemFlagGuard.initialize();
     }
     /** get balance for specific environment */
     getBalanceField(environment) {
@@ -79,7 +75,7 @@ class DisputeService {
                 environment: dispute.environment,
             });
             // 🔥 PUBLISH DISPUTE EVENT
-            const shouldPublishEvents = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
+            const shouldPublishEvents = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
             if (shouldPublishEvents) {
                 try {
                     await this.kafka.publishDisputeCreated(dispute.id, transactionId, transaction.merchantId, disputeAmount, transaction.currency, reason, dispute.environment);
@@ -160,7 +156,7 @@ class DisputeService {
                 environment: resolvedDispute.environment,
             });
             // PUBLISH DISPUTE RESOLVED EVENT
-            const shouldPublishEvents = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
+            const shouldPublishEvents = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
             if (shouldPublishEvents) {
                 try {
                     await this.kafka.publishDisputeResolved(disputeId, dispute.transactionId, dispute.merchantId, outcome, dispute.environment);

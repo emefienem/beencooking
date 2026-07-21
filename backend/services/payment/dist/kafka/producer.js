@@ -1,5 +1,5 @@
 "use strict";
-// backend/services/payment/src/kafka/producer.ts (updated)
+// backend/services/payment/src/kafka/producer.ts
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };

@@ -13,7 +13,7 @@ class SystemFlagGuard {
             this.cache.set(flag.key, flag.value);
         }
         this.initialized = true;
-        logger_1.Logger.info(`Loaded ${flags.length} system flags into memory`);
+        logger_1.Logger.info(`Loaded ${flags.length} system flags into memory (pid=${process.pid})`);
     }
     static async refresh() {
         try {

@@ -151,15 +151,25 @@ enum RiskPhase {
 }
 
 model EarlyAccessRequest {
-  id        String   @id @default(uuid())
-  email     String
-  role      String
-  country   String
-  message   String?
+  id String @id @default(uuid())
+
+  email       String
+  companyName String?
+  role        String
+  industry    String?
+  country     String
+
+  currentPaymentProvider  String?
+  biggestPaymentChallenge String?
+
+  monthlyPaymentVolume String?
+  message              String?
+
   createdAt DateTime @default(now())
 
   @@index([email])
   @@index([country])
+  @@index([industry])
 }
 
 // ==================== USER & AUTH ====================
@@ -560,7 +570,6 @@ model PaymentActor {
   paymentActorDevice PaymentActorDevice[]
 
   // indexes for fast lookups during payment creation
-  @@unique([deviceFingerprint, ipAddress])
   @@index([bankAccountHash])
   @@index([senderNameHash])
   @@index([deviceFingerprint])
@@ -626,8 +635,8 @@ model PaymentIntent {
   paymentActor PaymentActor? @relation(fields: [paymentActorId], references: [id])
   transaction  Transaction?
   riskScore    RiskScore?
-  // riskLevel     RiskLevel? @map("risk_level")
 
+  @@index([merchantId, status, createdAt])
   @@index([merchantId, environment])
   @@index([merchantId])
   @@index([paymentActorId])
@@ -694,6 +703,7 @@ model Transaction {
   dispute       Dispute[]
 
   @@index([merchantId, environment])
+  @@index([merchantId, createdAt])
   @@index([merchantId])
   @@index([paymentActorId])
   @@index([status])
@@ -804,6 +814,7 @@ model RiskScore {
   paymentIntent PaymentIntent @relation(fields: [paymentIntentId], references: [id])
   paymentActor  PaymentActor? @relation(fields: [paymentActorId], references: [id])
 
+  @@index([paymentActorId, createdAt])
   @@index([paymentActorId])
   @@index([score])
   @@map("risk_scores")

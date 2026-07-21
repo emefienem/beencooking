@@ -18,6 +18,7 @@ const security_middleware_1 = require("@shared/middleware/security.middleware");
 const maintenance_middleware_1 = require("@shared/middleware/maintenance.middleware");
 const scheduler_1 = require("./jobs/scheduler");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
+const risk_service_1 = require("./risk/risk.service");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -70,10 +71,6 @@ async function initializeService() {
         else {
             console.warn("Kafka disabled — running in degraded mode");
         }
-        // kafkaConsumer = new KafkaConsumer(shardRouter, redisClient);
-        // await kafkaConsumer.connect();
-        // await kafkaConsumer.subscribe(["risk.scores", "merchant.tier.updated"]);
-        // Logger.info("Kafka consumer connected");
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
@@ -99,6 +96,8 @@ async function initializeService() {
                 uptime: process.uptime(),
             });
         });
+        await system_flag_guard_1.SystemFlagGuard.initialize();
+        risk_service_1.RiskScoringService.initialize(shardRouter, redisClient);
         // routes
         const paymentController = new payment_1.PaymentController(kafkaProducer, redisClient, shardRouter);
         app.use("/api/payments", paymentController.router);
@@ -117,7 +116,6 @@ async function initializeService() {
         logger_1.Logger.error(error);
         process.exit(1);
     }
-    await system_flag_guard_1.SystemFlagGuard.initialize();
     setInterval(() => {
         system_flag_guard_1.SystemFlagGuard.refresh();
     }, 60000);

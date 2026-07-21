@@ -33,7 +33,7 @@ export declare class PaymentService {
         environment: import("@shared/generated/prisma").$Enums.Environment;
         riskAnalysis: {
             score: number;
-            level: string;
+            level: "LOW" | "MEDIUM" | "HIGH";
             recommendation: "APPROVE";
             signals: never[];
         };
@@ -43,9 +43,9 @@ export declare class PaymentService {
     private runBackgroundPostCreate;
     confirmPaymentIntent(paymentIntentId: string, pathEnvironment: "test" | "live"): Promise<{
         id: string;
+        status: "PROCESSING";
+        confirmedAt: Date;
         environment: import("@shared/generated/prisma").$Enums.Environment;
-        status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
-        confirmedAt: Date | null;
     }>;
     cancelPaymentIntent(paymentIntentId: string, pathEnvironment: "test" | "live"): Promise<{
         status: "CANCELLED";
@@ -70,15 +70,26 @@ export declare class PaymentService {
         failureCode: any;
         transactionId: `${string}-${string}-${string}-${string}-${string}`;
         status: "SUCCEEDED" | "FAILED";
-        environment: import("@shared/generated/prisma").$Enums.Environment;
+        environment: any;
         amount: number;
         fee: number;
         netAmount: number;
+        intelligence: {
+            risk: {
+                score: number;
+                level: import("@shared/generated/prisma").$Enums.RiskLevel;
+                recommendation: "APPROVE" | "REVIEW" | "DECLINE";
+                signals: import("../risk/risk.types").RiskSignal[];
+                summary: {
+                    total_signals: number;
+                    critical_signals: number;
+                    high_signals: number;
+                };
+                rulesTriggered: string[];
+            };
+        };
     }>;
     private publishPaymentEventAsync;
-    recoverPaymentIntent(paymentIntentId: string, pathEnvironment: "test" | "live"): Promise<{
-        status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
-    }>;
     getPublicPaymentIntent(id: string, pathEnvironment: "test" | "live"): Promise<PublicPaymentIntentDTO | null>;
     protected static simulatePaymentGateway(amount: number, method: PaymentMethod, options?: {
         forceOutcome?: "success" | "fail";

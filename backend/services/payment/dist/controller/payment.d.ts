@@ -29,7 +29,6 @@ export declare class PaymentController {
      * NO AUTH REQUIRED (customer completes payment anonymously)
      */
     private processPayment;
-    private recoverPayment;
     private getPayment;
     /**
      * Refund payment

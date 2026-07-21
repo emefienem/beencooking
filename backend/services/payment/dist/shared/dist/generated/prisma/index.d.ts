@@ -48990,7 +48990,6 @@ export namespace Prisma {
 
   export type PaymentActorWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    deviceFingerprint_ipAddress?: PaymentActorDeviceFingerprintIpAddressCompoundUniqueInput
     AND?: PaymentActorWhereInput | PaymentActorWhereInput[]
     OR?: PaymentActorWhereInput[]
     NOT?: PaymentActorWhereInput | PaymentActorWhereInput[]
@@ -49013,7 +49012,7 @@ export namespace Prisma {
     paymentIntents?: PaymentIntentListRelationFilter
     riskScores?: RiskScoreListRelationFilter
     paymentActorDevice?: PaymentActorDeviceListRelationFilter
-  }, "id" | "deviceFingerprint_ipAddress">
+  }, "id">
 
   export type PaymentActorOrderByWithAggregationInput = {
     id?: SortOrder
@@ -55639,11 +55638,6 @@ export namespace Prisma {
 
   export type RiskScoreOrderByRelationAggregateInput = {
     _count?: SortOrder
-  }
-
-  export type PaymentActorDeviceFingerprintIpAddressCompoundUniqueInput = {
-    deviceFingerprint: string
-    ipAddress: string
   }
 
   export type PaymentActorCountOrderByAggregateInput = {

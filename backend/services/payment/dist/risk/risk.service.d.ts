@@ -12,9 +12,15 @@ export declare class RiskScoringService extends RiskHelper {
         HIGH: number;
     };
     private static readonly WEIGHTS;
+    private static isPrivateOrLoopback;
+    private static readonly HARD_BLOCK_FACTORS;
+    private static isSyntheticTraffic;
+    private static loadRiskContext;
+    private static loadVelocityCounts;
+    private static persistRiskScore;
     static calculateRiskScore(input: RiskInput, shardingKey: string): Promise<RiskResult>;
     private static scoreAmountWithExplanation;
-    private static scoreVelocityWithExplanation;
+    private static scoreVelocityFromCounts;
     private static scoreDeviceWithExplanation;
     private static scoreIPWithExplanation;
     private static scoreLocationWithExplanation;

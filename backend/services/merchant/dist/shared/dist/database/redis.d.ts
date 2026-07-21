@@ -5,11 +5,21 @@ export declare class RedisClient {
     private redisAvailable;
     private memoryStore;
     private useMemoryFallback;
+    private consecutiveFailures;
+    private breakerOpenUntil;
     constructor(useMemoryFallback?: boolean);
     connect(maxRetries?: number, baseDelay?: number): Promise<boolean>;
     disconnect(): Promise<void>;
-    private ensureConnection;
-    private isRedisAvailable;
+    /** Is it even worth trying Redis right now? */
+    private canAttemptRedis;
+    private recordSuccess;
+    private recordFailure;
+    /**
+     * Runs a redis operation with a hard timeout. No ping-before-command —
+     * the command itself is the health check. On timeout or error, records
+     * a breaker failure and rejects so callers fall back to memory.
+     */
+    private withRedis;
     setSession(userId: string, sessionId: string, data: any, ttl?: number): Promise<boolean>;
     getSession(userId: string, sessionId: string): Promise<any | null>;
     deleteSession(userId: string, sessionId: string): Promise<boolean>;
@@ -37,6 +47,8 @@ export declare class RedisClient {
         isConnecting: boolean;
         redisAvailable: boolean;
         usingMemoryFallback: boolean;
+        breakerOpen: boolean;
+        consecutiveFailures: number;
         url: string;
     };
 }

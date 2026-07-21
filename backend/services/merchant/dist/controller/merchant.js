@@ -28,12 +28,6 @@ class MerchantController {
         this.router.patch("/v1/test/update", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.updateMerchant.bind(this));
         this.router.post("/v1/test/tier/refresh", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.refreshMerchantTier.bind(this));
         this.router.get("/v1/test/me", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyMerchant.bind(this));
-        // this.router.get(
-        //   "/v1/test/merchant/balance",
-        //   authenticate,
-        //   environmentRouteMiddleware,
-        //   this.getBalance.bind(this)
-        // );
         this.router.post("/v1/test/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.createApiKey.bind(this));
         this.router.get("/v1/test/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getApiKeys.bind(this));
         this.router.post("/v1/test/api-keys/:id/revoke", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.revokeApiKey.bind(this));
@@ -300,11 +294,17 @@ class MerchantController {
     }
     async submitEarlyAccess(req, res) {
         try {
-            const { email, role, country, message } = req.body;
+            const { email, companyName, role, industry, country, currentPaymentProvider, biggestPaymentChallenge, monthlyPaymentVolume, message, } = req.body;
             // Validation
-            if (!email || !role || !country) {
+            if (!email || !role || !country || !biggestPaymentChallenge) {
                 return res.status(400).json({
-                    error: "Email, role, and country are required",
+                    error: "Please fill in all required fields.",
+                });
+            }
+            if ((role === "Merchant" || role === "Founder") &&
+                (!companyName || !industry)) {
+                return res.status(400).json({
+                    error: "Company name and industry are required.",
                 });
             }
             // Email validation
@@ -332,15 +332,22 @@ class MerchantController {
             const request = await global_prisma_1.GlobalPrisma.earlyAccessRequest.create({
                 data: {
                     email: email.toLowerCase(),
+                    companyName,
                     role,
+                    industry,
                     country,
+                    currentPaymentProvider,
+                    biggestPaymentChallenge,
+                    monthlyPaymentVolume,
                     message: message || null,
                 },
             });
             logger_1.Logger.info("Early access request created", {
                 id: request.id,
                 email: request.email,
+                companyName: request.companyName,
                 role: request.role,
+                industry: request.industry,
                 country: request.country,
             });
             res.status(201).json({

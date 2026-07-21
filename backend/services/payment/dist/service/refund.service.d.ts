@@ -13,14 +13,14 @@ export declare class RefundService {
     private getBalanceField;
     createRefund(input: RefundPaymentInput, pathEnvironment: "test" | "live"): Promise<{
         refund: {
-            merchantId: string;
             id: string;
+            merchantId: string;
             amount: Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.RefundStatus;
             createdAt: Date;
-            transactionId: string;
             processedAt: Date | null;
+            transactionId: string;
             reason: string;
             notes: string | null;
         };

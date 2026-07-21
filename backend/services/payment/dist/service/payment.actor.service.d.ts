@@ -64,38 +64,38 @@ export declare class PaymentActorService {
     /** get actor's payment history for risk analysis */
     getActorHistory(actorId: string): Promise<({
         paymentIntents: {
-            merchantId: string;
             id: string;
-            merchantCustomerRef: string | null;
+            merchantId: string;
+            paymentActorId: string | null;
             amount: import("@shared/generated/prisma/runtime/library").Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            description: string | null;
-            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
             paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod | null;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            createdAt: Date;
+            merchantCustomerRef: string | null;
+            description: string | null;
             expiresAt: Date;
             confirmedAt: Date | null;
             processingStartedAt: Date | null;
             capturedAt: Date | null;
-            createdAt: Date;
             cancelledAt: Date | null;
-            paymentActorId: string | null;
         }[];
     } & {
-        ipAddress: string | null;
         id: string;
-        createdAt: Date;
         riskScore: number;
+        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
+        ipAddress: string | null;
+        userAgent: string | null;
+        createdAt: Date;
         updatedAt: Date;
         deviceFingerprint: string | null;
         bankAccountHash: string | null;
         senderNameHash: string | null;
         country: string | null;
-        userAgent: string | null;
         totalPaid: import("@shared/generated/prisma/runtime/library").Decimal;
         transactionCount: number;
-        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         firstSeenAt: Date;
         lastSeenAt: Date;
         isBlocked: boolean;
@@ -105,9 +105,9 @@ export declare class PaymentActorService {
     getActorRiskSummary(actorId: string): Promise<{
         id: string;
         riskScore: number;
+        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         totalPaid: import("@shared/generated/prisma/runtime/library").Decimal;
         transactionCount: number;
-        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         firstSeenAt: Date;
         lastSeenAt: Date;
         isBlocked: boolean;

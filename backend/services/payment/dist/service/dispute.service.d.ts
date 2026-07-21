@@ -13,8 +13,8 @@ export declare class DisputeService {
     private getBalanceField;
     createDispute(input: CreateDisputeInput, pathEnvironment: "test" | "live"): Promise<{
         data: {
-            merchantId: string;
             id: string;
+            merchantId: string;
             amount: Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
@@ -27,8 +27,8 @@ export declare class DisputeService {
     }>;
     resolveDispute(disputeId: string, outcome: "WON" | "LOST", pathEnvironment: "test" | "live"): Promise<{
         data: {
-            merchantId: string;
             id: string;
+            merchantId: string;
             amount: Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
@@ -40,6 +40,40 @@ export declare class DisputeService {
         message: string;
     }>;
     getDisputes(merchantId: string, pathEnvironment: "test" | "live", status?: "OPEN" | "WON" | "LOST"): Promise<({
+        transaction: {
+            id: string;
+            paymentIntentId: string;
+            merchantId: string;
+            paymentActorId: string | null;
+            amount: Decimal;
+            fee: Decimal;
+            netAmount: Decimal;
+            currency: import("@shared/generated/prisma").$Enums.Currency;
+            refundedAmount: Decimal;
+            originalAmount: Decimal | null;
+            originalCurrency: import("@shared/generated/prisma").$Enums.Currency | null;
+            exchangeRate: Decimal | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.TransactionStatus;
+            paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
+            cardLast4: string | null;
+            cardBrand: string | null;
+            cardToken: string | null;
+            senderBankName: string | null;
+            senderAccountMasked: string | null;
+            isFraud: boolean | null;
+            fraudLabeledAt: Date | null;
+            fraudLabeledBy: string | null;
+            riskScore: number | null;
+            riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel | null;
+            failureReason: string | null;
+            failureCode: string | null;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            ipAddress: string | null;
+            userAgent: string | null;
+            createdAt: Date;
+            processedAt: Date | null;
+        };
         merchant: {
             id: string;
             createdAt: Date;
@@ -80,43 +114,9 @@ export declare class DisputeService {
             withdrawThreshold: Decimal | null;
             updatedAt: Date;
         };
-        transaction: {
-            merchantId: string;
-            ipAddress: string | null;
-            id: string;
-            amount: Decimal;
-            currency: import("@shared/generated/prisma").$Enums.Currency;
-            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
-            status: import("@shared/generated/prisma").$Enums.TransactionStatus;
-            paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
-            createdAt: Date;
-            riskScore: number | null;
-            paymentActorId: string | null;
-            paymentIntentId: string;
-            userAgent: string | null;
-            riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel | null;
-            fee: Decimal;
-            netAmount: Decimal;
-            refundedAmount: Decimal;
-            originalAmount: Decimal | null;
-            originalCurrency: import("@shared/generated/prisma").$Enums.Currency | null;
-            exchangeRate: Decimal | null;
-            cardLast4: string | null;
-            cardBrand: string | null;
-            cardToken: string | null;
-            senderBankName: string | null;
-            senderAccountMasked: string | null;
-            isFraud: boolean | null;
-            fraudLabeledAt: Date | null;
-            fraudLabeledBy: string | null;
-            failureReason: string | null;
-            failureCode: string | null;
-            processedAt: Date | null;
-        };
     } & {
-        merchantId: string;
         id: string;
+        merchantId: string;
         amount: Decimal;
         environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.DisputeStatus;

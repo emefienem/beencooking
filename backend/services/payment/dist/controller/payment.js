@@ -30,7 +30,6 @@ class PaymentController {
         this.router.post("/v1/test/confirm-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.confirmPayment.bind(this));
         this.router.post("/v1/test/cancel-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.cancelPaymentIntent.bind(this));
         this.router.post("/v1/test/process-payment/:id", environment_middleware_1.environmentRouteMiddleware, this.processPayment.bind(this));
-        this.router.post("/v1/test/recover-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.recoverPayment.bind(this));
         this.router.post("/v1/test/refund", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.refundPayment.bind(this));
         this.router.get("/v1/test/get-refunds", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefunds.bind(this));
         this.router.get("/v1/test/get-refund/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefundById.bind(this));
@@ -43,7 +42,6 @@ class PaymentController {
         this.router.post("/v1/live/confirm-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.confirmPayment.bind(this));
         this.router.post("/v1/live/cancel-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.cancelPaymentIntent.bind(this));
         this.router.post("/v1/live/process-payment/:id", environment_middleware_1.environmentRouteMiddleware, this.processPayment.bind(this));
-        this.router.post("/v1/live/recover-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.recoverPayment.bind(this));
         this.router.post("/v1/live/refund", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.refundPayment.bind(this));
         this.router.get("/v1/live/get-refunds", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefunds.bind(this));
         this.router.get("/v1/live/get-refund/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefundById.bind(this));
@@ -61,12 +59,22 @@ class PaymentController {
         const ipAddress = req.headers["x-forwarded-for"]?.split(",")[0] ||
             req.socket.remoteAddress ||
             "";
-        const rateKey = `rate:create-intent:${merchantId}`;
-        const allowed = await this.redisClient.checkRateLimit(rateKey, 50, 60);
-        if (!allowed) {
+        const rateIpKey = `rate:ip:create-intent:${ipAddress}`;
+        const rateMerchantKey = `rate:merchant:${merchantId}:${pathEnv}:create-intent`;
+        // layer 1 - IP protection
+        const ipAllowed = await this.redisClient.checkRateLimit(rateIpKey, 300, 60);
+        if (!ipAllowed) {
             logger_1.SecurityLogger.rateLimitExceeded(ipAddress, "/create-intent");
             return res.status(429).json({
-                error: "Too many payment intent requests",
+                error: "Too many requests",
+            });
+        }
+        // layer 2 - Merchant protection
+        const merchantAllowed = await this.redisClient.checkRateLimit(rateMerchantKey, 300, 60);
+        if (!merchantAllowed) {
+            logger_1.SecurityLogger.rateLimitExceeded(merchantId, "/create-intent");
+            return res.status(429).json({
+                error: "Merchant rate limit exceeded",
             });
         }
         const idempotencyKey = req.headers["idempotency-key"];
@@ -128,9 +136,9 @@ class PaymentController {
             req.socket.remoteAddress ||
             "";
         const pathEnv = req.pathEnvironment;
-        const rateKey = `rate:confirm:${ipAddress}`;
-        const allowed = await this.redisClient.checkRateLimit(rateKey, 20, 60);
-        if (!allowed) {
+        const rateIpKey = `rate:ip:confirm:${ipAddress}`;
+        const ipAllowed = await this.redisClient.checkRateLimit(rateIpKey, 300, 60);
+        if (!ipAllowed) {
             logger_1.SecurityLogger.rateLimitExceeded(ipAddress, "/confirm-intent");
             return res.status(429).json({
                 error: "Too many confirmation attempts",
@@ -196,12 +204,12 @@ class PaymentController {
             req.socket.remoteAddress ||
             "";
         const pathEnv = req.pathEnvironment;
-        const rateKey = `rate:process:${ipAddress}`;
-        const allowed = await this.redisClient.checkRateLimit(rateKey, 5, 60);
-        if (!allowed) {
+        const rateIpKey = `rate:ip:process:${ipAddress}`;
+        const ipAllowed = await this.redisClient.checkRateLimit(rateIpKey, 300, 60);
+        if (!ipAllowed) {
             logger_1.SecurityLogger.rateLimitExceeded(ipAddress, "/process-payment");
             return res.status(429).json({
-                error: "Too many payment attempts",
+                error: "Too many requests",
             });
         }
         const idempotencyKey = req.headers["idempotency-key"];
@@ -240,6 +248,9 @@ class PaymentController {
                     amount: result.amount,
                     fee: result.fee,
                     netAmount: result.netAmount,
+                    failureReason: result.failureReason,
+                    failureCode: result.failureCode,
+                    intelligence: result.intelligence,
                 },
             });
         }
@@ -247,35 +258,6 @@ class PaymentController {
             logger_1.PaymentLogger.paymentFailed(req.body.paymentIntentId, error.message);
             res.status(400).json({
                 success: false,
-                error: error.message,
-            });
-        }
-    }
-    async recoverPayment(req, res) {
-        const pathEnv = req.pathEnvironment;
-        try {
-            const paymentIntentId = req.params.id;
-            if (!paymentIntentId) {
-                return res.status(400).json({
-                    success: false,
-                    error: "Payment Intent ID is required",
-                });
-            }
-            const result = await this.paymentService.recoverPaymentIntent(paymentIntentId, pathEnv);
-            res.json({
-                success: true,
-                environment: pathEnv,
-                data: result,
-            });
-        }
-        catch (error) {
-            logger_1.Logger.error("Failed to recover payment intent", {
-                error: error.message,
-                environment: pathEnv,
-            });
-            res.status(400).json({
-                success: false,
-                environment: pathEnv,
                 error: error.message,
             });
         }

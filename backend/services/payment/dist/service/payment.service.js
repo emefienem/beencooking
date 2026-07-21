@@ -29,9 +29,6 @@ class PaymentService {
         this.kafka = kafka;
         this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
         this.actorService = new payment_actor_service_1.PaymentActorService(shardRouter, redis);
-        risk_service_1.RiskScoringService.initialize(shardRouter, redis);
-        // WebhookService.initialize(shardRouter, redis);
-        system_flag_guard_1.SystemFlagGuard.initialize();
     }
     getMerchantCurrency(merchant, environment) {
         return environment === "LIVE"
@@ -241,6 +238,12 @@ class PaymentService {
             });
             return intent;
         });
+        this.redis
+            .set(`payment:intent:${paymentIntent.id}`, merchantUserId, 86400)
+            .catch((err) => logger_1.Logger.warn("Failed to cache payment intent locator", {
+            paymentIntentId: paymentIntent.id,
+            error: err.message,
+        }));
         const flags = {
             risk: system_flag_guard_1.SystemFlagGuard.isRiskEngineEnabled(),
             webhooks: system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled(),
@@ -264,11 +267,29 @@ class PaymentService {
         };
     }
     quickRiskEstimate(amount, country) {
-        // pure in-memory logic, zero I/O — a coarse pre-screen only
-        const score = amount >= 200000 ? 60 : amount >= 50000 ? 35 : 10;
+        let score;
+        if (amount >= 200000) {
+            score = 60;
+        }
+        else if (amount >= 50000) {
+            score = 30;
+        }
+        else {
+            score = 10;
+        }
+        let level;
+        if (score >= 80) {
+            level = prisma_1.RiskLevel.HIGH;
+        }
+        else if (score >= 60) {
+            level = prisma_1.RiskLevel.MEDIUM;
+        }
+        else {
+            level = prisma_1.RiskLevel.LOW;
+        }
         return {
             score,
-            level: score >= 60 ? "MEDIUM" : "LOW",
+            level,
             recommendation: "APPROVE",
             signals: [],
         };
@@ -310,17 +331,80 @@ class PaymentService {
         await system_flag_guard_1.SystemFlagGuard.checkFlags(["maintenance", "payments"]);
         mark("flagCheck");
         const lockKey = `intent:confirm:${paymentIntentId}`;
-        const lock = await this.redis.acquireLock(lockKey, 30); // 30 sec lock
+        const lock = await this.redis.acquireLock(lockKey, 30);
         mark("lockAcquire");
         if (!lock)
             throw new Error("Intent already locked");
+        const expectedEnv = pathEnvironment === "live" ? "LIVE" : "TEST";
+        const now = new Date();
         try {
-            // global lookup
+            const updateResult = await this.shardRouter.executeGlobal(async (db) => {
+                const result = await db.paymentIntent.updateMany({
+                    where: {
+                        id: paymentIntentId,
+                        status: prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
+                        environment: expectedEnv,
+                        expiresAt: { gt: now },
+                    },
+                    data: {
+                        status: prisma_1.PaymentIntentStatus.PROCESSING,
+                        confirmedAt: now,
+                        processingStartedAt: now,
+                    },
+                });
+                // must return null on a miss (see executeGlobal note above), not {count: 0}
+                return result.count > 0 ? result : null;
+            });
+            mark("conditionalUpdate");
+            if (updateResult && updateResult.count > 0) {
+                // we already know exactly what we wrote — no re-fetch needed.
+                const updated = {
+                    id: paymentIntentId,
+                    status: prisma_1.PaymentIntentStatus.PROCESSING,
+                    confirmedAt: now,
+                    environment: expectedEnv,
+                };
+                this.shardRouter
+                    .executeGlobal(async (db) => {
+                    const row = await db.paymentIntent.findUnique({
+                        where: { id: paymentIntentId },
+                        select: { merchantId: true },
+                    });
+                    return row ?? null;
+                })
+                    .then((row) => {
+                    logger_1.AuditLogger.audit("payment.intent.confirmed", {
+                        actor: "system",
+                        actorType: "SYSTEM",
+                        paymentIntentId,
+                        merchantId: row?.merchantId,
+                        environment: expectedEnv,
+                    });
+                })
+                    .catch((err) => logger_1.Logger.warn("Failed to audit-log payment.intent.confirmed", {
+                    paymentIntentId,
+                    error: err.message,
+                }));
+                mark("auditDispatched");
+                logger_1.Logger.info("confirmPaymentIntent perf", {
+                    paymentIntentId,
+                    totalMs: Math.round(marks["auditDispatched"] * 100) / 100,
+                    deltasMs: {
+                        flagCheck: Math.round(marks["flagCheck"] * 100) / 100,
+                        lockAcquire: Math.round((marks["lockAcquire"] - marks["flagCheck"]) * 100) /
+                            100,
+                        conditionalUpdate: Math.round((marks["conditionalUpdate"] - marks["lockAcquire"]) * 100) / 100,
+                        auditDispatched: Math.round((marks["auditDispatched"] - marks["conditionalUpdate"]) * 100) / 100,
+                    },
+                    path: "happy",
+                });
+                return updated;
+            }
+            // failure path — only now pay the extra round trip to explain why.
             const intent = await this.shardRouter.executeGlobal(async (db) => {
                 const candidate = await db.paymentIntent.findUnique({
                     where: { id: paymentIntentId },
                     select: {
-                        id: true,
                         status: true,
                         expiresAt: true,
                         environment: true,
@@ -328,32 +412,20 @@ class PaymentService {
                         merchant: { select: { userId: true } },
                     },
                 });
-                if (!candidate)
-                    return null;
-                return {
-                    id: candidate.id,
-                    status: candidate.status,
-                    expiresAt: candidate.expiresAt,
-                    environment: candidate.environment,
-                    merchantId: candidate.merchantId,
-                    merchantUserId: candidate.merchant.userId,
-                };
+                return candidate ?? null;
             });
-            mark("globalLookup");
+            mark("failureLookup");
             if (!intent)
                 throw new Error("Payment intent not found");
             const intentEnv = intent.environment === "LIVE" ? "live" : "test";
             if (intentEnv !== pathEnvironment) {
                 throw new Error(`Environment mismatch: intent is ${intent.environment}, request is ${pathEnvironment.toUpperCase()}`);
             }
-            if (intent.expiresAt < new Date()) {
-                await this.shardRouter.executeScoped(intent.merchantUserId, async (db) => {
+            if (intent.expiresAt < now) {
+                await this.shardRouter.executeScoped(intent.merchant.userId, async (db) => {
                     await db.paymentIntent.update({
                         where: { id: paymentIntentId },
-                        data: {
-                            status: prisma_1.PaymentIntentStatus.EXPIRED,
-                            expiresAt: new Date(),
-                        },
+                        data: { status: prisma_1.PaymentIntentStatus.EXPIRED, expiresAt: now },
                     });
                 });
                 logger_1.AuditLogger.audit("payment.intent.expired", {
@@ -365,54 +437,18 @@ class PaymentService {
                 });
                 throw new Error("Payment intent expired");
             }
-            if (intent.status !== prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION)
-                throw new Error(`Payment intent already ${intent.status.toLowerCase()}`);
-            mark("expiryCheck");
-            // update using merchantUserId as shard key
-            const updated = await this.shardRouter.executeScoped(intent.merchantUserId, async (db) => {
-                const result = db.paymentIntent.update({
-                    where: {
-                        id: paymentIntentId,
-                        status: prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION, //ß
-                    },
-                    data: {
-                        status: prisma_1.PaymentIntentStatus.PROCESSING,
-                        confirmedAt: new Date(),
-                        processingStartedAt: new Date(),
-                    },
-                    select: {
-                        id: true,
-                        status: true,
-                        confirmedAt: true,
-                        environment: true,
-                    }, // avoid FK errors
-                });
-                logger_1.AuditLogger.audit("payment.intent.confirmed", {
-                    actor: "system",
-                    actorType: "SYSTEM",
-                    paymentIntentId,
-                    merchantId: intent.merchantId,
-                    oldStatus: intent.status,
-                    environment: intent.environment,
-                });
-                return result;
-            });
-            mark("updateScoped");
             logger_1.Logger.info("confirmPaymentIntent perf", {
                 paymentIntentId,
-                totalMs: Math.round(marks["updateScoped"] * 100) / 100,
+                totalMs: Math.round(marks["failureLookup"] * 100) / 100,
                 deltasMs: {
                     flagCheck: Math.round(marks["flagCheck"] * 100) / 100,
                     lockAcquire: Math.round((marks["lockAcquire"] - marks["flagCheck"]) * 100) / 100,
-                    globalLookup: Math.round((marks["globalLookup"] - marks["lockAcquire"]) * 100) /
-                        100,
-                    expiryCheck: Math.round((marks["expiryCheck"] - marks["globalLookup"]) * 100) /
-                        100,
-                    updateScoped: Math.round((marks["updateScoped"] - marks["expiryCheck"]) * 100) /
-                        100,
+                    conditionalUpdate: Math.round((marks["conditionalUpdate"] - marks["lockAcquire"]) * 100) / 100,
+                    failureLookup: Math.round((marks["failureLookup"] - marks["conditionalUpdate"]) * 100) / 100,
                 },
+                path: "failure",
             });
-            return updated;
+            throw new Error(`Payment intent already ${intent.status.toLowerCase()}`);
         }
         finally {
             await this.redis.releaseLock(lockKey, lock);
@@ -467,17 +503,8 @@ class PaymentService {
                 merchantId: intent.merchantId,
                 status: intent.status,
             });
-            // webhook
-            // await WebhookService.sendWebhook(
-            //   {
-            //     event: WebhookService.EVENTS.PAYMENT_CANCELLED,
-            //     merchantId: intent.merchantId,
-            //     data: { id: paymentIntentId },
-            //   },
-            //   intent.environment,
-            // );
             // PUBLISH EVENT INSTEAD OF DIRECT WEBHOOK CALL
-            const shouldPublishEvents = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
+            const shouldPublishEvents = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
             if (shouldPublishEvents) {
                 try {
                     await this.kafka.publishPaymentCancelled(paymentIntentId, intent.merchantId, {
@@ -521,29 +548,90 @@ class PaymentService {
         if (!lock)
             throw new Error("Payment already processing");
         try {
-            const paymentIntent = await this.shardRouter.executeGlobal(async (db) => {
-                const found = await db.paymentIntent.findUnique({
-                    where: { id: paymentIntentId },
-                    include: { paymentActor: true, merchant: true, riskScore: true },
+            // parallelize: locator lookup + country lookup are independent of
+            // each other, so no reason to pay their cost sequentially.
+            const [cachedMerchantUserId, country] = await Promise.all([
+                this.redis.get(`payment:intent:${paymentIntentId}`),
+                this.getCachedCountryFromIP(ipAddress),
+            ]);
+            mark("countryAndLocatorLookup");
+            const selectShape = {
+                id: true,
+                amount: true,
+                currency: true,
+                status: true,
+                merchantId: true,
+                paymentActorId: true,
+                expiresAt: true,
+                environment: true,
+                merchantCustomerRef: true,
+                merchant: {
+                    select: {
+                        id: true,
+                        userId: true,
+                        isVerified: true,
+                        kycStatus: true,
+                        liveBalance: true,
+                        testBalance: true,
+                    },
+                },
+                riskScore: {
+                    select: {
+                        id: true,
+                        score: true,
+                        level: true,
+                    },
+                },
+            };
+            let paymentIntent = null;
+            if (cachedMerchantUserId) {
+                paymentIntent = await this.shardRouter.executeScoped(cachedMerchantUserId, async (db) => {
+                    const found = await db.paymentIntent.findUnique({
+                        where: { id: paymentIntentId },
+                        select: selectShape,
+                    });
+                    if (!found)
+                        return null;
+                    return { ...found, merchantUserId: found.merchant.userId };
                 });
-                if (!found)
-                    return null;
-                return {
-                    ...found,
-                    merchantUserId: found.merchant.userId,
-                };
-            });
+                if (!paymentIntent) {
+                    logger_1.Logger.warn("Cached payment intent locator was stale, falling back to global lookup", { paymentIntentId, cachedMerchantUserId });
+                }
+            }
+            if (!paymentIntent) {
+                // Fallback: cache miss or stale locator — authoritative scan, then
+                // re-cache so subsequent requests for this intent hit the fast path.
+                paymentIntent = await this.shardRouter.executeGlobal(async (db) => {
+                    const found = await db.paymentIntent.findUnique({
+                        where: { id: paymentIntentId },
+                        select: selectShape,
+                    });
+                    if (!found)
+                        return null;
+                    return { ...found, merchantUserId: found.merchant.userId };
+                });
+                if (paymentIntent) {
+                    this.redis
+                        .set(`payment:intent:${paymentIntentId}`, paymentIntent.merchantUserId, 86400)
+                        .catch((err) => logger_1.Logger.warn("Failed to re-cache payment intent locator", {
+                        paymentIntentId,
+                        error: err.message,
+                    }));
+                }
+            }
             mark("globalLookup");
             if (!paymentIntent)
                 throw new Error("Payment intent not found");
             if (!paymentIntent.paymentActorId)
                 throw new Error("Payment actor not found");
+            const merchantAllowed = await this.redis.checkRateLimit(`rate:merchant:${paymentIntent.merchantId}:${pathEnvironment}:process`, 1000, 60);
+            if (!merchantAllowed)
+                throw new Error("Merchant rate limit exceeded");
             const merchantUserId = paymentIntent.merchantUserId;
             const intentEnv = paymentIntent.environment === "LIVE" ? "live" : "test";
             if (intentEnv !== pathEnvironment) {
                 throw new Error(`Environment mismatch: intent is ${paymentIntent.environment}, request is ${pathEnvironment.toUpperCase()}`);
             }
-            const country = await this.getCachedCountryFromIP(ipAddress);
             mark("countryLookup");
             const shouldRunRiskEngine = system_flag_guard_1.SystemFlagGuard.isRiskEngineEnabled();
             let finalRisk;
@@ -555,6 +643,7 @@ class PaymentService {
                     amount: Number(paymentIntent.amount),
                     currency: paymentIntent.currency,
                     ipAddress,
+                    userAgent,
                     country,
                     deviceFingerprint,
                 }, merchantUserId);
@@ -646,7 +735,6 @@ class PaymentService {
             }
             else {
                 // REAL rails for LIVE environment
-                // This would be where you call your actual payment processor
                 gateway = {
                     success: true, // Placeholder
                 };
@@ -655,42 +743,66 @@ class PaymentService {
             if (!gateway)
                 throw new Error("Payment gateway was not executed");
             const transactionId = crypto_1.default.randomUUID();
-            const status = gateway?.success ? "SUCCEEDED" : "FAILED";
+            const gatewaySucceeded = !!gateway?.success;
+            const blocked = finalRisk.level === prisma_1.RiskLevel.BLOCKED;
+            const finalStatus = blocked
+                ? prisma_1.PaymentIntentStatus.FAILED
+                : gatewaySucceeded
+                    ? prisma_1.PaymentIntentStatus.SUCCEEDED
+                    : prisma_1.PaymentIntentStatus.FAILED;
             const now = new Date();
+            // Check blocked BEFORE opening the DB transaction — no point starting
+            // a transaction just to immediately throw inside it. Still needs the
+            // same conditional guard (only transition from a processable state).
+            if (blocked) {
+                logger_1.SecurityLogger.suspiciousActivity("Payment blocked by Phase 2 risk scoring", {
+                    paymentIntentId,
+                    riskScore: finalRisk.score,
+                    riskLevel: finalRisk.level,
+                    recommendation: finalRisk.recommendation,
+                    customerIp: ipAddress,
+                });
+                await this.shardRouter.executeScoped(merchantUserId, async (db) => {
+                    await db.paymentIntent.updateMany({
+                        where: {
+                            id: paymentIntentId,
+                            status: {
+                                in: [
+                                    prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
+                                    prisma_1.PaymentIntentStatus.PROCESSING,
+                                ],
+                            },
+                        },
+                        data: { status: prisma_1.PaymentIntentStatus.FAILED, paymentMethod },
+                    });
+                });
+                throw new Error("Payment blocked due to high risk");
+            }
             const result = await this.shardRouter.executeScoped(merchantUserId, async (db) => db.$transaction(async (tx) => {
-                const intent = await tx.paymentIntent.findUnique({
-                    where: { id: paymentIntentId },
-                    select: {
-                        id: true,
-                        status: true,
-                        merchantId: true,
-                        riskScore: true,
+                const tUpdate0 = performance.now();
+                const introUpdate = await tx.paymentIntent.updateMany({
+                    where: {
+                        id: paymentIntentId,
+                        status: {
+                            in: [
+                                prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
+                                prisma_1.PaymentIntentStatus.PROCESSING,
+                            ],
+                        },
+                    },
+                    data: {
+                        status: finalStatus,
+                        paymentMethod,
+                        capturedAt: gatewaySucceeded ? now : null,
                     },
                 });
-                if (!intent)
-                    throw new Error("Payment intent not found");
-                if (intent.status === prisma_1.PaymentIntentStatus.SUCCEEDED ||
-                    intent.status === prisma_1.PaymentIntentStatus.FAILED) {
-                    throw new Error(`Payment already ${intent.status.toLowerCase()}`);
+                logger_1.Logger.info("tx.updateMany", {
+                    ms: performance.now() - tUpdate0,
+                });
+                if (introUpdate.count === 0) {
+                    throw new Error("Payment intent not in a processable state");
                 }
-                if (intent.status !== prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION &&
-                    intent.status !== prisma_1.PaymentIntentStatus.PROCESSING) {
-                    throw new Error(`Invalid state: ${intent.status}`);
-                }
-                if (finalRisk.level === prisma_1.RiskLevel.BLOCKED) {
-                    await tx.paymentIntent.update({
-                        where: { id: paymentIntentId },
-                        data: { status: prisma_1.PaymentIntentStatus.FAILED },
-                    });
-                    logger_1.SecurityLogger.suspiciousActivity("Payment blocked by Phase 2 risk scoring", {
-                        paymentIntentId,
-                        riskScore: finalRisk.score,
-                        riskLevel: finalRisk.level,
-                        recommendation: finalRisk.recommendation,
-                        customerIp: ipAddress,
-                    });
-                    throw new Error("Payment blocked due to high risk");
-                }
+                const tCreate0 = performance.now();
                 await tx.transaction.create({
                     data: {
                         id: transactionId,
@@ -702,7 +814,7 @@ class PaymentService {
                         netAmount,
                         currency,
                         environment,
-                        status,
+                        status: finalStatus,
                         paymentMethod,
                         cardLast4: paymentMethod === prisma_1.PaymentMethod.CARD ? cardLast4 : null,
                         cardBrand: paymentMethod === prisma_1.PaymentMethod.CARD ? cardBrand : null,
@@ -713,8 +825,10 @@ class PaymentService {
                         senderAccountMasked: paymentMethod === prisma_1.PaymentMethod.BANK_TRANSFER
                             ? senderAccountLast4
                             : null,
-                        failureReason: gateway.success ? null : gateway.failureReason,
-                        failureCode: gateway.success ? null : gateway.failureCode,
+                        failureReason: gatewaySucceeded
+                            ? null
+                            : gateway.failureReason,
+                        failureCode: gatewaySucceeded ? null : gateway.failureCode,
                         ipAddress,
                         userAgent,
                         riskScore,
@@ -730,31 +844,26 @@ class PaymentService {
                         processedAt: now,
                     },
                 });
-                await tx.paymentIntent.update({
-                    where: { id: paymentIntentId },
-                    data: {
-                        status,
-                        paymentMethod,
-                        capturedAt: gateway.success ? now : null,
-                    },
+                logger_1.Logger.info("tx.transaction.create", {
+                    ms: performance.now() - tCreate0,
                 });
-                if (gateway.success) {
+                if (gatewaySucceeded) {
                     const balanceField = this.getBalanceField(environment);
-                    const currentMerchant = await tx.merchant.findUnique({
-                        where: { id: merchantId },
-                        select: { [balanceField]: true },
-                    });
-                    if (!currentMerchant)
-                        throw new Error("Merchant not found");
-                    const balanceBefore = Number(currentMerchant[balanceField]);
-                    const balanceAfter = balanceBefore + netAmount;
-                    await tx.merchant.update({
+                    const tMerchant0 = performance.now();
+                    const updatedMerchant = await tx.merchant.update({
                         where: { id: merchantId },
                         data: {
-                            [balanceField]: balanceAfter,
+                            [balanceField]: { increment: netAmount },
                             updatedAt: now,
                         },
+                        select: { [balanceField]: true },
                     });
+                    logger_1.Logger.info("tx.merchant.update", {
+                        ms: performance.now() - tMerchant0,
+                    });
+                    const balanceAfter = Number(updatedMerchant[balanceField]);
+                    const balanceBefore = balanceAfter - netAmount;
+                    const tLog0 = performance.now();
                     await tx.balanceLog.create({
                         data: {
                             merchantId,
@@ -766,19 +875,29 @@ class PaymentService {
                             createdAt: now,
                         },
                     });
+                    logger_1.Logger.info("tx.balanceLog.create", {
+                        ms: performance.now() - tLog0,
+                    });
                 }
                 return {
                     transactionId,
-                    status: status,
+                    status: finalStatus,
                     environment,
                     amount,
                     fee,
                     netAmount,
+                    intelligence: {
+                        risk: {
+                            score: finalRisk.score,
+                            level: finalRisk.level,
+                            recommendation: finalRisk.recommendation,
+                            signals: finalRisk.signals,
+                            summary: finalRisk.summary,
+                            rulesTriggered: finalRisk.rulesTriggered,
+                        },
+                    },
                 };
-            }, {
-                maxWait: 10000,
-                timeout: 15000,
-            }));
+            }, { maxWait: 10000, timeout: 15000 }));
             mark("dbTransaction");
             if (paymentActorId) {
                 this.actorService
@@ -797,56 +916,6 @@ class PaymentService {
                 amount: result.amount,
             });
             logger_1.PaymentLogger.paymentCompleted(paymentIntentId, result.transactionId, result.amount);
-            // // PUBLISH EVENTS INSTEAD OF DIRECT WEBHOOK CALLS
-            // const shouldPublishEvents = SystemFlagGuard.isWebhooksEnabled();
-            // if (shouldPublishEvents) {
-            //   try {
-            //     if (gateway.success && this.kafka) {
-            //       this.kafka.publishPaymentSucceeded(
-            //         result.transactionId,
-            //         paymentIntentId,
-            //         merchantId,
-            //         {
-            //           amount,
-            //           currency,
-            //           paymentMethod,
-            //           merchantCustomerRef: paymentIntent.merchantCustomerRef,
-            //           environment,
-            //           processedAt: now,
-            //         },
-            //       );
-            //       Logger.info("Payment succeeded event published", {
-            //         transactionId: result.transactionId,
-            //       });
-            //     } else {
-            //       await this.kafka.publishPaymentFailed(
-            //         paymentIntentId,
-            //         merchantId,
-            //         gateway.failureReason || "Payment failed",
-            //         {
-            //           transactionId: result.transactionId,
-            //           amount,
-            //           currency,
-            //           failureCode: gateway.failureCode,
-            //           environment,
-            //         },
-            //       );
-            //       Logger.info("Payment failed event published", {
-            //         paymentIntentId,
-            //         transactionId: result.transactionId,
-            //       });
-            //     }
-            //   } catch (kafkaError: any) {
-            //     Logger.error("Failed to publish payment event", {
-            //       error: kafkaError.message,
-            //       transactionId: result.transactionId,
-            //     });
-            //   }
-            // } else {
-            //   Logger.info("Event publishing disabled - skipping", {
-            //     transactionId: result.transactionId,
-            //   });
-            // }
             this.publishPaymentEventAsync(gateway, result, paymentIntentId, merchantId, paymentMethod, paymentIntent.merchantCustomerRef, currency, now).catch((err) => logger_1.Logger.error("Payment event publish dispatch failed", {
                 error: err.message,
             }));
@@ -857,8 +926,8 @@ class PaymentService {
                 deltasMs: {
                     flagCheck: Math.round(marks["flagCheck"] * 100) / 100,
                     lockAcquire: Math.round((marks["lockAcquire"] - marks["flagCheck"]) * 100) / 100,
-                    globalLookup: Math.round((marks["globalLookup"] - marks["lockAcquire"]) * 100) /
-                        100,
+                    countryAndLocatorLookup: Math.round((marks["countryAndLocatorLookup"] - marks["lockAcquire"]) * 100) / 100,
+                    globalLookup: Math.round((marks["globalLookup"] - marks["countryAndLocatorLookup"]) * 100) / 100,
                     countryLookup: Math.round((marks["countryLookup"] - marks["globalLookup"]) * 100) /
                         100,
                     riskScoring: Math.round((marks["riskScoring"] - marks["countryLookup"]) * 100) /
@@ -941,37 +1010,6 @@ class PaymentService {
             });
         }
     }
-    async recoverPaymentIntent(paymentIntentId, pathEnvironment) {
-        const intent = await this.shardRouter.executeGlobal((db) => db.paymentIntent.findUnique({
-            where: { id: paymentIntentId },
-            include: { merchant: true, transaction: true },
-        }));
-        if (!intent)
-            throw new Error("Payment intent not found");
-        if (intent.transaction)
-            return { status: intent.status }; // already resolved
-        const intentEnv = intent.environment === "LIVE" ? "live" : "test";
-        if (intentEnv !== pathEnvironment)
-            throw new Error("Environment mismatch");
-        if (intent.status !== prisma_1.PaymentIntentStatus.PROCESSING) {
-            return { status: intent.status };
-        }
-        const expired = intent.processingStartedAt &&
-            Date.now() - intent.processingStartedAt.getTime() > 2 * 60 * 1000;
-        if (!expired) {
-            return { status: prisma_1.PaymentIntentStatus.PROCESSING };
-        }
-        await this.shardRouter.executeScoped(intent.merchant.userId, async (db) => {
-            await db.paymentIntent.update({
-                where: { id: paymentIntentId },
-                data: {
-                    status: prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
-                    processingStartedAt: null,
-                },
-            });
-        });
-        return { status: prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION };
-    }
     async getPublicPaymentIntent(id, pathEnvironment) {
         const intent = await this.shardRouter.executeGlobal(async (db) => {
             return db.paymentIntent.findFirst({
@@ -1011,26 +1049,49 @@ class PaymentService {
     }
     // ==================== HELPERS ====================
     static async simulatePaymentGateway(amount, method, options, riskScore) {
-        await new Promise((r) => setTimeout(r, 500 + Math.random() * 700));
-        if (options?.forceOutcome === "success") {
-            return { success: true };
+        const latency = Number(process.env.SIMULATED_GATEWAY_LATENCY_MS ?? "0");
+        if (latency > 0) {
+            await new Promise((resolve) => setTimeout(resolve, latency));
         }
-        if (options?.forceOutcome === "fail") {
+        const failureMessages = {
+            [payment_types_1.PaymentFailureCode.INSUFFICIENT_FUNDS]: "The account has insufficient funds.",
+            [payment_types_1.PaymentFailureCode.CARD_DECLINED]: "The card was declined by the issuing bank.",
+            [payment_types_1.PaymentFailureCode.INVALID_CARD]: "The card details provided are invalid.",
+            [payment_types_1.PaymentFailureCode.EXPIRED_CARD]: "The card has expired.",
+            [payment_types_1.PaymentFailureCode.NETWORK_ERROR]: "A network error occurred while processing the payment.",
+            [payment_types_1.PaymentFailureCode.FRAUD_SUSPECTED]: "The payment was declined because fraud was suspected.",
+            [payment_types_1.PaymentFailureCode.RISK_BLOCKED]: "The payment was blocked by the payment risk engine.",
+            [payment_types_1.PaymentFailureCode.GATEWAY_ERROR]: "The payment gateway encountered an unexpected error.",
+        };
+        // Force success
+        if (options?.forceOutcome === "success") {
             return {
-                success: false,
-                failureCode: options.forceFailureCode ?? payment_types_1.PaymentFailureCode.GATEWAY_ERROR,
-                failureReason: "Simulated failure",
+                success: true,
             };
         }
-        let failureRate = 0.05;
-        if (riskScore) {
-            if (riskScore > 80)
-                failureRate = 0.3;
-            else if (riskScore > 60)
-                failureRate = 0.15;
-            else if (riskScore > 40)
-                failureRate = 0.1;
+        // Force failure
+        if (options?.forceOutcome === "fail") {
+            const failureCode = options.forceFailureCode ?? payment_types_1.PaymentFailureCode.GATEWAY_ERROR;
+            return {
+                success: false,
+                failureCode,
+                failureReason: failureMessages[failureCode],
+            };
         }
+        // Default failure probability
+        let failureRate = 0.05;
+        if (riskScore !== undefined) {
+            if (riskScore > 80) {
+                failureRate = 0.3;
+            }
+            else if (riskScore > 60) {
+                failureRate = 0.15;
+            }
+            else if (riskScore > 40) {
+                failureRate = 0.1;
+            }
+        }
+        // Random failure
         if (Math.random() < failureRate) {
             const failures = [
                 payment_types_1.PaymentFailureCode.INSUFFICIENT_FUNDS,
@@ -1046,10 +1107,13 @@ class PaymentService {
             return {
                 success: false,
                 failureCode,
-                failureReason: "Simulated gateway failure",
+                failureReason: failureMessages[failureCode],
             };
         }
-        return { success: true };
+        // Success
+        return {
+            success: true,
+        };
     }
     isPrivateOrLoopback(ip) {
         return (ip === "127.0.0.1" ||

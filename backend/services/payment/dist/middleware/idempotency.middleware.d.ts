@@ -7,7 +7,7 @@ export declare class IdempotencyMiddleware {
     process<T>(key: string, scopeId: string, endpoint: string, requestBody: unknown, operation: () => Promise<T>): Promise<T>;
     private redisKey;
     /**
-     * Mirrors the idempotency record to Postgres for durability/audit purposes.
+     * mirrors the idempotency record to Postgres for durability/audit purposes.
      * Redis is the source of truth for the hot path; this is best-effort in
      * case Redis is flushed/restarted, or for reporting/debugging.
      */
