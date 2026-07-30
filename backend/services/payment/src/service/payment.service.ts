@@ -2,8 +2,10 @@ import crypto from "crypto";
 import {
   Currency,
   Environment,
+  MerchantTier,
   PaymentIntentStatus,
   PaymentMethod,
+  PaymentType,
   Prisma,
   RiskLevel,
 } from "@shared/generated/prisma";
@@ -19,9 +21,9 @@ import {
 } from "@shared/logger/logger";
 import { RiskScoringService } from "../risk/risk.service";
 // import { WebhookService } from "@shared/domain/webhook/webhook.service";
-import { velocityCheckService } from "../cache/velocity-check";
+import { velocityCheckService } from "@shared/database/velocity-check";
 import ipinfo from "ipinfo";
-import { CacheService } from "../cache/cache.service";
+import { CacheService } from "@shared/database/cache-service";
 import { PaymentActorService } from "./payment.actor.service";
 import {
   CreatePaymentIntentInput,
@@ -37,6 +39,8 @@ import { SupportedCountry } from "@shared/domain/country/country.config";
 import { inferDeviceType } from "@shared/utils/helper";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { IPReputationService } from "../risk/ipreputation";
+import { StripeService } from "src/gateway/stripe.service";
+import { Stripe } from "stripe/cjs/stripe.core";
 
 export class PaymentService {
   private static readonly FEE_PERCENTAGE = 0.029;
@@ -49,6 +53,7 @@ export class PaymentService {
     private shardRouter: ShardRouter,
     private redis: RedisClient,
     private kafka: KafkaProducer,
+    private stripeService: StripeService,
   ) {
     this.cacheService = new CacheService(redis, shardRouter);
     this.actorService = new PaymentActorService(shardRouter, redis);
@@ -225,6 +230,9 @@ export class PaymentService {
       senderName,
       merchantCustomerRef,
       metadata,
+      paymentType,
+      subscriptionId,
+      isInitialSubscriptionPayment,
     } = input;
 
     // --- perf instrumentation ---
@@ -268,15 +276,20 @@ export class PaymentService {
 
     const quickRisk = this.quickRiskEstimate(amount, customerCountry);
 
+    let merchantTierForRisk: MerchantTier | undefined;
     const paymentIntent = await this.shardRouter.executeScoped(
       merchantUserId,
       async (db) => {
         const tScope0 = performance.now();
 
         const merchant = await this.cacheService.getMerchant(merchantId);
-
         if (!merchant) throw new Error(`Merchant not found: ${merchantId}`);
-
+        merchantTierForRisk = merchant.tier;
+        Logger.info("Merchant loaded", {
+          tier: merchant.tier,
+          isVerified: merchant.isVerified,
+          mode: merchant.mode,
+        });
         const merchantMode = EnvironmentResolver.resolve(merchant);
         if (merchantMode === MerchantMode.SUSPENDED) {
           throw new Error("This account is suspended");
@@ -350,6 +363,9 @@ export class PaymentService {
             status: PaymentIntentStatus.REQUIRES_CONFIRMATION,
             environment,
             expiresAt,
+            paymentType: paymentType ?? PaymentType.ONE_TIME,
+            subscriptionId: subscriptionId ?? null,
+            isInitialSubscriptionPayment: isInitialSubscriptionPayment ?? false,
           },
         });
 
@@ -394,6 +410,7 @@ export class PaymentService {
       customerCountry,
       deviceFingerprint,
       merchantCustomerRef,
+      merchantTierForRisk,
     ).catch((err) =>
       Logger.error("post-create background work failed", {
         intentId: paymentIntent.id,
@@ -403,6 +420,282 @@ export class PaymentService {
 
     Logger.info("createPaymentIntent perf", {
       paymentIntentId: paymentIntent.id,
+      durationMs: Math.round(performance.now() - start),
+    });
+
+    return {
+      id: paymentIntent.id,
+      amount: paymentIntent.amount,
+      currency: paymentIntent.currency,
+      status: paymentIntent.status,
+      environment: paymentIntent.environment,
+      riskAnalysis: quickRisk,
+      expiresAt: paymentIntent.expiresAt,
+    };
+  }
+  async createPaymentIntentScoped(
+    db: any,
+    input: CreatePaymentIntentInput,
+    environment: Environment,
+    merchantUserId: string,
+  ) {
+    const {
+      merchantId,
+      amount,
+      description,
+      ipAddress,
+      deviceFingerprint,
+      userAgent,
+      bankAccountNumber,
+      senderName,
+      merchantCustomerRef,
+      metadata,
+      paymentType,
+      subscriptionId,
+      isInitialSubscriptionPayment,
+    } = input;
+
+    const start = performance.now();
+
+    await SystemFlagGuard.checkFlags(["maintenance", "payments"]);
+
+    /*
+     * IMPORTANT:
+     *
+     * merchantUserId is already the canonical shard key.
+     *
+     * We do NOT:
+     *   - resolve merchantUserId again
+     *   - call executeScoped() again
+     *   - open another shard scope
+     */
+
+    const customerCountry = await this.getCachedCountryFromIP(ipAddress);
+
+    /*
+     * Create/find actor on the SAME shard.
+     */
+    const { id: paymentActorId } =
+      await this.actorService.findOrCreatePaymentActor(
+        {
+          deviceFingerprint,
+          ipAddress,
+          bankAccountNumber,
+          senderName,
+          country: customerCountry,
+          userAgent,
+        },
+        merchantUserId,
+      );
+
+    if (deviceFingerprint) {
+      this.linkDeviceToActor(
+        paymentActorId,
+        deviceFingerprint,
+        merchantUserId,
+        userAgent,
+      ).catch((err) =>
+        Logger.warn("Device link failed", {
+          paymentActorId,
+          error: err.message,
+        }),
+      );
+    }
+
+    const quickRisk = this.quickRiskEstimate(amount, customerCountry);
+
+    /*
+     * Merchant lookup.
+     *
+     * This is only a cache lookup. If your cache misses and
+     * getMerchant() internally calls executeScoped(), that
+     * would re-enter the shard. For this scoped version,
+     * prefer reading the merchant directly from `db`.
+     */
+    const merchant = await db.merchant.findUnique({
+      where: {
+        id: merchantId,
+      },
+    });
+
+    if (!merchant) {
+      throw new Error(`Merchant not found: ${merchantId}`);
+    }
+
+    /*
+     * Merchant validation.
+     */
+    Logger.info("Merchant loaded", {
+      tier: merchant.tier,
+      isVerified: merchant.isVerified,
+      mode: merchant.mode,
+    });
+
+    const merchantMode = EnvironmentResolver.resolve(merchant);
+
+    if (merchantMode === MerchantMode.SUSPENDED) {
+      throw new Error("This account is suspended");
+    }
+
+    if (environment === Environment.LIVE) {
+      if (!merchant.isVerified) {
+        throw new Error("Live payments require KYC approval");
+      }
+
+      if (merchantMode === MerchantMode.TEST) {
+        throw new Error(
+          "This account is in test mode. Complete KYC to process live payments",
+        );
+      }
+    }
+
+    /*
+     * Currency.
+     *
+     * If getMerchantCurrency() only needs merchant data,
+     * this is safe to call directly.
+     */
+    const currency = this.getMerchantCurrency(
+      merchant,
+      environment,
+    ) as Currency;
+
+    const merchantContext = buildMerchantContext(merchant);
+
+    const tierLimit = await this.cacheService.getTierLimit(
+      merchantContext.tier,
+    );
+
+    const velocityLimit = await this.cacheService.getVelocityLimit(
+      merchantContext.tier,
+    );
+
+    if (!tierLimit || !velocityLimit) {
+      throw new Error(`Limits not found for tier: ${merchant.tier}`);
+    }
+
+    if (amount > Number(tierLimit.maxAmount)) {
+      throw new Error(
+        `Amount ${amount} exceeds tier limit ${tierLimit.maxAmount}`,
+      );
+    }
+
+    /*
+     * Velocity check uses the SAME db client.
+     */
+    const stats = await this.cacheService.getCachedVelocityStats(
+      merchantId,
+      environment,
+      () => velocityCheckService.getVelocityStats(db, merchantId, environment),
+    );
+
+    const velocityCheck = velocityCheckService.checkAgainstLimits(
+      stats,
+      amount,
+      velocityLimit,
+      environment,
+    );
+
+    if (!velocityCheck.allowed) {
+      throw new Error(velocityCheck.reason || "Velocity limit exceeded");
+    }
+
+    const expiresAt = new Date(
+      Date.now() + PaymentService.INTENT_EXPIRY_MINUTES * 60000,
+    );
+
+    /*
+     * Create the payment intent on the CURRENT shard.
+     */
+    const paymentIntent = await db.paymentIntent.create({
+      data: {
+        merchantId,
+        paymentActorId,
+        merchantCustomerRef,
+
+        amount: new Decimal(amount),
+
+        currency,
+
+        description: description || "",
+
+        metadata: metadata ?? {},
+
+        status: PaymentIntentStatus.REQUIRES_CONFIRMATION,
+
+        environment,
+
+        expiresAt,
+
+        paymentType: paymentType ?? PaymentType.ONE_TIME,
+
+        subscriptionId: subscriptionId ?? null,
+
+        isInitialSubscriptionPayment: isInitialSubscriptionPayment ?? false,
+      },
+    });
+
+    AuditLogger.audit("payment.intent.created", {
+      actor: merchant.businessName,
+      actorType: "MERCHANT",
+      merchantId,
+      amount,
+      currency,
+      environment,
+      expiresAt,
+    });
+
+    /*
+     * Cache the payment-intent locator.
+     *
+     * The value is still merchantUserId because that is
+     * the canonical shard key.
+     */
+    this.redis
+      .set(`payment:intent:${paymentIntent.id}`, merchantUserId, 86400)
+      .catch((err) =>
+        Logger.warn("Failed to cache payment intent locator", {
+          paymentIntentId: paymentIntent.id,
+          error: err.message,
+        }),
+      );
+
+    /*
+     * Background work can happen after the DB operation.
+     * It receives merchantUserId directly.
+     */
+    const flags = {
+      risk: SystemFlagGuard.isRiskEngineEnabled(),
+
+      webhooks: SystemFlagGuard.isWebhooksEnabled(),
+    };
+
+    this.runBackgroundPostCreate(
+      paymentIntent.id,
+      paymentActorId,
+      merchantUserId,
+      merchantId,
+      amount,
+      paymentIntent.currency,
+      environment,
+      flags,
+      ipAddress,
+      customerCountry,
+      deviceFingerprint,
+      merchantCustomerRef,
+      merchant.tier,
+    ).catch((err) =>
+      Logger.error("post-create background work failed", {
+        intentId: paymentIntent.id,
+        err: err.message,
+      }),
+    );
+
+    Logger.info("createPaymentIntentScoped perf", {
+      paymentIntentId: paymentIntent.id,
+
+      merchantUserId,
+
       durationMs: Math.round(performance.now() - start),
     });
 
@@ -459,6 +752,7 @@ export class PaymentService {
     country?: SupportedCountry,
     deviceFingerprint?: string,
     merchantCustomerRef?: string,
+    merchantTier?: MerchantTier,
   ) {
     const promises: Promise<unknown>[] = [];
 
@@ -474,6 +768,7 @@ export class PaymentService {
             ipAddress,
             country,
             deviceFingerprint,
+            merchantTier,
           },
           merchantUserId,
         ),
@@ -787,6 +1082,8 @@ export class PaymentService {
         failureCode?: PaymentFailureCode;
       };
       deviceFingerprint?: string;
+      stripePaymentMethodId?: string;
+      offSession?: boolean; // set to true for subscription renewals/retries
     },
     pathEnvironment: "test" | "live",
   ) {
@@ -833,6 +1130,7 @@ export class PaymentService {
         status: true,
         merchantId: true,
         paymentActorId: true,
+        paymentType: true,
         expiresAt: true,
         environment: true,
         merchantCustomerRef: true,
@@ -844,6 +1142,7 @@ export class PaymentService {
             kycStatus: true,
             liveBalance: true,
             testBalance: true,
+            tier: true,
           },
         },
         riskScore: {
@@ -947,6 +1246,7 @@ export class PaymentService {
             userAgent,
             country,
             deviceFingerprint,
+            merchantTier: paymentIntent.merchant.tier,
           },
           merchantUserId,
         );
@@ -1065,14 +1365,90 @@ export class PaymentService {
           undefined,
           riskScore,
         );
-      } else {
-        // REAL rails for LIVE environment
-        gateway = {
-          success: true, // Placeholder
+        // } else {
+        //   // REAL rails for LIVE environment
+        //   gateway = {
+        //     success: true, // Placeholder
+        //   };
+      } else if (
+        environment === "LIVE" &&
+        paymentMethod === PaymentMethod.CARD
+      ) {
+        if (!input.stripePaymentMethodId) {
+          throw new Error(
+            "stripePaymentMethodId is required for live card payments",
+          );
+        }
+
+        const stripeResult =
+          await this.stripeService.createAndConfirmPaymentIntent({
+            amount,
+            currency,
+            paymentMethodId: input.stripePaymentMethodId,
+            internalPaymentIntentId: paymentIntentId,
+            merchantId,
+            returnUrl: process.env.STRIPE_RETURN_URL!,
+            offSession: input.offSession,
+          });
+
+        const riskSnapshot: Prisma.JsonObject = {
+          score: finalRisk.score,
+          level: finalRisk.level,
+          recommendation: finalRisk.recommendation,
+          signals: finalRisk.signals as unknown as Prisma.JsonArray,
+          summary: finalRisk.summary as unknown as Prisma.JsonObject,
+          rulesTriggered:
+            finalRisk.rulesTriggered as unknown as Prisma.JsonArray,
         };
+
+        if (stripeResult.status === "requires_action") {
+          // Persist the Stripe PI so the webhook can find this record later,
+          // and hand the client secret back so the frontend can run
+          // stripe.confirmCardPayment(clientSecret) to complete the 3DS challenge.
+          await this.shardRouter.executeScoped(merchantUserId, (db) =>
+            db.paymentIntent.update({
+              where: { id: paymentIntentId },
+              data: {
+                stripePaymentIntentId: stripeResult.stripePaymentIntentId,
+                stripeClientSecret: stripeResult.clientSecret,
+                riskSnapshot: riskSnapshot,
+              },
+            }),
+          );
+
+          // Leave PaymentIntent in PROCESSING (already set by confirmPaymentIntent) —
+          // do NOT write a Transaction row yet. Finalization happens in
+          // handleStripeWebhookEvent once Stripe reports the real outcome.
+          return {
+            status: "requires_action" as const,
+            clientSecret: stripeResult.clientSecret,
+            stripePaymentIntentId: stripeResult.stripePaymentIntentId,
+          };
+        }
+
+        gateway = {
+          success: stripeResult.success,
+          failureCode: stripeResult.failureCode,
+          failureReason: stripeResult.failureReason,
+          stripePaymentIntentId: stripeResult.stripePaymentIntentId,
+          stripeChargeId: stripeResult.chargeId,
+        };
+      } else {
+        // Non-card LIVE rails (bank transfer, mobile money) are not wired to a
+        // processor yet — flagged rather than faked. See integration notes.
+        throw new Error(
+          `Live ${paymentMethod} payments are not yet supported. Only CARD is live-enabled.`,
+        );
       }
+
       mark("gatewayCall");
 
+      if (
+        "status" in (gateway as any) &&
+        (gateway as any).status === "requires_action"
+      ) {
+        return gateway; // already the correctly-shaped early-return object
+      }
       if (!gateway) throw new Error("Payment gateway was not executed");
 
       const transactionId = crypto.randomUUID();
@@ -1160,6 +1536,7 @@ export class PaymentService {
                   environment,
                   status: finalStatus,
                   paymentMethod,
+                  paymentType: paymentIntent.paymentType,
                   cardLast4:
                     paymentMethod === PaymentMethod.CARD ? cardLast4 : null,
                   cardBrand:
@@ -1189,6 +1566,7 @@ export class PaymentService {
                     scoringPhase: "phase2",
                     rulesTriggered: finalRisk.rulesTriggered,
                   } as unknown as Prisma.InputJsonValue,
+                  stripeChargeId: gateway.stripeChargeId ?? null,
                   createdAt: now,
                   processedAt: now,
                 },
@@ -1439,6 +1817,298 @@ export class PaymentService {
     }
   }
 
+  /** Finalizes a payment intent that has a definitive gateway outcome —
+   *  called synchronously for the no-3DS-challenge path, and from the
+   *  Stripe webhook for the async 3DS-completed path. Safe to call twice:
+   *  the conditional updateMany means a second call is a no-op. */
+  private async finalizePaymentOutcome(params: {
+    paymentIntentId: string;
+    merchantUserId: string;
+    merchantId: string;
+    paymentActorId: string;
+    amount: number;
+    fee: number;
+    netAmount: number;
+    currency: Currency;
+    environment: Environment;
+    paymentMethod: PaymentMethod;
+    gatewaySucceeded: boolean;
+    finalRisk: any;
+    stripeChargeId?: string;
+    failureReason?: string | null;
+    failureCode?: PaymentFailureCode | null;
+  }) {
+    const {
+      paymentIntentId,
+      merchantUserId,
+      merchantId,
+      paymentActorId,
+      amount,
+      fee,
+      netAmount,
+      currency,
+      environment,
+      paymentMethod,
+      gatewaySucceeded,
+      finalRisk,
+      stripeChargeId,
+      failureReason,
+      failureCode,
+    } = params;
+
+    const transactionId = crypto.randomUUID();
+    const finalStatus = gatewaySucceeded
+      ? PaymentIntentStatus.SUCCEEDED
+      : PaymentIntentStatus.FAILED;
+    const now = new Date();
+
+    return this.shardRouter.executeScoped(merchantUserId, (db) =>
+      db.$transaction(async (tx) => {
+        const introUpdate = await tx.paymentIntent.updateMany({
+          where: {
+            id: paymentIntentId,
+            status: {
+              in: [
+                PaymentIntentStatus.REQUIRES_CONFIRMATION,
+                PaymentIntentStatus.PROCESSING,
+              ],
+            },
+          },
+          data: {
+            status: finalStatus,
+            paymentMethod,
+            capturedAt: gatewaySucceeded ? now : null,
+            riskSnapshot: Prisma.JsonNull,
+            stripeClientSecret: null,
+          },
+        });
+
+        if (introUpdate.count === 0) {
+          // already finalized — expected on a duplicate webhook delivery
+          return { alreadyFinalized: true as const };
+        }
+
+        await tx.transaction.create({
+          data: {
+            id: transactionId,
+            paymentIntentId,
+            merchantId,
+            paymentActorId,
+            amount,
+            fee,
+            netAmount,
+            currency,
+            environment,
+            status: finalStatus,
+            paymentMethod,
+            stripeChargeId: stripeChargeId ?? null,
+            failureReason: gatewaySucceeded ? null : (failureReason ?? null),
+            failureCode: gatewaySucceeded ? null : (failureCode ?? null),
+            riskScore: finalRisk.score ?? 0,
+            riskLevel: finalRisk.level,
+            metadata: {
+              riskSignals: finalRisk.signals,
+              riskSummary: finalRisk.summary,
+            } as unknown as Prisma.InputJsonValue,
+            createdAt: now,
+            processedAt: now,
+          },
+        });
+
+        if (gatewaySucceeded) {
+          const balanceField = this.getBalanceField(environment);
+          const updatedMerchant = await tx.merchant.update({
+            where: { id: merchantId },
+            data: { [balanceField]: { increment: netAmount }, updatedAt: now },
+            select: { [balanceField]: true },
+          });
+          const balanceAfter = Number(updatedMerchant[balanceField]);
+          await tx.balanceLog.create({
+            data: {
+              merchantId,
+              amount: netAmount,
+              balanceBefore: balanceAfter - netAmount,
+              balanceAfter,
+              environment,
+              reason: `Payment received - Transaction ${transactionId}`,
+              createdAt: now,
+            },
+          });
+        }
+
+        return {
+          alreadyFinalized: false as const,
+          transactionId,
+          status: finalStatus,
+        };
+      }),
+    );
+  }
+
+  /** Called from PaymentController's webhook route on payment_intent.succeeded
+   *  / payment_intent.payment_failed. Handles the case where a 3DS challenge
+   *  completed after processPayment already returned requires_action. */
+  async handleStripeWebhookEvent(event: Stripe.Event) {
+    if (
+      event.type !== "payment_intent.succeeded" &&
+      event.type !== "payment_intent.payment_failed"
+    ) {
+      return; // ignore other event types for now — see notes below
+    }
+
+    const pi = event.data.object as Stripe.PaymentIntent;
+    const internalId = pi.metadata?.ebinumPaymentIntentId;
+    if (!internalId) {
+      Logger.warn("Stripe webhook missing ebinumPaymentIntentId metadata", {
+        stripeId: pi.id,
+      });
+      return;
+    }
+
+    const intent = await this.shardRouter.executeGlobal((db) =>
+      db.paymentIntent.findUnique({
+        where: { id: internalId },
+        include: { merchant: { select: { id: true, userId: true } } },
+      }),
+    );
+    if (!intent) {
+      Logger.error("Webhook referenced unknown payment intent", {
+        internalId,
+        stripeId: pi.id,
+      });
+      return;
+    }
+
+    const succeeded = event.type === "payment_intent.succeeded";
+    const charge = pi.latest_charge;
+
+    const finalRisk = (intent.riskSnapshot as {
+      score: number;
+      level: RiskLevel;
+      recommendation: string;
+      signals: any[];
+      summary: any;
+      rulesTriggered: string[];
+    }) ?? {
+      score: 50,
+      level: RiskLevel.MEDIUM,
+      recommendation: "REVIEW",
+      signals: [],
+      summary: {},
+      rulesTriggered: [],
+    };
+
+    const amount = Number(intent.amount);
+    const fee =
+      amount * PaymentService.FEE_PERCENTAGE + PaymentService.FEE_FIXED;
+
+    const netAmount = amount - fee;
+
+    const result = await this.finalizePaymentOutcome({
+      paymentIntentId: intent.id,
+      merchantUserId: intent.merchant.userId,
+      merchantId: intent.merchant.id,
+      paymentActorId: intent.paymentActorId!,
+      amount: Number(intent.amount),
+      fee:
+        Number(intent.amount) * PaymentService.FEE_PERCENTAGE +
+        PaymentService.FEE_FIXED,
+      netAmount,
+      currency: intent.currency,
+      environment: intent.environment,
+      paymentMethod: PaymentMethod.CARD,
+      gatewaySucceeded: succeeded,
+      finalRisk,
+      stripeChargeId: typeof charge === "string" ? charge : charge?.id,
+      failureReason: pi.last_payment_error?.message,
+      failureCode: succeeded ? undefined : PaymentFailureCode.GATEWAY_ERROR,
+    });
+
+    if (!result.alreadyFinalized) {
+      AuditLogger.audit("payment.processed.webhook", {
+        actor: "stripe_webhook",
+        actorType: "SYSTEM",
+        paymentIntentId: intent.id,
+        status: succeeded ? "SUCCEEDED" : "FAILED",
+      });
+    }
+
+    if (intent.subscriptionId && this.kafka) {
+      this.kafka
+        .publishPaymentIntentFinalized(
+          intent.id,
+          intent.subscriptionId,
+          intent.merchant.id,
+          intent.merchant.userId,
+          succeeded,
+        )
+        .catch((err: any) =>
+          Logger.error("Failed to publish payment.intent.finalized", {
+            error: err.message,
+            paymentIntentId: intent.id,
+            subscriptionId: intent.subscriptionId,
+          }),
+        );
+    }
+  }
+
+  // async getPublicPaymentIntent(
+  //   id: string,
+  //   pathEnvironment: "test" | "live",
+  // ): Promise<PublicPaymentIntentDTO | null> {
+  //   const intent = await this.shardRouter.executeGlobal(async (db) => {
+  //     return db.paymentIntent.findFirst({
+  //       where: { id },
+  //       select: {
+  //         id: true,
+  //         amount: true,
+  //         currency: true,
+  //         status: true,
+  //         description: true,
+  //         expiresAt: true,
+  //         environment: true,
+  //         merchant: { select: { businessName: true } },
+  //         riskScore: true,
+  //         subscription: {
+  //           select: {
+  //             plan: {
+  //               select: {
+  //                 name: true,
+  //                 interval: true,
+  //                 trialPeriodDays: true,
+  //               },
+  //             },
+  //             nextBillingDate: true,
+  //           },
+  //         },
+  //       },
+  //     });
+  //   });
+
+  //   if (!intent) return null;
+
+  //   const intentEnv = intent.environment === "LIVE" ? "live" : "test";
+  //   if (intentEnv !== pathEnvironment) {
+  //     throw new Error("Environment mismatch");
+  //   }
+
+  //   return {
+  //     id: intent.id,
+  //     amount: Number(intent.amount),
+  //     currency: intent.currency,
+  //     status: intent.status,
+  //     description: intent.description,
+  //     expiresAt: intent.expiresAt,
+  //     merchant: intent.merchant,
+  //     riskAnalysis: {
+  //       score: intent.riskScore?.score,
+  //       level: intent.riskScore?.level,
+  //     },
+  //   };
+  // }
+
+  // ==================== HELPERS ====================
+
   async getPublicPaymentIntent(
     id: string,
     pathEnvironment: "test" | "live",
@@ -1454,8 +2124,48 @@ export class PaymentService {
           description: true,
           expiresAt: true,
           environment: true,
-          merchant: { select: { businessName: true } },
-          riskScore: true,
+          paymentType: true,
+          isInitialSubscriptionPayment: true,
+
+          merchant: {
+            select: {
+              businessName: true,
+            },
+          },
+
+          riskScore: {
+            select: {
+              score: true,
+              level: true,
+            },
+          },
+
+          subscription: {
+            select: {
+              id: true,
+              amount: true,
+              currency: true,
+              interval: true,
+              status: true,
+              nextBillingDate: true,
+              trialStartDate: true,
+              trialEndDate: true,
+
+              plan: {
+                select: {
+                  id: true,
+                  name: true,
+                  description: true,
+                  amount: true,
+                  currency: true,
+                  interval: true,
+                  setupFee: true,
+                  trialPeriodDays: true,
+                  features: true,
+                },
+              },
+            },
+          },
         },
       });
     });
@@ -1463,6 +2173,7 @@ export class PaymentService {
     if (!intent) return null;
 
     const intentEnv = intent.environment === "LIVE" ? "live" : "test";
+
     if (intentEnv !== pathEnvironment) {
       throw new Error("Environment mismatch");
     }
@@ -1474,15 +2185,48 @@ export class PaymentService {
       status: intent.status,
       description: intent.description,
       expiresAt: intent.expiresAt,
+      paymentType: intent.paymentType,
+      isInitialSubscriptionPayment: intent.isInitialSubscriptionPayment,
+
       merchant: intent.merchant,
+
       riskAnalysis: {
         score: intent.riskScore?.score,
         level: intent.riskScore?.level,
       },
+
+      subscription:
+        intent.paymentType === "RECURRING" && intent.subscription
+          ? {
+              id: intent.subscription.id,
+              amount: Number(intent.subscription.amount),
+              currency: intent.subscription.currency,
+              interval: intent.subscription.interval,
+              status: intent.subscription.status,
+              nextBillingDate: intent.subscription.nextBillingDate,
+
+              trialStartDate: intent.subscription.trialStartDate,
+              trialEndDate: intent.subscription.trialEndDate,
+
+              plan: intent.subscription.plan
+                ? {
+                    id: intent.subscription.plan.id,
+                    name: intent.subscription.plan.name,
+                    description: intent.subscription.plan.description,
+                    amount: Number(intent.subscription.plan.amount),
+                    currency: intent.subscription.plan.currency,
+                    interval: intent.subscription.plan.interval,
+                    setupFee: intent.subscription.plan.setupFee
+                      ? Number(intent.subscription.plan.setupFee)
+                      : null,
+                    trialPeriodDays: intent.subscription.plan.trialPeriodDays,
+                    features: intent.subscription.plan.features,
+                  }
+                : null,
+            }
+          : null,
     };
   }
-
-  // ==================== HELPERS ====================
   protected static async simulatePaymentGateway(
     amount: number,
     method: PaymentMethod,

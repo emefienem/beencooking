@@ -1,5 +1,5 @@
 import { SupportedCountry } from "@shared/domain/country/country.config";
-import { Currency, RiskLevel } from "@shared/generated/prisma";
+import { Currency, MerchantTier, Prisma, RiskLevel } from "@shared/generated/prisma";
 export type RiskContext = "INTENT" | "TRANSACTION";
 export interface RiskSignal {
     factor: string;
@@ -7,7 +7,7 @@ export interface RiskSignal {
     score: number;
     description: string;
     severity: "low" | "medium" | "high" | "critical";
-    metadata?: Record<string, unknown>;
+    metadata?: Prisma.JsonObject;
 }
 export interface RiskInput {
     context: RiskContext;
@@ -20,6 +20,7 @@ export interface RiskInput {
     deviceFingerprint?: string;
     userAgent?: string;
     merchantCountry?: SupportedCountry;
+    merchantTier?: MerchantTier;
 }
 export interface RiskResult {
     score: number;

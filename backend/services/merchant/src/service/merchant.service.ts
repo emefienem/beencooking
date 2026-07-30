@@ -1,13 +1,22 @@
 // backend/services/merchant/src/merchant.service.ts
-import { MerchantTier, TransactionStatus } from "@shared/generated/prisma";
+import {
+  KYCStatus,
+  MerchantTier,
+  TransactionStatus,
+} from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { ShardRouter } from "@shared/database/shard-router";
 import { AuditLogger, Logger } from "@shared/logger/logger";
+import { CacheService } from "@shared/database/cache-service";
+import { DomainEvents } from "@shared/domain/events/domain.events";
 
 export class MerchantService {
-  private static shardRouter = new ShardRouter();
+  constructor(
+    private shardRouter: ShardRouter,
+    private cacheService: CacheService,
+  ) {}
 
-  static async updateMerchant(userId: string, merchantId: string, data: any) {
+  async updateMerchant(userId: string, merchantId: string, data: any) {
     return this.shardRouter.executeScoped(userId, async (db) => {
       return db.merchant.update({
         where: { id: merchantId },
@@ -26,10 +35,7 @@ export class MerchantService {
     });
   }
 
-  static async updateMerchantTier(
-    userId: string,
-    merchantId: string
-  ): Promise<void> {
+  async updateMerchantTier(userId: string, merchantId: string): Promise<void> {
     await this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
@@ -40,19 +46,42 @@ export class MerchantService {
         throw new Error("Merchant not found");
       }
 
+      /**
+       * Compliance restriction always wins.
+       *
+       * Restricted merchants remain restricted until an administrator
+       * explicitly unflags them.
+       */
+      if (merchant.tier === MerchantTier.RESTRICTED) {
+        Logger.info(
+          "Skipping automatic tier evaluation for restricted merchant",
+          {
+            merchantId,
+          },
+        );
+
+        return;
+      }
+
       let newTier: MerchantTier | null = null;
       let reason = "";
 
-      // auto-upgrade based on KYC
+      /**
+       * NEW -> VERIFIED
+       * Automatically upgrade once KYC is approved.
+       */
       if (
-        merchant.kycStatus === "APPROVED" &&
+        merchant.kycStatus === KYCStatus.APPROVED &&
         merchant.tier === MerchantTier.NEW
       ) {
         newTier = MerchantTier.VERIFIED;
         reason = "KYC_APPROVED";
       }
 
-      // upgrade to enterprise based on balance
+      /**
+       * VERIFIED -> ENTERPRISE
+       * Automatically upgrade high-volume merchants.
+       */
       if (
         merchant.liveBalance.toNumber() > 500_000 &&
         merchant.tier === MerchantTier.VERIFIED
@@ -61,30 +90,19 @@ export class MerchantService {
         reason = "HIGH_VOLUME";
       }
 
-      // downgrade recovery from restriction
-      if (merchant.tier === MerchantTier.RESTRICTED) {
-        const disputedTx = await db.transaction.findFirst({
-          where: {
-            merchantId,
-            status: TransactionStatus.DISPUTED,
-            createdAt: {
-              gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-            },
-          },
-        });
-
-        if (!disputedTx) {
-          newTier = MerchantTier.NEW;
-          reason = "RESTRICTION_LIFTED";
-        }
+      if (!newTier || newTier === merchant.tier) {
+        return;
       }
 
-      if (!newTier || newTier === merchant.tier) return;
-
-      // update merchant tier
       await db.merchant.update({
         where: { id: merchantId },
-        data: { tier: newTier },
+        data: {
+          tier: newTier,
+        },
+      });
+
+      DomainEvents.emit("merchant.updated", {
+        merchantId,
       });
 
       AuditLogger.audit("merchant.tier.updated", {
@@ -110,31 +128,33 @@ export class MerchantService {
     });
   }
 
-  /** ADMIN */
-  // static async restrictMerchantTier(
-  //   userId: string,
-  //   merchantId: string,
-  //   reason: string,
-  //   adminUserId?: string
-  // ): Promise<void> {
-  //   await this.shardRouter.executeScoped(userId, async (db) => {
-  //     await db.$transaction([
-  //       db.merchant.update({
-  //         where: { id: merchantId },
-  //         data: { tier: MerchantTier.RESTRICTED },
-  //       }),
-  //     ]);
-  //     AuditLogger.audit("merchant.tier.restricted", {
-  //       actor: "system",
-  //       actorType: "SYSTEM",
-  //       merchantId,
-  //       userId: adminUserId,
-  //       resource: "merchant",
-  //       resourceId: merchantId,
-  //       metadata: {
-  //         reason,
-  //       },
-  //     });
-  //   });
-  // }
+  async pauseWebhooks(userId: string, merchantId: string, reason: string) {
+    return this.shardRouter.executeScoped(userId, async (db) => {
+      await db.merchant.update({
+        where: { id: merchantId },
+        data: {
+          webhooksPaused: true,
+          webhooksPausedAt: new Date(),
+          webhooksPausedBy: "system:kyc_revoked",
+        },
+      });
+
+      const cancelled = await db.webhook.updateMany({
+        where: { merchantId, status: "PENDING" },
+        data: { status: "CANCELLED", errorMessage: reason },
+      });
+
+      return cancelled.count;
+    });
+  }
+
+  async invalidateMerchantCache(merchantId: string) {
+    await this.cacheService.invalidateMerchantCache(merchantId);
+  }
+
+  /** TODO: create a payout/withdrawal execution code then add this:
+   if (merchant.payoutsHeld) {
+  throw new Error(`Payouts are held for this merchant: ${merchant.payoutsHeldReason}`);
+}
+   */
 }

@@ -44,4 +44,5 @@ export declare class KafkaProducer {
     publishRefundCreated(refundId: string, transactionId: string, merchantId: string, amount: number, currency: string, reason: string, environment: string): Promise<void>;
     publishDisputeCreated(disputeId: string, transactionId: string, merchantId: string, amount: number, currency: string, reason: string, environment: string): Promise<void>;
     publishDisputeResolved(disputeId: string, transactionId: string, merchantId: string, outcome: string, environment: string): Promise<void>;
+    publishPaymentIntentFinalized(paymentIntentId: string, subscriptionId: string, merchantId: string, merchantUserId: string, succeeded: boolean): Promise<void>;
 }

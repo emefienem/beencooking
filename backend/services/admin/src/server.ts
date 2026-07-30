@@ -3,16 +3,21 @@ import express, { Request, Response } from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import { RedisClient } from "@shared/database/redis";
-import { errorLogger, Logger, requestLogger } from "@shared/logger/logger";
+import {
+  configureAuditLogger,
+  errorLogger,
+  Logger,
+  requestLogger,
+} from "@shared/logger/logger";
 import {
   corsOptions,
   helmetConfig,
-  requestIdMiddleware,
   requestTracing,
 } from "@shared/middleware/security.middleware";
 import { ShardRouter } from "@shared/database/shard-router";
 import { AdminController } from "./controller.ts/admin";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
+import { AuditService } from "@shared/logger/audit";
 // load environment variables
 dotenv.config();
 
@@ -40,14 +45,14 @@ async function initializeService() {
     shardRouter = new ShardRouter();
     Logger.info("Database shards initialized");
 
-    SystemFlagGuard.initialize(redisClient);
+    SystemFlagGuard.initialize();
 
+    const auditService = new AuditService(shardRouter);
+
+    configureAuditLogger(auditService);
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
-
-    // request ID tracking
-    app.use(requestIdMiddleware);
 
     // CORS - Whitelist origins
     app.use(cors(corsOptions));

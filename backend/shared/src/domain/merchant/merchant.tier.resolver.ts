@@ -8,10 +8,13 @@ export enum MerchantTier {
 
 export class MerchantTierResolver {
   static resolve(merchant: any): MerchantTier {
-    if (merchant.isSuspended) return MerchantTier.RESTRICTED;
-    if (merchant.isVerified) return MerchantTier.VERIFIED;
+    if (merchant.tier === MerchantTier.RESTRICTED)
+      return MerchantTier.RESTRICTED;
+
     if (merchant.tier === MerchantTier.ENTERPRISE)
       return MerchantTier.ENTERPRISE;
+
+    if (merchant.isVerified) return MerchantTier.VERIFIED;
 
     return MerchantTier.NEW;
   }

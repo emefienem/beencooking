@@ -4,7 +4,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { Logger } from "@shared/logger/logger";
 import { RiskLevel } from "@shared/generated/prisma";
 import { RiskScoringService } from "../risk/risk.service";
-import { CacheService } from "../cache/cache.service";
+import { CacheService } from "@shared/database/cache-service";
 import { RedisClient } from "@shared/database/redis";
 
 interface PaymentActorIdentifiers {

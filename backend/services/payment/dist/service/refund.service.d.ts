@@ -3,29 +3,44 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
 import { KafkaProducer } from "../kafka/producer";
 import { RefundPaymentInput } from "../types/payment.types";
+import { StripeService } from "../gateway/stripe.service";
+import Stripe from "stripe";
 export declare class RefundService {
     private shardRouter;
     private redis;
     private kafka;
+    private stripeService;
     private cacheService;
-    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer);
-    /** get balance for specific environment */
+    private readonly liveGateway;
+    private readonly testGateway;
+    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService);
     private getBalanceField;
+    private getGateway;
     createRefund(input: RefundPaymentInput, pathEnvironment: "test" | "live"): Promise<{
         refund: {
             id: string;
-            merchantId: string;
             amount: Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.RefundStatus;
             createdAt: Date;
-            processedAt: Date | null;
+            merchantId: string;
             transactionId: string;
+            processedAt: Date | null;
             reason: string;
             notes: string | null;
+            stripeRefundId: string | null;
         };
         refundAmount: number;
+        status: "PENDING" | "SUCCEEDED";
     }>;
+    /**
+     * Called from the Stripe webhook on `refund.updated` — settles a refund
+     * that was left PENDING by createRefund(). Safe to call twice: the
+     * conditional updateMany means a second delivery of the same event is a
+     * no-op.
+     */
+    finalizeRefund(stripeRefund: Stripe.Refund): Promise<void>;
+    private publishRefundCreatedEvent;
     getRefunds(merchantId: string, userId: string, pathEnvironment: "test" | "live", filters?: {
         status?: string;
         transactionId?: string;
@@ -43,6 +58,7 @@ export declare class RefundService {
             reason: string;
             notes: string | null;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            stripeRefundId: string | null;
             createdAt: Date;
             processedAt: Date | null;
             transaction: {
@@ -64,6 +80,7 @@ export declare class RefundService {
         reason: string;
         notes: string | null;
         environment: import("@shared/generated/prisma").$Enums.Environment;
+        stripeRefundId: string | null;
         createdAt: Date;
         processedAt: Date | null;
         transaction: {

@@ -1,19 +1,21 @@
-import { Environment, MerchantTier, PaymentIntentStatus, PaymentMethod, RiskLevel, Transaction, TransactionStatus } from "@shared/generated/prisma";
+import { BillingInterval, Currency, Environment, MerchantTier, PaymentIntentStatus, PaymentMethod, PaymentType, RiskLevel, SubscriptionStatus, Transaction, TransactionStatus } from "@shared/generated/prisma";
 import { Decimal, JsonValue } from "@shared/generated/prisma/runtime/library";
-export interface TierLimit {
-    maxAmount: Decimal;
-}
 export interface CreatePaymentIntentInput {
     merchantId: string;
     amount: number;
     description?: string;
-    metadata?: Record<string, string>;
+    currency?: Currency;
+    invoiceId?: string;
+    isInitialSubscriptionPayment?: boolean;
+    metadata?: Record<string, any>;
     ipAddress?: string;
     deviceFingerprint?: string;
     bankAccountNumber?: string;
     senderName?: string;
     userAgent?: string;
     merchantCustomerRef?: string;
+    paymentType?: PaymentType;
+    subscriptionId?: string;
 }
 export interface ConfirmPaymentInput {
     paymentIntentId: string;
@@ -29,6 +31,8 @@ export type PublicPaymentIntentDTO = {
     currency: string;
     status: PaymentIntentStatus;
     description?: string | null;
+    paymentType: PaymentType;
+    isInitialSubscriptionPayment: boolean;
     expiresAt?: Date | null;
     merchant: {
         businessName: string;
@@ -37,6 +41,27 @@ export type PublicPaymentIntentDTO = {
         score?: number;
         level?: RiskLevel;
     };
+    subscription?: {
+        id: string;
+        amount: number;
+        currency: Currency;
+        interval: BillingInterval;
+        status: SubscriptionStatus;
+        nextBillingDate: string | Date;
+        trialStartDate?: string | Date | null;
+        trialEndDate?: string | Date | null;
+        plan?: {
+            id: string;
+            name: string;
+            description?: string | null;
+            amount: number;
+            currency: Currency;
+            interval: BillingInterval;
+            setupFee?: number | null;
+            trialPeriodDays?: number | null;
+            features: string[];
+        } | null;
+    } | null;
 };
 export type MerchantPaymentIntentDTO = {
     id: string;

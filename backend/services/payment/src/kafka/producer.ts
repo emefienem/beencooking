@@ -293,4 +293,30 @@ export class KafkaProducer {
     };
     await this.publishEvent("payments.events", event);
   }
+
+  async publishPaymentIntentFinalized(
+    paymentIntentId: string,
+    subscriptionId: string,
+    merchantId: string,
+    merchantUserId: string,
+    succeeded: boolean,
+  ): Promise<void> {
+    const event: PaymentEvent = {
+      id: crypto.randomUUID(),
+      type: "payment.intent.finalized",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "payment-service",
+      correlation_id: paymentIntentId,
+      data: {
+        paymentIntentId,
+        subscriptionId,
+        merchantId,
+        merchantUserId,
+        succeeded,
+      },
+    };
+
+    await this.publishEvent("payments.events", event);
+  }
 }

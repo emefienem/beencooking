@@ -27,8 +27,6 @@ async function initializeService() {
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
-        // request ID tracking
-        app.use(security_middleware_1.requestIdMiddleware);
         // CORS - Whitelist origins
         app.use((0, cors_1.default)(security_middleware_1.corsOptions));
         // body parsing with size limits (prevent DOS)

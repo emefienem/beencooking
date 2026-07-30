@@ -24,8 +24,13 @@ export declare class AdminService {
         requests: {
             id: string;
             email: string;
+            companyName: string | null;
             role: string;
+            industry: string | null;
             country: string;
+            currentPaymentProvider: string | null;
+            biggestPaymentChallenge: string | null;
+            monthlyPaymentVolume: string | null;
             message: string | null;
             createdAt: Date;
         }[];
@@ -99,6 +104,11 @@ export declare class AdminService {
         isSuspended: boolean;
         suspendedAt: Date | null;
         suspendedReason: string | null;
+        flaggedReason: string | null;
+        flaggedBy: string | null;
+        flaggedAt: Date | null;
+        payoutsHeld: boolean;
+        payoutsHeldReason: string | null;
         limitedLive: boolean;
         liveBalance: number;
         testBalance: number;
@@ -144,9 +154,109 @@ export declare class AdminService {
         success: boolean;
         message: string;
     }>;
-    flagMerchantHighRisk(merchantId: string, adminId: string, reason: string): Promise<{
+    flagMerchantHighRisk(merchantId: string, adminId: string, reason: string, holdPayouts?: boolean): Promise<{
         success: boolean;
         message: string;
+    }>;
+    unflagMerchantHighRisk(merchantId: string, adminId: string, reason: string, releasePayouts?: boolean): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    setMerchantPayoutHold(merchantId: string, adminId: string, held: boolean, reason?: string): Promise<{
+        success: boolean;
+        payoutsHeld: boolean;
+    }>;
+    getComplianceOverview(): Promise<{
+        totalMerchants: number;
+        restrictedMerchants: number;
+        suspendedMerchants: number;
+        payoutsHeldCount: number;
+        recentlyFlagged: number;
+        merchantsWithOpenDisputes: number;
+        merchantsWithChargebacks: number;
+    } | null>;
+    getRestrictedMerchants(filters: {
+        limit?: number;
+        offset?: number;
+    }): Promise<{
+        merchants: {
+            merchantId: string;
+            businessName: string;
+            businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
+            flaggedReason: string | null;
+            flaggedBy: string | null;
+            flaggedAt: Date | null;
+            payoutsHeld: boolean;
+            transactionsToday: number;
+            volumeToday: number;
+            successfulTransactions: number;
+            totalDisputes: number;
+            openDisputes: number;
+            merchantWonDisputes: number;
+            customerWonDisputes: number;
+            disputeRate: number;
+            chargebackRate: number;
+        }[];
+        total: number;
+        limit: number;
+        offset: number;
+    } | null>;
+    approveKYC(merchantId: string, adminId: string, limitedLive: boolean, reviewNotes?: string): Promise<{
+        success: boolean;
+        message: string;
+        mode: string;
+    }>;
+    rejectKYC(merchantId: string, adminId: string, reason: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    revokeKYC(merchantId: string, adminId: string, reason: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    getKYCQueue(filters: {
+        limit?: number;
+        offset?: number;
+    }): Promise<{
+        requests: {
+            merchantId: string;
+            businessName: string;
+            businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
+            submissionId: string;
+            submittedAt: Date;
+        }[];
+        total: number;
+        limit: number;
+        offset: number;
+    } | null>;
+    getKYCSubmissionDetails(merchantId: string): Promise<{
+        merchantId: string;
+        businessName: string;
+        businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
+        kycStatus: import("@shared/generated/prisma").$Enums.KYCStatus;
+        submission: {
+            id: string;
+            businessRegistrationNumber: string;
+            businessType: string;
+            businessAddress: any;
+            ownerFirstName: string;
+            ownerLastName: string;
+            ownerEmail: string;
+            ownerPhone: string;
+            ownerDateOfBirth: Date;
+            ownerIdNumber: string;
+            documents: any;
+            bankAccount: any;
+            website: string | null;
+            monthlyVolume: number | null;
+            averageTransactionSize: number | null;
+            businessDescription: string;
+            status: import("@shared/generated/prisma").$Enums.KYCSubmissionStatus;
+            submittedAt: Date;
+            reviewedAt: Date | null;
+            reviewedBy: string | null;
+            reviewNotes: string | null;
+        };
     }>;
     searchTransactions(filters: TransactionFilters): Promise<{
         transactions: {
@@ -212,22 +322,24 @@ export declare class AdminService {
             createdAt: Date;
             merchantId: string;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            transactionId: string;
             amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            reason: string;
             status: import("@shared/generated/prisma").$Enums.RefundStatus;
             processedAt: Date | null;
-            transactionId: string;
-            reason: string;
             notes: string | null;
+            stripeRefundId: string | null;
         }[];
         dispute: {
             id: string;
             createdAt: Date;
             merchantId: string;
             environment: import("@shared/generated/prisma").$Enums.Environment;
-            amount: import("@shared/generated/prisma/runtime/library").Decimal;
-            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
             transactionId: string;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             reason: string;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            stripeDisputeId: string | null;
             resolvedAt: Date | null;
         }[];
         createdAt: Date;
@@ -314,4 +426,6 @@ export declare class AdminService {
     } | null>;
     private tryRedisSet;
     private tryRedisGet;
+    private safeParse;
+    private maskBankAccount;
 }

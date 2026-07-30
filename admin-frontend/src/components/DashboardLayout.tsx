@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { Link, useNavigate, useLocation, Outlet } from "react-router-dom";
+
 import {
   Activity,
   Bell,
@@ -12,16 +14,12 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { DashboardOverview } from "../pages/Dashboard";
-import { MerchantsPage } from "../pages/MerchantPage";
-import { TransactionsPage } from "../pages/TransactionPage";
-import AdminEarlyAccess from "../pages/AdminEarlyAccess";
 
 export const AdminDashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState("dashboard");
+  const location = useLocation();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<any>(null);
-
   useEffect(() => {
     loadProfile();
   }, []);
@@ -37,20 +35,63 @@ export const AdminDashboard = () => {
 
   const handleLogout = async () => {
     await api.logout();
-    window.location.href = "/admin/login";
+    navigate("/admin/login");
   };
 
   const navigation = [
-    { id: "dashboard", name: "Dashboard", icon: Home },
-    { id: "early-access", name: "Early Access", icon: Activity },
-    { id: "merchants", name: "Merchants", icon: Users },
-    { id: "transactions", name: "Transactions", icon: Activity },
-    { id: "risk", name: "Risk Engine", icon: Shield },
-    { id: "webhooks", name: "Webhooks", icon: Bell },
-    { id: "audit", name: "Audit Logs", icon: FileText },
-    { id: "settings", name: "Settings", icon: Settings },
+    {
+      id: "dashboard",
+      name: "Dashboard",
+      icon: Home,
+      path: "/admin",
+    },
+    {
+      id: "early-access",
+      name: "Early Access",
+      icon: Activity,
+      path: "/admin/early-access",
+    },
+    {
+      id: "merchants",
+      name: "Merchants",
+      icon: Users,
+      path: "/admin/merchants",
+    },
+    {
+      id: "compliance",
+      name: "Compliance",
+      icon: Users,
+      path: "/admin/compliance",
+    },
+    {
+      id: "kyc",
+      name: "KYC",
+      icon: Shield,
+      path: "/admin/kyc",
+    },
+    {
+      id: "transactions",
+      name: "Transactions",
+      icon: Activity,
+      path: "/admin/transactions",
+    },
+    { id: "risk", name: "Risk Engine", icon: Shield, path: "/admin/risk" },
+    { id: "webhooks", name: "Webhooks", icon: Bell, path: "/admin/webhooks" },
+    {
+      id: "audit",
+      name: "Audit Logs",
+      icon: FileText,
+      path: "/admin/audit-logs",
+    },
+    {
+      id: "settings",
+      name: "Settings",
+      icon: Settings,
+      path: "/admin/settings",
+    },
   ];
 
+  const current = navigation.find((n) => location.pathname.startsWith(n.path));
   return (
     <div className="h-screen flex bg-gray-50 overflow-hidden">
       {/* Sidebar */}
@@ -71,21 +112,17 @@ export const AdminDashboard = () => {
 
         <nav className="p-4 space-y-2">
           {navigation.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => {
-                setCurrentPage(item.id);
-                setSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                currentPage === item.id
+            <Link
+              to={item.path}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg ${
+                location.pathname.startsWith(item.path)
                   ? "bg-indigo-600 text-white"
                   : "text-gray-300 hover:bg-gray-800"
               }`}
             >
               <item.icon className="w-5 h-5" />
-              <span>{item.name}</span>
-            </button>
+              {item.name}
+            </Link>
           ))}
         </nav>
 
@@ -117,7 +154,7 @@ export const AdminDashboard = () => {
             </button>
 
             <h1 className="text-2xl font-bold text-gray-900">
-              {navigation.find((n) => n.id === currentPage)?.name}
+              {current?.name}
             </h1>
 
             <div className="flex items-center gap-3">
@@ -128,55 +165,9 @@ export const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Page Content */}
-        <div className="flex-1 overflow-auto p-6">
-          {currentPage === "dashboard" && <DashboardOverview />}
-          {currentPage === "early-access" && <AdminEarlyAccess />}
-          {currentPage === "merchants" && <MerchantsPage />}
-          {currentPage === "transactions" && <TransactionsPage />}
-          {currentPage === "risk" && (
-            <div className="text-center py-12">
-              <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                Risk Engine Controls
-              </h3>
-              <p className="text-gray-500">
-                Configure fraud detection and risk thresholds
-              </p>
-            </div>
-          )}
-          {currentPage === "webhooks" && (
-            <div className="text-center py-12">
-              <Bell className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                Webhook Management
-              </h3>
-              <p className="text-gray-500">
-                Monitor and manage webhook deliveries
-              </p>
-            </div>
-          )}
-          {currentPage === "audit" && (
-            <div className="text-center py-12">
-              <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                Audit Logs
-              </h3>
-              <p className="text-gray-500">
-                View system activity and admin actions
-              </p>
-            </div>
-          )}
-          {currentPage === "settings" && (
-            <div className="text-center py-12">
-              <Settings className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                System Settings
-              </h3>
-              <p className="text-gray-500">Configure system-wide parameters</p>
-            </div>
-          )}
-        </div>
+        <main className="flex-1 overflow-auto p-6">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

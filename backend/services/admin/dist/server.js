@@ -13,6 +13,7 @@ const security_middleware_1 = require("@shared/middleware/security.middleware");
 const shard_router_1 = require("@shared/database/shard-router");
 const admin_1 = require("./controller.ts/admin");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
+const audit_1 = require("@shared/logger/audit");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -34,12 +35,12 @@ async function initializeService() {
         }
         shardRouter = new shard_router_1.ShardRouter();
         logger_1.Logger.info("Database shards initialized");
-        system_flag_guard_1.SystemFlagGuard.initialize(redisClient);
+        system_flag_guard_1.SystemFlagGuard.initialize();
+        const auditService = new audit_1.AuditService(shardRouter);
+        (0, logger_1.configureAuditLogger)(auditService);
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
-        // request ID tracking
-        app.use(security_middleware_1.requestIdMiddleware);
         // CORS - Whitelist origins
         app.use((0, cors_1.default)(security_middleware_1.corsOptions));
         // body parsing with size limits (prevent DOS)

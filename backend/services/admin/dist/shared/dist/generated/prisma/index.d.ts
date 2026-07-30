@@ -109,6 +109,11 @@ export type MerchantVelocityLimit = $Result.DefaultSelection<Prisma.$MerchantVel
  */
 export type KYCSubmission = $Result.DefaultSelection<Prisma.$KYCSubmissionPayload>
 /**
+ * Model MerchantDocument
+ * 
+ */
+export type MerchantDocument = $Result.DefaultSelection<Prisma.$MerchantDocumentPayload>
+/**
  * Model PaymentActor
  * 
  */
@@ -123,6 +128,21 @@ export type Customer = $Result.DefaultSelection<Prisma.$CustomerPayload>
  * 
  */
 export type PaymentIntent = $Result.DefaultSelection<Prisma.$PaymentIntentPayload>
+/**
+ * Model CustomerSubscription
+ * 
+ */
+export type CustomerSubscription = $Result.DefaultSelection<Prisma.$CustomerSubscriptionPayload>
+/**
+ * Model SubscriptionInvoice
+ * 
+ */
+export type SubscriptionInvoice = $Result.DefaultSelection<Prisma.$SubscriptionInvoicePayload>
+/**
+ * Model SubscriptionPlan
+ * 
+ */
+export type SubscriptionPlan = $Result.DefaultSelection<Prisma.$SubscriptionPlanPayload>
 /**
  * Model Transaction
  * 
@@ -263,9 +283,10 @@ export type PaymentIntentStatus = (typeof PaymentIntentStatus)[keyof typeof Paym
 export const TransactionStatus: {
   SUCCEEDED: 'SUCCEEDED',
   FAILED: 'FAILED',
-  DISPUTED: 'DISPUTED',
   REFUNDED: 'REFUNDED',
-  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED'
+  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
+  DISPUTE_OPEN: 'DISPUTE_OPEN',
+  CHARGEBACK: 'CHARGEBACK'
 };
 
 export type TransactionStatus = (typeof TransactionStatus)[keyof typeof TransactionStatus]
@@ -291,8 +312,8 @@ export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus]
 
 export const DisputeStatus: {
   OPEN: 'OPEN',
-  WON: 'WON',
-  LOST: 'LOST'
+  MERCHANT_WON: 'MERCHANT_WON',
+  CUSTOMER_WON: 'CUSTOMER_WON'
 };
 
 export type DisputeStatus = (typeof DisputeStatus)[keyof typeof DisputeStatus]
@@ -329,7 +350,8 @@ export const KYCStatus: {
   NOT_STARTED: 'NOT_STARTED',
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
-  REJECTED: 'REJECTED'
+  REJECTED: 'REJECTED',
+  REVOKED: 'REVOKED'
 };
 
 export type KYCStatus = (typeof KYCStatus)[keyof typeof KYCStatus]
@@ -373,6 +395,58 @@ export const RiskPhase: {
 };
 
 export type RiskPhase = (typeof RiskPhase)[keyof typeof RiskPhase]
+
+
+export const PaymentType: {
+  ONE_TIME: 'ONE_TIME',
+  RECURRING: 'RECURRING'
+};
+
+export type PaymentType = (typeof PaymentType)[keyof typeof PaymentType]
+
+
+export const BillingInterval: {
+  DAILY: 'DAILY',
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+  YEARLY: 'YEARLY'
+};
+
+export type BillingInterval = (typeof BillingInterval)[keyof typeof BillingInterval]
+
+
+export const SubscriptionStatus: {
+  TRIALING: 'TRIALING',
+  ACTIVE: 'ACTIVE',
+  PAUSED: 'PAUSED',
+  PAST_DUE: 'PAST_DUE',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED',
+  INCOMPLETE: 'INCOMPLETE'
+};
+
+export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus]
+
+
+export const InvoiceStatus: {
+  DRAFT: 'DRAFT',
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  FAILED: 'FAILED',
+  VOID: 'VOID',
+  REFUNDED: 'REFUNDED'
+};
+
+export type InvoiceStatus = (typeof InvoiceStatus)[keyof typeof InvoiceStatus]
+
+
+export const SubscriptionPlanStatus: {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+  ARCHIVED: 'ARCHIVED'
+};
+
+export type SubscriptionPlanStatus = (typeof SubscriptionPlanStatus)[keyof typeof SubscriptionPlanStatus]
 
 }
 
@@ -443,6 +517,26 @@ export const RiskLevel: typeof $Enums.RiskLevel
 export type RiskPhase = $Enums.RiskPhase
 
 export const RiskPhase: typeof $Enums.RiskPhase
+
+export type PaymentType = $Enums.PaymentType
+
+export const PaymentType: typeof $Enums.PaymentType
+
+export type BillingInterval = $Enums.BillingInterval
+
+export const BillingInterval: typeof $Enums.BillingInterval
+
+export type SubscriptionStatus = $Enums.SubscriptionStatus
+
+export const SubscriptionStatus: typeof $Enums.SubscriptionStatus
+
+export type InvoiceStatus = $Enums.InvoiceStatus
+
+export const InvoiceStatus: typeof $Enums.InvoiceStatus
+
+export type SubscriptionPlanStatus = $Enums.SubscriptionPlanStatus
+
+export const SubscriptionPlanStatus: typeof $Enums.SubscriptionPlanStatus
 
 /**
  * ##  Prisma Client ʲˢ
@@ -753,6 +847,16 @@ export class PrismaClient<
   get kYCSubmission(): Prisma.KYCSubmissionDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.merchantDocument`: Exposes CRUD operations for the **MerchantDocument** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more MerchantDocuments
+    * const merchantDocuments = await prisma.merchantDocument.findMany()
+    * ```
+    */
+  get merchantDocument(): Prisma.MerchantDocumentDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.paymentActor`: Exposes CRUD operations for the **PaymentActor** model.
     * Example usage:
     * ```ts
@@ -781,6 +885,36 @@ export class PrismaClient<
     * ```
     */
   get paymentIntent(): Prisma.PaymentIntentDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.customerSubscription`: Exposes CRUD operations for the **CustomerSubscription** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CustomerSubscriptions
+    * const customerSubscriptions = await prisma.customerSubscription.findMany()
+    * ```
+    */
+  get customerSubscription(): Prisma.CustomerSubscriptionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.subscriptionInvoice`: Exposes CRUD operations for the **SubscriptionInvoice** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more SubscriptionInvoices
+    * const subscriptionInvoices = await prisma.subscriptionInvoice.findMany()
+    * ```
+    */
+  get subscriptionInvoice(): Prisma.SubscriptionInvoiceDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.subscriptionPlan`: Exposes CRUD operations for the **SubscriptionPlan** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more SubscriptionPlans
+    * const subscriptionPlans = await prisma.subscriptionPlan.findMany()
+    * ```
+    */
+  get subscriptionPlan(): Prisma.SubscriptionPlanDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.transaction`: Exposes CRUD operations for the **Transaction** model.
@@ -1381,9 +1515,13 @@ export namespace Prisma {
     MerchantLimit: 'MerchantLimit',
     MerchantVelocityLimit: 'MerchantVelocityLimit',
     KYCSubmission: 'KYCSubmission',
+    MerchantDocument: 'MerchantDocument',
     PaymentActor: 'PaymentActor',
     Customer: 'Customer',
     PaymentIntent: 'PaymentIntent',
+    CustomerSubscription: 'CustomerSubscription',
+    SubscriptionInvoice: 'SubscriptionInvoice',
+    SubscriptionPlan: 'SubscriptionPlan',
     Transaction: 'Transaction',
     MpesaPaymentContext: 'MpesaPaymentContext',
     Refund: 'Refund',
@@ -1416,7 +1554,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "earlyAccessRequest" | "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "paymentActor" | "customer" | "paymentIntent" | "transaction" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "apiMetric" | "auditLog"
+      modelProps: "earlyAccessRequest" | "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "merchantDocument" | "paymentActor" | "customer" | "paymentIntent" | "customerSubscription" | "subscriptionInvoice" | "subscriptionPlan" | "transaction" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "apiMetric" | "auditLog"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2826,6 +2964,80 @@ export namespace Prisma {
           }
         }
       }
+      MerchantDocument: {
+        payload: Prisma.$MerchantDocumentPayload<ExtArgs>
+        fields: Prisma.MerchantDocumentFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.MerchantDocumentFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.MerchantDocumentFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>
+          }
+          findFirst: {
+            args: Prisma.MerchantDocumentFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.MerchantDocumentFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>
+          }
+          findMany: {
+            args: Prisma.MerchantDocumentFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>[]
+          }
+          create: {
+            args: Prisma.MerchantDocumentCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>
+          }
+          createMany: {
+            args: Prisma.MerchantDocumentCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.MerchantDocumentCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>[]
+          }
+          delete: {
+            args: Prisma.MerchantDocumentDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>
+          }
+          update: {
+            args: Prisma.MerchantDocumentUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>
+          }
+          deleteMany: {
+            args: Prisma.MerchantDocumentDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.MerchantDocumentUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.MerchantDocumentUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>[]
+          }
+          upsert: {
+            args: Prisma.MerchantDocumentUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MerchantDocumentPayload>
+          }
+          aggregate: {
+            args: Prisma.MerchantDocumentAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateMerchantDocument>
+          }
+          groupBy: {
+            args: Prisma.MerchantDocumentGroupByArgs<ExtArgs>
+            result: $Utils.Optional<MerchantDocumentGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.MerchantDocumentCountArgs<ExtArgs>
+            result: $Utils.Optional<MerchantDocumentCountAggregateOutputType> | number
+          }
+        }
+      }
       PaymentActor: {
         payload: Prisma.$PaymentActorPayload<ExtArgs>
         fields: Prisma.PaymentActorFieldRefs
@@ -3045,6 +3257,228 @@ export namespace Prisma {
           count: {
             args: Prisma.PaymentIntentCountArgs<ExtArgs>
             result: $Utils.Optional<PaymentIntentCountAggregateOutputType> | number
+          }
+        }
+      }
+      CustomerSubscription: {
+        payload: Prisma.$CustomerSubscriptionPayload<ExtArgs>
+        fields: Prisma.CustomerSubscriptionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CustomerSubscriptionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CustomerSubscriptionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>
+          }
+          findFirst: {
+            args: Prisma.CustomerSubscriptionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CustomerSubscriptionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>
+          }
+          findMany: {
+            args: Prisma.CustomerSubscriptionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>[]
+          }
+          create: {
+            args: Prisma.CustomerSubscriptionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>
+          }
+          createMany: {
+            args: Prisma.CustomerSubscriptionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CustomerSubscriptionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>[]
+          }
+          delete: {
+            args: Prisma.CustomerSubscriptionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>
+          }
+          update: {
+            args: Prisma.CustomerSubscriptionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>
+          }
+          deleteMany: {
+            args: Prisma.CustomerSubscriptionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CustomerSubscriptionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CustomerSubscriptionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>[]
+          }
+          upsert: {
+            args: Prisma.CustomerSubscriptionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CustomerSubscriptionPayload>
+          }
+          aggregate: {
+            args: Prisma.CustomerSubscriptionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCustomerSubscription>
+          }
+          groupBy: {
+            args: Prisma.CustomerSubscriptionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CustomerSubscriptionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CustomerSubscriptionCountArgs<ExtArgs>
+            result: $Utils.Optional<CustomerSubscriptionCountAggregateOutputType> | number
+          }
+        }
+      }
+      SubscriptionInvoice: {
+        payload: Prisma.$SubscriptionInvoicePayload<ExtArgs>
+        fields: Prisma.SubscriptionInvoiceFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.SubscriptionInvoiceFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.SubscriptionInvoiceFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>
+          }
+          findFirst: {
+            args: Prisma.SubscriptionInvoiceFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.SubscriptionInvoiceFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>
+          }
+          findMany: {
+            args: Prisma.SubscriptionInvoiceFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>[]
+          }
+          create: {
+            args: Prisma.SubscriptionInvoiceCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>
+          }
+          createMany: {
+            args: Prisma.SubscriptionInvoiceCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.SubscriptionInvoiceCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>[]
+          }
+          delete: {
+            args: Prisma.SubscriptionInvoiceDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>
+          }
+          update: {
+            args: Prisma.SubscriptionInvoiceUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>
+          }
+          deleteMany: {
+            args: Prisma.SubscriptionInvoiceDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.SubscriptionInvoiceUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.SubscriptionInvoiceUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>[]
+          }
+          upsert: {
+            args: Prisma.SubscriptionInvoiceUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionInvoicePayload>
+          }
+          aggregate: {
+            args: Prisma.SubscriptionInvoiceAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateSubscriptionInvoice>
+          }
+          groupBy: {
+            args: Prisma.SubscriptionInvoiceGroupByArgs<ExtArgs>
+            result: $Utils.Optional<SubscriptionInvoiceGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.SubscriptionInvoiceCountArgs<ExtArgs>
+            result: $Utils.Optional<SubscriptionInvoiceCountAggregateOutputType> | number
+          }
+        }
+      }
+      SubscriptionPlan: {
+        payload: Prisma.$SubscriptionPlanPayload<ExtArgs>
+        fields: Prisma.SubscriptionPlanFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.SubscriptionPlanFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.SubscriptionPlanFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>
+          }
+          findFirst: {
+            args: Prisma.SubscriptionPlanFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.SubscriptionPlanFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>
+          }
+          findMany: {
+            args: Prisma.SubscriptionPlanFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>[]
+          }
+          create: {
+            args: Prisma.SubscriptionPlanCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>
+          }
+          createMany: {
+            args: Prisma.SubscriptionPlanCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.SubscriptionPlanCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>[]
+          }
+          delete: {
+            args: Prisma.SubscriptionPlanDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>
+          }
+          update: {
+            args: Prisma.SubscriptionPlanUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>
+          }
+          deleteMany: {
+            args: Prisma.SubscriptionPlanDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.SubscriptionPlanUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.SubscriptionPlanUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>[]
+          }
+          upsert: {
+            args: Prisma.SubscriptionPlanUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SubscriptionPlanPayload>
+          }
+          aggregate: {
+            args: Prisma.SubscriptionPlanAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateSubscriptionPlan>
+          }
+          groupBy: {
+            args: Prisma.SubscriptionPlanGroupByArgs<ExtArgs>
+            result: $Utils.Optional<SubscriptionPlanGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.SubscriptionPlanCountArgs<ExtArgs>
+            result: $Utils.Optional<SubscriptionPlanCountAggregateOutputType> | number
           }
         }
       }
@@ -4199,9 +4633,13 @@ export namespace Prisma {
     merchantLimit?: MerchantLimitOmit
     merchantVelocityLimit?: MerchantVelocityLimitOmit
     kYCSubmission?: KYCSubmissionOmit
+    merchantDocument?: MerchantDocumentOmit
     paymentActor?: PaymentActorOmit
     customer?: CustomerOmit
     paymentIntent?: PaymentIntentOmit
+    customerSubscription?: CustomerSubscriptionOmit
+    subscriptionInvoice?: SubscriptionInvoiceOmit
+    subscriptionPlan?: SubscriptionPlanOmit
     transaction?: TransactionOmit
     mpesaPaymentContext?: MpesaPaymentContextOmit
     refund?: RefundOmit
@@ -4458,23 +4896,31 @@ export namespace Prisma {
   export type MerchantCountOutputType = {
     transactions: number
     paymentIntents: number
+    subscriptions: number
+    subscriptionPlan: number
     refunds: number
     webhooks: number
     apiKeys: number
     kycSubmissions: number
     balanceLogs: number
     dispute: number
+    documents: number
+    invoice: number
   }
 
   export type MerchantCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     transactions?: boolean | MerchantCountOutputTypeCountTransactionsArgs
     paymentIntents?: boolean | MerchantCountOutputTypeCountPaymentIntentsArgs
+    subscriptions?: boolean | MerchantCountOutputTypeCountSubscriptionsArgs
+    subscriptionPlan?: boolean | MerchantCountOutputTypeCountSubscriptionPlanArgs
     refunds?: boolean | MerchantCountOutputTypeCountRefundsArgs
     webhooks?: boolean | MerchantCountOutputTypeCountWebhooksArgs
     apiKeys?: boolean | MerchantCountOutputTypeCountApiKeysArgs
     kycSubmissions?: boolean | MerchantCountOutputTypeCountKycSubmissionsArgs
     balanceLogs?: boolean | MerchantCountOutputTypeCountBalanceLogsArgs
     dispute?: boolean | MerchantCountOutputTypeCountDisputeArgs
+    documents?: boolean | MerchantCountOutputTypeCountDocumentsArgs
+    invoice?: boolean | MerchantCountOutputTypeCountInvoiceArgs
   }
 
   // Custom InputTypes
@@ -4500,6 +4946,20 @@ export namespace Prisma {
    */
   export type MerchantCountOutputTypeCountPaymentIntentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: PaymentIntentWhereInput
+  }
+
+  /**
+   * MerchantCountOutputType without action
+   */
+  export type MerchantCountOutputTypeCountSubscriptionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CustomerSubscriptionWhereInput
+  }
+
+  /**
+   * MerchantCountOutputType without action
+   */
+  export type MerchantCountOutputTypeCountSubscriptionPlanArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SubscriptionPlanWhereInput
   }
 
   /**
@@ -4544,6 +5004,20 @@ export namespace Prisma {
     where?: DisputeWhereInput
   }
 
+  /**
+   * MerchantCountOutputType without action
+   */
+  export type MerchantCountOutputTypeCountDocumentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MerchantDocumentWhereInput
+  }
+
+  /**
+   * MerchantCountOutputType without action
+   */
+  export type MerchantCountOutputTypeCountInvoiceArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SubscriptionInvoiceWhereInput
+  }
+
 
   /**
    * Count Type PaymentActorCountOutputType
@@ -4551,12 +5025,14 @@ export namespace Prisma {
 
   export type PaymentActorCountOutputType = {
     paymentIntents: number
+    subscriptions: number
     riskScores: number
     paymentActorDevice: number
   }
 
   export type PaymentActorCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     paymentIntents?: boolean | PaymentActorCountOutputTypeCountPaymentIntentsArgs
+    subscriptions?: boolean | PaymentActorCountOutputTypeCountSubscriptionsArgs
     riskScores?: boolean | PaymentActorCountOutputTypeCountRiskScoresArgs
     paymentActorDevice?: boolean | PaymentActorCountOutputTypeCountPaymentActorDeviceArgs
   }
@@ -4582,6 +5058,13 @@ export namespace Prisma {
   /**
    * PaymentActorCountOutputType without action
    */
+  export type PaymentActorCountOutputTypeCountSubscriptionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CustomerSubscriptionWhereInput
+  }
+
+  /**
+   * PaymentActorCountOutputType without action
+   */
   export type PaymentActorCountOutputTypeCountRiskScoresArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: RiskScoreWhereInput
   }
@@ -4591,6 +5074,77 @@ export namespace Prisma {
    */
   export type PaymentActorCountOutputTypeCountPaymentActorDeviceArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: PaymentActorDeviceWhereInput
+  }
+
+
+  /**
+   * Count Type CustomerSubscriptionCountOutputType
+   */
+
+  export type CustomerSubscriptionCountOutputType = {
+    invoices: number
+    paymentIntents: number
+  }
+
+  export type CustomerSubscriptionCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    invoices?: boolean | CustomerSubscriptionCountOutputTypeCountInvoicesArgs
+    paymentIntents?: boolean | CustomerSubscriptionCountOutputTypeCountPaymentIntentsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * CustomerSubscriptionCountOutputType without action
+   */
+  export type CustomerSubscriptionCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscriptionCountOutputType
+     */
+    select?: CustomerSubscriptionCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * CustomerSubscriptionCountOutputType without action
+   */
+  export type CustomerSubscriptionCountOutputTypeCountInvoicesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SubscriptionInvoiceWhereInput
+  }
+
+  /**
+   * CustomerSubscriptionCountOutputType without action
+   */
+  export type CustomerSubscriptionCountOutputTypeCountPaymentIntentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PaymentIntentWhereInput
+  }
+
+
+  /**
+   * Count Type SubscriptionPlanCountOutputType
+   */
+
+  export type SubscriptionPlanCountOutputType = {
+    subscriptions: number
+  }
+
+  export type SubscriptionPlanCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    subscriptions?: boolean | SubscriptionPlanCountOutputTypeCountSubscriptionsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * SubscriptionPlanCountOutputType without action
+   */
+  export type SubscriptionPlanCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlanCountOutputType
+     */
+    select?: SubscriptionPlanCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * SubscriptionPlanCountOutputType without action
+   */
+  export type SubscriptionPlanCountOutputTypeCountSubscriptionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CustomerSubscriptionWhereInput
   }
 
 
@@ -4660,8 +5214,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMinAggregateOutputType = {
     id: string | null
     email: string | null
+    companyName: string | null
     role: string | null
+    industry: string | null
     country: string | null
+    currentPaymentProvider: string | null
+    biggestPaymentChallenge: string | null
+    monthlyPaymentVolume: string | null
     message: string | null
     createdAt: Date | null
   }
@@ -4669,8 +5228,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMaxAggregateOutputType = {
     id: string | null
     email: string | null
+    companyName: string | null
     role: string | null
+    industry: string | null
     country: string | null
+    currentPaymentProvider: string | null
+    biggestPaymentChallenge: string | null
+    monthlyPaymentVolume: string | null
     message: string | null
     createdAt: Date | null
   }
@@ -4678,8 +5242,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCountAggregateOutputType = {
     id: number
     email: number
+    companyName: number
     role: number
+    industry: number
     country: number
+    currentPaymentProvider: number
+    biggestPaymentChallenge: number
+    monthlyPaymentVolume: number
     message: number
     createdAt: number
     _all: number
@@ -4689,8 +5258,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMinAggregateInputType = {
     id?: true
     email?: true
+    companyName?: true
     role?: true
+    industry?: true
     country?: true
+    currentPaymentProvider?: true
+    biggestPaymentChallenge?: true
+    monthlyPaymentVolume?: true
     message?: true
     createdAt?: true
   }
@@ -4698,8 +5272,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMaxAggregateInputType = {
     id?: true
     email?: true
+    companyName?: true
     role?: true
+    industry?: true
     country?: true
+    currentPaymentProvider?: true
+    biggestPaymentChallenge?: true
+    monthlyPaymentVolume?: true
     message?: true
     createdAt?: true
   }
@@ -4707,8 +5286,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCountAggregateInputType = {
     id?: true
     email?: true
+    companyName?: true
     role?: true
+    industry?: true
     country?: true
+    currentPaymentProvider?: true
+    biggestPaymentChallenge?: true
+    monthlyPaymentVolume?: true
     message?: true
     createdAt?: true
     _all?: true
@@ -4789,8 +5373,13 @@ export namespace Prisma {
   export type EarlyAccessRequestGroupByOutputType = {
     id: string
     email: string
+    companyName: string | null
     role: string
+    industry: string | null
     country: string
+    currentPaymentProvider: string | null
+    biggestPaymentChallenge: string | null
+    monthlyPaymentVolume: string | null
     message: string | null
     createdAt: Date
     _count: EarlyAccessRequestCountAggregateOutputType | null
@@ -4815,8 +5404,13 @@ export namespace Prisma {
   export type EarlyAccessRequestSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -4824,8 +5418,13 @@ export namespace Prisma {
   export type EarlyAccessRequestSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -4833,8 +5432,13 @@ export namespace Prisma {
   export type EarlyAccessRequestSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -4842,13 +5446,18 @@ export namespace Prisma {
   export type EarlyAccessRequestSelectScalar = {
     id?: boolean
     email?: boolean
+    companyName?: boolean
     role?: boolean
+    industry?: boolean
     country?: boolean
+    currentPaymentProvider?: boolean
+    biggestPaymentChallenge?: boolean
+    monthlyPaymentVolume?: boolean
     message?: boolean
     createdAt?: boolean
   }
 
-  export type EarlyAccessRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "role" | "country" | "message" | "createdAt", ExtArgs["result"]["earlyAccessRequest"]>
+  export type EarlyAccessRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "companyName" | "role" | "industry" | "country" | "currentPaymentProvider" | "biggestPaymentChallenge" | "monthlyPaymentVolume" | "message" | "createdAt", ExtArgs["result"]["earlyAccessRequest"]>
 
   export type $EarlyAccessRequestPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "EarlyAccessRequest"
@@ -4856,8 +5465,13 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       email: string
+      companyName: string | null
       role: string
+      industry: string | null
       country: string
+      currentPaymentProvider: string | null
+      biggestPaymentChallenge: string | null
+      monthlyPaymentVolume: string | null
       message: string | null
       createdAt: Date
     }, ExtArgs["result"]["earlyAccessRequest"]>
@@ -5285,8 +5899,13 @@ export namespace Prisma {
   interface EarlyAccessRequestFieldRefs {
     readonly id: FieldRef<"EarlyAccessRequest", 'String'>
     readonly email: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly companyName: FieldRef<"EarlyAccessRequest", 'String'>
     readonly role: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly industry: FieldRef<"EarlyAccessRequest", 'String'>
     readonly country: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly currentPaymentProvider: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly biggestPaymentChallenge: FieldRef<"EarlyAccessRequest", 'String'>
+    readonly monthlyPaymentVolume: FieldRef<"EarlyAccessRequest", 'String'>
     readonly message: FieldRef<"EarlyAccessRequest", 'String'>
     readonly createdAt: FieldRef<"EarlyAccessRequest", 'DateTime'>
   }
@@ -21074,6 +21693,14 @@ export namespace Prisma {
     kycStatus: $Enums.KYCStatus | null
     verifiedAt: Date | null
     tier: $Enums.MerchantTier | null
+    previousTier: $Enums.MerchantTier | null
+    flaggedReason: string | null
+    flaggedBy: string | null
+    flaggedAt: Date | null
+    payoutsHeld: boolean | null
+    payoutsHeldAt: Date | null
+    payoutsHeldBy: string | null
+    payoutsHeldReason: string | null
     isVerified: boolean | null
     autoWithdraw: boolean | null
     withdrawThreshold: Decimal | null
@@ -21114,6 +21741,14 @@ export namespace Prisma {
     kycStatus: $Enums.KYCStatus | null
     verifiedAt: Date | null
     tier: $Enums.MerchantTier | null
+    previousTier: $Enums.MerchantTier | null
+    flaggedReason: string | null
+    flaggedBy: string | null
+    flaggedAt: Date | null
+    payoutsHeld: boolean | null
+    payoutsHeldAt: Date | null
+    payoutsHeldBy: string | null
+    payoutsHeldReason: string | null
     isVerified: boolean | null
     autoWithdraw: boolean | null
     withdrawThreshold: Decimal | null
@@ -21155,6 +21790,14 @@ export namespace Prisma {
     kycStatus: number
     verifiedAt: number
     tier: number
+    previousTier: number
+    flaggedReason: number
+    flaggedBy: number
+    flaggedAt: number
+    payoutsHeld: number
+    payoutsHeldAt: number
+    payoutsHeldBy: number
+    payoutsHeldReason: number
     isVerified: number
     autoWithdraw: number
     withdrawThreshold: number
@@ -21211,6 +21854,14 @@ export namespace Prisma {
     kycStatus?: true
     verifiedAt?: true
     tier?: true
+    previousTier?: true
+    flaggedReason?: true
+    flaggedBy?: true
+    flaggedAt?: true
+    payoutsHeld?: true
+    payoutsHeldAt?: true
+    payoutsHeldBy?: true
+    payoutsHeldReason?: true
     isVerified?: true
     autoWithdraw?: true
     withdrawThreshold?: true
@@ -21251,6 +21902,14 @@ export namespace Prisma {
     kycStatus?: true
     verifiedAt?: true
     tier?: true
+    previousTier?: true
+    flaggedReason?: true
+    flaggedBy?: true
+    flaggedAt?: true
+    payoutsHeld?: true
+    payoutsHeldAt?: true
+    payoutsHeldBy?: true
+    payoutsHeldReason?: true
     isVerified?: true
     autoWithdraw?: true
     withdrawThreshold?: true
@@ -21292,6 +21951,14 @@ export namespace Prisma {
     kycStatus?: true
     verifiedAt?: true
     tier?: true
+    previousTier?: true
+    flaggedReason?: true
+    flaggedBy?: true
+    flaggedAt?: true
+    payoutsHeld?: true
+    payoutsHeldAt?: true
+    payoutsHeldBy?: true
+    payoutsHeldReason?: true
     isVerified?: true
     autoWithdraw?: true
     withdrawThreshold?: true
@@ -21420,6 +22087,14 @@ export namespace Prisma {
     kycStatus: $Enums.KYCStatus
     verifiedAt: Date | null
     tier: $Enums.MerchantTier
+    previousTier: $Enums.MerchantTier | null
+    flaggedReason: string | null
+    flaggedBy: string | null
+    flaggedAt: Date | null
+    payoutsHeld: boolean
+    payoutsHeldAt: Date | null
+    payoutsHeldBy: string | null
+    payoutsHeldReason: string | null
     isVerified: boolean
     autoWithdraw: boolean
     withdrawThreshold: Decimal | null
@@ -21480,6 +22155,14 @@ export namespace Prisma {
     kycStatus?: boolean
     verifiedAt?: boolean
     tier?: boolean
+    previousTier?: boolean
+    flaggedReason?: boolean
+    flaggedBy?: boolean
+    flaggedAt?: boolean
+    payoutsHeld?: boolean
+    payoutsHeldAt?: boolean
+    payoutsHeldBy?: boolean
+    payoutsHeldReason?: boolean
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: boolean
@@ -21488,12 +22171,16 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     transactions?: boolean | Merchant$transactionsArgs<ExtArgs>
     paymentIntents?: boolean | Merchant$paymentIntentsArgs<ExtArgs>
+    subscriptions?: boolean | Merchant$subscriptionsArgs<ExtArgs>
+    subscriptionPlan?: boolean | Merchant$subscriptionPlanArgs<ExtArgs>
     refunds?: boolean | Merchant$refundsArgs<ExtArgs>
     webhooks?: boolean | Merchant$webhooksArgs<ExtArgs>
     apiKeys?: boolean | Merchant$apiKeysArgs<ExtArgs>
     kycSubmissions?: boolean | Merchant$kycSubmissionsArgs<ExtArgs>
     balanceLogs?: boolean | Merchant$balanceLogsArgs<ExtArgs>
     dispute?: boolean | Merchant$disputeArgs<ExtArgs>
+    documents?: boolean | Merchant$documentsArgs<ExtArgs>
+    invoice?: boolean | Merchant$invoiceArgs<ExtArgs>
     _count?: boolean | MerchantCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["merchant"]>
 
@@ -21531,6 +22218,14 @@ export namespace Prisma {
     kycStatus?: boolean
     verifiedAt?: boolean
     tier?: boolean
+    previousTier?: boolean
+    flaggedReason?: boolean
+    flaggedBy?: boolean
+    flaggedAt?: boolean
+    payoutsHeld?: boolean
+    payoutsHeldAt?: boolean
+    payoutsHeldBy?: boolean
+    payoutsHeldReason?: boolean
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: boolean
@@ -21573,6 +22268,14 @@ export namespace Prisma {
     kycStatus?: boolean
     verifiedAt?: boolean
     tier?: boolean
+    previousTier?: boolean
+    flaggedReason?: boolean
+    flaggedBy?: boolean
+    flaggedAt?: boolean
+    payoutsHeld?: boolean
+    payoutsHeldAt?: boolean
+    payoutsHeldBy?: boolean
+    payoutsHeldReason?: boolean
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: boolean
@@ -21615,6 +22318,14 @@ export namespace Prisma {
     kycStatus?: boolean
     verifiedAt?: boolean
     tier?: boolean
+    previousTier?: boolean
+    flaggedReason?: boolean
+    flaggedBy?: boolean
+    flaggedAt?: boolean
+    payoutsHeld?: boolean
+    payoutsHeldAt?: boolean
+    payoutsHeldBy?: boolean
+    payoutsHeldReason?: boolean
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: boolean
@@ -21622,17 +22333,21 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type MerchantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "businessName" | "businessCountry" | "businessType" | "businessEmail" | "businessPhone" | "limitedLive" | "isSuspended" | "suspendedAt" | "suspendedReason" | "webhookUrlTest" | "webhookUrlLive" | "webhookSecretTest" | "webhookSecretLive" | "webhookEvents" | "webhookVerifiedTest" | "webhookVerifiedLive" | "webhooksPaused" | "webhooksPausedAt" | "webhooksPausedBy" | "verificationTokenTest" | "verificationExpiresAtTest" | "verificationTokenLive" | "verificationExpiresAtLive" | "liveBalance" | "testBalance" | "heldBalance" | "liveCurrency" | "testCurrency" | "kycStatus" | "verifiedAt" | "tier" | "isVerified" | "autoWithdraw" | "withdrawThreshold" | "createdAt" | "updatedAt", ExtArgs["result"]["merchant"]>
+  export type MerchantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "businessName" | "businessCountry" | "businessType" | "businessEmail" | "businessPhone" | "limitedLive" | "isSuspended" | "suspendedAt" | "suspendedReason" | "webhookUrlTest" | "webhookUrlLive" | "webhookSecretTest" | "webhookSecretLive" | "webhookEvents" | "webhookVerifiedTest" | "webhookVerifiedLive" | "webhooksPaused" | "webhooksPausedAt" | "webhooksPausedBy" | "verificationTokenTest" | "verificationExpiresAtTest" | "verificationTokenLive" | "verificationExpiresAtLive" | "liveBalance" | "testBalance" | "heldBalance" | "liveCurrency" | "testCurrency" | "kycStatus" | "verifiedAt" | "tier" | "previousTier" | "flaggedReason" | "flaggedBy" | "flaggedAt" | "payoutsHeld" | "payoutsHeldAt" | "payoutsHeldBy" | "payoutsHeldReason" | "isVerified" | "autoWithdraw" | "withdrawThreshold" | "createdAt" | "updatedAt", ExtArgs["result"]["merchant"]>
   export type MerchantInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     transactions?: boolean | Merchant$transactionsArgs<ExtArgs>
     paymentIntents?: boolean | Merchant$paymentIntentsArgs<ExtArgs>
+    subscriptions?: boolean | Merchant$subscriptionsArgs<ExtArgs>
+    subscriptionPlan?: boolean | Merchant$subscriptionPlanArgs<ExtArgs>
     refunds?: boolean | Merchant$refundsArgs<ExtArgs>
     webhooks?: boolean | Merchant$webhooksArgs<ExtArgs>
     apiKeys?: boolean | Merchant$apiKeysArgs<ExtArgs>
     kycSubmissions?: boolean | Merchant$kycSubmissionsArgs<ExtArgs>
     balanceLogs?: boolean | Merchant$balanceLogsArgs<ExtArgs>
     dispute?: boolean | Merchant$disputeArgs<ExtArgs>
+    documents?: boolean | Merchant$documentsArgs<ExtArgs>
+    invoice?: boolean | Merchant$invoiceArgs<ExtArgs>
     _count?: boolean | MerchantCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type MerchantIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -21648,12 +22363,16 @@ export namespace Prisma {
       user: Prisma.$UserPayload<ExtArgs>
       transactions: Prisma.$TransactionPayload<ExtArgs>[]
       paymentIntents: Prisma.$PaymentIntentPayload<ExtArgs>[]
+      subscriptions: Prisma.$CustomerSubscriptionPayload<ExtArgs>[]
+      subscriptionPlan: Prisma.$SubscriptionPlanPayload<ExtArgs>[]
       refunds: Prisma.$RefundPayload<ExtArgs>[]
       webhooks: Prisma.$WebhookPayload<ExtArgs>[]
       apiKeys: Prisma.$ApiKeyPayload<ExtArgs>[]
       kycSubmissions: Prisma.$KYCSubmissionPayload<ExtArgs>[]
       balanceLogs: Prisma.$BalanceLogPayload<ExtArgs>[]
       dispute: Prisma.$DisputePayload<ExtArgs>[]
+      documents: Prisma.$MerchantDocumentPayload<ExtArgs>[]
+      invoice: Prisma.$SubscriptionInvoicePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -21689,6 +22408,14 @@ export namespace Prisma {
       kycStatus: $Enums.KYCStatus
       verifiedAt: Date | null
       tier: $Enums.MerchantTier
+      previousTier: $Enums.MerchantTier | null
+      flaggedReason: string | null
+      flaggedBy: string | null
+      flaggedAt: Date | null
+      payoutsHeld: boolean
+      payoutsHeldAt: Date | null
+      payoutsHeldBy: string | null
+      payoutsHeldReason: string | null
       isVerified: boolean
       autoWithdraw: boolean
       withdrawThreshold: Prisma.Decimal | null
@@ -22091,12 +22818,16 @@ export namespace Prisma {
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     transactions<T extends Merchant$transactionsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     paymentIntents<T extends Merchant$paymentIntentsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$paymentIntentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentIntentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    subscriptions<T extends Merchant$subscriptionsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    subscriptionPlan<T extends Merchant$subscriptionPlanArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$subscriptionPlanArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     refunds<T extends Merchant$refundsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$refundsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     webhooks<T extends Merchant$webhooksArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$webhooksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WebhookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     apiKeys<T extends Merchant$apiKeysArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$apiKeysArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ApiKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     kycSubmissions<T extends Merchant$kycSubmissionsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$kycSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$KYCSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     balanceLogs<T extends Merchant$balanceLogsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$balanceLogsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BalanceLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     dispute<T extends Merchant$disputeArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$disputeArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DisputePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    documents<T extends Merchant$documentsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$documentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    invoice<T extends Merchant$invoiceArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$invoiceArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -22159,6 +22890,14 @@ export namespace Prisma {
     readonly kycStatus: FieldRef<"Merchant", 'KYCStatus'>
     readonly verifiedAt: FieldRef<"Merchant", 'DateTime'>
     readonly tier: FieldRef<"Merchant", 'MerchantTier'>
+    readonly previousTier: FieldRef<"Merchant", 'MerchantTier'>
+    readonly flaggedReason: FieldRef<"Merchant", 'String'>
+    readonly flaggedBy: FieldRef<"Merchant", 'String'>
+    readonly flaggedAt: FieldRef<"Merchant", 'DateTime'>
+    readonly payoutsHeld: FieldRef<"Merchant", 'Boolean'>
+    readonly payoutsHeldAt: FieldRef<"Merchant", 'DateTime'>
+    readonly payoutsHeldBy: FieldRef<"Merchant", 'String'>
+    readonly payoutsHeldReason: FieldRef<"Merchant", 'String'>
     readonly isVerified: FieldRef<"Merchant", 'Boolean'>
     readonly autoWithdraw: FieldRef<"Merchant", 'Boolean'>
     readonly withdrawThreshold: FieldRef<"Merchant", 'Decimal'>
@@ -22608,6 +23347,54 @@ export namespace Prisma {
   }
 
   /**
+   * Merchant.subscriptions
+   */
+  export type Merchant$subscriptionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    where?: CustomerSubscriptionWhereInput
+    orderBy?: CustomerSubscriptionOrderByWithRelationInput | CustomerSubscriptionOrderByWithRelationInput[]
+    cursor?: CustomerSubscriptionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CustomerSubscriptionScalarFieldEnum | CustomerSubscriptionScalarFieldEnum[]
+  }
+
+  /**
+   * Merchant.subscriptionPlan
+   */
+  export type Merchant$subscriptionPlanArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    where?: SubscriptionPlanWhereInput
+    orderBy?: SubscriptionPlanOrderByWithRelationInput | SubscriptionPlanOrderByWithRelationInput[]
+    cursor?: SubscriptionPlanWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SubscriptionPlanScalarFieldEnum | SubscriptionPlanScalarFieldEnum[]
+  }
+
+  /**
    * Merchant.refunds
    */
   export type Merchant$refundsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -22749,6 +23536,54 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: DisputeScalarFieldEnum | DisputeScalarFieldEnum[]
+  }
+
+  /**
+   * Merchant.documents
+   */
+  export type Merchant$documentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    where?: MerchantDocumentWhereInput
+    orderBy?: MerchantDocumentOrderByWithRelationInput | MerchantDocumentOrderByWithRelationInput[]
+    cursor?: MerchantDocumentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MerchantDocumentScalarFieldEnum | MerchantDocumentScalarFieldEnum[]
+  }
+
+  /**
+   * Merchant.invoice
+   */
+  export type Merchant$invoiceArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    where?: SubscriptionInvoiceWhereInput
+    orderBy?: SubscriptionInvoiceOrderByWithRelationInput | SubscriptionInvoiceOrderByWithRelationInput[]
+    cursor?: SubscriptionInvoiceWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SubscriptionInvoiceScalarFieldEnum | SubscriptionInvoiceScalarFieldEnum[]
   }
 
   /**
@@ -26184,6 +27019,1064 @@ export namespace Prisma {
 
 
   /**
+   * Model MerchantDocument
+   */
+
+  export type AggregateMerchantDocument = {
+    _count: MerchantDocumentCountAggregateOutputType | null
+    _min: MerchantDocumentMinAggregateOutputType | null
+    _max: MerchantDocumentMaxAggregateOutputType | null
+  }
+
+  export type MerchantDocumentMinAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    url: string | null
+    purpose: string | null
+    uploadedAt: Date | null
+  }
+
+  export type MerchantDocumentMaxAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    url: string | null
+    purpose: string | null
+    uploadedAt: Date | null
+  }
+
+  export type MerchantDocumentCountAggregateOutputType = {
+    id: number
+    merchantId: number
+    url: number
+    purpose: number
+    uploadedAt: number
+    _all: number
+  }
+
+
+  export type MerchantDocumentMinAggregateInputType = {
+    id?: true
+    merchantId?: true
+    url?: true
+    purpose?: true
+    uploadedAt?: true
+  }
+
+  export type MerchantDocumentMaxAggregateInputType = {
+    id?: true
+    merchantId?: true
+    url?: true
+    purpose?: true
+    uploadedAt?: true
+  }
+
+  export type MerchantDocumentCountAggregateInputType = {
+    id?: true
+    merchantId?: true
+    url?: true
+    purpose?: true
+    uploadedAt?: true
+    _all?: true
+  }
+
+  export type MerchantDocumentAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MerchantDocument to aggregate.
+     */
+    where?: MerchantDocumentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MerchantDocuments to fetch.
+     */
+    orderBy?: MerchantDocumentOrderByWithRelationInput | MerchantDocumentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: MerchantDocumentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MerchantDocuments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MerchantDocuments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned MerchantDocuments
+    **/
+    _count?: true | MerchantDocumentCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: MerchantDocumentMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: MerchantDocumentMaxAggregateInputType
+  }
+
+  export type GetMerchantDocumentAggregateType<T extends MerchantDocumentAggregateArgs> = {
+        [P in keyof T & keyof AggregateMerchantDocument]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateMerchantDocument[P]>
+      : GetScalarType<T[P], AggregateMerchantDocument[P]>
+  }
+
+
+
+
+  export type MerchantDocumentGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MerchantDocumentWhereInput
+    orderBy?: MerchantDocumentOrderByWithAggregationInput | MerchantDocumentOrderByWithAggregationInput[]
+    by: MerchantDocumentScalarFieldEnum[] | MerchantDocumentScalarFieldEnum
+    having?: MerchantDocumentScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: MerchantDocumentCountAggregateInputType | true
+    _min?: MerchantDocumentMinAggregateInputType
+    _max?: MerchantDocumentMaxAggregateInputType
+  }
+
+  export type MerchantDocumentGroupByOutputType = {
+    id: string
+    merchantId: string
+    url: string
+    purpose: string
+    uploadedAt: Date
+    _count: MerchantDocumentCountAggregateOutputType | null
+    _min: MerchantDocumentMinAggregateOutputType | null
+    _max: MerchantDocumentMaxAggregateOutputType | null
+  }
+
+  type GetMerchantDocumentGroupByPayload<T extends MerchantDocumentGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<MerchantDocumentGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof MerchantDocumentGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], MerchantDocumentGroupByOutputType[P]>
+            : GetScalarType<T[P], MerchantDocumentGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type MerchantDocumentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    url?: boolean
+    purpose?: boolean
+    uploadedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["merchantDocument"]>
+
+  export type MerchantDocumentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    url?: boolean
+    purpose?: boolean
+    uploadedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["merchantDocument"]>
+
+  export type MerchantDocumentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    url?: boolean
+    purpose?: boolean
+    uploadedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["merchantDocument"]>
+
+  export type MerchantDocumentSelectScalar = {
+    id?: boolean
+    merchantId?: boolean
+    url?: boolean
+    purpose?: boolean
+    uploadedAt?: boolean
+  }
+
+  export type MerchantDocumentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "url" | "purpose" | "uploadedAt", ExtArgs["result"]["merchantDocument"]>
+  export type MerchantDocumentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+  export type MerchantDocumentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+  export type MerchantDocumentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+
+  export type $MerchantDocumentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "MerchantDocument"
+    objects: {
+      merchant: Prisma.$MerchantPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      merchantId: string
+      url: string
+      purpose: string
+      uploadedAt: Date
+    }, ExtArgs["result"]["merchantDocument"]>
+    composites: {}
+  }
+
+  type MerchantDocumentGetPayload<S extends boolean | null | undefined | MerchantDocumentDefaultArgs> = $Result.GetResult<Prisma.$MerchantDocumentPayload, S>
+
+  type MerchantDocumentCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<MerchantDocumentFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: MerchantDocumentCountAggregateInputType | true
+    }
+
+  export interface MerchantDocumentDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['MerchantDocument'], meta: { name: 'MerchantDocument' } }
+    /**
+     * Find zero or one MerchantDocument that matches the filter.
+     * @param {MerchantDocumentFindUniqueArgs} args - Arguments to find a MerchantDocument
+     * @example
+     * // Get one MerchantDocument
+     * const merchantDocument = await prisma.merchantDocument.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends MerchantDocumentFindUniqueArgs>(args: SelectSubset<T, MerchantDocumentFindUniqueArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one MerchantDocument that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {MerchantDocumentFindUniqueOrThrowArgs} args - Arguments to find a MerchantDocument
+     * @example
+     * // Get one MerchantDocument
+     * const merchantDocument = await prisma.merchantDocument.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends MerchantDocumentFindUniqueOrThrowArgs>(args: SelectSubset<T, MerchantDocumentFindUniqueOrThrowArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MerchantDocument that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MerchantDocumentFindFirstArgs} args - Arguments to find a MerchantDocument
+     * @example
+     * // Get one MerchantDocument
+     * const merchantDocument = await prisma.merchantDocument.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends MerchantDocumentFindFirstArgs>(args?: SelectSubset<T, MerchantDocumentFindFirstArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first MerchantDocument that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MerchantDocumentFindFirstOrThrowArgs} args - Arguments to find a MerchantDocument
+     * @example
+     * // Get one MerchantDocument
+     * const merchantDocument = await prisma.merchantDocument.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends MerchantDocumentFindFirstOrThrowArgs>(args?: SelectSubset<T, MerchantDocumentFindFirstOrThrowArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more MerchantDocuments that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MerchantDocumentFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all MerchantDocuments
+     * const merchantDocuments = await prisma.merchantDocument.findMany()
+     * 
+     * // Get first 10 MerchantDocuments
+     * const merchantDocuments = await prisma.merchantDocument.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const merchantDocumentWithIdOnly = await prisma.merchantDocument.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends MerchantDocumentFindManyArgs>(args?: SelectSubset<T, MerchantDocumentFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a MerchantDocument.
+     * @param {MerchantDocumentCreateArgs} args - Arguments to create a MerchantDocument.
+     * @example
+     * // Create one MerchantDocument
+     * const MerchantDocument = await prisma.merchantDocument.create({
+     *   data: {
+     *     // ... data to create a MerchantDocument
+     *   }
+     * })
+     * 
+     */
+    create<T extends MerchantDocumentCreateArgs>(args: SelectSubset<T, MerchantDocumentCreateArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many MerchantDocuments.
+     * @param {MerchantDocumentCreateManyArgs} args - Arguments to create many MerchantDocuments.
+     * @example
+     * // Create many MerchantDocuments
+     * const merchantDocument = await prisma.merchantDocument.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends MerchantDocumentCreateManyArgs>(args?: SelectSubset<T, MerchantDocumentCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many MerchantDocuments and returns the data saved in the database.
+     * @param {MerchantDocumentCreateManyAndReturnArgs} args - Arguments to create many MerchantDocuments.
+     * @example
+     * // Create many MerchantDocuments
+     * const merchantDocument = await prisma.merchantDocument.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many MerchantDocuments and only return the `id`
+     * const merchantDocumentWithIdOnly = await prisma.merchantDocument.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends MerchantDocumentCreateManyAndReturnArgs>(args?: SelectSubset<T, MerchantDocumentCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a MerchantDocument.
+     * @param {MerchantDocumentDeleteArgs} args - Arguments to delete one MerchantDocument.
+     * @example
+     * // Delete one MerchantDocument
+     * const MerchantDocument = await prisma.merchantDocument.delete({
+     *   where: {
+     *     // ... filter to delete one MerchantDocument
+     *   }
+     * })
+     * 
+     */
+    delete<T extends MerchantDocumentDeleteArgs>(args: SelectSubset<T, MerchantDocumentDeleteArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one MerchantDocument.
+     * @param {MerchantDocumentUpdateArgs} args - Arguments to update one MerchantDocument.
+     * @example
+     * // Update one MerchantDocument
+     * const merchantDocument = await prisma.merchantDocument.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends MerchantDocumentUpdateArgs>(args: SelectSubset<T, MerchantDocumentUpdateArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more MerchantDocuments.
+     * @param {MerchantDocumentDeleteManyArgs} args - Arguments to filter MerchantDocuments to delete.
+     * @example
+     * // Delete a few MerchantDocuments
+     * const { count } = await prisma.merchantDocument.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends MerchantDocumentDeleteManyArgs>(args?: SelectSubset<T, MerchantDocumentDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MerchantDocuments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MerchantDocumentUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many MerchantDocuments
+     * const merchantDocument = await prisma.merchantDocument.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends MerchantDocumentUpdateManyArgs>(args: SelectSubset<T, MerchantDocumentUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MerchantDocuments and returns the data updated in the database.
+     * @param {MerchantDocumentUpdateManyAndReturnArgs} args - Arguments to update many MerchantDocuments.
+     * @example
+     * // Update many MerchantDocuments
+     * const merchantDocument = await prisma.merchantDocument.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more MerchantDocuments and only return the `id`
+     * const merchantDocumentWithIdOnly = await prisma.merchantDocument.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends MerchantDocumentUpdateManyAndReturnArgs>(args: SelectSubset<T, MerchantDocumentUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one MerchantDocument.
+     * @param {MerchantDocumentUpsertArgs} args - Arguments to update or create a MerchantDocument.
+     * @example
+     * // Update or create a MerchantDocument
+     * const merchantDocument = await prisma.merchantDocument.upsert({
+     *   create: {
+     *     // ... data to create a MerchantDocument
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the MerchantDocument we want to update
+     *   }
+     * })
+     */
+    upsert<T extends MerchantDocumentUpsertArgs>(args: SelectSubset<T, MerchantDocumentUpsertArgs<ExtArgs>>): Prisma__MerchantDocumentClient<$Result.GetResult<Prisma.$MerchantDocumentPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of MerchantDocuments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MerchantDocumentCountArgs} args - Arguments to filter MerchantDocuments to count.
+     * @example
+     * // Count the number of MerchantDocuments
+     * const count = await prisma.merchantDocument.count({
+     *   where: {
+     *     // ... the filter for the MerchantDocuments we want to count
+     *   }
+     * })
+    **/
+    count<T extends MerchantDocumentCountArgs>(
+      args?: Subset<T, MerchantDocumentCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], MerchantDocumentCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a MerchantDocument.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MerchantDocumentAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends MerchantDocumentAggregateArgs>(args: Subset<T, MerchantDocumentAggregateArgs>): Prisma.PrismaPromise<GetMerchantDocumentAggregateType<T>>
+
+    /**
+     * Group by MerchantDocument.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MerchantDocumentGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends MerchantDocumentGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: MerchantDocumentGroupByArgs['orderBy'] }
+        : { orderBy?: MerchantDocumentGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, MerchantDocumentGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetMerchantDocumentGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the MerchantDocument model
+   */
+  readonly fields: MerchantDocumentFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for MerchantDocument.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__MerchantDocumentClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    merchant<T extends MerchantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MerchantDefaultArgs<ExtArgs>>): Prisma__MerchantClient<$Result.GetResult<Prisma.$MerchantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the MerchantDocument model
+   */
+  interface MerchantDocumentFieldRefs {
+    readonly id: FieldRef<"MerchantDocument", 'String'>
+    readonly merchantId: FieldRef<"MerchantDocument", 'String'>
+    readonly url: FieldRef<"MerchantDocument", 'String'>
+    readonly purpose: FieldRef<"MerchantDocument", 'String'>
+    readonly uploadedAt: FieldRef<"MerchantDocument", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * MerchantDocument findUnique
+   */
+  export type MerchantDocumentFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * Filter, which MerchantDocument to fetch.
+     */
+    where: MerchantDocumentWhereUniqueInput
+  }
+
+  /**
+   * MerchantDocument findUniqueOrThrow
+   */
+  export type MerchantDocumentFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * Filter, which MerchantDocument to fetch.
+     */
+    where: MerchantDocumentWhereUniqueInput
+  }
+
+  /**
+   * MerchantDocument findFirst
+   */
+  export type MerchantDocumentFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * Filter, which MerchantDocument to fetch.
+     */
+    where?: MerchantDocumentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MerchantDocuments to fetch.
+     */
+    orderBy?: MerchantDocumentOrderByWithRelationInput | MerchantDocumentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MerchantDocuments.
+     */
+    cursor?: MerchantDocumentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MerchantDocuments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MerchantDocuments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MerchantDocuments.
+     */
+    distinct?: MerchantDocumentScalarFieldEnum | MerchantDocumentScalarFieldEnum[]
+  }
+
+  /**
+   * MerchantDocument findFirstOrThrow
+   */
+  export type MerchantDocumentFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * Filter, which MerchantDocument to fetch.
+     */
+    where?: MerchantDocumentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MerchantDocuments to fetch.
+     */
+    orderBy?: MerchantDocumentOrderByWithRelationInput | MerchantDocumentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MerchantDocuments.
+     */
+    cursor?: MerchantDocumentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MerchantDocuments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MerchantDocuments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MerchantDocuments.
+     */
+    distinct?: MerchantDocumentScalarFieldEnum | MerchantDocumentScalarFieldEnum[]
+  }
+
+  /**
+   * MerchantDocument findMany
+   */
+  export type MerchantDocumentFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * Filter, which MerchantDocuments to fetch.
+     */
+    where?: MerchantDocumentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MerchantDocuments to fetch.
+     */
+    orderBy?: MerchantDocumentOrderByWithRelationInput | MerchantDocumentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing MerchantDocuments.
+     */
+    cursor?: MerchantDocumentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MerchantDocuments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MerchantDocuments.
+     */
+    skip?: number
+    distinct?: MerchantDocumentScalarFieldEnum | MerchantDocumentScalarFieldEnum[]
+  }
+
+  /**
+   * MerchantDocument create
+   */
+  export type MerchantDocumentCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * The data needed to create a MerchantDocument.
+     */
+    data: XOR<MerchantDocumentCreateInput, MerchantDocumentUncheckedCreateInput>
+  }
+
+  /**
+   * MerchantDocument createMany
+   */
+  export type MerchantDocumentCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many MerchantDocuments.
+     */
+    data: MerchantDocumentCreateManyInput | MerchantDocumentCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * MerchantDocument createManyAndReturn
+   */
+  export type MerchantDocumentCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * The data used to create many MerchantDocuments.
+     */
+    data: MerchantDocumentCreateManyInput | MerchantDocumentCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MerchantDocument update
+   */
+  export type MerchantDocumentUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * The data needed to update a MerchantDocument.
+     */
+    data: XOR<MerchantDocumentUpdateInput, MerchantDocumentUncheckedUpdateInput>
+    /**
+     * Choose, which MerchantDocument to update.
+     */
+    where: MerchantDocumentWhereUniqueInput
+  }
+
+  /**
+   * MerchantDocument updateMany
+   */
+  export type MerchantDocumentUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update MerchantDocuments.
+     */
+    data: XOR<MerchantDocumentUpdateManyMutationInput, MerchantDocumentUncheckedUpdateManyInput>
+    /**
+     * Filter which MerchantDocuments to update
+     */
+    where?: MerchantDocumentWhereInput
+    /**
+     * Limit how many MerchantDocuments to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * MerchantDocument updateManyAndReturn
+   */
+  export type MerchantDocumentUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * The data used to update MerchantDocuments.
+     */
+    data: XOR<MerchantDocumentUpdateManyMutationInput, MerchantDocumentUncheckedUpdateManyInput>
+    /**
+     * Filter which MerchantDocuments to update
+     */
+    where?: MerchantDocumentWhereInput
+    /**
+     * Limit how many MerchantDocuments to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MerchantDocument upsert
+   */
+  export type MerchantDocumentUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * The filter to search for the MerchantDocument to update in case it exists.
+     */
+    where: MerchantDocumentWhereUniqueInput
+    /**
+     * In case the MerchantDocument found by the `where` argument doesn't exist, create a new MerchantDocument with this data.
+     */
+    create: XOR<MerchantDocumentCreateInput, MerchantDocumentUncheckedCreateInput>
+    /**
+     * In case the MerchantDocument was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<MerchantDocumentUpdateInput, MerchantDocumentUncheckedUpdateInput>
+  }
+
+  /**
+   * MerchantDocument delete
+   */
+  export type MerchantDocumentDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+    /**
+     * Filter which MerchantDocument to delete.
+     */
+    where: MerchantDocumentWhereUniqueInput
+  }
+
+  /**
+   * MerchantDocument deleteMany
+   */
+  export type MerchantDocumentDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MerchantDocuments to delete
+     */
+    where?: MerchantDocumentWhereInput
+    /**
+     * Limit how many MerchantDocuments to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * MerchantDocument without action
+   */
+  export type MerchantDocumentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MerchantDocument
+     */
+    select?: MerchantDocumentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the MerchantDocument
+     */
+    omit?: MerchantDocumentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantDocumentInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model PaymentActor
    */
 
@@ -26486,6 +28379,7 @@ export namespace Prisma {
     createdAt?: boolean
     updatedAt?: boolean
     paymentIntents?: boolean | PaymentActor$paymentIntentsArgs<ExtArgs>
+    subscriptions?: boolean | PaymentActor$subscriptionsArgs<ExtArgs>
     riskScores?: boolean | PaymentActor$riskScoresArgs<ExtArgs>
     paymentActorDevice?: boolean | PaymentActor$paymentActorDeviceArgs<ExtArgs>
     _count?: boolean | PaymentActorCountOutputTypeDefaultArgs<ExtArgs>
@@ -26554,6 +28448,7 @@ export namespace Prisma {
   export type PaymentActorOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "deviceFingerprint" | "ipAddress" | "bankAccountHash" | "senderNameHash" | "country" | "userAgent" | "totalPaid" | "transactionCount" | "riskScore" | "riskLevel" | "firstSeenAt" | "lastSeenAt" | "isBlocked" | "blockReason" | "createdAt" | "updatedAt", ExtArgs["result"]["paymentActor"]>
   export type PaymentActorInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     paymentIntents?: boolean | PaymentActor$paymentIntentsArgs<ExtArgs>
+    subscriptions?: boolean | PaymentActor$subscriptionsArgs<ExtArgs>
     riskScores?: boolean | PaymentActor$riskScoresArgs<ExtArgs>
     paymentActorDevice?: boolean | PaymentActor$paymentActorDeviceArgs<ExtArgs>
     _count?: boolean | PaymentActorCountOutputTypeDefaultArgs<ExtArgs>
@@ -26565,6 +28460,7 @@ export namespace Prisma {
     name: "PaymentActor"
     objects: {
       paymentIntents: Prisma.$PaymentIntentPayload<ExtArgs>[]
+      subscriptions: Prisma.$CustomerSubscriptionPayload<ExtArgs>[]
       riskScores: Prisma.$RiskScorePayload<ExtArgs>[]
       paymentActorDevice: Prisma.$PaymentActorDevicePayload<ExtArgs>[]
     }
@@ -26981,6 +28877,7 @@ export namespace Prisma {
   export interface Prisma__PaymentActorClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     paymentIntents<T extends PaymentActor$paymentIntentsArgs<ExtArgs> = {}>(args?: Subset<T, PaymentActor$paymentIntentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentIntentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    subscriptions<T extends PaymentActor$subscriptionsArgs<ExtArgs> = {}>(args?: Subset<T, PaymentActor$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     riskScores<T extends PaymentActor$riskScoresArgs<ExtArgs> = {}>(args?: Subset<T, PaymentActor$riskScoresArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RiskScorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     paymentActorDevice<T extends PaymentActor$paymentActorDeviceArgs<ExtArgs> = {}>(args?: Subset<T, PaymentActor$paymentActorDeviceArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentActorDevicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
@@ -27438,6 +29335,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: PaymentIntentScalarFieldEnum | PaymentIntentScalarFieldEnum[]
+  }
+
+  /**
+   * PaymentActor.subscriptions
+   */
+  export type PaymentActor$subscriptionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    where?: CustomerSubscriptionWhereInput
+    orderBy?: CustomerSubscriptionOrderByWithRelationInput | CustomerSubscriptionOrderByWithRelationInput[]
+    cursor?: CustomerSubscriptionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CustomerSubscriptionScalarFieldEnum | CustomerSubscriptionScalarFieldEnum[]
   }
 
   /**
@@ -28648,12 +30569,17 @@ export namespace Prisma {
     environment: $Enums.Environment | null
     status: $Enums.PaymentIntentStatus | null
     paymentMethod: $Enums.PaymentMethod | null
+    paymentType: $Enums.PaymentType | null
+    subscriptionId: string | null
+    stripePaymentIntentId: string | null
+    stripeClientSecret: string | null
     expiresAt: Date | null
     confirmedAt: Date | null
     processingStartedAt: Date | null
     capturedAt: Date | null
     createdAt: Date | null
     cancelledAt: Date | null
+    isInitialSubscriptionPayment: boolean | null
   }
 
   export type PaymentIntentMaxAggregateOutputType = {
@@ -28667,12 +30593,17 @@ export namespace Prisma {
     environment: $Enums.Environment | null
     status: $Enums.PaymentIntentStatus | null
     paymentMethod: $Enums.PaymentMethod | null
+    paymentType: $Enums.PaymentType | null
+    subscriptionId: string | null
+    stripePaymentIntentId: string | null
+    stripeClientSecret: string | null
     expiresAt: Date | null
     confirmedAt: Date | null
     processingStartedAt: Date | null
     capturedAt: Date | null
     createdAt: Date | null
     cancelledAt: Date | null
+    isInitialSubscriptionPayment: boolean | null
   }
 
   export type PaymentIntentCountAggregateOutputType = {
@@ -28687,12 +30618,18 @@ export namespace Prisma {
     environment: number
     status: number
     paymentMethod: number
+    paymentType: number
+    subscriptionId: number
+    stripePaymentIntentId: number
+    stripeClientSecret: number
+    riskSnapshot: number
     expiresAt: number
     confirmedAt: number
     processingStartedAt: number
     capturedAt: number
     createdAt: number
     cancelledAt: number
+    isInitialSubscriptionPayment: number
     _all: number
   }
 
@@ -28716,12 +30653,17 @@ export namespace Prisma {
     environment?: true
     status?: true
     paymentMethod?: true
+    paymentType?: true
+    subscriptionId?: true
+    stripePaymentIntentId?: true
+    stripeClientSecret?: true
     expiresAt?: true
     confirmedAt?: true
     processingStartedAt?: true
     capturedAt?: true
     createdAt?: true
     cancelledAt?: true
+    isInitialSubscriptionPayment?: true
   }
 
   export type PaymentIntentMaxAggregateInputType = {
@@ -28735,12 +30677,17 @@ export namespace Prisma {
     environment?: true
     status?: true
     paymentMethod?: true
+    paymentType?: true
+    subscriptionId?: true
+    stripePaymentIntentId?: true
+    stripeClientSecret?: true
     expiresAt?: true
     confirmedAt?: true
     processingStartedAt?: true
     capturedAt?: true
     createdAt?: true
     cancelledAt?: true
+    isInitialSubscriptionPayment?: true
   }
 
   export type PaymentIntentCountAggregateInputType = {
@@ -28755,12 +30702,18 @@ export namespace Prisma {
     environment?: true
     status?: true
     paymentMethod?: true
+    paymentType?: true
+    subscriptionId?: true
+    stripePaymentIntentId?: true
+    stripeClientSecret?: true
+    riskSnapshot?: true
     expiresAt?: true
     confirmedAt?: true
     processingStartedAt?: true
     capturedAt?: true
     createdAt?: true
     cancelledAt?: true
+    isInitialSubscriptionPayment?: true
     _all?: true
   }
 
@@ -28862,12 +30815,18 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.PaymentIntentStatus
     paymentMethod: $Enums.PaymentMethod | null
+    paymentType: $Enums.PaymentType
+    subscriptionId: string | null
+    stripePaymentIntentId: string | null
+    stripeClientSecret: string | null
+    riskSnapshot: JsonValue | null
     expiresAt: Date
     confirmedAt: Date | null
     processingStartedAt: Date | null
     capturedAt: Date | null
     createdAt: Date
     cancelledAt: Date | null
+    isInitialSubscriptionPayment: boolean
     _count: PaymentIntentCountAggregateOutputType | null
     _avg: PaymentIntentAvgAggregateOutputType | null
     _sum: PaymentIntentSumAggregateOutputType | null
@@ -28901,16 +30860,24 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
+    subscriptionId?: boolean
+    stripePaymentIntentId?: boolean
+    stripeClientSecret?: boolean
+    riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
     processingStartedAt?: boolean
     capturedAt?: boolean
     createdAt?: boolean
     cancelledAt?: boolean
+    isInitialSubscriptionPayment?: boolean
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     paymentActor?: boolean | PaymentIntent$paymentActorArgs<ExtArgs>
+    subscription?: boolean | PaymentIntent$subscriptionArgs<ExtArgs>
     transaction?: boolean | PaymentIntent$transactionArgs<ExtArgs>
     riskScore?: boolean | PaymentIntent$riskScoreArgs<ExtArgs>
+    invoice?: boolean | PaymentIntent$invoiceArgs<ExtArgs>
   }, ExtArgs["result"]["paymentIntent"]>
 
   export type PaymentIntentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -28925,14 +30892,21 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
+    subscriptionId?: boolean
+    stripePaymentIntentId?: boolean
+    stripeClientSecret?: boolean
+    riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
     processingStartedAt?: boolean
     capturedAt?: boolean
     createdAt?: boolean
     cancelledAt?: boolean
+    isInitialSubscriptionPayment?: boolean
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     paymentActor?: boolean | PaymentIntent$paymentActorArgs<ExtArgs>
+    subscription?: boolean | PaymentIntent$subscriptionArgs<ExtArgs>
   }, ExtArgs["result"]["paymentIntent"]>
 
   export type PaymentIntentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -28947,14 +30921,21 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
+    subscriptionId?: boolean
+    stripePaymentIntentId?: boolean
+    stripeClientSecret?: boolean
+    riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
     processingStartedAt?: boolean
     capturedAt?: boolean
     createdAt?: boolean
     cancelledAt?: boolean
+    isInitialSubscriptionPayment?: boolean
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     paymentActor?: boolean | PaymentIntent$paymentActorArgs<ExtArgs>
+    subscription?: boolean | PaymentIntent$subscriptionArgs<ExtArgs>
   }, ExtArgs["result"]["paymentIntent"]>
 
   export type PaymentIntentSelectScalar = {
@@ -28969,28 +30950,38 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
+    subscriptionId?: boolean
+    stripePaymentIntentId?: boolean
+    stripeClientSecret?: boolean
+    riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
     processingStartedAt?: boolean
     capturedAt?: boolean
     createdAt?: boolean
     cancelledAt?: boolean
+    isInitialSubscriptionPayment?: boolean
   }
 
-  export type PaymentIntentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "paymentActorId" | "merchantCustomerRef" | "amount" | "currency" | "description" | "metadata" | "environment" | "status" | "paymentMethod" | "expiresAt" | "confirmedAt" | "processingStartedAt" | "capturedAt" | "createdAt" | "cancelledAt", ExtArgs["result"]["paymentIntent"]>
+  export type PaymentIntentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "paymentActorId" | "merchantCustomerRef" | "amount" | "currency" | "description" | "metadata" | "environment" | "status" | "paymentMethod" | "paymentType" | "subscriptionId" | "stripePaymentIntentId" | "stripeClientSecret" | "riskSnapshot" | "expiresAt" | "confirmedAt" | "processingStartedAt" | "capturedAt" | "createdAt" | "cancelledAt" | "isInitialSubscriptionPayment", ExtArgs["result"]["paymentIntent"]>
   export type PaymentIntentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     paymentActor?: boolean | PaymentIntent$paymentActorArgs<ExtArgs>
+    subscription?: boolean | PaymentIntent$subscriptionArgs<ExtArgs>
     transaction?: boolean | PaymentIntent$transactionArgs<ExtArgs>
     riskScore?: boolean | PaymentIntent$riskScoreArgs<ExtArgs>
+    invoice?: boolean | PaymentIntent$invoiceArgs<ExtArgs>
   }
   export type PaymentIntentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     paymentActor?: boolean | PaymentIntent$paymentActorArgs<ExtArgs>
+    subscription?: boolean | PaymentIntent$subscriptionArgs<ExtArgs>
   }
   export type PaymentIntentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     paymentActor?: boolean | PaymentIntent$paymentActorArgs<ExtArgs>
+    subscription?: boolean | PaymentIntent$subscriptionArgs<ExtArgs>
   }
 
   export type $PaymentIntentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -28998,8 +30989,10 @@ export namespace Prisma {
     objects: {
       merchant: Prisma.$MerchantPayload<ExtArgs>
       paymentActor: Prisma.$PaymentActorPayload<ExtArgs> | null
+      subscription: Prisma.$CustomerSubscriptionPayload<ExtArgs> | null
       transaction: Prisma.$TransactionPayload<ExtArgs> | null
       riskScore: Prisma.$RiskScorePayload<ExtArgs> | null
+      invoice: Prisma.$SubscriptionInvoicePayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -29013,12 +31006,18 @@ export namespace Prisma {
       environment: $Enums.Environment
       status: $Enums.PaymentIntentStatus
       paymentMethod: $Enums.PaymentMethod | null
+      paymentType: $Enums.PaymentType
+      subscriptionId: string | null
+      stripePaymentIntentId: string | null
+      stripeClientSecret: string | null
+      riskSnapshot: Prisma.JsonValue | null
       expiresAt: Date
       confirmedAt: Date | null
       processingStartedAt: Date | null
       capturedAt: Date | null
       createdAt: Date
       cancelledAt: Date | null
+      isInitialSubscriptionPayment: boolean
     }, ExtArgs["result"]["paymentIntent"]>
     composites: {}
   }
@@ -29415,8 +31414,10 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     merchant<T extends MerchantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MerchantDefaultArgs<ExtArgs>>): Prisma__MerchantClient<$Result.GetResult<Prisma.$MerchantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     paymentActor<T extends PaymentIntent$paymentActorArgs<ExtArgs> = {}>(args?: Subset<T, PaymentIntent$paymentActorArgs<ExtArgs>>): Prisma__PaymentActorClient<$Result.GetResult<Prisma.$PaymentActorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    subscription<T extends PaymentIntent$subscriptionArgs<ExtArgs> = {}>(args?: Subset<T, PaymentIntent$subscriptionArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     transaction<T extends PaymentIntent$transactionArgs<ExtArgs> = {}>(args?: Subset<T, PaymentIntent$transactionArgs<ExtArgs>>): Prisma__TransactionClient<$Result.GetResult<Prisma.$TransactionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     riskScore<T extends PaymentIntent$riskScoreArgs<ExtArgs> = {}>(args?: Subset<T, PaymentIntent$riskScoreArgs<ExtArgs>>): Prisma__RiskScoreClient<$Result.GetResult<Prisma.$RiskScorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    invoice<T extends PaymentIntent$invoiceArgs<ExtArgs> = {}>(args?: Subset<T, PaymentIntent$invoiceArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -29457,12 +31458,18 @@ export namespace Prisma {
     readonly environment: FieldRef<"PaymentIntent", 'Environment'>
     readonly status: FieldRef<"PaymentIntent", 'PaymentIntentStatus'>
     readonly paymentMethod: FieldRef<"PaymentIntent", 'PaymentMethod'>
+    readonly paymentType: FieldRef<"PaymentIntent", 'PaymentType'>
+    readonly subscriptionId: FieldRef<"PaymentIntent", 'String'>
+    readonly stripePaymentIntentId: FieldRef<"PaymentIntent", 'String'>
+    readonly stripeClientSecret: FieldRef<"PaymentIntent", 'String'>
+    readonly riskSnapshot: FieldRef<"PaymentIntent", 'Json'>
     readonly expiresAt: FieldRef<"PaymentIntent", 'DateTime'>
     readonly confirmedAt: FieldRef<"PaymentIntent", 'DateTime'>
     readonly processingStartedAt: FieldRef<"PaymentIntent", 'DateTime'>
     readonly capturedAt: FieldRef<"PaymentIntent", 'DateTime'>
     readonly createdAt: FieldRef<"PaymentIntent", 'DateTime'>
     readonly cancelledAt: FieldRef<"PaymentIntent", 'DateTime'>
+    readonly isInitialSubscriptionPayment: FieldRef<"PaymentIntent", 'Boolean'>
   }
     
 
@@ -29878,6 +31885,25 @@ export namespace Prisma {
   }
 
   /**
+   * PaymentIntent.subscription
+   */
+  export type PaymentIntent$subscriptionArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    where?: CustomerSubscriptionWhereInput
+  }
+
+  /**
    * PaymentIntent.transaction
    */
   export type PaymentIntent$transactionArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -29916,6 +31942,25 @@ export namespace Prisma {
   }
 
   /**
+   * PaymentIntent.invoice
+   */
+  export type PaymentIntent$invoiceArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    where?: SubscriptionInvoiceWhereInput
+  }
+
+  /**
    * PaymentIntent without action
    */
   export type PaymentIntentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -29931,6 +31976,4068 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: PaymentIntentInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model CustomerSubscription
+   */
+
+  export type AggregateCustomerSubscription = {
+    _count: CustomerSubscriptionCountAggregateOutputType | null
+    _avg: CustomerSubscriptionAvgAggregateOutputType | null
+    _sum: CustomerSubscriptionSumAggregateOutputType | null
+    _min: CustomerSubscriptionMinAggregateOutputType | null
+    _max: CustomerSubscriptionMaxAggregateOutputType | null
+  }
+
+  export type CustomerSubscriptionAvgAggregateOutputType = {
+    amount: Decimal | null
+    failedPaymentCount: number | null
+    maxRetries: number | null
+  }
+
+  export type CustomerSubscriptionSumAggregateOutputType = {
+    amount: Decimal | null
+    failedPaymentCount: number | null
+    maxRetries: number | null
+  }
+
+  export type CustomerSubscriptionMinAggregateOutputType = {
+    id: string | null
+    planId: string | null
+    merchantId: string | null
+    paymentActorId: string | null
+    customerRef: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    interval: $Enums.BillingInterval | null
+    environment: $Enums.Environment | null
+    stripeCustomerId: string | null
+    stripePaymentMethodId: string | null
+    status: $Enums.SubscriptionStatus | null
+    billingAnchor: Date | null
+    nextBillingDate: Date | null
+    trialStartDate: Date | null
+    trialEndDate: Date | null
+    cancelAtPeriodEnd: boolean | null
+    canceledAt: Date | null
+    endedAt: Date | null
+    failedPaymentCount: number | null
+    maxRetries: number | null
+    lastRetryAt: Date | null
+    nextRetryAt: Date | null
+    pausedAt: Date | null
+    pausedReason: string | null
+    pauseResumesAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CustomerSubscriptionMaxAggregateOutputType = {
+    id: string | null
+    planId: string | null
+    merchantId: string | null
+    paymentActorId: string | null
+    customerRef: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    interval: $Enums.BillingInterval | null
+    environment: $Enums.Environment | null
+    stripeCustomerId: string | null
+    stripePaymentMethodId: string | null
+    status: $Enums.SubscriptionStatus | null
+    billingAnchor: Date | null
+    nextBillingDate: Date | null
+    trialStartDate: Date | null
+    trialEndDate: Date | null
+    cancelAtPeriodEnd: boolean | null
+    canceledAt: Date | null
+    endedAt: Date | null
+    failedPaymentCount: number | null
+    maxRetries: number | null
+    lastRetryAt: Date | null
+    nextRetryAt: Date | null
+    pausedAt: Date | null
+    pausedReason: string | null
+    pauseResumesAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type CustomerSubscriptionCountAggregateOutputType = {
+    id: number
+    planId: number
+    merchantId: number
+    paymentActorId: number
+    customerRef: number
+    amount: number
+    currency: number
+    interval: number
+    environment: number
+    stripeCustomerId: number
+    stripePaymentMethodId: number
+    status: number
+    billingAnchor: number
+    nextBillingDate: number
+    trialStartDate: number
+    trialEndDate: number
+    cancelAtPeriodEnd: number
+    canceledAt: number
+    endedAt: number
+    failedPaymentCount: number
+    maxRetries: number
+    lastRetryAt: number
+    nextRetryAt: number
+    metadata: number
+    pausedAt: number
+    pausedReason: number
+    pauseResumesAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type CustomerSubscriptionAvgAggregateInputType = {
+    amount?: true
+    failedPaymentCount?: true
+    maxRetries?: true
+  }
+
+  export type CustomerSubscriptionSumAggregateInputType = {
+    amount?: true
+    failedPaymentCount?: true
+    maxRetries?: true
+  }
+
+  export type CustomerSubscriptionMinAggregateInputType = {
+    id?: true
+    planId?: true
+    merchantId?: true
+    paymentActorId?: true
+    customerRef?: true
+    amount?: true
+    currency?: true
+    interval?: true
+    environment?: true
+    stripeCustomerId?: true
+    stripePaymentMethodId?: true
+    status?: true
+    billingAnchor?: true
+    nextBillingDate?: true
+    trialStartDate?: true
+    trialEndDate?: true
+    cancelAtPeriodEnd?: true
+    canceledAt?: true
+    endedAt?: true
+    failedPaymentCount?: true
+    maxRetries?: true
+    lastRetryAt?: true
+    nextRetryAt?: true
+    pausedAt?: true
+    pausedReason?: true
+    pauseResumesAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CustomerSubscriptionMaxAggregateInputType = {
+    id?: true
+    planId?: true
+    merchantId?: true
+    paymentActorId?: true
+    customerRef?: true
+    amount?: true
+    currency?: true
+    interval?: true
+    environment?: true
+    stripeCustomerId?: true
+    stripePaymentMethodId?: true
+    status?: true
+    billingAnchor?: true
+    nextBillingDate?: true
+    trialStartDate?: true
+    trialEndDate?: true
+    cancelAtPeriodEnd?: true
+    canceledAt?: true
+    endedAt?: true
+    failedPaymentCount?: true
+    maxRetries?: true
+    lastRetryAt?: true
+    nextRetryAt?: true
+    pausedAt?: true
+    pausedReason?: true
+    pauseResumesAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type CustomerSubscriptionCountAggregateInputType = {
+    id?: true
+    planId?: true
+    merchantId?: true
+    paymentActorId?: true
+    customerRef?: true
+    amount?: true
+    currency?: true
+    interval?: true
+    environment?: true
+    stripeCustomerId?: true
+    stripePaymentMethodId?: true
+    status?: true
+    billingAnchor?: true
+    nextBillingDate?: true
+    trialStartDate?: true
+    trialEndDate?: true
+    cancelAtPeriodEnd?: true
+    canceledAt?: true
+    endedAt?: true
+    failedPaymentCount?: true
+    maxRetries?: true
+    lastRetryAt?: true
+    nextRetryAt?: true
+    metadata?: true
+    pausedAt?: true
+    pausedReason?: true
+    pauseResumesAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type CustomerSubscriptionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CustomerSubscription to aggregate.
+     */
+    where?: CustomerSubscriptionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CustomerSubscriptions to fetch.
+     */
+    orderBy?: CustomerSubscriptionOrderByWithRelationInput | CustomerSubscriptionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CustomerSubscriptionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CustomerSubscriptions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CustomerSubscriptions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CustomerSubscriptions
+    **/
+    _count?: true | CustomerSubscriptionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: CustomerSubscriptionAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: CustomerSubscriptionSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CustomerSubscriptionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CustomerSubscriptionMaxAggregateInputType
+  }
+
+  export type GetCustomerSubscriptionAggregateType<T extends CustomerSubscriptionAggregateArgs> = {
+        [P in keyof T & keyof AggregateCustomerSubscription]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCustomerSubscription[P]>
+      : GetScalarType<T[P], AggregateCustomerSubscription[P]>
+  }
+
+
+
+
+  export type CustomerSubscriptionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CustomerSubscriptionWhereInput
+    orderBy?: CustomerSubscriptionOrderByWithAggregationInput | CustomerSubscriptionOrderByWithAggregationInput[]
+    by: CustomerSubscriptionScalarFieldEnum[] | CustomerSubscriptionScalarFieldEnum
+    having?: CustomerSubscriptionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CustomerSubscriptionCountAggregateInputType | true
+    _avg?: CustomerSubscriptionAvgAggregateInputType
+    _sum?: CustomerSubscriptionSumAggregateInputType
+    _min?: CustomerSubscriptionMinAggregateInputType
+    _max?: CustomerSubscriptionMaxAggregateInputType
+  }
+
+  export type CustomerSubscriptionGroupByOutputType = {
+    id: string
+    planId: string
+    merchantId: string
+    paymentActorId: string | null
+    customerRef: string | null
+    amount: Decimal
+    currency: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId: string | null
+    stripePaymentMethodId: string | null
+    status: $Enums.SubscriptionStatus
+    billingAnchor: Date
+    nextBillingDate: Date
+    trialStartDate: Date | null
+    trialEndDate: Date | null
+    cancelAtPeriodEnd: boolean
+    canceledAt: Date | null
+    endedAt: Date | null
+    failedPaymentCount: number
+    maxRetries: number
+    lastRetryAt: Date | null
+    nextRetryAt: Date | null
+    metadata: JsonValue | null
+    pausedAt: Date | null
+    pausedReason: string | null
+    pauseResumesAt: Date | null
+    createdAt: Date
+    updatedAt: Date
+    _count: CustomerSubscriptionCountAggregateOutputType | null
+    _avg: CustomerSubscriptionAvgAggregateOutputType | null
+    _sum: CustomerSubscriptionSumAggregateOutputType | null
+    _min: CustomerSubscriptionMinAggregateOutputType | null
+    _max: CustomerSubscriptionMaxAggregateOutputType | null
+  }
+
+  type GetCustomerSubscriptionGroupByPayload<T extends CustomerSubscriptionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CustomerSubscriptionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CustomerSubscriptionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CustomerSubscriptionGroupByOutputType[P]>
+            : GetScalarType<T[P], CustomerSubscriptionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CustomerSubscriptionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    planId?: boolean
+    merchantId?: boolean
+    paymentActorId?: boolean
+    customerRef?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    stripeCustomerId?: boolean
+    stripePaymentMethodId?: boolean
+    status?: boolean
+    billingAnchor?: boolean
+    nextBillingDate?: boolean
+    trialStartDate?: boolean
+    trialEndDate?: boolean
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: boolean
+    endedAt?: boolean
+    failedPaymentCount?: boolean
+    maxRetries?: boolean
+    lastRetryAt?: boolean
+    nextRetryAt?: boolean
+    metadata?: boolean
+    pausedAt?: boolean
+    pausedReason?: boolean
+    pauseResumesAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    plan?: boolean | SubscriptionPlanDefaultArgs<ExtArgs>
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    paymentActor?: boolean | CustomerSubscription$paymentActorArgs<ExtArgs>
+    invoices?: boolean | CustomerSubscription$invoicesArgs<ExtArgs>
+    paymentIntents?: boolean | CustomerSubscription$paymentIntentsArgs<ExtArgs>
+    _count?: boolean | CustomerSubscriptionCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["customerSubscription"]>
+
+  export type CustomerSubscriptionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    planId?: boolean
+    merchantId?: boolean
+    paymentActorId?: boolean
+    customerRef?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    stripeCustomerId?: boolean
+    stripePaymentMethodId?: boolean
+    status?: boolean
+    billingAnchor?: boolean
+    nextBillingDate?: boolean
+    trialStartDate?: boolean
+    trialEndDate?: boolean
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: boolean
+    endedAt?: boolean
+    failedPaymentCount?: boolean
+    maxRetries?: boolean
+    lastRetryAt?: boolean
+    nextRetryAt?: boolean
+    metadata?: boolean
+    pausedAt?: boolean
+    pausedReason?: boolean
+    pauseResumesAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    plan?: boolean | SubscriptionPlanDefaultArgs<ExtArgs>
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    paymentActor?: boolean | CustomerSubscription$paymentActorArgs<ExtArgs>
+  }, ExtArgs["result"]["customerSubscription"]>
+
+  export type CustomerSubscriptionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    planId?: boolean
+    merchantId?: boolean
+    paymentActorId?: boolean
+    customerRef?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    stripeCustomerId?: boolean
+    stripePaymentMethodId?: boolean
+    status?: boolean
+    billingAnchor?: boolean
+    nextBillingDate?: boolean
+    trialStartDate?: boolean
+    trialEndDate?: boolean
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: boolean
+    endedAt?: boolean
+    failedPaymentCount?: boolean
+    maxRetries?: boolean
+    lastRetryAt?: boolean
+    nextRetryAt?: boolean
+    metadata?: boolean
+    pausedAt?: boolean
+    pausedReason?: boolean
+    pauseResumesAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    plan?: boolean | SubscriptionPlanDefaultArgs<ExtArgs>
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    paymentActor?: boolean | CustomerSubscription$paymentActorArgs<ExtArgs>
+  }, ExtArgs["result"]["customerSubscription"]>
+
+  export type CustomerSubscriptionSelectScalar = {
+    id?: boolean
+    planId?: boolean
+    merchantId?: boolean
+    paymentActorId?: boolean
+    customerRef?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    stripeCustomerId?: boolean
+    stripePaymentMethodId?: boolean
+    status?: boolean
+    billingAnchor?: boolean
+    nextBillingDate?: boolean
+    trialStartDate?: boolean
+    trialEndDate?: boolean
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: boolean
+    endedAt?: boolean
+    failedPaymentCount?: boolean
+    maxRetries?: boolean
+    lastRetryAt?: boolean
+    nextRetryAt?: boolean
+    metadata?: boolean
+    pausedAt?: boolean
+    pausedReason?: boolean
+    pauseResumesAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type CustomerSubscriptionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "planId" | "merchantId" | "paymentActorId" | "customerRef" | "amount" | "currency" | "interval" | "environment" | "stripeCustomerId" | "stripePaymentMethodId" | "status" | "billingAnchor" | "nextBillingDate" | "trialStartDate" | "trialEndDate" | "cancelAtPeriodEnd" | "canceledAt" | "endedAt" | "failedPaymentCount" | "maxRetries" | "lastRetryAt" | "nextRetryAt" | "metadata" | "pausedAt" | "pausedReason" | "pauseResumesAt" | "createdAt" | "updatedAt", ExtArgs["result"]["customerSubscription"]>
+  export type CustomerSubscriptionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    plan?: boolean | SubscriptionPlanDefaultArgs<ExtArgs>
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    paymentActor?: boolean | CustomerSubscription$paymentActorArgs<ExtArgs>
+    invoices?: boolean | CustomerSubscription$invoicesArgs<ExtArgs>
+    paymentIntents?: boolean | CustomerSubscription$paymentIntentsArgs<ExtArgs>
+    _count?: boolean | CustomerSubscriptionCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type CustomerSubscriptionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    plan?: boolean | SubscriptionPlanDefaultArgs<ExtArgs>
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    paymentActor?: boolean | CustomerSubscription$paymentActorArgs<ExtArgs>
+  }
+  export type CustomerSubscriptionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    plan?: boolean | SubscriptionPlanDefaultArgs<ExtArgs>
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    paymentActor?: boolean | CustomerSubscription$paymentActorArgs<ExtArgs>
+  }
+
+  export type $CustomerSubscriptionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CustomerSubscription"
+    objects: {
+      plan: Prisma.$SubscriptionPlanPayload<ExtArgs>
+      merchant: Prisma.$MerchantPayload<ExtArgs>
+      paymentActor: Prisma.$PaymentActorPayload<ExtArgs> | null
+      invoices: Prisma.$SubscriptionInvoicePayload<ExtArgs>[]
+      paymentIntents: Prisma.$PaymentIntentPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      planId: string
+      merchantId: string
+      paymentActorId: string | null
+      customerRef: string | null
+      amount: Prisma.Decimal
+      currency: $Enums.Currency
+      interval: $Enums.BillingInterval
+      environment: $Enums.Environment
+      stripeCustomerId: string | null
+      stripePaymentMethodId: string | null
+      status: $Enums.SubscriptionStatus
+      billingAnchor: Date
+      nextBillingDate: Date
+      trialStartDate: Date | null
+      trialEndDate: Date | null
+      cancelAtPeriodEnd: boolean
+      canceledAt: Date | null
+      endedAt: Date | null
+      failedPaymentCount: number
+      maxRetries: number
+      lastRetryAt: Date | null
+      nextRetryAt: Date | null
+      metadata: Prisma.JsonValue | null
+      pausedAt: Date | null
+      pausedReason: string | null
+      pauseResumesAt: Date | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["customerSubscription"]>
+    composites: {}
+  }
+
+  type CustomerSubscriptionGetPayload<S extends boolean | null | undefined | CustomerSubscriptionDefaultArgs> = $Result.GetResult<Prisma.$CustomerSubscriptionPayload, S>
+
+  type CustomerSubscriptionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CustomerSubscriptionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CustomerSubscriptionCountAggregateInputType | true
+    }
+
+  export interface CustomerSubscriptionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CustomerSubscription'], meta: { name: 'CustomerSubscription' } }
+    /**
+     * Find zero or one CustomerSubscription that matches the filter.
+     * @param {CustomerSubscriptionFindUniqueArgs} args - Arguments to find a CustomerSubscription
+     * @example
+     * // Get one CustomerSubscription
+     * const customerSubscription = await prisma.customerSubscription.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CustomerSubscriptionFindUniqueArgs>(args: SelectSubset<T, CustomerSubscriptionFindUniqueArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one CustomerSubscription that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CustomerSubscriptionFindUniqueOrThrowArgs} args - Arguments to find a CustomerSubscription
+     * @example
+     * // Get one CustomerSubscription
+     * const customerSubscription = await prisma.customerSubscription.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CustomerSubscriptionFindUniqueOrThrowArgs>(args: SelectSubset<T, CustomerSubscriptionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CustomerSubscription that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CustomerSubscriptionFindFirstArgs} args - Arguments to find a CustomerSubscription
+     * @example
+     * // Get one CustomerSubscription
+     * const customerSubscription = await prisma.customerSubscription.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CustomerSubscriptionFindFirstArgs>(args?: SelectSubset<T, CustomerSubscriptionFindFirstArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CustomerSubscription that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CustomerSubscriptionFindFirstOrThrowArgs} args - Arguments to find a CustomerSubscription
+     * @example
+     * // Get one CustomerSubscription
+     * const customerSubscription = await prisma.customerSubscription.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CustomerSubscriptionFindFirstOrThrowArgs>(args?: SelectSubset<T, CustomerSubscriptionFindFirstOrThrowArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more CustomerSubscriptions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CustomerSubscriptionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CustomerSubscriptions
+     * const customerSubscriptions = await prisma.customerSubscription.findMany()
+     * 
+     * // Get first 10 CustomerSubscriptions
+     * const customerSubscriptions = await prisma.customerSubscription.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const customerSubscriptionWithIdOnly = await prisma.customerSubscription.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CustomerSubscriptionFindManyArgs>(args?: SelectSubset<T, CustomerSubscriptionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a CustomerSubscription.
+     * @param {CustomerSubscriptionCreateArgs} args - Arguments to create a CustomerSubscription.
+     * @example
+     * // Create one CustomerSubscription
+     * const CustomerSubscription = await prisma.customerSubscription.create({
+     *   data: {
+     *     // ... data to create a CustomerSubscription
+     *   }
+     * })
+     * 
+     */
+    create<T extends CustomerSubscriptionCreateArgs>(args: SelectSubset<T, CustomerSubscriptionCreateArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many CustomerSubscriptions.
+     * @param {CustomerSubscriptionCreateManyArgs} args - Arguments to create many CustomerSubscriptions.
+     * @example
+     * // Create many CustomerSubscriptions
+     * const customerSubscription = await prisma.customerSubscription.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CustomerSubscriptionCreateManyArgs>(args?: SelectSubset<T, CustomerSubscriptionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CustomerSubscriptions and returns the data saved in the database.
+     * @param {CustomerSubscriptionCreateManyAndReturnArgs} args - Arguments to create many CustomerSubscriptions.
+     * @example
+     * // Create many CustomerSubscriptions
+     * const customerSubscription = await prisma.customerSubscription.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CustomerSubscriptions and only return the `id`
+     * const customerSubscriptionWithIdOnly = await prisma.customerSubscription.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CustomerSubscriptionCreateManyAndReturnArgs>(args?: SelectSubset<T, CustomerSubscriptionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a CustomerSubscription.
+     * @param {CustomerSubscriptionDeleteArgs} args - Arguments to delete one CustomerSubscription.
+     * @example
+     * // Delete one CustomerSubscription
+     * const CustomerSubscription = await prisma.customerSubscription.delete({
+     *   where: {
+     *     // ... filter to delete one CustomerSubscription
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CustomerSubscriptionDeleteArgs>(args: SelectSubset<T, CustomerSubscriptionDeleteArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one CustomerSubscription.
+     * @param {CustomerSubscriptionUpdateArgs} args - Arguments to update one CustomerSubscription.
+     * @example
+     * // Update one CustomerSubscription
+     * const customerSubscription = await prisma.customerSubscription.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CustomerSubscriptionUpdateArgs>(args: SelectSubset<T, CustomerSubscriptionUpdateArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more CustomerSubscriptions.
+     * @param {CustomerSubscriptionDeleteManyArgs} args - Arguments to filter CustomerSubscriptions to delete.
+     * @example
+     * // Delete a few CustomerSubscriptions
+     * const { count } = await prisma.customerSubscription.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CustomerSubscriptionDeleteManyArgs>(args?: SelectSubset<T, CustomerSubscriptionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CustomerSubscriptions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CustomerSubscriptionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CustomerSubscriptions
+     * const customerSubscription = await prisma.customerSubscription.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CustomerSubscriptionUpdateManyArgs>(args: SelectSubset<T, CustomerSubscriptionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CustomerSubscriptions and returns the data updated in the database.
+     * @param {CustomerSubscriptionUpdateManyAndReturnArgs} args - Arguments to update many CustomerSubscriptions.
+     * @example
+     * // Update many CustomerSubscriptions
+     * const customerSubscription = await prisma.customerSubscription.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more CustomerSubscriptions and only return the `id`
+     * const customerSubscriptionWithIdOnly = await prisma.customerSubscription.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CustomerSubscriptionUpdateManyAndReturnArgs>(args: SelectSubset<T, CustomerSubscriptionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one CustomerSubscription.
+     * @param {CustomerSubscriptionUpsertArgs} args - Arguments to update or create a CustomerSubscription.
+     * @example
+     * // Update or create a CustomerSubscription
+     * const customerSubscription = await prisma.customerSubscription.upsert({
+     *   create: {
+     *     // ... data to create a CustomerSubscription
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CustomerSubscription we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CustomerSubscriptionUpsertArgs>(args: SelectSubset<T, CustomerSubscriptionUpsertArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of CustomerSubscriptions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CustomerSubscriptionCountArgs} args - Arguments to filter CustomerSubscriptions to count.
+     * @example
+     * // Count the number of CustomerSubscriptions
+     * const count = await prisma.customerSubscription.count({
+     *   where: {
+     *     // ... the filter for the CustomerSubscriptions we want to count
+     *   }
+     * })
+    **/
+    count<T extends CustomerSubscriptionCountArgs>(
+      args?: Subset<T, CustomerSubscriptionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CustomerSubscriptionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CustomerSubscription.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CustomerSubscriptionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CustomerSubscriptionAggregateArgs>(args: Subset<T, CustomerSubscriptionAggregateArgs>): Prisma.PrismaPromise<GetCustomerSubscriptionAggregateType<T>>
+
+    /**
+     * Group by CustomerSubscription.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CustomerSubscriptionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CustomerSubscriptionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CustomerSubscriptionGroupByArgs['orderBy'] }
+        : { orderBy?: CustomerSubscriptionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CustomerSubscriptionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCustomerSubscriptionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CustomerSubscription model
+   */
+  readonly fields: CustomerSubscriptionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CustomerSubscription.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CustomerSubscriptionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    plan<T extends SubscriptionPlanDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SubscriptionPlanDefaultArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    merchant<T extends MerchantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MerchantDefaultArgs<ExtArgs>>): Prisma__MerchantClient<$Result.GetResult<Prisma.$MerchantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    paymentActor<T extends CustomerSubscription$paymentActorArgs<ExtArgs> = {}>(args?: Subset<T, CustomerSubscription$paymentActorArgs<ExtArgs>>): Prisma__PaymentActorClient<$Result.GetResult<Prisma.$PaymentActorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    invoices<T extends CustomerSubscription$invoicesArgs<ExtArgs> = {}>(args?: Subset<T, CustomerSubscription$invoicesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    paymentIntents<T extends CustomerSubscription$paymentIntentsArgs<ExtArgs> = {}>(args?: Subset<T, CustomerSubscription$paymentIntentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentIntentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CustomerSubscription model
+   */
+  interface CustomerSubscriptionFieldRefs {
+    readonly id: FieldRef<"CustomerSubscription", 'String'>
+    readonly planId: FieldRef<"CustomerSubscription", 'String'>
+    readonly merchantId: FieldRef<"CustomerSubscription", 'String'>
+    readonly paymentActorId: FieldRef<"CustomerSubscription", 'String'>
+    readonly customerRef: FieldRef<"CustomerSubscription", 'String'>
+    readonly amount: FieldRef<"CustomerSubscription", 'Decimal'>
+    readonly currency: FieldRef<"CustomerSubscription", 'Currency'>
+    readonly interval: FieldRef<"CustomerSubscription", 'BillingInterval'>
+    readonly environment: FieldRef<"CustomerSubscription", 'Environment'>
+    readonly stripeCustomerId: FieldRef<"CustomerSubscription", 'String'>
+    readonly stripePaymentMethodId: FieldRef<"CustomerSubscription", 'String'>
+    readonly status: FieldRef<"CustomerSubscription", 'SubscriptionStatus'>
+    readonly billingAnchor: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly nextBillingDate: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly trialStartDate: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly trialEndDate: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly cancelAtPeriodEnd: FieldRef<"CustomerSubscription", 'Boolean'>
+    readonly canceledAt: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly endedAt: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly failedPaymentCount: FieldRef<"CustomerSubscription", 'Int'>
+    readonly maxRetries: FieldRef<"CustomerSubscription", 'Int'>
+    readonly lastRetryAt: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly nextRetryAt: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly metadata: FieldRef<"CustomerSubscription", 'Json'>
+    readonly pausedAt: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly pausedReason: FieldRef<"CustomerSubscription", 'String'>
+    readonly pauseResumesAt: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly createdAt: FieldRef<"CustomerSubscription", 'DateTime'>
+    readonly updatedAt: FieldRef<"CustomerSubscription", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CustomerSubscription findUnique
+   */
+  export type CustomerSubscriptionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * Filter, which CustomerSubscription to fetch.
+     */
+    where: CustomerSubscriptionWhereUniqueInput
+  }
+
+  /**
+   * CustomerSubscription findUniqueOrThrow
+   */
+  export type CustomerSubscriptionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * Filter, which CustomerSubscription to fetch.
+     */
+    where: CustomerSubscriptionWhereUniqueInput
+  }
+
+  /**
+   * CustomerSubscription findFirst
+   */
+  export type CustomerSubscriptionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * Filter, which CustomerSubscription to fetch.
+     */
+    where?: CustomerSubscriptionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CustomerSubscriptions to fetch.
+     */
+    orderBy?: CustomerSubscriptionOrderByWithRelationInput | CustomerSubscriptionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CustomerSubscriptions.
+     */
+    cursor?: CustomerSubscriptionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CustomerSubscriptions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CustomerSubscriptions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CustomerSubscriptions.
+     */
+    distinct?: CustomerSubscriptionScalarFieldEnum | CustomerSubscriptionScalarFieldEnum[]
+  }
+
+  /**
+   * CustomerSubscription findFirstOrThrow
+   */
+  export type CustomerSubscriptionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * Filter, which CustomerSubscription to fetch.
+     */
+    where?: CustomerSubscriptionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CustomerSubscriptions to fetch.
+     */
+    orderBy?: CustomerSubscriptionOrderByWithRelationInput | CustomerSubscriptionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CustomerSubscriptions.
+     */
+    cursor?: CustomerSubscriptionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CustomerSubscriptions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CustomerSubscriptions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CustomerSubscriptions.
+     */
+    distinct?: CustomerSubscriptionScalarFieldEnum | CustomerSubscriptionScalarFieldEnum[]
+  }
+
+  /**
+   * CustomerSubscription findMany
+   */
+  export type CustomerSubscriptionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * Filter, which CustomerSubscriptions to fetch.
+     */
+    where?: CustomerSubscriptionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CustomerSubscriptions to fetch.
+     */
+    orderBy?: CustomerSubscriptionOrderByWithRelationInput | CustomerSubscriptionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CustomerSubscriptions.
+     */
+    cursor?: CustomerSubscriptionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CustomerSubscriptions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CustomerSubscriptions.
+     */
+    skip?: number
+    distinct?: CustomerSubscriptionScalarFieldEnum | CustomerSubscriptionScalarFieldEnum[]
+  }
+
+  /**
+   * CustomerSubscription create
+   */
+  export type CustomerSubscriptionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CustomerSubscription.
+     */
+    data: XOR<CustomerSubscriptionCreateInput, CustomerSubscriptionUncheckedCreateInput>
+  }
+
+  /**
+   * CustomerSubscription createMany
+   */
+  export type CustomerSubscriptionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CustomerSubscriptions.
+     */
+    data: CustomerSubscriptionCreateManyInput | CustomerSubscriptionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CustomerSubscription createManyAndReturn
+   */
+  export type CustomerSubscriptionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * The data used to create many CustomerSubscriptions.
+     */
+    data: CustomerSubscriptionCreateManyInput | CustomerSubscriptionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CustomerSubscription update
+   */
+  export type CustomerSubscriptionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CustomerSubscription.
+     */
+    data: XOR<CustomerSubscriptionUpdateInput, CustomerSubscriptionUncheckedUpdateInput>
+    /**
+     * Choose, which CustomerSubscription to update.
+     */
+    where: CustomerSubscriptionWhereUniqueInput
+  }
+
+  /**
+   * CustomerSubscription updateMany
+   */
+  export type CustomerSubscriptionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CustomerSubscriptions.
+     */
+    data: XOR<CustomerSubscriptionUpdateManyMutationInput, CustomerSubscriptionUncheckedUpdateManyInput>
+    /**
+     * Filter which CustomerSubscriptions to update
+     */
+    where?: CustomerSubscriptionWhereInput
+    /**
+     * Limit how many CustomerSubscriptions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * CustomerSubscription updateManyAndReturn
+   */
+  export type CustomerSubscriptionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * The data used to update CustomerSubscriptions.
+     */
+    data: XOR<CustomerSubscriptionUpdateManyMutationInput, CustomerSubscriptionUncheckedUpdateManyInput>
+    /**
+     * Filter which CustomerSubscriptions to update
+     */
+    where?: CustomerSubscriptionWhereInput
+    /**
+     * Limit how many CustomerSubscriptions to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CustomerSubscription upsert
+   */
+  export type CustomerSubscriptionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CustomerSubscription to update in case it exists.
+     */
+    where: CustomerSubscriptionWhereUniqueInput
+    /**
+     * In case the CustomerSubscription found by the `where` argument doesn't exist, create a new CustomerSubscription with this data.
+     */
+    create: XOR<CustomerSubscriptionCreateInput, CustomerSubscriptionUncheckedCreateInput>
+    /**
+     * In case the CustomerSubscription was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CustomerSubscriptionUpdateInput, CustomerSubscriptionUncheckedUpdateInput>
+  }
+
+  /**
+   * CustomerSubscription delete
+   */
+  export type CustomerSubscriptionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    /**
+     * Filter which CustomerSubscription to delete.
+     */
+    where: CustomerSubscriptionWhereUniqueInput
+  }
+
+  /**
+   * CustomerSubscription deleteMany
+   */
+  export type CustomerSubscriptionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CustomerSubscriptions to delete
+     */
+    where?: CustomerSubscriptionWhereInput
+    /**
+     * Limit how many CustomerSubscriptions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * CustomerSubscription.paymentActor
+   */
+  export type CustomerSubscription$paymentActorArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentActor
+     */
+    select?: PaymentActorSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentActor
+     */
+    omit?: PaymentActorOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentActorInclude<ExtArgs> | null
+    where?: PaymentActorWhereInput
+  }
+
+  /**
+   * CustomerSubscription.invoices
+   */
+  export type CustomerSubscription$invoicesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    where?: SubscriptionInvoiceWhereInput
+    orderBy?: SubscriptionInvoiceOrderByWithRelationInput | SubscriptionInvoiceOrderByWithRelationInput[]
+    cursor?: SubscriptionInvoiceWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SubscriptionInvoiceScalarFieldEnum | SubscriptionInvoiceScalarFieldEnum[]
+  }
+
+  /**
+   * CustomerSubscription.paymentIntents
+   */
+  export type CustomerSubscription$paymentIntentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentIntent
+     */
+    select?: PaymentIntentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentIntent
+     */
+    omit?: PaymentIntentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentIntentInclude<ExtArgs> | null
+    where?: PaymentIntentWhereInput
+    orderBy?: PaymentIntentOrderByWithRelationInput | PaymentIntentOrderByWithRelationInput[]
+    cursor?: PaymentIntentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PaymentIntentScalarFieldEnum | PaymentIntentScalarFieldEnum[]
+  }
+
+  /**
+   * CustomerSubscription without action
+   */
+  export type CustomerSubscriptionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model SubscriptionInvoice
+   */
+
+  export type AggregateSubscriptionInvoice = {
+    _count: SubscriptionInvoiceCountAggregateOutputType | null
+    _avg: SubscriptionInvoiceAvgAggregateOutputType | null
+    _sum: SubscriptionInvoiceSumAggregateOutputType | null
+    _min: SubscriptionInvoiceMinAggregateOutputType | null
+    _max: SubscriptionInvoiceMaxAggregateOutputType | null
+  }
+
+  export type SubscriptionInvoiceAvgAggregateOutputType = {
+    amount: Decimal | null
+  }
+
+  export type SubscriptionInvoiceSumAggregateOutputType = {
+    amount: Decimal | null
+  }
+
+  export type SubscriptionInvoiceMinAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    subscriptionId: string | null
+    paymentIntentId: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    dueDate: Date | null
+    paidAt: Date | null
+    status: $Enums.InvoiceStatus | null
+    invoiceNumber: string | null
+    periodStart: Date | null
+    periodEnd: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type SubscriptionInvoiceMaxAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    subscriptionId: string | null
+    paymentIntentId: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    dueDate: Date | null
+    paidAt: Date | null
+    status: $Enums.InvoiceStatus | null
+    invoiceNumber: string | null
+    periodStart: Date | null
+    periodEnd: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type SubscriptionInvoiceCountAggregateOutputType = {
+    id: number
+    merchantId: number
+    subscriptionId: number
+    paymentIntentId: number
+    amount: number
+    currency: number
+    dueDate: number
+    paidAt: number
+    status: number
+    invoiceNumber: number
+    periodStart: number
+    periodEnd: number
+    metadata: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type SubscriptionInvoiceAvgAggregateInputType = {
+    amount?: true
+  }
+
+  export type SubscriptionInvoiceSumAggregateInputType = {
+    amount?: true
+  }
+
+  export type SubscriptionInvoiceMinAggregateInputType = {
+    id?: true
+    merchantId?: true
+    subscriptionId?: true
+    paymentIntentId?: true
+    amount?: true
+    currency?: true
+    dueDate?: true
+    paidAt?: true
+    status?: true
+    invoiceNumber?: true
+    periodStart?: true
+    periodEnd?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type SubscriptionInvoiceMaxAggregateInputType = {
+    id?: true
+    merchantId?: true
+    subscriptionId?: true
+    paymentIntentId?: true
+    amount?: true
+    currency?: true
+    dueDate?: true
+    paidAt?: true
+    status?: true
+    invoiceNumber?: true
+    periodStart?: true
+    periodEnd?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type SubscriptionInvoiceCountAggregateInputType = {
+    id?: true
+    merchantId?: true
+    subscriptionId?: true
+    paymentIntentId?: true
+    amount?: true
+    currency?: true
+    dueDate?: true
+    paidAt?: true
+    status?: true
+    invoiceNumber?: true
+    periodStart?: true
+    periodEnd?: true
+    metadata?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type SubscriptionInvoiceAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SubscriptionInvoice to aggregate.
+     */
+    where?: SubscriptionInvoiceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionInvoices to fetch.
+     */
+    orderBy?: SubscriptionInvoiceOrderByWithRelationInput | SubscriptionInvoiceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: SubscriptionInvoiceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionInvoices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionInvoices.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned SubscriptionInvoices
+    **/
+    _count?: true | SubscriptionInvoiceCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: SubscriptionInvoiceAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: SubscriptionInvoiceSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: SubscriptionInvoiceMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: SubscriptionInvoiceMaxAggregateInputType
+  }
+
+  export type GetSubscriptionInvoiceAggregateType<T extends SubscriptionInvoiceAggregateArgs> = {
+        [P in keyof T & keyof AggregateSubscriptionInvoice]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateSubscriptionInvoice[P]>
+      : GetScalarType<T[P], AggregateSubscriptionInvoice[P]>
+  }
+
+
+
+
+  export type SubscriptionInvoiceGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SubscriptionInvoiceWhereInput
+    orderBy?: SubscriptionInvoiceOrderByWithAggregationInput | SubscriptionInvoiceOrderByWithAggregationInput[]
+    by: SubscriptionInvoiceScalarFieldEnum[] | SubscriptionInvoiceScalarFieldEnum
+    having?: SubscriptionInvoiceScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: SubscriptionInvoiceCountAggregateInputType | true
+    _avg?: SubscriptionInvoiceAvgAggregateInputType
+    _sum?: SubscriptionInvoiceSumAggregateInputType
+    _min?: SubscriptionInvoiceMinAggregateInputType
+    _max?: SubscriptionInvoiceMaxAggregateInputType
+  }
+
+  export type SubscriptionInvoiceGroupByOutputType = {
+    id: string
+    merchantId: string
+    subscriptionId: string
+    paymentIntentId: string | null
+    amount: Decimal
+    currency: $Enums.Currency
+    dueDate: Date
+    paidAt: Date | null
+    status: $Enums.InvoiceStatus
+    invoiceNumber: string | null
+    periodStart: Date
+    periodEnd: Date
+    metadata: JsonValue | null
+    createdAt: Date
+    updatedAt: Date
+    _count: SubscriptionInvoiceCountAggregateOutputType | null
+    _avg: SubscriptionInvoiceAvgAggregateOutputType | null
+    _sum: SubscriptionInvoiceSumAggregateOutputType | null
+    _min: SubscriptionInvoiceMinAggregateOutputType | null
+    _max: SubscriptionInvoiceMaxAggregateOutputType | null
+  }
+
+  type GetSubscriptionInvoiceGroupByPayload<T extends SubscriptionInvoiceGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<SubscriptionInvoiceGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof SubscriptionInvoiceGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], SubscriptionInvoiceGroupByOutputType[P]>
+            : GetScalarType<T[P], SubscriptionInvoiceGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type SubscriptionInvoiceSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    subscriptionId?: boolean
+    paymentIntentId?: boolean
+    amount?: boolean
+    currency?: boolean
+    dueDate?: boolean
+    paidAt?: boolean
+    status?: boolean
+    invoiceNumber?: boolean
+    periodStart?: boolean
+    periodEnd?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscription?: boolean | CustomerSubscriptionDefaultArgs<ExtArgs>
+    paymentIntent?: boolean | SubscriptionInvoice$paymentIntentArgs<ExtArgs>
+  }, ExtArgs["result"]["subscriptionInvoice"]>
+
+  export type SubscriptionInvoiceSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    subscriptionId?: boolean
+    paymentIntentId?: boolean
+    amount?: boolean
+    currency?: boolean
+    dueDate?: boolean
+    paidAt?: boolean
+    status?: boolean
+    invoiceNumber?: boolean
+    periodStart?: boolean
+    periodEnd?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscription?: boolean | CustomerSubscriptionDefaultArgs<ExtArgs>
+    paymentIntent?: boolean | SubscriptionInvoice$paymentIntentArgs<ExtArgs>
+  }, ExtArgs["result"]["subscriptionInvoice"]>
+
+  export type SubscriptionInvoiceSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    subscriptionId?: boolean
+    paymentIntentId?: boolean
+    amount?: boolean
+    currency?: boolean
+    dueDate?: boolean
+    paidAt?: boolean
+    status?: boolean
+    invoiceNumber?: boolean
+    periodStart?: boolean
+    periodEnd?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscription?: boolean | CustomerSubscriptionDefaultArgs<ExtArgs>
+    paymentIntent?: boolean | SubscriptionInvoice$paymentIntentArgs<ExtArgs>
+  }, ExtArgs["result"]["subscriptionInvoice"]>
+
+  export type SubscriptionInvoiceSelectScalar = {
+    id?: boolean
+    merchantId?: boolean
+    subscriptionId?: boolean
+    paymentIntentId?: boolean
+    amount?: boolean
+    currency?: boolean
+    dueDate?: boolean
+    paidAt?: boolean
+    status?: boolean
+    invoiceNumber?: boolean
+    periodStart?: boolean
+    periodEnd?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type SubscriptionInvoiceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "subscriptionId" | "paymentIntentId" | "amount" | "currency" | "dueDate" | "paidAt" | "status" | "invoiceNumber" | "periodStart" | "periodEnd" | "metadata" | "createdAt" | "updatedAt", ExtArgs["result"]["subscriptionInvoice"]>
+  export type SubscriptionInvoiceInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscription?: boolean | CustomerSubscriptionDefaultArgs<ExtArgs>
+    paymentIntent?: boolean | SubscriptionInvoice$paymentIntentArgs<ExtArgs>
+  }
+  export type SubscriptionInvoiceIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscription?: boolean | CustomerSubscriptionDefaultArgs<ExtArgs>
+    paymentIntent?: boolean | SubscriptionInvoice$paymentIntentArgs<ExtArgs>
+  }
+  export type SubscriptionInvoiceIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscription?: boolean | CustomerSubscriptionDefaultArgs<ExtArgs>
+    paymentIntent?: boolean | SubscriptionInvoice$paymentIntentArgs<ExtArgs>
+  }
+
+  export type $SubscriptionInvoicePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "SubscriptionInvoice"
+    objects: {
+      merchant: Prisma.$MerchantPayload<ExtArgs>
+      subscription: Prisma.$CustomerSubscriptionPayload<ExtArgs>
+      paymentIntent: Prisma.$PaymentIntentPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      merchantId: string
+      subscriptionId: string
+      paymentIntentId: string | null
+      amount: Prisma.Decimal
+      currency: $Enums.Currency
+      dueDate: Date
+      paidAt: Date | null
+      status: $Enums.InvoiceStatus
+      invoiceNumber: string | null
+      periodStart: Date
+      periodEnd: Date
+      metadata: Prisma.JsonValue | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["subscriptionInvoice"]>
+    composites: {}
+  }
+
+  type SubscriptionInvoiceGetPayload<S extends boolean | null | undefined | SubscriptionInvoiceDefaultArgs> = $Result.GetResult<Prisma.$SubscriptionInvoicePayload, S>
+
+  type SubscriptionInvoiceCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<SubscriptionInvoiceFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: SubscriptionInvoiceCountAggregateInputType | true
+    }
+
+  export interface SubscriptionInvoiceDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['SubscriptionInvoice'], meta: { name: 'SubscriptionInvoice' } }
+    /**
+     * Find zero or one SubscriptionInvoice that matches the filter.
+     * @param {SubscriptionInvoiceFindUniqueArgs} args - Arguments to find a SubscriptionInvoice
+     * @example
+     * // Get one SubscriptionInvoice
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends SubscriptionInvoiceFindUniqueArgs>(args: SelectSubset<T, SubscriptionInvoiceFindUniqueArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one SubscriptionInvoice that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {SubscriptionInvoiceFindUniqueOrThrowArgs} args - Arguments to find a SubscriptionInvoice
+     * @example
+     * // Get one SubscriptionInvoice
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends SubscriptionInvoiceFindUniqueOrThrowArgs>(args: SelectSubset<T, SubscriptionInvoiceFindUniqueOrThrowArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SubscriptionInvoice that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionInvoiceFindFirstArgs} args - Arguments to find a SubscriptionInvoice
+     * @example
+     * // Get one SubscriptionInvoice
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends SubscriptionInvoiceFindFirstArgs>(args?: SelectSubset<T, SubscriptionInvoiceFindFirstArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SubscriptionInvoice that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionInvoiceFindFirstOrThrowArgs} args - Arguments to find a SubscriptionInvoice
+     * @example
+     * // Get one SubscriptionInvoice
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends SubscriptionInvoiceFindFirstOrThrowArgs>(args?: SelectSubset<T, SubscriptionInvoiceFindFirstOrThrowArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more SubscriptionInvoices that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionInvoiceFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all SubscriptionInvoices
+     * const subscriptionInvoices = await prisma.subscriptionInvoice.findMany()
+     * 
+     * // Get first 10 SubscriptionInvoices
+     * const subscriptionInvoices = await prisma.subscriptionInvoice.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const subscriptionInvoiceWithIdOnly = await prisma.subscriptionInvoice.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends SubscriptionInvoiceFindManyArgs>(args?: SelectSubset<T, SubscriptionInvoiceFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a SubscriptionInvoice.
+     * @param {SubscriptionInvoiceCreateArgs} args - Arguments to create a SubscriptionInvoice.
+     * @example
+     * // Create one SubscriptionInvoice
+     * const SubscriptionInvoice = await prisma.subscriptionInvoice.create({
+     *   data: {
+     *     // ... data to create a SubscriptionInvoice
+     *   }
+     * })
+     * 
+     */
+    create<T extends SubscriptionInvoiceCreateArgs>(args: SelectSubset<T, SubscriptionInvoiceCreateArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many SubscriptionInvoices.
+     * @param {SubscriptionInvoiceCreateManyArgs} args - Arguments to create many SubscriptionInvoices.
+     * @example
+     * // Create many SubscriptionInvoices
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends SubscriptionInvoiceCreateManyArgs>(args?: SelectSubset<T, SubscriptionInvoiceCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many SubscriptionInvoices and returns the data saved in the database.
+     * @param {SubscriptionInvoiceCreateManyAndReturnArgs} args - Arguments to create many SubscriptionInvoices.
+     * @example
+     * // Create many SubscriptionInvoices
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many SubscriptionInvoices and only return the `id`
+     * const subscriptionInvoiceWithIdOnly = await prisma.subscriptionInvoice.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends SubscriptionInvoiceCreateManyAndReturnArgs>(args?: SelectSubset<T, SubscriptionInvoiceCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a SubscriptionInvoice.
+     * @param {SubscriptionInvoiceDeleteArgs} args - Arguments to delete one SubscriptionInvoice.
+     * @example
+     * // Delete one SubscriptionInvoice
+     * const SubscriptionInvoice = await prisma.subscriptionInvoice.delete({
+     *   where: {
+     *     // ... filter to delete one SubscriptionInvoice
+     *   }
+     * })
+     * 
+     */
+    delete<T extends SubscriptionInvoiceDeleteArgs>(args: SelectSubset<T, SubscriptionInvoiceDeleteArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one SubscriptionInvoice.
+     * @param {SubscriptionInvoiceUpdateArgs} args - Arguments to update one SubscriptionInvoice.
+     * @example
+     * // Update one SubscriptionInvoice
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends SubscriptionInvoiceUpdateArgs>(args: SelectSubset<T, SubscriptionInvoiceUpdateArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more SubscriptionInvoices.
+     * @param {SubscriptionInvoiceDeleteManyArgs} args - Arguments to filter SubscriptionInvoices to delete.
+     * @example
+     * // Delete a few SubscriptionInvoices
+     * const { count } = await prisma.subscriptionInvoice.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends SubscriptionInvoiceDeleteManyArgs>(args?: SelectSubset<T, SubscriptionInvoiceDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SubscriptionInvoices.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionInvoiceUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many SubscriptionInvoices
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends SubscriptionInvoiceUpdateManyArgs>(args: SelectSubset<T, SubscriptionInvoiceUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SubscriptionInvoices and returns the data updated in the database.
+     * @param {SubscriptionInvoiceUpdateManyAndReturnArgs} args - Arguments to update many SubscriptionInvoices.
+     * @example
+     * // Update many SubscriptionInvoices
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more SubscriptionInvoices and only return the `id`
+     * const subscriptionInvoiceWithIdOnly = await prisma.subscriptionInvoice.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends SubscriptionInvoiceUpdateManyAndReturnArgs>(args: SelectSubset<T, SubscriptionInvoiceUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one SubscriptionInvoice.
+     * @param {SubscriptionInvoiceUpsertArgs} args - Arguments to update or create a SubscriptionInvoice.
+     * @example
+     * // Update or create a SubscriptionInvoice
+     * const subscriptionInvoice = await prisma.subscriptionInvoice.upsert({
+     *   create: {
+     *     // ... data to create a SubscriptionInvoice
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the SubscriptionInvoice we want to update
+     *   }
+     * })
+     */
+    upsert<T extends SubscriptionInvoiceUpsertArgs>(args: SelectSubset<T, SubscriptionInvoiceUpsertArgs<ExtArgs>>): Prisma__SubscriptionInvoiceClient<$Result.GetResult<Prisma.$SubscriptionInvoicePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of SubscriptionInvoices.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionInvoiceCountArgs} args - Arguments to filter SubscriptionInvoices to count.
+     * @example
+     * // Count the number of SubscriptionInvoices
+     * const count = await prisma.subscriptionInvoice.count({
+     *   where: {
+     *     // ... the filter for the SubscriptionInvoices we want to count
+     *   }
+     * })
+    **/
+    count<T extends SubscriptionInvoiceCountArgs>(
+      args?: Subset<T, SubscriptionInvoiceCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], SubscriptionInvoiceCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a SubscriptionInvoice.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionInvoiceAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends SubscriptionInvoiceAggregateArgs>(args: Subset<T, SubscriptionInvoiceAggregateArgs>): Prisma.PrismaPromise<GetSubscriptionInvoiceAggregateType<T>>
+
+    /**
+     * Group by SubscriptionInvoice.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionInvoiceGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends SubscriptionInvoiceGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: SubscriptionInvoiceGroupByArgs['orderBy'] }
+        : { orderBy?: SubscriptionInvoiceGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, SubscriptionInvoiceGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetSubscriptionInvoiceGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the SubscriptionInvoice model
+   */
+  readonly fields: SubscriptionInvoiceFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for SubscriptionInvoice.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__SubscriptionInvoiceClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    merchant<T extends MerchantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MerchantDefaultArgs<ExtArgs>>): Prisma__MerchantClient<$Result.GetResult<Prisma.$MerchantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    subscription<T extends CustomerSubscriptionDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CustomerSubscriptionDefaultArgs<ExtArgs>>): Prisma__CustomerSubscriptionClient<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    paymentIntent<T extends SubscriptionInvoice$paymentIntentArgs<ExtArgs> = {}>(args?: Subset<T, SubscriptionInvoice$paymentIntentArgs<ExtArgs>>): Prisma__PaymentIntentClient<$Result.GetResult<Prisma.$PaymentIntentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the SubscriptionInvoice model
+   */
+  interface SubscriptionInvoiceFieldRefs {
+    readonly id: FieldRef<"SubscriptionInvoice", 'String'>
+    readonly merchantId: FieldRef<"SubscriptionInvoice", 'String'>
+    readonly subscriptionId: FieldRef<"SubscriptionInvoice", 'String'>
+    readonly paymentIntentId: FieldRef<"SubscriptionInvoice", 'String'>
+    readonly amount: FieldRef<"SubscriptionInvoice", 'Decimal'>
+    readonly currency: FieldRef<"SubscriptionInvoice", 'Currency'>
+    readonly dueDate: FieldRef<"SubscriptionInvoice", 'DateTime'>
+    readonly paidAt: FieldRef<"SubscriptionInvoice", 'DateTime'>
+    readonly status: FieldRef<"SubscriptionInvoice", 'InvoiceStatus'>
+    readonly invoiceNumber: FieldRef<"SubscriptionInvoice", 'String'>
+    readonly periodStart: FieldRef<"SubscriptionInvoice", 'DateTime'>
+    readonly periodEnd: FieldRef<"SubscriptionInvoice", 'DateTime'>
+    readonly metadata: FieldRef<"SubscriptionInvoice", 'Json'>
+    readonly createdAt: FieldRef<"SubscriptionInvoice", 'DateTime'>
+    readonly updatedAt: FieldRef<"SubscriptionInvoice", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * SubscriptionInvoice findUnique
+   */
+  export type SubscriptionInvoiceFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionInvoice to fetch.
+     */
+    where: SubscriptionInvoiceWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionInvoice findUniqueOrThrow
+   */
+  export type SubscriptionInvoiceFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionInvoice to fetch.
+     */
+    where: SubscriptionInvoiceWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionInvoice findFirst
+   */
+  export type SubscriptionInvoiceFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionInvoice to fetch.
+     */
+    where?: SubscriptionInvoiceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionInvoices to fetch.
+     */
+    orderBy?: SubscriptionInvoiceOrderByWithRelationInput | SubscriptionInvoiceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SubscriptionInvoices.
+     */
+    cursor?: SubscriptionInvoiceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionInvoices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionInvoices.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SubscriptionInvoices.
+     */
+    distinct?: SubscriptionInvoiceScalarFieldEnum | SubscriptionInvoiceScalarFieldEnum[]
+  }
+
+  /**
+   * SubscriptionInvoice findFirstOrThrow
+   */
+  export type SubscriptionInvoiceFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionInvoice to fetch.
+     */
+    where?: SubscriptionInvoiceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionInvoices to fetch.
+     */
+    orderBy?: SubscriptionInvoiceOrderByWithRelationInput | SubscriptionInvoiceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SubscriptionInvoices.
+     */
+    cursor?: SubscriptionInvoiceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionInvoices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionInvoices.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SubscriptionInvoices.
+     */
+    distinct?: SubscriptionInvoiceScalarFieldEnum | SubscriptionInvoiceScalarFieldEnum[]
+  }
+
+  /**
+   * SubscriptionInvoice findMany
+   */
+  export type SubscriptionInvoiceFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionInvoices to fetch.
+     */
+    where?: SubscriptionInvoiceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionInvoices to fetch.
+     */
+    orderBy?: SubscriptionInvoiceOrderByWithRelationInput | SubscriptionInvoiceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing SubscriptionInvoices.
+     */
+    cursor?: SubscriptionInvoiceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionInvoices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionInvoices.
+     */
+    skip?: number
+    distinct?: SubscriptionInvoiceScalarFieldEnum | SubscriptionInvoiceScalarFieldEnum[]
+  }
+
+  /**
+   * SubscriptionInvoice create
+   */
+  export type SubscriptionInvoiceCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * The data needed to create a SubscriptionInvoice.
+     */
+    data: XOR<SubscriptionInvoiceCreateInput, SubscriptionInvoiceUncheckedCreateInput>
+  }
+
+  /**
+   * SubscriptionInvoice createMany
+   */
+  export type SubscriptionInvoiceCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many SubscriptionInvoices.
+     */
+    data: SubscriptionInvoiceCreateManyInput | SubscriptionInvoiceCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * SubscriptionInvoice createManyAndReturn
+   */
+  export type SubscriptionInvoiceCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * The data used to create many SubscriptionInvoices.
+     */
+    data: SubscriptionInvoiceCreateManyInput | SubscriptionInvoiceCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SubscriptionInvoice update
+   */
+  export type SubscriptionInvoiceUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * The data needed to update a SubscriptionInvoice.
+     */
+    data: XOR<SubscriptionInvoiceUpdateInput, SubscriptionInvoiceUncheckedUpdateInput>
+    /**
+     * Choose, which SubscriptionInvoice to update.
+     */
+    where: SubscriptionInvoiceWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionInvoice updateMany
+   */
+  export type SubscriptionInvoiceUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update SubscriptionInvoices.
+     */
+    data: XOR<SubscriptionInvoiceUpdateManyMutationInput, SubscriptionInvoiceUncheckedUpdateManyInput>
+    /**
+     * Filter which SubscriptionInvoices to update
+     */
+    where?: SubscriptionInvoiceWhereInput
+    /**
+     * Limit how many SubscriptionInvoices to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * SubscriptionInvoice updateManyAndReturn
+   */
+  export type SubscriptionInvoiceUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * The data used to update SubscriptionInvoices.
+     */
+    data: XOR<SubscriptionInvoiceUpdateManyMutationInput, SubscriptionInvoiceUncheckedUpdateManyInput>
+    /**
+     * Filter which SubscriptionInvoices to update
+     */
+    where?: SubscriptionInvoiceWhereInput
+    /**
+     * Limit how many SubscriptionInvoices to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SubscriptionInvoice upsert
+   */
+  export type SubscriptionInvoiceUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * The filter to search for the SubscriptionInvoice to update in case it exists.
+     */
+    where: SubscriptionInvoiceWhereUniqueInput
+    /**
+     * In case the SubscriptionInvoice found by the `where` argument doesn't exist, create a new SubscriptionInvoice with this data.
+     */
+    create: XOR<SubscriptionInvoiceCreateInput, SubscriptionInvoiceUncheckedCreateInput>
+    /**
+     * In case the SubscriptionInvoice was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<SubscriptionInvoiceUpdateInput, SubscriptionInvoiceUncheckedUpdateInput>
+  }
+
+  /**
+   * SubscriptionInvoice delete
+   */
+  export type SubscriptionInvoiceDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+    /**
+     * Filter which SubscriptionInvoice to delete.
+     */
+    where: SubscriptionInvoiceWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionInvoice deleteMany
+   */
+  export type SubscriptionInvoiceDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SubscriptionInvoices to delete
+     */
+    where?: SubscriptionInvoiceWhereInput
+    /**
+     * Limit how many SubscriptionInvoices to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * SubscriptionInvoice.paymentIntent
+   */
+  export type SubscriptionInvoice$paymentIntentArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentIntent
+     */
+    select?: PaymentIntentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentIntent
+     */
+    omit?: PaymentIntentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentIntentInclude<ExtArgs> | null
+    where?: PaymentIntentWhereInput
+  }
+
+  /**
+   * SubscriptionInvoice without action
+   */
+  export type SubscriptionInvoiceDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionInvoice
+     */
+    select?: SubscriptionInvoiceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionInvoice
+     */
+    omit?: SubscriptionInvoiceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionInvoiceInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model SubscriptionPlan
+   */
+
+  export type AggregateSubscriptionPlan = {
+    _count: SubscriptionPlanCountAggregateOutputType | null
+    _avg: SubscriptionPlanAvgAggregateOutputType | null
+    _sum: SubscriptionPlanSumAggregateOutputType | null
+    _min: SubscriptionPlanMinAggregateOutputType | null
+    _max: SubscriptionPlanMaxAggregateOutputType | null
+  }
+
+  export type SubscriptionPlanAvgAggregateOutputType = {
+    amount: Decimal | null
+    setupFee: Decimal | null
+    trialPeriodDays: number | null
+    maxSubscribers: number | null
+    maxAmount: Decimal | null
+  }
+
+  export type SubscriptionPlanSumAggregateOutputType = {
+    amount: Decimal | null
+    setupFee: Decimal | null
+    trialPeriodDays: number | null
+    maxSubscribers: number | null
+    maxAmount: Decimal | null
+  }
+
+  export type SubscriptionPlanMinAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    name: string | null
+    description: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    interval: $Enums.BillingInterval | null
+    environment: $Enums.Environment | null
+    setupFee: Decimal | null
+    trialPeriodDays: number | null
+    status: $Enums.SubscriptionPlanStatus | null
+    maxSubscribers: number | null
+    maxAmount: Decimal | null
+    webhookUrl: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type SubscriptionPlanMaxAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    name: string | null
+    description: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    interval: $Enums.BillingInterval | null
+    environment: $Enums.Environment | null
+    setupFee: Decimal | null
+    trialPeriodDays: number | null
+    status: $Enums.SubscriptionPlanStatus | null
+    maxSubscribers: number | null
+    maxAmount: Decimal | null
+    webhookUrl: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type SubscriptionPlanCountAggregateOutputType = {
+    id: number
+    merchantId: number
+    name: number
+    description: number
+    amount: number
+    currency: number
+    interval: number
+    environment: number
+    setupFee: number
+    trialPeriodDays: number
+    features: number
+    metadata: number
+    status: number
+    maxSubscribers: number
+    maxAmount: number
+    webhookUrl: number
+    webhookEvents: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type SubscriptionPlanAvgAggregateInputType = {
+    amount?: true
+    setupFee?: true
+    trialPeriodDays?: true
+    maxSubscribers?: true
+    maxAmount?: true
+  }
+
+  export type SubscriptionPlanSumAggregateInputType = {
+    amount?: true
+    setupFee?: true
+    trialPeriodDays?: true
+    maxSubscribers?: true
+    maxAmount?: true
+  }
+
+  export type SubscriptionPlanMinAggregateInputType = {
+    id?: true
+    merchantId?: true
+    name?: true
+    description?: true
+    amount?: true
+    currency?: true
+    interval?: true
+    environment?: true
+    setupFee?: true
+    trialPeriodDays?: true
+    status?: true
+    maxSubscribers?: true
+    maxAmount?: true
+    webhookUrl?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type SubscriptionPlanMaxAggregateInputType = {
+    id?: true
+    merchantId?: true
+    name?: true
+    description?: true
+    amount?: true
+    currency?: true
+    interval?: true
+    environment?: true
+    setupFee?: true
+    trialPeriodDays?: true
+    status?: true
+    maxSubscribers?: true
+    maxAmount?: true
+    webhookUrl?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type SubscriptionPlanCountAggregateInputType = {
+    id?: true
+    merchantId?: true
+    name?: true
+    description?: true
+    amount?: true
+    currency?: true
+    interval?: true
+    environment?: true
+    setupFee?: true
+    trialPeriodDays?: true
+    features?: true
+    metadata?: true
+    status?: true
+    maxSubscribers?: true
+    maxAmount?: true
+    webhookUrl?: true
+    webhookEvents?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type SubscriptionPlanAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SubscriptionPlan to aggregate.
+     */
+    where?: SubscriptionPlanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionPlans to fetch.
+     */
+    orderBy?: SubscriptionPlanOrderByWithRelationInput | SubscriptionPlanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: SubscriptionPlanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionPlans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionPlans.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned SubscriptionPlans
+    **/
+    _count?: true | SubscriptionPlanCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: SubscriptionPlanAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: SubscriptionPlanSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: SubscriptionPlanMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: SubscriptionPlanMaxAggregateInputType
+  }
+
+  export type GetSubscriptionPlanAggregateType<T extends SubscriptionPlanAggregateArgs> = {
+        [P in keyof T & keyof AggregateSubscriptionPlan]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateSubscriptionPlan[P]>
+      : GetScalarType<T[P], AggregateSubscriptionPlan[P]>
+  }
+
+
+
+
+  export type SubscriptionPlanGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SubscriptionPlanWhereInput
+    orderBy?: SubscriptionPlanOrderByWithAggregationInput | SubscriptionPlanOrderByWithAggregationInput[]
+    by: SubscriptionPlanScalarFieldEnum[] | SubscriptionPlanScalarFieldEnum
+    having?: SubscriptionPlanScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: SubscriptionPlanCountAggregateInputType | true
+    _avg?: SubscriptionPlanAvgAggregateInputType
+    _sum?: SubscriptionPlanSumAggregateInputType
+    _min?: SubscriptionPlanMinAggregateInputType
+    _max?: SubscriptionPlanMaxAggregateInputType
+  }
+
+  export type SubscriptionPlanGroupByOutputType = {
+    id: string
+    merchantId: string
+    name: string
+    description: string | null
+    amount: Decimal
+    currency: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee: Decimal | null
+    trialPeriodDays: number | null
+    features: string[]
+    metadata: JsonValue | null
+    status: $Enums.SubscriptionPlanStatus
+    maxSubscribers: number | null
+    maxAmount: Decimal | null
+    webhookUrl: string | null
+    webhookEvents: string[]
+    createdAt: Date
+    updatedAt: Date
+    _count: SubscriptionPlanCountAggregateOutputType | null
+    _avg: SubscriptionPlanAvgAggregateOutputType | null
+    _sum: SubscriptionPlanSumAggregateOutputType | null
+    _min: SubscriptionPlanMinAggregateOutputType | null
+    _max: SubscriptionPlanMaxAggregateOutputType | null
+  }
+
+  type GetSubscriptionPlanGroupByPayload<T extends SubscriptionPlanGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<SubscriptionPlanGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof SubscriptionPlanGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], SubscriptionPlanGroupByOutputType[P]>
+            : GetScalarType<T[P], SubscriptionPlanGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type SubscriptionPlanSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    name?: boolean
+    description?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    setupFee?: boolean
+    trialPeriodDays?: boolean
+    features?: boolean
+    metadata?: boolean
+    status?: boolean
+    maxSubscribers?: boolean
+    maxAmount?: boolean
+    webhookUrl?: boolean
+    webhookEvents?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscriptions?: boolean | SubscriptionPlan$subscriptionsArgs<ExtArgs>
+    _count?: boolean | SubscriptionPlanCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["subscriptionPlan"]>
+
+  export type SubscriptionPlanSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    name?: boolean
+    description?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    setupFee?: boolean
+    trialPeriodDays?: boolean
+    features?: boolean
+    metadata?: boolean
+    status?: boolean
+    maxSubscribers?: boolean
+    maxAmount?: boolean
+    webhookUrl?: boolean
+    webhookEvents?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["subscriptionPlan"]>
+
+  export type SubscriptionPlanSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    name?: boolean
+    description?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    setupFee?: boolean
+    trialPeriodDays?: boolean
+    features?: boolean
+    metadata?: boolean
+    status?: boolean
+    maxSubscribers?: boolean
+    maxAmount?: boolean
+    webhookUrl?: boolean
+    webhookEvents?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["subscriptionPlan"]>
+
+  export type SubscriptionPlanSelectScalar = {
+    id?: boolean
+    merchantId?: boolean
+    name?: boolean
+    description?: boolean
+    amount?: boolean
+    currency?: boolean
+    interval?: boolean
+    environment?: boolean
+    setupFee?: boolean
+    trialPeriodDays?: boolean
+    features?: boolean
+    metadata?: boolean
+    status?: boolean
+    maxSubscribers?: boolean
+    maxAmount?: boolean
+    webhookUrl?: boolean
+    webhookEvents?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type SubscriptionPlanOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "name" | "description" | "amount" | "currency" | "interval" | "environment" | "setupFee" | "trialPeriodDays" | "features" | "metadata" | "status" | "maxSubscribers" | "maxAmount" | "webhookUrl" | "webhookEvents" | "createdAt" | "updatedAt", ExtArgs["result"]["subscriptionPlan"]>
+  export type SubscriptionPlanInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+    subscriptions?: boolean | SubscriptionPlan$subscriptionsArgs<ExtArgs>
+    _count?: boolean | SubscriptionPlanCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type SubscriptionPlanIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+  export type SubscriptionPlanIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+
+  export type $SubscriptionPlanPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "SubscriptionPlan"
+    objects: {
+      merchant: Prisma.$MerchantPayload<ExtArgs>
+      subscriptions: Prisma.$CustomerSubscriptionPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      merchantId: string
+      name: string
+      description: string | null
+      amount: Prisma.Decimal
+      currency: $Enums.Currency
+      interval: $Enums.BillingInterval
+      environment: $Enums.Environment
+      setupFee: Prisma.Decimal | null
+      trialPeriodDays: number | null
+      features: string[]
+      metadata: Prisma.JsonValue | null
+      status: $Enums.SubscriptionPlanStatus
+      maxSubscribers: number | null
+      maxAmount: Prisma.Decimal | null
+      webhookUrl: string | null
+      webhookEvents: string[]
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["subscriptionPlan"]>
+    composites: {}
+  }
+
+  type SubscriptionPlanGetPayload<S extends boolean | null | undefined | SubscriptionPlanDefaultArgs> = $Result.GetResult<Prisma.$SubscriptionPlanPayload, S>
+
+  type SubscriptionPlanCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<SubscriptionPlanFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: SubscriptionPlanCountAggregateInputType | true
+    }
+
+  export interface SubscriptionPlanDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['SubscriptionPlan'], meta: { name: 'SubscriptionPlan' } }
+    /**
+     * Find zero or one SubscriptionPlan that matches the filter.
+     * @param {SubscriptionPlanFindUniqueArgs} args - Arguments to find a SubscriptionPlan
+     * @example
+     * // Get one SubscriptionPlan
+     * const subscriptionPlan = await prisma.subscriptionPlan.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends SubscriptionPlanFindUniqueArgs>(args: SelectSubset<T, SubscriptionPlanFindUniqueArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one SubscriptionPlan that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {SubscriptionPlanFindUniqueOrThrowArgs} args - Arguments to find a SubscriptionPlan
+     * @example
+     * // Get one SubscriptionPlan
+     * const subscriptionPlan = await prisma.subscriptionPlan.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends SubscriptionPlanFindUniqueOrThrowArgs>(args: SelectSubset<T, SubscriptionPlanFindUniqueOrThrowArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SubscriptionPlan that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionPlanFindFirstArgs} args - Arguments to find a SubscriptionPlan
+     * @example
+     * // Get one SubscriptionPlan
+     * const subscriptionPlan = await prisma.subscriptionPlan.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends SubscriptionPlanFindFirstArgs>(args?: SelectSubset<T, SubscriptionPlanFindFirstArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SubscriptionPlan that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionPlanFindFirstOrThrowArgs} args - Arguments to find a SubscriptionPlan
+     * @example
+     * // Get one SubscriptionPlan
+     * const subscriptionPlan = await prisma.subscriptionPlan.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends SubscriptionPlanFindFirstOrThrowArgs>(args?: SelectSubset<T, SubscriptionPlanFindFirstOrThrowArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more SubscriptionPlans that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionPlanFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all SubscriptionPlans
+     * const subscriptionPlans = await prisma.subscriptionPlan.findMany()
+     * 
+     * // Get first 10 SubscriptionPlans
+     * const subscriptionPlans = await prisma.subscriptionPlan.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const subscriptionPlanWithIdOnly = await prisma.subscriptionPlan.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends SubscriptionPlanFindManyArgs>(args?: SelectSubset<T, SubscriptionPlanFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a SubscriptionPlan.
+     * @param {SubscriptionPlanCreateArgs} args - Arguments to create a SubscriptionPlan.
+     * @example
+     * // Create one SubscriptionPlan
+     * const SubscriptionPlan = await prisma.subscriptionPlan.create({
+     *   data: {
+     *     // ... data to create a SubscriptionPlan
+     *   }
+     * })
+     * 
+     */
+    create<T extends SubscriptionPlanCreateArgs>(args: SelectSubset<T, SubscriptionPlanCreateArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many SubscriptionPlans.
+     * @param {SubscriptionPlanCreateManyArgs} args - Arguments to create many SubscriptionPlans.
+     * @example
+     * // Create many SubscriptionPlans
+     * const subscriptionPlan = await prisma.subscriptionPlan.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends SubscriptionPlanCreateManyArgs>(args?: SelectSubset<T, SubscriptionPlanCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many SubscriptionPlans and returns the data saved in the database.
+     * @param {SubscriptionPlanCreateManyAndReturnArgs} args - Arguments to create many SubscriptionPlans.
+     * @example
+     * // Create many SubscriptionPlans
+     * const subscriptionPlan = await prisma.subscriptionPlan.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many SubscriptionPlans and only return the `id`
+     * const subscriptionPlanWithIdOnly = await prisma.subscriptionPlan.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends SubscriptionPlanCreateManyAndReturnArgs>(args?: SelectSubset<T, SubscriptionPlanCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a SubscriptionPlan.
+     * @param {SubscriptionPlanDeleteArgs} args - Arguments to delete one SubscriptionPlan.
+     * @example
+     * // Delete one SubscriptionPlan
+     * const SubscriptionPlan = await prisma.subscriptionPlan.delete({
+     *   where: {
+     *     // ... filter to delete one SubscriptionPlan
+     *   }
+     * })
+     * 
+     */
+    delete<T extends SubscriptionPlanDeleteArgs>(args: SelectSubset<T, SubscriptionPlanDeleteArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one SubscriptionPlan.
+     * @param {SubscriptionPlanUpdateArgs} args - Arguments to update one SubscriptionPlan.
+     * @example
+     * // Update one SubscriptionPlan
+     * const subscriptionPlan = await prisma.subscriptionPlan.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends SubscriptionPlanUpdateArgs>(args: SelectSubset<T, SubscriptionPlanUpdateArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more SubscriptionPlans.
+     * @param {SubscriptionPlanDeleteManyArgs} args - Arguments to filter SubscriptionPlans to delete.
+     * @example
+     * // Delete a few SubscriptionPlans
+     * const { count } = await prisma.subscriptionPlan.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends SubscriptionPlanDeleteManyArgs>(args?: SelectSubset<T, SubscriptionPlanDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SubscriptionPlans.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionPlanUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many SubscriptionPlans
+     * const subscriptionPlan = await prisma.subscriptionPlan.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends SubscriptionPlanUpdateManyArgs>(args: SelectSubset<T, SubscriptionPlanUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SubscriptionPlans and returns the data updated in the database.
+     * @param {SubscriptionPlanUpdateManyAndReturnArgs} args - Arguments to update many SubscriptionPlans.
+     * @example
+     * // Update many SubscriptionPlans
+     * const subscriptionPlan = await prisma.subscriptionPlan.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more SubscriptionPlans and only return the `id`
+     * const subscriptionPlanWithIdOnly = await prisma.subscriptionPlan.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends SubscriptionPlanUpdateManyAndReturnArgs>(args: SelectSubset<T, SubscriptionPlanUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one SubscriptionPlan.
+     * @param {SubscriptionPlanUpsertArgs} args - Arguments to update or create a SubscriptionPlan.
+     * @example
+     * // Update or create a SubscriptionPlan
+     * const subscriptionPlan = await prisma.subscriptionPlan.upsert({
+     *   create: {
+     *     // ... data to create a SubscriptionPlan
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the SubscriptionPlan we want to update
+     *   }
+     * })
+     */
+    upsert<T extends SubscriptionPlanUpsertArgs>(args: SelectSubset<T, SubscriptionPlanUpsertArgs<ExtArgs>>): Prisma__SubscriptionPlanClient<$Result.GetResult<Prisma.$SubscriptionPlanPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of SubscriptionPlans.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionPlanCountArgs} args - Arguments to filter SubscriptionPlans to count.
+     * @example
+     * // Count the number of SubscriptionPlans
+     * const count = await prisma.subscriptionPlan.count({
+     *   where: {
+     *     // ... the filter for the SubscriptionPlans we want to count
+     *   }
+     * })
+    **/
+    count<T extends SubscriptionPlanCountArgs>(
+      args?: Subset<T, SubscriptionPlanCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], SubscriptionPlanCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a SubscriptionPlan.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionPlanAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends SubscriptionPlanAggregateArgs>(args: Subset<T, SubscriptionPlanAggregateArgs>): Prisma.PrismaPromise<GetSubscriptionPlanAggregateType<T>>
+
+    /**
+     * Group by SubscriptionPlan.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SubscriptionPlanGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends SubscriptionPlanGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: SubscriptionPlanGroupByArgs['orderBy'] }
+        : { orderBy?: SubscriptionPlanGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, SubscriptionPlanGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetSubscriptionPlanGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the SubscriptionPlan model
+   */
+  readonly fields: SubscriptionPlanFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for SubscriptionPlan.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__SubscriptionPlanClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    merchant<T extends MerchantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MerchantDefaultArgs<ExtArgs>>): Prisma__MerchantClient<$Result.GetResult<Prisma.$MerchantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    subscriptions<T extends SubscriptionPlan$subscriptionsArgs<ExtArgs> = {}>(args?: Subset<T, SubscriptionPlan$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CustomerSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the SubscriptionPlan model
+   */
+  interface SubscriptionPlanFieldRefs {
+    readonly id: FieldRef<"SubscriptionPlan", 'String'>
+    readonly merchantId: FieldRef<"SubscriptionPlan", 'String'>
+    readonly name: FieldRef<"SubscriptionPlan", 'String'>
+    readonly description: FieldRef<"SubscriptionPlan", 'String'>
+    readonly amount: FieldRef<"SubscriptionPlan", 'Decimal'>
+    readonly currency: FieldRef<"SubscriptionPlan", 'Currency'>
+    readonly interval: FieldRef<"SubscriptionPlan", 'BillingInterval'>
+    readonly environment: FieldRef<"SubscriptionPlan", 'Environment'>
+    readonly setupFee: FieldRef<"SubscriptionPlan", 'Decimal'>
+    readonly trialPeriodDays: FieldRef<"SubscriptionPlan", 'Int'>
+    readonly features: FieldRef<"SubscriptionPlan", 'String[]'>
+    readonly metadata: FieldRef<"SubscriptionPlan", 'Json'>
+    readonly status: FieldRef<"SubscriptionPlan", 'SubscriptionPlanStatus'>
+    readonly maxSubscribers: FieldRef<"SubscriptionPlan", 'Int'>
+    readonly maxAmount: FieldRef<"SubscriptionPlan", 'Decimal'>
+    readonly webhookUrl: FieldRef<"SubscriptionPlan", 'String'>
+    readonly webhookEvents: FieldRef<"SubscriptionPlan", 'String[]'>
+    readonly createdAt: FieldRef<"SubscriptionPlan", 'DateTime'>
+    readonly updatedAt: FieldRef<"SubscriptionPlan", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * SubscriptionPlan findUnique
+   */
+  export type SubscriptionPlanFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionPlan to fetch.
+     */
+    where: SubscriptionPlanWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionPlan findUniqueOrThrow
+   */
+  export type SubscriptionPlanFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionPlan to fetch.
+     */
+    where: SubscriptionPlanWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionPlan findFirst
+   */
+  export type SubscriptionPlanFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionPlan to fetch.
+     */
+    where?: SubscriptionPlanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionPlans to fetch.
+     */
+    orderBy?: SubscriptionPlanOrderByWithRelationInput | SubscriptionPlanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SubscriptionPlans.
+     */
+    cursor?: SubscriptionPlanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionPlans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionPlans.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SubscriptionPlans.
+     */
+    distinct?: SubscriptionPlanScalarFieldEnum | SubscriptionPlanScalarFieldEnum[]
+  }
+
+  /**
+   * SubscriptionPlan findFirstOrThrow
+   */
+  export type SubscriptionPlanFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionPlan to fetch.
+     */
+    where?: SubscriptionPlanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionPlans to fetch.
+     */
+    orderBy?: SubscriptionPlanOrderByWithRelationInput | SubscriptionPlanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SubscriptionPlans.
+     */
+    cursor?: SubscriptionPlanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionPlans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionPlans.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SubscriptionPlans.
+     */
+    distinct?: SubscriptionPlanScalarFieldEnum | SubscriptionPlanScalarFieldEnum[]
+  }
+
+  /**
+   * SubscriptionPlan findMany
+   */
+  export type SubscriptionPlanFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * Filter, which SubscriptionPlans to fetch.
+     */
+    where?: SubscriptionPlanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SubscriptionPlans to fetch.
+     */
+    orderBy?: SubscriptionPlanOrderByWithRelationInput | SubscriptionPlanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing SubscriptionPlans.
+     */
+    cursor?: SubscriptionPlanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SubscriptionPlans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SubscriptionPlans.
+     */
+    skip?: number
+    distinct?: SubscriptionPlanScalarFieldEnum | SubscriptionPlanScalarFieldEnum[]
+  }
+
+  /**
+   * SubscriptionPlan create
+   */
+  export type SubscriptionPlanCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * The data needed to create a SubscriptionPlan.
+     */
+    data: XOR<SubscriptionPlanCreateInput, SubscriptionPlanUncheckedCreateInput>
+  }
+
+  /**
+   * SubscriptionPlan createMany
+   */
+  export type SubscriptionPlanCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many SubscriptionPlans.
+     */
+    data: SubscriptionPlanCreateManyInput | SubscriptionPlanCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * SubscriptionPlan createManyAndReturn
+   */
+  export type SubscriptionPlanCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * The data used to create many SubscriptionPlans.
+     */
+    data: SubscriptionPlanCreateManyInput | SubscriptionPlanCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SubscriptionPlan update
+   */
+  export type SubscriptionPlanUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * The data needed to update a SubscriptionPlan.
+     */
+    data: XOR<SubscriptionPlanUpdateInput, SubscriptionPlanUncheckedUpdateInput>
+    /**
+     * Choose, which SubscriptionPlan to update.
+     */
+    where: SubscriptionPlanWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionPlan updateMany
+   */
+  export type SubscriptionPlanUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update SubscriptionPlans.
+     */
+    data: XOR<SubscriptionPlanUpdateManyMutationInput, SubscriptionPlanUncheckedUpdateManyInput>
+    /**
+     * Filter which SubscriptionPlans to update
+     */
+    where?: SubscriptionPlanWhereInput
+    /**
+     * Limit how many SubscriptionPlans to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * SubscriptionPlan updateManyAndReturn
+   */
+  export type SubscriptionPlanUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * The data used to update SubscriptionPlans.
+     */
+    data: XOR<SubscriptionPlanUpdateManyMutationInput, SubscriptionPlanUncheckedUpdateManyInput>
+    /**
+     * Filter which SubscriptionPlans to update
+     */
+    where?: SubscriptionPlanWhereInput
+    /**
+     * Limit how many SubscriptionPlans to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SubscriptionPlan upsert
+   */
+  export type SubscriptionPlanUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * The filter to search for the SubscriptionPlan to update in case it exists.
+     */
+    where: SubscriptionPlanWhereUniqueInput
+    /**
+     * In case the SubscriptionPlan found by the `where` argument doesn't exist, create a new SubscriptionPlan with this data.
+     */
+    create: XOR<SubscriptionPlanCreateInput, SubscriptionPlanUncheckedCreateInput>
+    /**
+     * In case the SubscriptionPlan was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<SubscriptionPlanUpdateInput, SubscriptionPlanUncheckedUpdateInput>
+  }
+
+  /**
+   * SubscriptionPlan delete
+   */
+  export type SubscriptionPlanDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
+    /**
+     * Filter which SubscriptionPlan to delete.
+     */
+    where: SubscriptionPlanWhereUniqueInput
+  }
+
+  /**
+   * SubscriptionPlan deleteMany
+   */
+  export type SubscriptionPlanDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SubscriptionPlans to delete
+     */
+    where?: SubscriptionPlanWhereInput
+    /**
+     * Limit how many SubscriptionPlans to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * SubscriptionPlan.subscriptions
+   */
+  export type SubscriptionPlan$subscriptionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CustomerSubscription
+     */
+    select?: CustomerSubscriptionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CustomerSubscription
+     */
+    omit?: CustomerSubscriptionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CustomerSubscriptionInclude<ExtArgs> | null
+    where?: CustomerSubscriptionWhereInput
+    orderBy?: CustomerSubscriptionOrderByWithRelationInput | CustomerSubscriptionOrderByWithRelationInput[]
+    cursor?: CustomerSubscriptionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CustomerSubscriptionScalarFieldEnum | CustomerSubscriptionScalarFieldEnum[]
+  }
+
+  /**
+   * SubscriptionPlan without action
+   */
+  export type SubscriptionPlanDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SubscriptionPlan
+     */
+    select?: SubscriptionPlanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SubscriptionPlan
+     */
+    omit?: SubscriptionPlanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SubscriptionPlanInclude<ExtArgs> | null
   }
 
 
@@ -29982,6 +36089,7 @@ export namespace Prisma {
     environment: $Enums.Environment | null
     status: $Enums.TransactionStatus | null
     paymentMethod: $Enums.PaymentMethod | null
+    paymentType: $Enums.PaymentType | null
     cardLast4: string | null
     cardBrand: string | null
     cardToken: string | null
@@ -29998,6 +36106,7 @@ export namespace Prisma {
     userAgent: string | null
     createdAt: Date | null
     processedAt: Date | null
+    stripeChargeId: string | null
   }
 
   export type TransactionMaxAggregateOutputType = {
@@ -30016,6 +36125,7 @@ export namespace Prisma {
     environment: $Enums.Environment | null
     status: $Enums.TransactionStatus | null
     paymentMethod: $Enums.PaymentMethod | null
+    paymentType: $Enums.PaymentType | null
     cardLast4: string | null
     cardBrand: string | null
     cardToken: string | null
@@ -30032,6 +36142,7 @@ export namespace Prisma {
     userAgent: string | null
     createdAt: Date | null
     processedAt: Date | null
+    stripeChargeId: string | null
   }
 
   export type TransactionCountAggregateOutputType = {
@@ -30050,6 +36161,7 @@ export namespace Prisma {
     environment: number
     status: number
     paymentMethod: number
+    paymentType: number
     cardLast4: number
     cardBrand: number
     cardToken: number
@@ -30067,6 +36179,7 @@ export namespace Prisma {
     userAgent: number
     createdAt: number
     processedAt: number
+    stripeChargeId: number
     _all: number
   }
 
@@ -30107,6 +36220,7 @@ export namespace Prisma {
     environment?: true
     status?: true
     paymentMethod?: true
+    paymentType?: true
     cardLast4?: true
     cardBrand?: true
     cardToken?: true
@@ -30123,6 +36237,7 @@ export namespace Prisma {
     userAgent?: true
     createdAt?: true
     processedAt?: true
+    stripeChargeId?: true
   }
 
   export type TransactionMaxAggregateInputType = {
@@ -30141,6 +36256,7 @@ export namespace Prisma {
     environment?: true
     status?: true
     paymentMethod?: true
+    paymentType?: true
     cardLast4?: true
     cardBrand?: true
     cardToken?: true
@@ -30157,6 +36273,7 @@ export namespace Prisma {
     userAgent?: true
     createdAt?: true
     processedAt?: true
+    stripeChargeId?: true
   }
 
   export type TransactionCountAggregateInputType = {
@@ -30175,6 +36292,7 @@ export namespace Prisma {
     environment?: true
     status?: true
     paymentMethod?: true
+    paymentType?: true
     cardLast4?: true
     cardBrand?: true
     cardToken?: true
@@ -30192,6 +36310,7 @@ export namespace Prisma {
     userAgent?: true
     createdAt?: true
     processedAt?: true
+    stripeChargeId?: true
     _all?: true
   }
 
@@ -30297,6 +36416,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType: $Enums.PaymentType
     cardLast4: string | null
     cardBrand: string | null
     cardToken: string | null
@@ -30314,6 +36434,7 @@ export namespace Prisma {
     userAgent: string | null
     createdAt: Date
     processedAt: Date | null
+    stripeChargeId: string | null
     _count: TransactionCountAggregateOutputType | null
     _avg: TransactionAvgAggregateOutputType | null
     _sum: TransactionSumAggregateOutputType | null
@@ -30351,6 +36472,7 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
     cardLast4?: boolean
     cardBrand?: boolean
     cardToken?: boolean
@@ -30368,6 +36490,7 @@ export namespace Prisma {
     userAgent?: boolean
     createdAt?: boolean
     processedAt?: boolean
+    stripeChargeId?: boolean
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     refunds?: boolean | Transaction$refundsArgs<ExtArgs>
@@ -30392,6 +36515,7 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
     cardLast4?: boolean
     cardBrand?: boolean
     cardToken?: boolean
@@ -30409,6 +36533,7 @@ export namespace Prisma {
     userAgent?: boolean
     createdAt?: boolean
     processedAt?: boolean
+    stripeChargeId?: boolean
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["transaction"]>
@@ -30429,6 +36554,7 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
     cardLast4?: boolean
     cardBrand?: boolean
     cardToken?: boolean
@@ -30446,6 +36572,7 @@ export namespace Prisma {
     userAgent?: boolean
     createdAt?: boolean
     processedAt?: boolean
+    stripeChargeId?: boolean
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["transaction"]>
@@ -30466,6 +36593,7 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     paymentMethod?: boolean
+    paymentType?: boolean
     cardLast4?: boolean
     cardBrand?: boolean
     cardToken?: boolean
@@ -30483,9 +36611,10 @@ export namespace Prisma {
     userAgent?: boolean
     createdAt?: boolean
     processedAt?: boolean
+    stripeChargeId?: boolean
   }
 
-  export type TransactionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "merchantId" | "paymentActorId" | "amount" | "fee" | "netAmount" | "currency" | "refundedAmount" | "originalAmount" | "originalCurrency" | "exchangeRate" | "environment" | "status" | "paymentMethod" | "cardLast4" | "cardBrand" | "cardToken" | "senderBankName" | "senderAccountMasked" | "isFraud" | "fraudLabeledAt" | "fraudLabeledBy" | "riskScore" | "riskLevel" | "failureReason" | "failureCode" | "metadata" | "ipAddress" | "userAgent" | "createdAt" | "processedAt", ExtArgs["result"]["transaction"]>
+  export type TransactionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "merchantId" | "paymentActorId" | "amount" | "fee" | "netAmount" | "currency" | "refundedAmount" | "originalAmount" | "originalCurrency" | "exchangeRate" | "environment" | "status" | "paymentMethod" | "paymentType" | "cardLast4" | "cardBrand" | "cardToken" | "senderBankName" | "senderAccountMasked" | "isFraud" | "fraudLabeledAt" | "fraudLabeledBy" | "riskScore" | "riskLevel" | "failureReason" | "failureCode" | "metadata" | "ipAddress" | "userAgent" | "createdAt" | "processedAt" | "stripeChargeId", ExtArgs["result"]["transaction"]>
   export type TransactionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
@@ -30528,6 +36657,7 @@ export namespace Prisma {
       environment: $Enums.Environment
       status: $Enums.TransactionStatus
       paymentMethod: $Enums.PaymentMethod
+      paymentType: $Enums.PaymentType
       cardLast4: string | null
       cardBrand: string | null
       cardToken: string | null
@@ -30545,6 +36675,7 @@ export namespace Prisma {
       userAgent: string | null
       createdAt: Date
       processedAt: Date | null
+      stripeChargeId: string | null
     }, ExtArgs["result"]["transaction"]>
     composites: {}
   }
@@ -30988,6 +37119,7 @@ export namespace Prisma {
     readonly environment: FieldRef<"Transaction", 'Environment'>
     readonly status: FieldRef<"Transaction", 'TransactionStatus'>
     readonly paymentMethod: FieldRef<"Transaction", 'PaymentMethod'>
+    readonly paymentType: FieldRef<"Transaction", 'PaymentType'>
     readonly cardLast4: FieldRef<"Transaction", 'String'>
     readonly cardBrand: FieldRef<"Transaction", 'String'>
     readonly cardToken: FieldRef<"Transaction", 'String'>
@@ -31005,6 +37137,7 @@ export namespace Prisma {
     readonly userAgent: FieldRef<"Transaction", 'String'>
     readonly createdAt: FieldRef<"Transaction", 'DateTime'>
     readonly processedAt: FieldRef<"Transaction", 'DateTime'>
+    readonly stripeChargeId: FieldRef<"Transaction", 'String'>
   }
     
 
@@ -32644,6 +38777,7 @@ export namespace Prisma {
     notes: string | null
     environment: $Enums.Environment | null
     status: $Enums.RefundStatus | null
+    stripeRefundId: string | null
     processedAt: Date | null
     createdAt: Date | null
   }
@@ -32657,6 +38791,7 @@ export namespace Prisma {
     notes: string | null
     environment: $Enums.Environment | null
     status: $Enums.RefundStatus | null
+    stripeRefundId: string | null
     processedAt: Date | null
     createdAt: Date | null
   }
@@ -32670,6 +38805,7 @@ export namespace Prisma {
     notes: number
     environment: number
     status: number
+    stripeRefundId: number
     processedAt: number
     createdAt: number
     _all: number
@@ -32693,6 +38829,7 @@ export namespace Prisma {
     notes?: true
     environment?: true
     status?: true
+    stripeRefundId?: true
     processedAt?: true
     createdAt?: true
   }
@@ -32706,6 +38843,7 @@ export namespace Prisma {
     notes?: true
     environment?: true
     status?: true
+    stripeRefundId?: true
     processedAt?: true
     createdAt?: true
   }
@@ -32719,6 +38857,7 @@ export namespace Prisma {
     notes?: true
     environment?: true
     status?: true
+    stripeRefundId?: true
     processedAt?: true
     createdAt?: true
     _all?: true
@@ -32819,6 +38958,7 @@ export namespace Prisma {
     notes: string | null
     environment: $Enums.Environment
     status: $Enums.RefundStatus
+    stripeRefundId: string | null
     processedAt: Date | null
     createdAt: Date
     _count: RefundCountAggregateOutputType | null
@@ -32851,6 +38991,7 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -32866,6 +39007,7 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -32881,6 +39023,7 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -32896,11 +39039,12 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
   }
 
-  export type RefundOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "notes" | "environment" | "status" | "processedAt" | "createdAt", ExtArgs["result"]["refund"]>
+  export type RefundOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "notes" | "environment" | "status" | "stripeRefundId" | "processedAt" | "createdAt", ExtArgs["result"]["refund"]>
   export type RefundInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
@@ -32929,6 +39073,7 @@ export namespace Prisma {
       notes: string | null
       environment: $Enums.Environment
       status: $Enums.RefundStatus
+      stripeRefundId: string | null
       processedAt: Date | null
       createdAt: Date
     }, ExtArgs["result"]["refund"]>
@@ -33364,6 +39509,7 @@ export namespace Prisma {
     readonly notes: FieldRef<"Refund", 'String'>
     readonly environment: FieldRef<"Refund", 'Environment'>
     readonly status: FieldRef<"Refund", 'RefundStatus'>
+    readonly stripeRefundId: FieldRef<"Refund", 'String'>
     readonly processedAt: FieldRef<"Refund", 'DateTime'>
     readonly createdAt: FieldRef<"Refund", 'DateTime'>
   }
@@ -33808,6 +39954,7 @@ export namespace Prisma {
     reason: string | null
     environment: $Enums.Environment | null
     status: $Enums.DisputeStatus | null
+    stripeDisputeId: string | null
     createdAt: Date | null
     resolvedAt: Date | null
   }
@@ -33820,6 +39967,7 @@ export namespace Prisma {
     reason: string | null
     environment: $Enums.Environment | null
     status: $Enums.DisputeStatus | null
+    stripeDisputeId: string | null
     createdAt: Date | null
     resolvedAt: Date | null
   }
@@ -33832,6 +39980,7 @@ export namespace Prisma {
     reason: number
     environment: number
     status: number
+    stripeDisputeId: number
     createdAt: number
     resolvedAt: number
     _all: number
@@ -33854,6 +40003,7 @@ export namespace Prisma {
     reason?: true
     environment?: true
     status?: true
+    stripeDisputeId?: true
     createdAt?: true
     resolvedAt?: true
   }
@@ -33866,6 +40016,7 @@ export namespace Prisma {
     reason?: true
     environment?: true
     status?: true
+    stripeDisputeId?: true
     createdAt?: true
     resolvedAt?: true
   }
@@ -33878,6 +40029,7 @@ export namespace Prisma {
     reason?: true
     environment?: true
     status?: true
+    stripeDisputeId?: true
     createdAt?: true
     resolvedAt?: true
     _all?: true
@@ -33977,6 +40129,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId: string | null
     createdAt: Date
     resolvedAt: Date | null
     _count: DisputeCountAggregateOutputType | null
@@ -34008,6 +40161,7 @@ export namespace Prisma {
     reason?: boolean
     environment?: boolean
     status?: boolean
+    stripeDisputeId?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -34022,6 +40176,7 @@ export namespace Prisma {
     reason?: boolean
     environment?: boolean
     status?: boolean
+    stripeDisputeId?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -34036,6 +40191,7 @@ export namespace Prisma {
     reason?: boolean
     environment?: boolean
     status?: boolean
+    stripeDisputeId?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -34050,11 +40206,12 @@ export namespace Prisma {
     reason?: boolean
     environment?: boolean
     status?: boolean
+    stripeDisputeId?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
   }
 
-  export type DisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "environment" | "status" | "createdAt" | "resolvedAt", ExtArgs["result"]["dispute"]>
+  export type DisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "environment" | "status" | "stripeDisputeId" | "createdAt" | "resolvedAt", ExtArgs["result"]["dispute"]>
   export type DisputeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
@@ -34082,6 +40239,7 @@ export namespace Prisma {
       reason: string
       environment: $Enums.Environment
       status: $Enums.DisputeStatus
+      stripeDisputeId: string | null
       createdAt: Date
       resolvedAt: Date | null
     }, ExtArgs["result"]["dispute"]>
@@ -34516,6 +40674,7 @@ export namespace Prisma {
     readonly reason: FieldRef<"Dispute", 'String'>
     readonly environment: FieldRef<"Dispute", 'Environment'>
     readonly status: FieldRef<"Dispute", 'DisputeStatus'>
+    readonly stripeDisputeId: FieldRef<"Dispute", 'String'>
     readonly createdAt: FieldRef<"Dispute", 'DateTime'>
     readonly resolvedAt: FieldRef<"Dispute", 'DateTime'>
   }
@@ -34952,6 +41111,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
   }
 
   export type RiskScoreSumAggregateOutputType = {
@@ -34962,6 +41122,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
   }
 
   export type RiskScoreMinAggregateOutputType = {
@@ -34977,6 +41138,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
     ipAddress: string | null
     country: string | null
     deviceFingerprint: string | null
@@ -34996,6 +41158,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
     ipAddress: string | null
     country: string | null
     deviceFingerprint: string | null
@@ -35016,6 +41179,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore: number
+    merchantScore: number
     rulesTriggered: number
     signals: number
     ipAddress: number
@@ -35034,6 +41198,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
   }
 
   export type RiskScoreSumAggregateInputType = {
@@ -35044,6 +41209,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
   }
 
   export type RiskScoreMinAggregateInputType = {
@@ -35059,6 +41225,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
     ipAddress?: true
     country?: true
     deviceFingerprint?: true
@@ -35078,6 +41245,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
     ipAddress?: true
     country?: true
     deviceFingerprint?: true
@@ -35098,6 +41266,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
     rulesTriggered?: true
     signals?: true
     ipAddress?: true
@@ -35207,6 +41376,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore: number | null
+    merchantScore: number | null
     rulesTriggered: string[]
     signals: JsonValue
     ipAddress: string | null
@@ -35248,6 +41418,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -35272,6 +41443,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -35296,6 +41468,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -35320,6 +41493,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -35328,7 +41502,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type RiskScoreOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "paymentActorId" | "phase" | "context" | "score" | "level" | "amountScore" | "velocityScore" | "deviceScore" | "ipScore" | "locationScore" | "actorHistoryScore" | "rulesTriggered" | "signals" | "ipAddress" | "country" | "deviceFingerprint" | "createdAt", ExtArgs["result"]["riskScore"]>
+  export type RiskScoreOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "paymentActorId" | "phase" | "context" | "score" | "level" | "amountScore" | "velocityScore" | "deviceScore" | "ipScore" | "locationScore" | "actorHistoryScore" | "merchantScore" | "rulesTriggered" | "signals" | "ipAddress" | "country" | "deviceFingerprint" | "createdAt", ExtArgs["result"]["riskScore"]>
   export type RiskScoreInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     paymentActor?: boolean | RiskScore$paymentActorArgs<ExtArgs>
@@ -35362,6 +41536,7 @@ export namespace Prisma {
       ipScore: number
       locationScore: number
       actorHistoryScore: number | null
+      merchantScore: number | null
       rulesTriggered: string[]
       signals: Prisma.JsonValue
       ipAddress: string | null
@@ -35806,6 +41981,7 @@ export namespace Prisma {
     readonly ipScore: FieldRef<"RiskScore", 'Int'>
     readonly locationScore: FieldRef<"RiskScore", 'Int'>
     readonly actorHistoryScore: FieldRef<"RiskScore", 'Int'>
+    readonly merchantScore: FieldRef<"RiskScore", 'Int'>
     readonly rulesTriggered: FieldRef<"RiskScore", 'String[]'>
     readonly signals: FieldRef<"RiskScore", 'Json'>
     readonly ipAddress: FieldRef<"RiskScore", 'String'>
@@ -36265,6 +42441,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
   }
 
   export type RiskScoreHistorySumAggregateOutputType = {
@@ -36275,6 +42452,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
   }
 
   export type RiskScoreHistoryMinAggregateOutputType = {
@@ -36291,6 +42469,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
     ipAddress: string | null
     country: string | null
     deviceFingerprint: string | null
@@ -36311,6 +42490,7 @@ export namespace Prisma {
     ipScore: number | null
     locationScore: number | null
     actorHistoryScore: number | null
+    merchantScore: number | null
     ipAddress: string | null
     country: string | null
     deviceFingerprint: string | null
@@ -36332,6 +42512,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore: number
+    merchantScore: number
     rulesTriggered: number
     signals: number
     ipAddress: number
@@ -36350,6 +42531,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
   }
 
   export type RiskScoreHistorySumAggregateInputType = {
@@ -36360,6 +42542,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
   }
 
   export type RiskScoreHistoryMinAggregateInputType = {
@@ -36376,6 +42559,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
     ipAddress?: true
     country?: true
     deviceFingerprint?: true
@@ -36396,6 +42580,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
     ipAddress?: true
     country?: true
     deviceFingerprint?: true
@@ -36417,6 +42602,7 @@ export namespace Prisma {
     ipScore?: true
     locationScore?: true
     actorHistoryScore?: true
+    merchantScore?: true
     rulesTriggered?: true
     signals?: true
     ipAddress?: true
@@ -36527,6 +42713,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore: number | null
+    merchantScore: number | null
     rulesTriggered: string[]
     signals: JsonValue
     ipAddress: string | null
@@ -36569,6 +42756,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -36592,6 +42780,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -36615,6 +42804,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -36638,6 +42828,7 @@ export namespace Prisma {
     ipScore?: boolean
     locationScore?: boolean
     actorHistoryScore?: boolean
+    merchantScore?: boolean
     rulesTriggered?: boolean
     signals?: boolean
     ipAddress?: boolean
@@ -36646,7 +42837,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type RiskScoreHistoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "riskScoreId" | "paymentIntentId" | "paymentActorId" | "phase" | "context" | "score" | "level" | "amountScore" | "velocityScore" | "deviceScore" | "ipScore" | "locationScore" | "actorHistoryScore" | "rulesTriggered" | "signals" | "ipAddress" | "country" | "deviceFingerprint" | "createdAt", ExtArgs["result"]["riskScoreHistory"]>
+  export type RiskScoreHistoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "riskScoreId" | "paymentIntentId" | "paymentActorId" | "phase" | "context" | "score" | "level" | "amountScore" | "velocityScore" | "deviceScore" | "ipScore" | "locationScore" | "actorHistoryScore" | "merchantScore" | "rulesTriggered" | "signals" | "ipAddress" | "country" | "deviceFingerprint" | "createdAt", ExtArgs["result"]["riskScoreHistory"]>
 
   export type $RiskScoreHistoryPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "RiskScoreHistory"
@@ -36666,6 +42857,7 @@ export namespace Prisma {
       ipScore: number
       locationScore: number
       actorHistoryScore: number | null
+      merchantScore: number | null
       rulesTriggered: string[]
       signals: Prisma.JsonValue
       ipAddress: string | null
@@ -37109,6 +43301,7 @@ export namespace Prisma {
     readonly ipScore: FieldRef<"RiskScoreHistory", 'Int'>
     readonly locationScore: FieldRef<"RiskScoreHistory", 'Int'>
     readonly actorHistoryScore: FieldRef<"RiskScoreHistory", 'Int'>
+    readonly merchantScore: FieldRef<"RiskScoreHistory", 'Int'>
     readonly rulesTriggered: FieldRef<"RiskScoreHistory", 'String[]'>
     readonly signals: FieldRef<"RiskScoreHistory", 'Json'>
     readonly ipAddress: FieldRef<"RiskScoreHistory", 'String'>
@@ -46347,8 +52540,13 @@ export namespace Prisma {
   export const EarlyAccessRequestScalarFieldEnum: {
     id: 'id',
     email: 'email',
+    companyName: 'companyName',
     role: 'role',
+    industry: 'industry',
     country: 'country',
+    currentPaymentProvider: 'currentPaymentProvider',
+    biggestPaymentChallenge: 'biggestPaymentChallenge',
+    monthlyPaymentVolume: 'monthlyPaymentVolume',
     message: 'message',
     createdAt: 'createdAt'
   };
@@ -46572,6 +52770,14 @@ export namespace Prisma {
     kycStatus: 'kycStatus',
     verifiedAt: 'verifiedAt',
     tier: 'tier',
+    previousTier: 'previousTier',
+    flaggedReason: 'flaggedReason',
+    flaggedBy: 'flaggedBy',
+    flaggedAt: 'flaggedAt',
+    payoutsHeld: 'payoutsHeld',
+    payoutsHeldAt: 'payoutsHeldAt',
+    payoutsHeldBy: 'payoutsHeldBy',
+    payoutsHeldReason: 'payoutsHeldReason',
     isVerified: 'isVerified',
     autoWithdraw: 'autoWithdraw',
     withdrawThreshold: 'withdrawThreshold',
@@ -46634,6 +52840,17 @@ export namespace Prisma {
   export type KYCSubmissionScalarFieldEnum = (typeof KYCSubmissionScalarFieldEnum)[keyof typeof KYCSubmissionScalarFieldEnum]
 
 
+  export const MerchantDocumentScalarFieldEnum: {
+    id: 'id',
+    merchantId: 'merchantId',
+    url: 'url',
+    purpose: 'purpose',
+    uploadedAt: 'uploadedAt'
+  };
+
+  export type MerchantDocumentScalarFieldEnum = (typeof MerchantDocumentScalarFieldEnum)[keyof typeof MerchantDocumentScalarFieldEnum]
+
+
   export const PaymentActorScalarFieldEnum: {
     id: 'id',
     deviceFingerprint: 'deviceFingerprint',
@@ -46684,15 +52901,102 @@ export namespace Prisma {
     environment: 'environment',
     status: 'status',
     paymentMethod: 'paymentMethod',
+    paymentType: 'paymentType',
+    subscriptionId: 'subscriptionId',
+    stripePaymentIntentId: 'stripePaymentIntentId',
+    stripeClientSecret: 'stripeClientSecret',
+    riskSnapshot: 'riskSnapshot',
     expiresAt: 'expiresAt',
     confirmedAt: 'confirmedAt',
     processingStartedAt: 'processingStartedAt',
     capturedAt: 'capturedAt',
     createdAt: 'createdAt',
-    cancelledAt: 'cancelledAt'
+    cancelledAt: 'cancelledAt',
+    isInitialSubscriptionPayment: 'isInitialSubscriptionPayment'
   };
 
   export type PaymentIntentScalarFieldEnum = (typeof PaymentIntentScalarFieldEnum)[keyof typeof PaymentIntentScalarFieldEnum]
+
+
+  export const CustomerSubscriptionScalarFieldEnum: {
+    id: 'id',
+    planId: 'planId',
+    merchantId: 'merchantId',
+    paymentActorId: 'paymentActorId',
+    customerRef: 'customerRef',
+    amount: 'amount',
+    currency: 'currency',
+    interval: 'interval',
+    environment: 'environment',
+    stripeCustomerId: 'stripeCustomerId',
+    stripePaymentMethodId: 'stripePaymentMethodId',
+    status: 'status',
+    billingAnchor: 'billingAnchor',
+    nextBillingDate: 'nextBillingDate',
+    trialStartDate: 'trialStartDate',
+    trialEndDate: 'trialEndDate',
+    cancelAtPeriodEnd: 'cancelAtPeriodEnd',
+    canceledAt: 'canceledAt',
+    endedAt: 'endedAt',
+    failedPaymentCount: 'failedPaymentCount',
+    maxRetries: 'maxRetries',
+    lastRetryAt: 'lastRetryAt',
+    nextRetryAt: 'nextRetryAt',
+    metadata: 'metadata',
+    pausedAt: 'pausedAt',
+    pausedReason: 'pausedReason',
+    pauseResumesAt: 'pauseResumesAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type CustomerSubscriptionScalarFieldEnum = (typeof CustomerSubscriptionScalarFieldEnum)[keyof typeof CustomerSubscriptionScalarFieldEnum]
+
+
+  export const SubscriptionInvoiceScalarFieldEnum: {
+    id: 'id',
+    merchantId: 'merchantId',
+    subscriptionId: 'subscriptionId',
+    paymentIntentId: 'paymentIntentId',
+    amount: 'amount',
+    currency: 'currency',
+    dueDate: 'dueDate',
+    paidAt: 'paidAt',
+    status: 'status',
+    invoiceNumber: 'invoiceNumber',
+    periodStart: 'periodStart',
+    periodEnd: 'periodEnd',
+    metadata: 'metadata',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type SubscriptionInvoiceScalarFieldEnum = (typeof SubscriptionInvoiceScalarFieldEnum)[keyof typeof SubscriptionInvoiceScalarFieldEnum]
+
+
+  export const SubscriptionPlanScalarFieldEnum: {
+    id: 'id',
+    merchantId: 'merchantId',
+    name: 'name',
+    description: 'description',
+    amount: 'amount',
+    currency: 'currency',
+    interval: 'interval',
+    environment: 'environment',
+    setupFee: 'setupFee',
+    trialPeriodDays: 'trialPeriodDays',
+    features: 'features',
+    metadata: 'metadata',
+    status: 'status',
+    maxSubscribers: 'maxSubscribers',
+    maxAmount: 'maxAmount',
+    webhookUrl: 'webhookUrl',
+    webhookEvents: 'webhookEvents',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type SubscriptionPlanScalarFieldEnum = (typeof SubscriptionPlanScalarFieldEnum)[keyof typeof SubscriptionPlanScalarFieldEnum]
 
 
   export const TransactionScalarFieldEnum: {
@@ -46711,6 +53015,7 @@ export namespace Prisma {
     environment: 'environment',
     status: 'status',
     paymentMethod: 'paymentMethod',
+    paymentType: 'paymentType',
     cardLast4: 'cardLast4',
     cardBrand: 'cardBrand',
     cardToken: 'cardToken',
@@ -46727,7 +53032,8 @@ export namespace Prisma {
     ipAddress: 'ipAddress',
     userAgent: 'userAgent',
     createdAt: 'createdAt',
-    processedAt: 'processedAt'
+    processedAt: 'processedAt',
+    stripeChargeId: 'stripeChargeId'
   };
 
   export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
@@ -46760,6 +53066,7 @@ export namespace Prisma {
     notes: 'notes',
     environment: 'environment',
     status: 'status',
+    stripeRefundId: 'stripeRefundId',
     processedAt: 'processedAt',
     createdAt: 'createdAt'
   };
@@ -46775,6 +53082,7 @@ export namespace Prisma {
     reason: 'reason',
     environment: 'environment',
     status: 'status',
+    stripeDisputeId: 'stripeDisputeId',
     createdAt: 'createdAt',
     resolvedAt: 'resolvedAt'
   };
@@ -46796,6 +53104,7 @@ export namespace Prisma {
     ipScore: 'ipScore',
     locationScore: 'locationScore',
     actorHistoryScore: 'actorHistoryScore',
+    merchantScore: 'merchantScore',
     rulesTriggered: 'rulesTriggered',
     signals: 'signals',
     ipAddress: 'ipAddress',
@@ -46822,6 +53131,7 @@ export namespace Prisma {
     ipScore: 'ipScore',
     locationScore: 'locationScore',
     actorHistoryScore: 'actorHistoryScore',
+    merchantScore: 'merchantScore',
     rulesTriggered: 'rulesTriggered',
     signals: 'signals',
     ipAddress: 'ipAddress',
@@ -47255,6 +53565,76 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'PaymentType'
+   */
+  export type EnumPaymentTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentType'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentType[]'
+   */
+  export type ListEnumPaymentTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'BillingInterval'
+   */
+  export type EnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BillingInterval'>
+    
+
+
+  /**
+   * Reference to a field of type 'BillingInterval[]'
+   */
+  export type ListEnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BillingInterval[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'SubscriptionStatus'
+   */
+  export type EnumSubscriptionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'SubscriptionStatus[]'
+   */
+  export type ListEnumSubscriptionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'InvoiceStatus'
+   */
+  export type EnumInvoiceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InvoiceStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'InvoiceStatus[]'
+   */
+  export type ListEnumInvoiceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InvoiceStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'SubscriptionPlanStatus'
+   */
+  export type EnumSubscriptionPlanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionPlanStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'SubscriptionPlanStatus[]'
+   */
+  export type ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubscriptionPlanStatus[]'>
+    
+
+
+  /**
    * Reference to a field of type 'TransactionStatus'
    */
   export type EnumTransactionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TransactionStatus'>
@@ -47347,8 +53727,13 @@ export namespace Prisma {
     NOT?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
     id?: StringFilter<"EarlyAccessRequest"> | string
     email?: StringFilter<"EarlyAccessRequest"> | string
+    companyName?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     role?: StringFilter<"EarlyAccessRequest"> | string
+    industry?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     country?: StringFilter<"EarlyAccessRequest"> | string
+    currentPaymentProvider?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    biggestPaymentChallenge?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    monthlyPaymentVolume?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     message?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     createdAt?: DateTimeFilter<"EarlyAccessRequest"> | Date | string
   }
@@ -47356,8 +53741,13 @@ export namespace Prisma {
   export type EarlyAccessRequestOrderByWithRelationInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrderInput | SortOrder
     role?: SortOrder
+    industry?: SortOrderInput | SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrderInput | SortOrder
+    biggestPaymentChallenge?: SortOrderInput | SortOrder
+    monthlyPaymentVolume?: SortOrderInput | SortOrder
     message?: SortOrderInput | SortOrder
     createdAt?: SortOrder
   }
@@ -47368,8 +53758,13 @@ export namespace Prisma {
     OR?: EarlyAccessRequestWhereInput[]
     NOT?: EarlyAccessRequestWhereInput | EarlyAccessRequestWhereInput[]
     email?: StringFilter<"EarlyAccessRequest"> | string
+    companyName?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     role?: StringFilter<"EarlyAccessRequest"> | string
+    industry?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     country?: StringFilter<"EarlyAccessRequest"> | string
+    currentPaymentProvider?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    biggestPaymentChallenge?: StringNullableFilter<"EarlyAccessRequest"> | string | null
+    monthlyPaymentVolume?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     message?: StringNullableFilter<"EarlyAccessRequest"> | string | null
     createdAt?: DateTimeFilter<"EarlyAccessRequest"> | Date | string
   }, "id">
@@ -47377,8 +53772,13 @@ export namespace Prisma {
   export type EarlyAccessRequestOrderByWithAggregationInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrderInput | SortOrder
     role?: SortOrder
+    industry?: SortOrderInput | SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrderInput | SortOrder
+    biggestPaymentChallenge?: SortOrderInput | SortOrder
+    monthlyPaymentVolume?: SortOrderInput | SortOrder
     message?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: EarlyAccessRequestCountOrderByAggregateInput
@@ -47392,8 +53792,13 @@ export namespace Prisma {
     NOT?: EarlyAccessRequestScalarWhereWithAggregatesInput | EarlyAccessRequestScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
     email?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    companyName?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     role?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    industry?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     country?: StringWithAggregatesFilter<"EarlyAccessRequest"> | string
+    currentPaymentProvider?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
+    biggestPaymentChallenge?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
+    monthlyPaymentVolume?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     message?: StringNullableWithAggregatesFilter<"EarlyAccessRequest"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"EarlyAccessRequest"> | Date | string
   }
@@ -48375,6 +54780,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFilter<"Merchant"> | $Enums.KYCStatus
     verifiedAt?: DateTimeNullableFilter<"Merchant"> | Date | string | null
     tier?: EnumMerchantTierFilter<"Merchant"> | $Enums.MerchantTier
+    previousTier?: EnumMerchantTierNullableFilter<"Merchant"> | $Enums.MerchantTier | null
+    flaggedReason?: StringNullableFilter<"Merchant"> | string | null
+    flaggedBy?: StringNullableFilter<"Merchant"> | string | null
+    flaggedAt?: DateTimeNullableFilter<"Merchant"> | Date | string | null
+    payoutsHeld?: BoolFilter<"Merchant"> | boolean
+    payoutsHeldAt?: DateTimeNullableFilter<"Merchant"> | Date | string | null
+    payoutsHeldBy?: StringNullableFilter<"Merchant"> | string | null
+    payoutsHeldReason?: StringNullableFilter<"Merchant"> | string | null
     isVerified?: BoolFilter<"Merchant"> | boolean
     autoWithdraw?: BoolFilter<"Merchant"> | boolean
     withdrawThreshold?: DecimalNullableFilter<"Merchant"> | Decimal | DecimalJsLike | number | string | null
@@ -48383,12 +54796,16 @@ export namespace Prisma {
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     transactions?: TransactionListRelationFilter
     paymentIntents?: PaymentIntentListRelationFilter
+    subscriptions?: CustomerSubscriptionListRelationFilter
+    subscriptionPlan?: SubscriptionPlanListRelationFilter
     refunds?: RefundListRelationFilter
     webhooks?: WebhookListRelationFilter
     apiKeys?: ApiKeyListRelationFilter
     kycSubmissions?: KYCSubmissionListRelationFilter
     balanceLogs?: BalanceLogListRelationFilter
     dispute?: DisputeListRelationFilter
+    documents?: MerchantDocumentListRelationFilter
+    invoice?: SubscriptionInvoiceListRelationFilter
   }
 
   export type MerchantOrderByWithRelationInput = {
@@ -48425,6 +54842,14 @@ export namespace Prisma {
     kycStatus?: SortOrder
     verifiedAt?: SortOrderInput | SortOrder
     tier?: SortOrder
+    previousTier?: SortOrderInput | SortOrder
+    flaggedReason?: SortOrderInput | SortOrder
+    flaggedBy?: SortOrderInput | SortOrder
+    flaggedAt?: SortOrderInput | SortOrder
+    payoutsHeld?: SortOrder
+    payoutsHeldAt?: SortOrderInput | SortOrder
+    payoutsHeldBy?: SortOrderInput | SortOrder
+    payoutsHeldReason?: SortOrderInput | SortOrder
     isVerified?: SortOrder
     autoWithdraw?: SortOrder
     withdrawThreshold?: SortOrderInput | SortOrder
@@ -48433,12 +54858,16 @@ export namespace Prisma {
     user?: UserOrderByWithRelationInput
     transactions?: TransactionOrderByRelationAggregateInput
     paymentIntents?: PaymentIntentOrderByRelationAggregateInput
+    subscriptions?: CustomerSubscriptionOrderByRelationAggregateInput
+    subscriptionPlan?: SubscriptionPlanOrderByRelationAggregateInput
     refunds?: RefundOrderByRelationAggregateInput
     webhooks?: WebhookOrderByRelationAggregateInput
     apiKeys?: ApiKeyOrderByRelationAggregateInput
     kycSubmissions?: KYCSubmissionOrderByRelationAggregateInput
     balanceLogs?: BalanceLogOrderByRelationAggregateInput
     dispute?: DisputeOrderByRelationAggregateInput
+    documents?: MerchantDocumentOrderByRelationAggregateInput
+    invoice?: SubscriptionInvoiceOrderByRelationAggregateInput
   }
 
   export type MerchantWhereUniqueInput = Prisma.AtLeast<{
@@ -48478,6 +54907,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFilter<"Merchant"> | $Enums.KYCStatus
     verifiedAt?: DateTimeNullableFilter<"Merchant"> | Date | string | null
     tier?: EnumMerchantTierFilter<"Merchant"> | $Enums.MerchantTier
+    previousTier?: EnumMerchantTierNullableFilter<"Merchant"> | $Enums.MerchantTier | null
+    flaggedReason?: StringNullableFilter<"Merchant"> | string | null
+    flaggedBy?: StringNullableFilter<"Merchant"> | string | null
+    flaggedAt?: DateTimeNullableFilter<"Merchant"> | Date | string | null
+    payoutsHeld?: BoolFilter<"Merchant"> | boolean
+    payoutsHeldAt?: DateTimeNullableFilter<"Merchant"> | Date | string | null
+    payoutsHeldBy?: StringNullableFilter<"Merchant"> | string | null
+    payoutsHeldReason?: StringNullableFilter<"Merchant"> | string | null
     isVerified?: BoolFilter<"Merchant"> | boolean
     autoWithdraw?: BoolFilter<"Merchant"> | boolean
     withdrawThreshold?: DecimalNullableFilter<"Merchant"> | Decimal | DecimalJsLike | number | string | null
@@ -48486,12 +54923,16 @@ export namespace Prisma {
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     transactions?: TransactionListRelationFilter
     paymentIntents?: PaymentIntentListRelationFilter
+    subscriptions?: CustomerSubscriptionListRelationFilter
+    subscriptionPlan?: SubscriptionPlanListRelationFilter
     refunds?: RefundListRelationFilter
     webhooks?: WebhookListRelationFilter
     apiKeys?: ApiKeyListRelationFilter
     kycSubmissions?: KYCSubmissionListRelationFilter
     balanceLogs?: BalanceLogListRelationFilter
     dispute?: DisputeListRelationFilter
+    documents?: MerchantDocumentListRelationFilter
+    invoice?: SubscriptionInvoiceListRelationFilter
   }, "id" | "userId">
 
   export type MerchantOrderByWithAggregationInput = {
@@ -48528,6 +54969,14 @@ export namespace Prisma {
     kycStatus?: SortOrder
     verifiedAt?: SortOrderInput | SortOrder
     tier?: SortOrder
+    previousTier?: SortOrderInput | SortOrder
+    flaggedReason?: SortOrderInput | SortOrder
+    flaggedBy?: SortOrderInput | SortOrder
+    flaggedAt?: SortOrderInput | SortOrder
+    payoutsHeld?: SortOrder
+    payoutsHeldAt?: SortOrderInput | SortOrder
+    payoutsHeldBy?: SortOrderInput | SortOrder
+    payoutsHeldReason?: SortOrderInput | SortOrder
     isVerified?: SortOrder
     autoWithdraw?: SortOrder
     withdrawThreshold?: SortOrderInput | SortOrder
@@ -48577,6 +55026,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusWithAggregatesFilter<"Merchant"> | $Enums.KYCStatus
     verifiedAt?: DateTimeNullableWithAggregatesFilter<"Merchant"> | Date | string | null
     tier?: EnumMerchantTierWithAggregatesFilter<"Merchant"> | $Enums.MerchantTier
+    previousTier?: EnumMerchantTierNullableWithAggregatesFilter<"Merchant"> | $Enums.MerchantTier | null
+    flaggedReason?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
+    flaggedBy?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
+    flaggedAt?: DateTimeNullableWithAggregatesFilter<"Merchant"> | Date | string | null
+    payoutsHeld?: BoolWithAggregatesFilter<"Merchant"> | boolean
+    payoutsHeldAt?: DateTimeNullableWithAggregatesFilter<"Merchant"> | Date | string | null
+    payoutsHeldBy?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
+    payoutsHeldReason?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
     isVerified?: BoolWithAggregatesFilter<"Merchant"> | boolean
     autoWithdraw?: BoolWithAggregatesFilter<"Merchant"> | boolean
     withdrawThreshold?: DecimalNullableWithAggregatesFilter<"Merchant"> | Decimal | DecimalJsLike | number | string | null
@@ -48844,6 +55301,61 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"KYCSubmission"> | Date | string
   }
 
+  export type MerchantDocumentWhereInput = {
+    AND?: MerchantDocumentWhereInput | MerchantDocumentWhereInput[]
+    OR?: MerchantDocumentWhereInput[]
+    NOT?: MerchantDocumentWhereInput | MerchantDocumentWhereInput[]
+    id?: StringFilter<"MerchantDocument"> | string
+    merchantId?: StringFilter<"MerchantDocument"> | string
+    url?: StringFilter<"MerchantDocument"> | string
+    purpose?: StringFilter<"MerchantDocument"> | string
+    uploadedAt?: DateTimeFilter<"MerchantDocument"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+  }
+
+  export type MerchantDocumentOrderByWithRelationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    url?: SortOrder
+    purpose?: SortOrder
+    uploadedAt?: SortOrder
+    merchant?: MerchantOrderByWithRelationInput
+  }
+
+  export type MerchantDocumentWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    url?: string
+    AND?: MerchantDocumentWhereInput | MerchantDocumentWhereInput[]
+    OR?: MerchantDocumentWhereInput[]
+    NOT?: MerchantDocumentWhereInput | MerchantDocumentWhereInput[]
+    merchantId?: StringFilter<"MerchantDocument"> | string
+    purpose?: StringFilter<"MerchantDocument"> | string
+    uploadedAt?: DateTimeFilter<"MerchantDocument"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+  }, "id" | "url">
+
+  export type MerchantDocumentOrderByWithAggregationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    url?: SortOrder
+    purpose?: SortOrder
+    uploadedAt?: SortOrder
+    _count?: MerchantDocumentCountOrderByAggregateInput
+    _max?: MerchantDocumentMaxOrderByAggregateInput
+    _min?: MerchantDocumentMinOrderByAggregateInput
+  }
+
+  export type MerchantDocumentScalarWhereWithAggregatesInput = {
+    AND?: MerchantDocumentScalarWhereWithAggregatesInput | MerchantDocumentScalarWhereWithAggregatesInput[]
+    OR?: MerchantDocumentScalarWhereWithAggregatesInput[]
+    NOT?: MerchantDocumentScalarWhereWithAggregatesInput | MerchantDocumentScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"MerchantDocument"> | string
+    merchantId?: StringWithAggregatesFilter<"MerchantDocument"> | string
+    url?: StringWithAggregatesFilter<"MerchantDocument"> | string
+    purpose?: StringWithAggregatesFilter<"MerchantDocument"> | string
+    uploadedAt?: DateTimeWithAggregatesFilter<"MerchantDocument"> | Date | string
+  }
+
   export type PaymentActorWhereInput = {
     AND?: PaymentActorWhereInput | PaymentActorWhereInput[]
     OR?: PaymentActorWhereInput[]
@@ -48866,6 +55378,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"PaymentActor"> | Date | string
     updatedAt?: DateTimeFilter<"PaymentActor"> | Date | string
     paymentIntents?: PaymentIntentListRelationFilter
+    subscriptions?: CustomerSubscriptionListRelationFilter
     riskScores?: RiskScoreListRelationFilter
     paymentActorDevice?: PaymentActorDeviceListRelationFilter
   }
@@ -48889,13 +55402,13 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     paymentIntents?: PaymentIntentOrderByRelationAggregateInput
+    subscriptions?: CustomerSubscriptionOrderByRelationAggregateInput
     riskScores?: RiskScoreOrderByRelationAggregateInput
     paymentActorDevice?: PaymentActorDeviceOrderByRelationAggregateInput
   }
 
   export type PaymentActorWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    deviceFingerprint_ipAddress?: PaymentActorDeviceFingerprintIpAddressCompoundUniqueInput
     AND?: PaymentActorWhereInput | PaymentActorWhereInput[]
     OR?: PaymentActorWhereInput[]
     NOT?: PaymentActorWhereInput | PaymentActorWhereInput[]
@@ -48916,9 +55429,10 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"PaymentActor"> | Date | string
     updatedAt?: DateTimeFilter<"PaymentActor"> | Date | string
     paymentIntents?: PaymentIntentListRelationFilter
+    subscriptions?: CustomerSubscriptionListRelationFilter
     riskScores?: RiskScoreListRelationFilter
     paymentActorDevice?: PaymentActorDeviceListRelationFilter
-  }, "id" | "deviceFingerprint_ipAddress">
+  }, "id">
 
   export type PaymentActorOrderByWithAggregationInput = {
     id?: SortOrder
@@ -49058,16 +55572,24 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"PaymentIntent"> | $Enums.Environment
     status?: EnumPaymentIntentStatusFilter<"PaymentIntent"> | $Enums.PaymentIntentStatus
     paymentMethod?: EnumPaymentMethodNullableFilter<"PaymentIntent"> | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFilter<"PaymentIntent"> | $Enums.PaymentType
+    subscriptionId?: StringNullableFilter<"PaymentIntent"> | string | null
+    stripePaymentIntentId?: StringNullableFilter<"PaymentIntent"> | string | null
+    stripeClientSecret?: StringNullableFilter<"PaymentIntent"> | string | null
+    riskSnapshot?: JsonNullableFilter<"PaymentIntent">
     expiresAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     processingStartedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     capturedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     createdAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     cancelledAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
+    isInitialSubscriptionPayment?: BoolFilter<"PaymentIntent"> | boolean
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
     paymentActor?: XOR<PaymentActorNullableScalarRelationFilter, PaymentActorWhereInput> | null
+    subscription?: XOR<CustomerSubscriptionNullableScalarRelationFilter, CustomerSubscriptionWhereInput> | null
     transaction?: XOR<TransactionNullableScalarRelationFilter, TransactionWhereInput> | null
     riskScore?: XOR<RiskScoreNullableScalarRelationFilter, RiskScoreWhereInput> | null
+    invoice?: XOR<SubscriptionInvoiceNullableScalarRelationFilter, SubscriptionInvoiceWhereInput> | null
   }
 
   export type PaymentIntentOrderByWithRelationInput = {
@@ -49082,20 +55604,29 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrderInput | SortOrder
+    paymentType?: SortOrder
+    subscriptionId?: SortOrderInput | SortOrder
+    stripePaymentIntentId?: SortOrderInput | SortOrder
+    stripeClientSecret?: SortOrderInput | SortOrder
+    riskSnapshot?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrderInput | SortOrder
     processingStartedAt?: SortOrderInput | SortOrder
     capturedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     cancelledAt?: SortOrderInput | SortOrder
+    isInitialSubscriptionPayment?: SortOrder
     merchant?: MerchantOrderByWithRelationInput
     paymentActor?: PaymentActorOrderByWithRelationInput
+    subscription?: CustomerSubscriptionOrderByWithRelationInput
     transaction?: TransactionOrderByWithRelationInput
     riskScore?: RiskScoreOrderByWithRelationInput
+    invoice?: SubscriptionInvoiceOrderByWithRelationInput
   }
 
   export type PaymentIntentWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    stripePaymentIntentId?: string
     AND?: PaymentIntentWhereInput | PaymentIntentWhereInput[]
     OR?: PaymentIntentWhereInput[]
     NOT?: PaymentIntentWhereInput | PaymentIntentWhereInput[]
@@ -49109,17 +55640,24 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"PaymentIntent"> | $Enums.Environment
     status?: EnumPaymentIntentStatusFilter<"PaymentIntent"> | $Enums.PaymentIntentStatus
     paymentMethod?: EnumPaymentMethodNullableFilter<"PaymentIntent"> | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFilter<"PaymentIntent"> | $Enums.PaymentType
+    subscriptionId?: StringNullableFilter<"PaymentIntent"> | string | null
+    stripeClientSecret?: StringNullableFilter<"PaymentIntent"> | string | null
+    riskSnapshot?: JsonNullableFilter<"PaymentIntent">
     expiresAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     processingStartedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     capturedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     createdAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     cancelledAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
+    isInitialSubscriptionPayment?: BoolFilter<"PaymentIntent"> | boolean
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
     paymentActor?: XOR<PaymentActorNullableScalarRelationFilter, PaymentActorWhereInput> | null
+    subscription?: XOR<CustomerSubscriptionNullableScalarRelationFilter, CustomerSubscriptionWhereInput> | null
     transaction?: XOR<TransactionNullableScalarRelationFilter, TransactionWhereInput> | null
     riskScore?: XOR<RiskScoreNullableScalarRelationFilter, RiskScoreWhereInput> | null
-  }, "id">
+    invoice?: XOR<SubscriptionInvoiceNullableScalarRelationFilter, SubscriptionInvoiceWhereInput> | null
+  }, "id" | "stripePaymentIntentId">
 
   export type PaymentIntentOrderByWithAggregationInput = {
     id?: SortOrder
@@ -49133,12 +55671,18 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrderInput | SortOrder
+    paymentType?: SortOrder
+    subscriptionId?: SortOrderInput | SortOrder
+    stripePaymentIntentId?: SortOrderInput | SortOrder
+    stripeClientSecret?: SortOrderInput | SortOrder
+    riskSnapshot?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrderInput | SortOrder
     processingStartedAt?: SortOrderInput | SortOrder
     capturedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     cancelledAt?: SortOrderInput | SortOrder
+    isInitialSubscriptionPayment?: SortOrder
     _count?: PaymentIntentCountOrderByAggregateInput
     _avg?: PaymentIntentAvgOrderByAggregateInput
     _max?: PaymentIntentMaxOrderByAggregateInput
@@ -49161,12 +55705,450 @@ export namespace Prisma {
     environment?: EnumEnvironmentWithAggregatesFilter<"PaymentIntent"> | $Enums.Environment
     status?: EnumPaymentIntentStatusWithAggregatesFilter<"PaymentIntent"> | $Enums.PaymentIntentStatus
     paymentMethod?: EnumPaymentMethodNullableWithAggregatesFilter<"PaymentIntent"> | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeWithAggregatesFilter<"PaymentIntent"> | $Enums.PaymentType
+    subscriptionId?: StringNullableWithAggregatesFilter<"PaymentIntent"> | string | null
+    stripePaymentIntentId?: StringNullableWithAggregatesFilter<"PaymentIntent"> | string | null
+    stripeClientSecret?: StringNullableWithAggregatesFilter<"PaymentIntent"> | string | null
+    riskSnapshot?: JsonNullableWithAggregatesFilter<"PaymentIntent">
     expiresAt?: DateTimeWithAggregatesFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableWithAggregatesFilter<"PaymentIntent"> | Date | string | null
     processingStartedAt?: DateTimeNullableWithAggregatesFilter<"PaymentIntent"> | Date | string | null
     capturedAt?: DateTimeNullableWithAggregatesFilter<"PaymentIntent"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"PaymentIntent"> | Date | string
     cancelledAt?: DateTimeNullableWithAggregatesFilter<"PaymentIntent"> | Date | string | null
+    isInitialSubscriptionPayment?: BoolWithAggregatesFilter<"PaymentIntent"> | boolean
+  }
+
+  export type CustomerSubscriptionWhereInput = {
+    AND?: CustomerSubscriptionWhereInput | CustomerSubscriptionWhereInput[]
+    OR?: CustomerSubscriptionWhereInput[]
+    NOT?: CustomerSubscriptionWhereInput | CustomerSubscriptionWhereInput[]
+    id?: StringFilter<"CustomerSubscription"> | string
+    planId?: StringFilter<"CustomerSubscription"> | string
+    merchantId?: StringFilter<"CustomerSubscription"> | string
+    paymentActorId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    customerRef?: StringNullableFilter<"CustomerSubscription"> | string | null
+    amount?: DecimalFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"CustomerSubscription"> | $Enums.Currency
+    interval?: EnumBillingIntervalFilter<"CustomerSubscription"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentFilter<"CustomerSubscription"> | $Enums.Environment
+    stripeCustomerId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    stripePaymentMethodId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    status?: EnumSubscriptionStatusFilter<"CustomerSubscription"> | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    nextBillingDate?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    trialStartDate?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    trialEndDate?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    cancelAtPeriodEnd?: BoolFilter<"CustomerSubscription"> | boolean
+    canceledAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    endedAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    failedPaymentCount?: IntFilter<"CustomerSubscription"> | number
+    maxRetries?: IntFilter<"CustomerSubscription"> | number
+    lastRetryAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    nextRetryAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    metadata?: JsonNullableFilter<"CustomerSubscription">
+    pausedAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    pausedReason?: StringNullableFilter<"CustomerSubscription"> | string | null
+    pauseResumesAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    createdAt?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    updatedAt?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    plan?: XOR<SubscriptionPlanScalarRelationFilter, SubscriptionPlanWhereInput>
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+    paymentActor?: XOR<PaymentActorNullableScalarRelationFilter, PaymentActorWhereInput> | null
+    invoices?: SubscriptionInvoiceListRelationFilter
+    paymentIntents?: PaymentIntentListRelationFilter
+  }
+
+  export type CustomerSubscriptionOrderByWithRelationInput = {
+    id?: SortOrder
+    planId?: SortOrder
+    merchantId?: SortOrder
+    paymentActorId?: SortOrderInput | SortOrder
+    customerRef?: SortOrderInput | SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    stripeCustomerId?: SortOrderInput | SortOrder
+    stripePaymentMethodId?: SortOrderInput | SortOrder
+    status?: SortOrder
+    billingAnchor?: SortOrder
+    nextBillingDate?: SortOrder
+    trialStartDate?: SortOrderInput | SortOrder
+    trialEndDate?: SortOrderInput | SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    canceledAt?: SortOrderInput | SortOrder
+    endedAt?: SortOrderInput | SortOrder
+    failedPaymentCount?: SortOrder
+    maxRetries?: SortOrder
+    lastRetryAt?: SortOrderInput | SortOrder
+    nextRetryAt?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+    pausedAt?: SortOrderInput | SortOrder
+    pausedReason?: SortOrderInput | SortOrder
+    pauseResumesAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    plan?: SubscriptionPlanOrderByWithRelationInput
+    merchant?: MerchantOrderByWithRelationInput
+    paymentActor?: PaymentActorOrderByWithRelationInput
+    invoices?: SubscriptionInvoiceOrderByRelationAggregateInput
+    paymentIntents?: PaymentIntentOrderByRelationAggregateInput
+  }
+
+  export type CustomerSubscriptionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: CustomerSubscriptionWhereInput | CustomerSubscriptionWhereInput[]
+    OR?: CustomerSubscriptionWhereInput[]
+    NOT?: CustomerSubscriptionWhereInput | CustomerSubscriptionWhereInput[]
+    planId?: StringFilter<"CustomerSubscription"> | string
+    merchantId?: StringFilter<"CustomerSubscription"> | string
+    paymentActorId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    customerRef?: StringNullableFilter<"CustomerSubscription"> | string | null
+    amount?: DecimalFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"CustomerSubscription"> | $Enums.Currency
+    interval?: EnumBillingIntervalFilter<"CustomerSubscription"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentFilter<"CustomerSubscription"> | $Enums.Environment
+    stripeCustomerId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    stripePaymentMethodId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    status?: EnumSubscriptionStatusFilter<"CustomerSubscription"> | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    nextBillingDate?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    trialStartDate?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    trialEndDate?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    cancelAtPeriodEnd?: BoolFilter<"CustomerSubscription"> | boolean
+    canceledAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    endedAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    failedPaymentCount?: IntFilter<"CustomerSubscription"> | number
+    maxRetries?: IntFilter<"CustomerSubscription"> | number
+    lastRetryAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    nextRetryAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    metadata?: JsonNullableFilter<"CustomerSubscription">
+    pausedAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    pausedReason?: StringNullableFilter<"CustomerSubscription"> | string | null
+    pauseResumesAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    createdAt?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    updatedAt?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    plan?: XOR<SubscriptionPlanScalarRelationFilter, SubscriptionPlanWhereInput>
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+    paymentActor?: XOR<PaymentActorNullableScalarRelationFilter, PaymentActorWhereInput> | null
+    invoices?: SubscriptionInvoiceListRelationFilter
+    paymentIntents?: PaymentIntentListRelationFilter
+  }, "id">
+
+  export type CustomerSubscriptionOrderByWithAggregationInput = {
+    id?: SortOrder
+    planId?: SortOrder
+    merchantId?: SortOrder
+    paymentActorId?: SortOrderInput | SortOrder
+    customerRef?: SortOrderInput | SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    stripeCustomerId?: SortOrderInput | SortOrder
+    stripePaymentMethodId?: SortOrderInput | SortOrder
+    status?: SortOrder
+    billingAnchor?: SortOrder
+    nextBillingDate?: SortOrder
+    trialStartDate?: SortOrderInput | SortOrder
+    trialEndDate?: SortOrderInput | SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    canceledAt?: SortOrderInput | SortOrder
+    endedAt?: SortOrderInput | SortOrder
+    failedPaymentCount?: SortOrder
+    maxRetries?: SortOrder
+    lastRetryAt?: SortOrderInput | SortOrder
+    nextRetryAt?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+    pausedAt?: SortOrderInput | SortOrder
+    pausedReason?: SortOrderInput | SortOrder
+    pauseResumesAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: CustomerSubscriptionCountOrderByAggregateInput
+    _avg?: CustomerSubscriptionAvgOrderByAggregateInput
+    _max?: CustomerSubscriptionMaxOrderByAggregateInput
+    _min?: CustomerSubscriptionMinOrderByAggregateInput
+    _sum?: CustomerSubscriptionSumOrderByAggregateInput
+  }
+
+  export type CustomerSubscriptionScalarWhereWithAggregatesInput = {
+    AND?: CustomerSubscriptionScalarWhereWithAggregatesInput | CustomerSubscriptionScalarWhereWithAggregatesInput[]
+    OR?: CustomerSubscriptionScalarWhereWithAggregatesInput[]
+    NOT?: CustomerSubscriptionScalarWhereWithAggregatesInput | CustomerSubscriptionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"CustomerSubscription"> | string
+    planId?: StringWithAggregatesFilter<"CustomerSubscription"> | string
+    merchantId?: StringWithAggregatesFilter<"CustomerSubscription"> | string
+    paymentActorId?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
+    customerRef?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
+    amount?: DecimalWithAggregatesFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyWithAggregatesFilter<"CustomerSubscription"> | $Enums.Currency
+    interval?: EnumBillingIntervalWithAggregatesFilter<"CustomerSubscription"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentWithAggregatesFilter<"CustomerSubscription"> | $Enums.Environment
+    stripeCustomerId?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
+    stripePaymentMethodId?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
+    status?: EnumSubscriptionStatusWithAggregatesFilter<"CustomerSubscription"> | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeWithAggregatesFilter<"CustomerSubscription"> | Date | string
+    nextBillingDate?: DateTimeWithAggregatesFilter<"CustomerSubscription"> | Date | string
+    trialStartDate?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    trialEndDate?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    cancelAtPeriodEnd?: BoolWithAggregatesFilter<"CustomerSubscription"> | boolean
+    canceledAt?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    endedAt?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    failedPaymentCount?: IntWithAggregatesFilter<"CustomerSubscription"> | number
+    maxRetries?: IntWithAggregatesFilter<"CustomerSubscription"> | number
+    lastRetryAt?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    nextRetryAt?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    metadata?: JsonNullableWithAggregatesFilter<"CustomerSubscription">
+    pausedAt?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    pausedReason?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
+    pauseResumesAt?: DateTimeNullableWithAggregatesFilter<"CustomerSubscription"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"CustomerSubscription"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"CustomerSubscription"> | Date | string
+  }
+
+  export type SubscriptionInvoiceWhereInput = {
+    AND?: SubscriptionInvoiceWhereInput | SubscriptionInvoiceWhereInput[]
+    OR?: SubscriptionInvoiceWhereInput[]
+    NOT?: SubscriptionInvoiceWhereInput | SubscriptionInvoiceWhereInput[]
+    id?: StringFilter<"SubscriptionInvoice"> | string
+    merchantId?: StringFilter<"SubscriptionInvoice"> | string
+    subscriptionId?: StringFilter<"SubscriptionInvoice"> | string
+    paymentIntentId?: StringNullableFilter<"SubscriptionInvoice"> | string | null
+    amount?: DecimalFilter<"SubscriptionInvoice"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"SubscriptionInvoice"> | $Enums.Currency
+    dueDate?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    paidAt?: DateTimeNullableFilter<"SubscriptionInvoice"> | Date | string | null
+    status?: EnumInvoiceStatusFilter<"SubscriptionInvoice"> | $Enums.InvoiceStatus
+    invoiceNumber?: StringNullableFilter<"SubscriptionInvoice"> | string | null
+    periodStart?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    periodEnd?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    metadata?: JsonNullableFilter<"SubscriptionInvoice">
+    createdAt?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    updatedAt?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+    subscription?: XOR<CustomerSubscriptionScalarRelationFilter, CustomerSubscriptionWhereInput>
+    paymentIntent?: XOR<PaymentIntentNullableScalarRelationFilter, PaymentIntentWhereInput> | null
+  }
+
+  export type SubscriptionInvoiceOrderByWithRelationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    subscriptionId?: SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    dueDate?: SortOrder
+    paidAt?: SortOrderInput | SortOrder
+    status?: SortOrder
+    invoiceNumber?: SortOrderInput | SortOrder
+    periodStart?: SortOrder
+    periodEnd?: SortOrder
+    metadata?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    merchant?: MerchantOrderByWithRelationInput
+    subscription?: CustomerSubscriptionOrderByWithRelationInput
+    paymentIntent?: PaymentIntentOrderByWithRelationInput
+  }
+
+  export type SubscriptionInvoiceWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    paymentIntentId?: string
+    invoiceNumber?: string
+    AND?: SubscriptionInvoiceWhereInput | SubscriptionInvoiceWhereInput[]
+    OR?: SubscriptionInvoiceWhereInput[]
+    NOT?: SubscriptionInvoiceWhereInput | SubscriptionInvoiceWhereInput[]
+    merchantId?: StringFilter<"SubscriptionInvoice"> | string
+    subscriptionId?: StringFilter<"SubscriptionInvoice"> | string
+    amount?: DecimalFilter<"SubscriptionInvoice"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"SubscriptionInvoice"> | $Enums.Currency
+    dueDate?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    paidAt?: DateTimeNullableFilter<"SubscriptionInvoice"> | Date | string | null
+    status?: EnumInvoiceStatusFilter<"SubscriptionInvoice"> | $Enums.InvoiceStatus
+    periodStart?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    periodEnd?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    metadata?: JsonNullableFilter<"SubscriptionInvoice">
+    createdAt?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    updatedAt?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+    subscription?: XOR<CustomerSubscriptionScalarRelationFilter, CustomerSubscriptionWhereInput>
+    paymentIntent?: XOR<PaymentIntentNullableScalarRelationFilter, PaymentIntentWhereInput> | null
+  }, "id" | "paymentIntentId" | "invoiceNumber">
+
+  export type SubscriptionInvoiceOrderByWithAggregationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    subscriptionId?: SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    dueDate?: SortOrder
+    paidAt?: SortOrderInput | SortOrder
+    status?: SortOrder
+    invoiceNumber?: SortOrderInput | SortOrder
+    periodStart?: SortOrder
+    periodEnd?: SortOrder
+    metadata?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: SubscriptionInvoiceCountOrderByAggregateInput
+    _avg?: SubscriptionInvoiceAvgOrderByAggregateInput
+    _max?: SubscriptionInvoiceMaxOrderByAggregateInput
+    _min?: SubscriptionInvoiceMinOrderByAggregateInput
+    _sum?: SubscriptionInvoiceSumOrderByAggregateInput
+  }
+
+  export type SubscriptionInvoiceScalarWhereWithAggregatesInput = {
+    AND?: SubscriptionInvoiceScalarWhereWithAggregatesInput | SubscriptionInvoiceScalarWhereWithAggregatesInput[]
+    OR?: SubscriptionInvoiceScalarWhereWithAggregatesInput[]
+    NOT?: SubscriptionInvoiceScalarWhereWithAggregatesInput | SubscriptionInvoiceScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"SubscriptionInvoice"> | string
+    merchantId?: StringWithAggregatesFilter<"SubscriptionInvoice"> | string
+    subscriptionId?: StringWithAggregatesFilter<"SubscriptionInvoice"> | string
+    paymentIntentId?: StringNullableWithAggregatesFilter<"SubscriptionInvoice"> | string | null
+    amount?: DecimalWithAggregatesFilter<"SubscriptionInvoice"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyWithAggregatesFilter<"SubscriptionInvoice"> | $Enums.Currency
+    dueDate?: DateTimeWithAggregatesFilter<"SubscriptionInvoice"> | Date | string
+    paidAt?: DateTimeNullableWithAggregatesFilter<"SubscriptionInvoice"> | Date | string | null
+    status?: EnumInvoiceStatusWithAggregatesFilter<"SubscriptionInvoice"> | $Enums.InvoiceStatus
+    invoiceNumber?: StringNullableWithAggregatesFilter<"SubscriptionInvoice"> | string | null
+    periodStart?: DateTimeWithAggregatesFilter<"SubscriptionInvoice"> | Date | string
+    periodEnd?: DateTimeWithAggregatesFilter<"SubscriptionInvoice"> | Date | string
+    metadata?: JsonNullableWithAggregatesFilter<"SubscriptionInvoice">
+    createdAt?: DateTimeWithAggregatesFilter<"SubscriptionInvoice"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"SubscriptionInvoice"> | Date | string
+  }
+
+  export type SubscriptionPlanWhereInput = {
+    AND?: SubscriptionPlanWhereInput | SubscriptionPlanWhereInput[]
+    OR?: SubscriptionPlanWhereInput[]
+    NOT?: SubscriptionPlanWhereInput | SubscriptionPlanWhereInput[]
+    id?: StringFilter<"SubscriptionPlan"> | string
+    merchantId?: StringFilter<"SubscriptionPlan"> | string
+    name?: StringFilter<"SubscriptionPlan"> | string
+    description?: StringNullableFilter<"SubscriptionPlan"> | string | null
+    amount?: DecimalFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"SubscriptionPlan"> | $Enums.Currency
+    interval?: EnumBillingIntervalFilter<"SubscriptionPlan"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentFilter<"SubscriptionPlan"> | $Enums.Environment
+    setupFee?: DecimalNullableFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: IntNullableFilter<"SubscriptionPlan"> | number | null
+    features?: StringNullableListFilter<"SubscriptionPlan">
+    metadata?: JsonNullableFilter<"SubscriptionPlan">
+    status?: EnumSubscriptionPlanStatusFilter<"SubscriptionPlan"> | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: IntNullableFilter<"SubscriptionPlan"> | number | null
+    maxAmount?: DecimalNullableFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: StringNullableFilter<"SubscriptionPlan"> | string | null
+    webhookEvents?: StringNullableListFilter<"SubscriptionPlan">
+    createdAt?: DateTimeFilter<"SubscriptionPlan"> | Date | string
+    updatedAt?: DateTimeFilter<"SubscriptionPlan"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+    subscriptions?: CustomerSubscriptionListRelationFilter
+  }
+
+  export type SubscriptionPlanOrderByWithRelationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    name?: SortOrder
+    description?: SortOrderInput | SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    setupFee?: SortOrderInput | SortOrder
+    trialPeriodDays?: SortOrderInput | SortOrder
+    features?: SortOrder
+    metadata?: SortOrderInput | SortOrder
+    status?: SortOrder
+    maxSubscribers?: SortOrderInput | SortOrder
+    maxAmount?: SortOrderInput | SortOrder
+    webhookUrl?: SortOrderInput | SortOrder
+    webhookEvents?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    merchant?: MerchantOrderByWithRelationInput
+    subscriptions?: CustomerSubscriptionOrderByRelationAggregateInput
+  }
+
+  export type SubscriptionPlanWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: SubscriptionPlanWhereInput | SubscriptionPlanWhereInput[]
+    OR?: SubscriptionPlanWhereInput[]
+    NOT?: SubscriptionPlanWhereInput | SubscriptionPlanWhereInput[]
+    merchantId?: StringFilter<"SubscriptionPlan"> | string
+    name?: StringFilter<"SubscriptionPlan"> | string
+    description?: StringNullableFilter<"SubscriptionPlan"> | string | null
+    amount?: DecimalFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"SubscriptionPlan"> | $Enums.Currency
+    interval?: EnumBillingIntervalFilter<"SubscriptionPlan"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentFilter<"SubscriptionPlan"> | $Enums.Environment
+    setupFee?: DecimalNullableFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: IntNullableFilter<"SubscriptionPlan"> | number | null
+    features?: StringNullableListFilter<"SubscriptionPlan">
+    metadata?: JsonNullableFilter<"SubscriptionPlan">
+    status?: EnumSubscriptionPlanStatusFilter<"SubscriptionPlan"> | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: IntNullableFilter<"SubscriptionPlan"> | number | null
+    maxAmount?: DecimalNullableFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: StringNullableFilter<"SubscriptionPlan"> | string | null
+    webhookEvents?: StringNullableListFilter<"SubscriptionPlan">
+    createdAt?: DateTimeFilter<"SubscriptionPlan"> | Date | string
+    updatedAt?: DateTimeFilter<"SubscriptionPlan"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+    subscriptions?: CustomerSubscriptionListRelationFilter
+  }, "id">
+
+  export type SubscriptionPlanOrderByWithAggregationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    name?: SortOrder
+    description?: SortOrderInput | SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    setupFee?: SortOrderInput | SortOrder
+    trialPeriodDays?: SortOrderInput | SortOrder
+    features?: SortOrder
+    metadata?: SortOrderInput | SortOrder
+    status?: SortOrder
+    maxSubscribers?: SortOrderInput | SortOrder
+    maxAmount?: SortOrderInput | SortOrder
+    webhookUrl?: SortOrderInput | SortOrder
+    webhookEvents?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: SubscriptionPlanCountOrderByAggregateInput
+    _avg?: SubscriptionPlanAvgOrderByAggregateInput
+    _max?: SubscriptionPlanMaxOrderByAggregateInput
+    _min?: SubscriptionPlanMinOrderByAggregateInput
+    _sum?: SubscriptionPlanSumOrderByAggregateInput
+  }
+
+  export type SubscriptionPlanScalarWhereWithAggregatesInput = {
+    AND?: SubscriptionPlanScalarWhereWithAggregatesInput | SubscriptionPlanScalarWhereWithAggregatesInput[]
+    OR?: SubscriptionPlanScalarWhereWithAggregatesInput[]
+    NOT?: SubscriptionPlanScalarWhereWithAggregatesInput | SubscriptionPlanScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"SubscriptionPlan"> | string
+    merchantId?: StringWithAggregatesFilter<"SubscriptionPlan"> | string
+    name?: StringWithAggregatesFilter<"SubscriptionPlan"> | string
+    description?: StringNullableWithAggregatesFilter<"SubscriptionPlan"> | string | null
+    amount?: DecimalWithAggregatesFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyWithAggregatesFilter<"SubscriptionPlan"> | $Enums.Currency
+    interval?: EnumBillingIntervalWithAggregatesFilter<"SubscriptionPlan"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentWithAggregatesFilter<"SubscriptionPlan"> | $Enums.Environment
+    setupFee?: DecimalNullableWithAggregatesFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: IntNullableWithAggregatesFilter<"SubscriptionPlan"> | number | null
+    features?: StringNullableListFilter<"SubscriptionPlan">
+    metadata?: JsonNullableWithAggregatesFilter<"SubscriptionPlan">
+    status?: EnumSubscriptionPlanStatusWithAggregatesFilter<"SubscriptionPlan"> | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: IntNullableWithAggregatesFilter<"SubscriptionPlan"> | number | null
+    maxAmount?: DecimalNullableWithAggregatesFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: StringNullableWithAggregatesFilter<"SubscriptionPlan"> | string | null
+    webhookEvents?: StringNullableListFilter<"SubscriptionPlan">
+    createdAt?: DateTimeWithAggregatesFilter<"SubscriptionPlan"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"SubscriptionPlan"> | Date | string
   }
 
   export type TransactionWhereInput = {
@@ -49188,6 +56170,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"Transaction"> | $Enums.Environment
     status?: EnumTransactionStatusFilter<"Transaction"> | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFilter<"Transaction"> | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFilter<"Transaction"> | $Enums.PaymentType
     cardLast4?: StringNullableFilter<"Transaction"> | string | null
     cardBrand?: StringNullableFilter<"Transaction"> | string | null
     cardToken?: StringNullableFilter<"Transaction"> | string | null
@@ -49205,6 +56188,7 @@ export namespace Prisma {
     userAgent?: StringNullableFilter<"Transaction"> | string | null
     createdAt?: DateTimeFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableFilter<"Transaction"> | Date | string | null
+    stripeChargeId?: StringNullableFilter<"Transaction"> | string | null
     paymentIntent?: XOR<PaymentIntentScalarRelationFilter, PaymentIntentWhereInput>
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
     refunds?: RefundListRelationFilter
@@ -49228,6 +56212,7 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
     cardLast4?: SortOrderInput | SortOrder
     cardBrand?: SortOrderInput | SortOrder
     cardToken?: SortOrderInput | SortOrder
@@ -49245,6 +56230,7 @@ export namespace Prisma {
     userAgent?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     processedAt?: SortOrderInput | SortOrder
+    stripeChargeId?: SortOrderInput | SortOrder
     paymentIntent?: PaymentIntentOrderByWithRelationInput
     merchant?: MerchantOrderByWithRelationInput
     refunds?: RefundOrderByRelationAggregateInput
@@ -49271,6 +56257,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"Transaction"> | $Enums.Environment
     status?: EnumTransactionStatusFilter<"Transaction"> | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFilter<"Transaction"> | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFilter<"Transaction"> | $Enums.PaymentType
     cardLast4?: StringNullableFilter<"Transaction"> | string | null
     cardBrand?: StringNullableFilter<"Transaction"> | string | null
     cardToken?: StringNullableFilter<"Transaction"> | string | null
@@ -49288,6 +56275,7 @@ export namespace Prisma {
     userAgent?: StringNullableFilter<"Transaction"> | string | null
     createdAt?: DateTimeFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableFilter<"Transaction"> | Date | string | null
+    stripeChargeId?: StringNullableFilter<"Transaction"> | string | null
     paymentIntent?: XOR<PaymentIntentScalarRelationFilter, PaymentIntentWhereInput>
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
     refunds?: RefundListRelationFilter
@@ -49311,6 +56299,7 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
     cardLast4?: SortOrderInput | SortOrder
     cardBrand?: SortOrderInput | SortOrder
     cardToken?: SortOrderInput | SortOrder
@@ -49328,6 +56317,7 @@ export namespace Prisma {
     userAgent?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     processedAt?: SortOrderInput | SortOrder
+    stripeChargeId?: SortOrderInput | SortOrder
     _count?: TransactionCountOrderByAggregateInput
     _avg?: TransactionAvgOrderByAggregateInput
     _max?: TransactionMaxOrderByAggregateInput
@@ -49354,6 +56344,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentWithAggregatesFilter<"Transaction"> | $Enums.Environment
     status?: EnumTransactionStatusWithAggregatesFilter<"Transaction"> | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodWithAggregatesFilter<"Transaction"> | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeWithAggregatesFilter<"Transaction"> | $Enums.PaymentType
     cardLast4?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
     cardBrand?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
     cardToken?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
@@ -49371,6 +56362,7 @@ export namespace Prisma {
     userAgent?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
+    stripeChargeId?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
   }
 
   export type MpesaPaymentContextWhereInput = {
@@ -49475,6 +56467,7 @@ export namespace Prisma {
     notes?: StringNullableFilter<"Refund"> | string | null
     environment?: EnumEnvironmentFilter<"Refund"> | $Enums.Environment
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
+    stripeRefundId?: StringNullableFilter<"Refund"> | string | null
     processedAt?: DateTimeNullableFilter<"Refund"> | Date | string | null
     createdAt?: DateTimeFilter<"Refund"> | Date | string
     transaction?: XOR<TransactionScalarRelationFilter, TransactionWhereInput>
@@ -49490,6 +56483,7 @@ export namespace Prisma {
     notes?: SortOrderInput | SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeRefundId?: SortOrderInput | SortOrder
     processedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     transaction?: TransactionOrderByWithRelationInput
@@ -49498,6 +56492,7 @@ export namespace Prisma {
 
   export type RefundWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    stripeRefundId?: string
     AND?: RefundWhereInput | RefundWhereInput[]
     OR?: RefundWhereInput[]
     NOT?: RefundWhereInput | RefundWhereInput[]
@@ -49512,7 +56507,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Refund"> | Date | string
     transaction?: XOR<TransactionScalarRelationFilter, TransactionWhereInput>
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
-  }, "id">
+  }, "id" | "stripeRefundId">
 
   export type RefundOrderByWithAggregationInput = {
     id?: SortOrder
@@ -49523,6 +56518,7 @@ export namespace Prisma {
     notes?: SortOrderInput | SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeRefundId?: SortOrderInput | SortOrder
     processedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: RefundCountOrderByAggregateInput
@@ -49544,6 +56540,7 @@ export namespace Prisma {
     notes?: StringNullableWithAggregatesFilter<"Refund"> | string | null
     environment?: EnumEnvironmentWithAggregatesFilter<"Refund"> | $Enums.Environment
     status?: EnumRefundStatusWithAggregatesFilter<"Refund"> | $Enums.RefundStatus
+    stripeRefundId?: StringNullableWithAggregatesFilter<"Refund"> | string | null
     processedAt?: DateTimeNullableWithAggregatesFilter<"Refund"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Refund"> | Date | string
   }
@@ -49559,6 +56556,7 @@ export namespace Prisma {
     reason?: StringFilter<"Dispute"> | string
     environment?: EnumEnvironmentFilter<"Dispute"> | $Enums.Environment
     status?: EnumDisputeStatusFilter<"Dispute"> | $Enums.DisputeStatus
+    stripeDisputeId?: StringNullableFilter<"Dispute"> | string | null
     createdAt?: DateTimeFilter<"Dispute"> | Date | string
     resolvedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
     transaction?: XOR<TransactionScalarRelationFilter, TransactionWhereInput>
@@ -49573,6 +56571,7 @@ export namespace Prisma {
     reason?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeDisputeId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrderInput | SortOrder
     transaction?: TransactionOrderByWithRelationInput
@@ -49581,6 +56580,7 @@ export namespace Prisma {
 
   export type DisputeWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    stripeDisputeId?: string
     AND?: DisputeWhereInput | DisputeWhereInput[]
     OR?: DisputeWhereInput[]
     NOT?: DisputeWhereInput | DisputeWhereInput[]
@@ -49594,7 +56594,7 @@ export namespace Prisma {
     resolvedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
     transaction?: XOR<TransactionScalarRelationFilter, TransactionWhereInput>
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
-  }, "id">
+  }, "id" | "stripeDisputeId">
 
   export type DisputeOrderByWithAggregationInput = {
     id?: SortOrder
@@ -49604,6 +56604,7 @@ export namespace Prisma {
     reason?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeDisputeId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrderInput | SortOrder
     _count?: DisputeCountOrderByAggregateInput
@@ -49624,6 +56625,7 @@ export namespace Prisma {
     reason?: StringWithAggregatesFilter<"Dispute"> | string
     environment?: EnumEnvironmentWithAggregatesFilter<"Dispute"> | $Enums.Environment
     status?: EnumDisputeStatusWithAggregatesFilter<"Dispute"> | $Enums.DisputeStatus
+    stripeDisputeId?: StringNullableWithAggregatesFilter<"Dispute"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Dispute"> | Date | string
     resolvedAt?: DateTimeNullableWithAggregatesFilter<"Dispute"> | Date | string | null
   }
@@ -49645,6 +56647,7 @@ export namespace Prisma {
     ipScore?: IntFilter<"RiskScore"> | number
     locationScore?: IntFilter<"RiskScore"> | number
     actorHistoryScore?: IntNullableFilter<"RiskScore"> | number | null
+    merchantScore?: IntNullableFilter<"RiskScore"> | number | null
     rulesTriggered?: StringNullableListFilter<"RiskScore">
     signals?: JsonFilter<"RiskScore">
     ipAddress?: StringNullableFilter<"RiskScore"> | string | null
@@ -49669,6 +56672,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrderInput | SortOrder
+    merchantScore?: SortOrderInput | SortOrder
     rulesTriggered?: SortOrder
     signals?: SortOrder
     ipAddress?: SortOrderInput | SortOrder
@@ -49696,6 +56700,7 @@ export namespace Prisma {
     ipScore?: IntFilter<"RiskScore"> | number
     locationScore?: IntFilter<"RiskScore"> | number
     actorHistoryScore?: IntNullableFilter<"RiskScore"> | number | null
+    merchantScore?: IntNullableFilter<"RiskScore"> | number | null
     rulesTriggered?: StringNullableListFilter<"RiskScore">
     signals?: JsonFilter<"RiskScore">
     ipAddress?: StringNullableFilter<"RiskScore"> | string | null
@@ -49720,6 +56725,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrderInput | SortOrder
+    merchantScore?: SortOrderInput | SortOrder
     rulesTriggered?: SortOrder
     signals?: SortOrder
     ipAddress?: SortOrderInput | SortOrder
@@ -49750,6 +56756,7 @@ export namespace Prisma {
     ipScore?: IntWithAggregatesFilter<"RiskScore"> | number
     locationScore?: IntWithAggregatesFilter<"RiskScore"> | number
     actorHistoryScore?: IntNullableWithAggregatesFilter<"RiskScore"> | number | null
+    merchantScore?: IntNullableWithAggregatesFilter<"RiskScore"> | number | null
     rulesTriggered?: StringNullableListFilter<"RiskScore">
     signals?: JsonWithAggregatesFilter<"RiskScore">
     ipAddress?: StringNullableWithAggregatesFilter<"RiskScore"> | string | null
@@ -49776,6 +56783,7 @@ export namespace Prisma {
     ipScore?: IntFilter<"RiskScoreHistory"> | number
     locationScore?: IntFilter<"RiskScoreHistory"> | number
     actorHistoryScore?: IntNullableFilter<"RiskScoreHistory"> | number | null
+    merchantScore?: IntNullableFilter<"RiskScoreHistory"> | number | null
     rulesTriggered?: StringNullableListFilter<"RiskScoreHistory">
     signals?: JsonFilter<"RiskScoreHistory">
     ipAddress?: StringNullableFilter<"RiskScoreHistory"> | string | null
@@ -49799,6 +56807,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrderInput | SortOrder
+    merchantScore?: SortOrderInput | SortOrder
     rulesTriggered?: SortOrder
     signals?: SortOrder
     ipAddress?: SortOrderInput | SortOrder
@@ -49825,6 +56834,7 @@ export namespace Prisma {
     ipScore?: IntFilter<"RiskScoreHistory"> | number
     locationScore?: IntFilter<"RiskScoreHistory"> | number
     actorHistoryScore?: IntNullableFilter<"RiskScoreHistory"> | number | null
+    merchantScore?: IntNullableFilter<"RiskScoreHistory"> | number | null
     rulesTriggered?: StringNullableListFilter<"RiskScoreHistory">
     signals?: JsonFilter<"RiskScoreHistory">
     ipAddress?: StringNullableFilter<"RiskScoreHistory"> | string | null
@@ -49848,6 +56858,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrderInput | SortOrder
+    merchantScore?: SortOrderInput | SortOrder
     rulesTriggered?: SortOrder
     signals?: SortOrder
     ipAddress?: SortOrderInput | SortOrder
@@ -49879,6 +56890,7 @@ export namespace Prisma {
     ipScore?: IntWithAggregatesFilter<"RiskScoreHistory"> | number
     locationScore?: IntWithAggregatesFilter<"RiskScoreHistory"> | number
     actorHistoryScore?: IntNullableWithAggregatesFilter<"RiskScoreHistory"> | number | null
+    merchantScore?: IntNullableWithAggregatesFilter<"RiskScoreHistory"> | number | null
     rulesTriggered?: StringNullableListFilter<"RiskScoreHistory">
     signals?: JsonWithAggregatesFilter<"RiskScoreHistory">
     ipAddress?: StringNullableWithAggregatesFilter<"RiskScoreHistory"> | string | null
@@ -50505,8 +57517,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCreateInput = {
     id?: string
     email: string
+    companyName?: string | null
     role: string
+    industry?: string | null
     country: string
+    currentPaymentProvider?: string | null
+    biggestPaymentChallenge?: string | null
+    monthlyPaymentVolume?: string | null
     message?: string | null
     createdAt?: Date | string
   }
@@ -50514,8 +57531,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUncheckedCreateInput = {
     id?: string
     email: string
+    companyName?: string | null
     role: string
+    industry?: string | null
     country: string
+    currentPaymentProvider?: string | null
+    biggestPaymentChallenge?: string | null
+    monthlyPaymentVolume?: string | null
     message?: string | null
     createdAt?: Date | string
   }
@@ -50523,8 +57545,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -50532,8 +57559,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -50541,8 +57573,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCreateManyInput = {
     id?: string
     email: string
+    companyName?: string | null
     role: string
+    industry?: string | null
     country: string
+    currentPaymentProvider?: string | null
+    biggestPaymentChallenge?: string | null
+    monthlyPaymentVolume?: string | null
     message?: string | null
     createdAt?: Date | string
   }
@@ -50550,8 +57587,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -50559,8 +57601,13 @@ export namespace Prisma {
   export type EarlyAccessRequestUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
     role?: StringFieldUpdateOperationsInput | string
+    industry?: NullableStringFieldUpdateOperationsInput | string | null
     country?: StringFieldUpdateOperationsInput | string
+    currentPaymentProvider?: NullableStringFieldUpdateOperationsInput | string | null
+    biggestPaymentChallenge?: NullableStringFieldUpdateOperationsInput | string | null
+    monthlyPaymentVolume?: NullableStringFieldUpdateOperationsInput | string | null
     message?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -51616,6 +58663,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -51624,12 +58679,16 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateInput = {
@@ -51666,6 +58725,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -51673,12 +58740,16 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUpdateInput = {
@@ -51714,6 +58785,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -51722,12 +58801,16 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateInput = {
@@ -51764,6 +58847,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -51771,12 +58862,16 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantCreateManyInput = {
@@ -51813,6 +58908,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -51853,6 +58956,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -51894,6 +59005,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -52201,6 +59320,61 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type MerchantDocumentCreateInput = {
+    id?: string
+    url: string
+    purpose: string
+    uploadedAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutDocumentsInput
+  }
+
+  export type MerchantDocumentUncheckedCreateInput = {
+    id?: string
+    merchantId: string
+    url: string
+    purpose: string
+    uploadedAt?: Date | string
+  }
+
+  export type MerchantDocumentUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    uploadedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutDocumentsNestedInput
+  }
+
+  export type MerchantDocumentUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    uploadedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MerchantDocumentCreateManyInput = {
+    id?: string
+    merchantId: string
+    url: string
+    purpose: string
+    uploadedAt?: Date | string
+  }
+
+  export type MerchantDocumentUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    uploadedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MerchantDocumentUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    uploadedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type PaymentActorCreateInput = {
     id?: string
     deviceFingerprint?: string | null
@@ -52220,6 +59394,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentCreateNestedManyWithoutPaymentActorInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutPaymentActorInput
     riskScores?: RiskScoreCreateNestedManyWithoutPaymentActorInput
     paymentActorDevice?: PaymentActorDeviceCreateNestedManyWithoutPaymentActorInput
   }
@@ -52243,6 +59418,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutPaymentActorInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutPaymentActorInput
     riskScores?: RiskScoreUncheckedCreateNestedManyWithoutPaymentActorInput
     paymentActorDevice?: PaymentActorDeviceUncheckedCreateNestedManyWithoutPaymentActorInput
   }
@@ -52266,6 +59442,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUpdateManyWithoutPaymentActorNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutPaymentActorNestedInput
     riskScores?: RiskScoreUpdateManyWithoutPaymentActorNestedInput
     paymentActorDevice?: PaymentActorDeviceUpdateManyWithoutPaymentActorNestedInput
   }
@@ -52289,6 +59466,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutPaymentActorNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutPaymentActorNestedInput
     riskScores?: RiskScoreUncheckedUpdateManyWithoutPaymentActorNestedInput
     paymentActorDevice?: PaymentActorDeviceUncheckedUpdateManyWithoutPaymentActorNestedInput
   }
@@ -52446,16 +59624,23 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     merchant: MerchantCreateNestedOneWithoutPaymentIntentsInput
     paymentActor?: PaymentActorCreateNestedOneWithoutPaymentIntentsInput
+    subscription?: CustomerSubscriptionCreateNestedOneWithoutPaymentIntentsInput
     transaction?: TransactionCreateNestedOneWithoutPaymentIntentInput
     riskScore?: RiskScoreCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentUncheckedCreateInput = {
@@ -52470,14 +59655,21 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     transaction?: TransactionUncheckedCreateNestedOneWithoutPaymentIntentInput
     riskScore?: RiskScoreUncheckedCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentUpdateInput = {
@@ -52490,16 +59682,23 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     merchant?: MerchantUpdateOneRequiredWithoutPaymentIntentsNestedInput
     paymentActor?: PaymentActorUpdateOneWithoutPaymentIntentsNestedInput
+    subscription?: CustomerSubscriptionUpdateOneWithoutPaymentIntentsNestedInput
     transaction?: TransactionUpdateOneWithoutPaymentIntentNestedInput
     riskScore?: RiskScoreUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentUncheckedUpdateInput = {
@@ -52514,14 +59713,21 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     transaction?: TransactionUncheckedUpdateOneWithoutPaymentIntentNestedInput
     riskScore?: RiskScoreUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentCreateManyInput = {
@@ -52536,12 +59742,18 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
   }
 
   export type PaymentIntentUpdateManyMutationInput = {
@@ -52554,12 +59766,17 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
   }
 
   export type PaymentIntentUncheckedUpdateManyInput = {
@@ -52574,12 +59791,527 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type CustomerSubscriptionCreateInput = {
+    id?: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    plan: SubscriptionPlanCreateNestedOneWithoutSubscriptionsInput
+    merchant: MerchantCreateNestedOneWithoutSubscriptionsInput
+    paymentActor?: PaymentActorCreateNestedOneWithoutSubscriptionsInput
+    invoices?: SubscriptionInvoiceCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionUncheckedCreateInput = {
+    id?: string
+    planId: string
+    merchantId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    invoices?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    plan?: SubscriptionPlanUpdateOneRequiredWithoutSubscriptionsNestedInput
+    merchant?: MerchantUpdateOneRequiredWithoutSubscriptionsNestedInput
+    paymentActor?: PaymentActorUpdateOneWithoutSubscriptionsNestedInput
+    invoices?: SubscriptionInvoiceUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    invoices?: SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionCreateManyInput = {
+    id?: string
+    planId: string
+    merchantId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CustomerSubscriptionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionInvoiceCreateInput = {
+    id?: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutInvoiceInput
+    subscription: CustomerSubscriptionCreateNestedOneWithoutInvoicesInput
+    paymentIntent?: PaymentIntentCreateNestedOneWithoutInvoiceInput
+  }
+
+  export type SubscriptionInvoiceUncheckedCreateInput = {
+    id?: string
+    merchantId: string
+    subscriptionId: string
+    paymentIntentId?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionInvoiceUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutInvoiceNestedInput
+    subscription?: CustomerSubscriptionUpdateOneRequiredWithoutInvoicesNestedInput
+    paymentIntent?: PaymentIntentUpdateOneWithoutInvoiceNestedInput
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    subscriptionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionInvoiceCreateManyInput = {
+    id?: string
+    merchantId: string
+    subscriptionId: string
+    paymentIntentId?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionInvoiceUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    subscriptionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionPlanCreateInput = {
+    id?: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutSubscriptionPlanInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutPlanInput
+  }
+
+  export type SubscriptionPlanUncheckedCreateInput = {
+    id?: string
+    merchantId: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutPlanInput
+  }
+
+  export type SubscriptionPlanUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutSubscriptionPlanNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutPlanNestedInput
+  }
+
+  export type SubscriptionPlanUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutPlanNestedInput
+  }
+
+  export type SubscriptionPlanCreateManyInput = {
+    id?: string
+    merchantId: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionPlanUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionPlanUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TransactionCreateInput = {
@@ -52596,6 +60328,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -52613,6 +60346,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
@@ -52636,6 +60370,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -52653,6 +60388,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
@@ -52672,6 +60408,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52689,6 +60426,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
@@ -52712,6 +60450,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52729,6 +60468,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
@@ -52750,6 +60490,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -52767,6 +60508,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
   }
 
   export type TransactionUpdateManyMutationInput = {
@@ -52783,6 +60525,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52800,6 +60543,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TransactionUncheckedUpdateManyInput = {
@@ -52818,6 +60562,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52835,6 +60580,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type MpesaPaymentContextCreateInput = {
@@ -52949,6 +60695,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
     transaction: TransactionCreateNestedOneWithoutRefundsInput
@@ -52964,6 +60711,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
   }
@@ -52975,6 +60723,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transaction?: TransactionUpdateOneRequiredWithoutRefundsNestedInput
@@ -52990,6 +60739,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -53003,6 +60753,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
   }
@@ -53014,6 +60765,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -53027,6 +60779,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -53037,6 +60790,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
     transaction: TransactionCreateNestedOneWithoutDisputeInput
@@ -53051,6 +60805,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -53061,6 +60816,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     transaction?: TransactionUpdateOneRequiredWithoutDisputeNestedInput
@@ -53075,6 +60831,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -53087,6 +60844,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -53097,6 +60855,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -53109,6 +60868,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -53125,6 +60885,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -53149,6 +60910,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -53169,6 +60931,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -53193,6 +60956,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -53215,6 +60979,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -53235,6 +61000,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -53257,6 +61023,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -53280,6 +61047,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreHistoryCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -53303,6 +61071,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreHistoryCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -53326,6 +61095,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreHistoryUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -53349,6 +61119,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreHistoryUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -53372,6 +61143,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreHistoryCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -53395,6 +61167,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreHistoryUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -53418,6 +61191,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreHistoryUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -54163,8 +61937,13 @@ export namespace Prisma {
   export type EarlyAccessRequestCountOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrder
     role?: SortOrder
+    industry?: SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrder
+    biggestPaymentChallenge?: SortOrder
+    monthlyPaymentVolume?: SortOrder
     message?: SortOrder
     createdAt?: SortOrder
   }
@@ -54172,8 +61951,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMaxOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrder
     role?: SortOrder
+    industry?: SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrder
+    biggestPaymentChallenge?: SortOrder
+    monthlyPaymentVolume?: SortOrder
     message?: SortOrder
     createdAt?: SortOrder
   }
@@ -54181,8 +61965,13 @@ export namespace Prisma {
   export type EarlyAccessRequestMinOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
+    companyName?: SortOrder
     role?: SortOrder
+    industry?: SortOrder
     country?: SortOrder
+    currentPaymentProvider?: SortOrder
+    biggestPaymentChallenge?: SortOrder
+    monthlyPaymentVolume?: SortOrder
     message?: SortOrder
     createdAt?: SortOrder
   }
@@ -54991,6 +62780,13 @@ export namespace Prisma {
     not?: NestedEnumMerchantTierFilter<$PrismaModel> | $Enums.MerchantTier
   }
 
+  export type EnumMerchantTierNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.MerchantTier | EnumMerchantTierFieldRefInput<$PrismaModel> | null
+    in?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumMerchantTierNullableFilter<$PrismaModel> | $Enums.MerchantTier | null
+  }
+
   export type DecimalNullableFilter<$PrismaModel = never> = {
     equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel> | null
     in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
@@ -55012,6 +62808,18 @@ export namespace Prisma {
     every?: PaymentIntentWhereInput
     some?: PaymentIntentWhereInput
     none?: PaymentIntentWhereInput
+  }
+
+  export type CustomerSubscriptionListRelationFilter = {
+    every?: CustomerSubscriptionWhereInput
+    some?: CustomerSubscriptionWhereInput
+    none?: CustomerSubscriptionWhereInput
+  }
+
+  export type SubscriptionPlanListRelationFilter = {
+    every?: SubscriptionPlanWhereInput
+    some?: SubscriptionPlanWhereInput
+    none?: SubscriptionPlanWhereInput
   }
 
   export type RefundListRelationFilter = {
@@ -55050,11 +62858,31 @@ export namespace Prisma {
     none?: DisputeWhereInput
   }
 
+  export type MerchantDocumentListRelationFilter = {
+    every?: MerchantDocumentWhereInput
+    some?: MerchantDocumentWhereInput
+    none?: MerchantDocumentWhereInput
+  }
+
+  export type SubscriptionInvoiceListRelationFilter = {
+    every?: SubscriptionInvoiceWhereInput
+    some?: SubscriptionInvoiceWhereInput
+    none?: SubscriptionInvoiceWhereInput
+  }
+
   export type TransactionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
   export type PaymentIntentOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CustomerSubscriptionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SubscriptionPlanOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -55079,6 +62907,14 @@ export namespace Prisma {
   }
 
   export type DisputeOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type MerchantDocumentOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SubscriptionInvoiceOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -55116,6 +62952,14 @@ export namespace Prisma {
     kycStatus?: SortOrder
     verifiedAt?: SortOrder
     tier?: SortOrder
+    previousTier?: SortOrder
+    flaggedReason?: SortOrder
+    flaggedBy?: SortOrder
+    flaggedAt?: SortOrder
+    payoutsHeld?: SortOrder
+    payoutsHeldAt?: SortOrder
+    payoutsHeldBy?: SortOrder
+    payoutsHeldReason?: SortOrder
     isVerified?: SortOrder
     autoWithdraw?: SortOrder
     withdrawThreshold?: SortOrder
@@ -55163,6 +63007,14 @@ export namespace Prisma {
     kycStatus?: SortOrder
     verifiedAt?: SortOrder
     tier?: SortOrder
+    previousTier?: SortOrder
+    flaggedReason?: SortOrder
+    flaggedBy?: SortOrder
+    flaggedAt?: SortOrder
+    payoutsHeld?: SortOrder
+    payoutsHeldAt?: SortOrder
+    payoutsHeldBy?: SortOrder
+    payoutsHeldReason?: SortOrder
     isVerified?: SortOrder
     autoWithdraw?: SortOrder
     withdrawThreshold?: SortOrder
@@ -55203,6 +63055,14 @@ export namespace Prisma {
     kycStatus?: SortOrder
     verifiedAt?: SortOrder
     tier?: SortOrder
+    previousTier?: SortOrder
+    flaggedReason?: SortOrder
+    flaggedBy?: SortOrder
+    flaggedAt?: SortOrder
+    payoutsHeld?: SortOrder
+    payoutsHeldAt?: SortOrder
+    payoutsHeldBy?: SortOrder
+    payoutsHeldReason?: SortOrder
     isVerified?: SortOrder
     autoWithdraw?: SortOrder
     withdrawThreshold?: SortOrder
@@ -55251,6 +63111,16 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumMerchantTierFilter<$PrismaModel>
     _max?: NestedEnumMerchantTierFilter<$PrismaModel>
+  }
+
+  export type EnumMerchantTierNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.MerchantTier | EnumMerchantTierFieldRefInput<$PrismaModel> | null
+    in?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumMerchantTierNullableWithAggregatesFilter<$PrismaModel> | $Enums.MerchantTier | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumMerchantTierNullableFilter<$PrismaModel>
+    _max?: NestedEnumMerchantTierNullableFilter<$PrismaModel>
   }
 
   export type DecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -55479,6 +63349,30 @@ export namespace Prisma {
     _max?: NestedEnumKYCSubmissionStatusFilter<$PrismaModel>
   }
 
+  export type MerchantDocumentCountOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    url?: SortOrder
+    purpose?: SortOrder
+    uploadedAt?: SortOrder
+  }
+
+  export type MerchantDocumentMaxOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    url?: SortOrder
+    purpose?: SortOrder
+    uploadedAt?: SortOrder
+  }
+
+  export type MerchantDocumentMinOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    url?: SortOrder
+    purpose?: SortOrder
+    uploadedAt?: SortOrder
+  }
+
   export type EnumRiskLevelFilter<$PrismaModel = never> = {
     equals?: $Enums.RiskLevel | EnumRiskLevelFieldRefInput<$PrismaModel>
     in?: $Enums.RiskLevel[] | ListEnumRiskLevelFieldRefInput<$PrismaModel>
@@ -55494,11 +63388,6 @@ export namespace Prisma {
 
   export type RiskScoreOrderByRelationAggregateInput = {
     _count?: SortOrder
-  }
-
-  export type PaymentActorDeviceFingerprintIpAddressCompoundUniqueInput = {
-    deviceFingerprint: string
-    ipAddress: string
   }
 
   export type PaymentActorCountOrderByAggregateInput = {
@@ -55663,9 +63552,21 @@ export namespace Prisma {
     not?: NestedEnumPaymentMethodNullableFilter<$PrismaModel> | $Enums.PaymentMethod | null
   }
 
+  export type EnumPaymentTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentType | EnumPaymentTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentTypeFilter<$PrismaModel> | $Enums.PaymentType
+  }
+
   export type PaymentActorNullableScalarRelationFilter = {
     is?: PaymentActorWhereInput | null
     isNot?: PaymentActorWhereInput | null
+  }
+
+  export type CustomerSubscriptionNullableScalarRelationFilter = {
+    is?: CustomerSubscriptionWhereInput | null
+    isNot?: CustomerSubscriptionWhereInput | null
   }
 
   export type TransactionNullableScalarRelationFilter = {
@@ -55676,6 +63577,11 @@ export namespace Prisma {
   export type RiskScoreNullableScalarRelationFilter = {
     is?: RiskScoreWhereInput | null
     isNot?: RiskScoreWhereInput | null
+  }
+
+  export type SubscriptionInvoiceNullableScalarRelationFilter = {
+    is?: SubscriptionInvoiceWhereInput | null
+    isNot?: SubscriptionInvoiceWhereInput | null
   }
 
   export type PaymentIntentCountOrderByAggregateInput = {
@@ -55690,12 +63596,18 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
+    subscriptionId?: SortOrder
+    stripePaymentIntentId?: SortOrder
+    stripeClientSecret?: SortOrder
+    riskSnapshot?: SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrder
     processingStartedAt?: SortOrder
     capturedAt?: SortOrder
     createdAt?: SortOrder
     cancelledAt?: SortOrder
+    isInitialSubscriptionPayment?: SortOrder
   }
 
   export type PaymentIntentAvgOrderByAggregateInput = {
@@ -55713,12 +63625,17 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
+    subscriptionId?: SortOrder
+    stripePaymentIntentId?: SortOrder
+    stripeClientSecret?: SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrder
     processingStartedAt?: SortOrder
     capturedAt?: SortOrder
     createdAt?: SortOrder
     cancelledAt?: SortOrder
+    isInitialSubscriptionPayment?: SortOrder
   }
 
   export type PaymentIntentMinOrderByAggregateInput = {
@@ -55732,12 +63649,17 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
+    subscriptionId?: SortOrder
+    stripePaymentIntentId?: SortOrder
+    stripeClientSecret?: SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrder
     processingStartedAt?: SortOrder
     capturedAt?: SortOrder
     createdAt?: SortOrder
     cancelledAt?: SortOrder
+    isInitialSubscriptionPayment?: SortOrder
   }
 
   export type PaymentIntentSumOrderByAggregateInput = {
@@ -55800,6 +63722,368 @@ export namespace Prisma {
     _max?: NestedEnumPaymentMethodNullableFilter<$PrismaModel>
   }
 
+  export type EnumPaymentTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentType | EnumPaymentTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentTypeWithAggregatesFilter<$PrismaModel> | $Enums.PaymentType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentTypeFilter<$PrismaModel>
+    _max?: NestedEnumPaymentTypeFilter<$PrismaModel>
+  }
+
+  export type EnumBillingIntervalFilter<$PrismaModel = never> = {
+    equals?: $Enums.BillingInterval | EnumBillingIntervalFieldRefInput<$PrismaModel>
+    in?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    notIn?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    not?: NestedEnumBillingIntervalFilter<$PrismaModel> | $Enums.BillingInterval
+  }
+
+  export type EnumSubscriptionStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionStatus | EnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionStatusFilter<$PrismaModel> | $Enums.SubscriptionStatus
+  }
+
+  export type SubscriptionPlanScalarRelationFilter = {
+    is?: SubscriptionPlanWhereInput
+    isNot?: SubscriptionPlanWhereInput
+  }
+
+  export type CustomerSubscriptionCountOrderByAggregateInput = {
+    id?: SortOrder
+    planId?: SortOrder
+    merchantId?: SortOrder
+    paymentActorId?: SortOrder
+    customerRef?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    stripeCustomerId?: SortOrder
+    stripePaymentMethodId?: SortOrder
+    status?: SortOrder
+    billingAnchor?: SortOrder
+    nextBillingDate?: SortOrder
+    trialStartDate?: SortOrder
+    trialEndDate?: SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    canceledAt?: SortOrder
+    endedAt?: SortOrder
+    failedPaymentCount?: SortOrder
+    maxRetries?: SortOrder
+    lastRetryAt?: SortOrder
+    nextRetryAt?: SortOrder
+    metadata?: SortOrder
+    pausedAt?: SortOrder
+    pausedReason?: SortOrder
+    pauseResumesAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CustomerSubscriptionAvgOrderByAggregateInput = {
+    amount?: SortOrder
+    failedPaymentCount?: SortOrder
+    maxRetries?: SortOrder
+  }
+
+  export type CustomerSubscriptionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    planId?: SortOrder
+    merchantId?: SortOrder
+    paymentActorId?: SortOrder
+    customerRef?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    stripeCustomerId?: SortOrder
+    stripePaymentMethodId?: SortOrder
+    status?: SortOrder
+    billingAnchor?: SortOrder
+    nextBillingDate?: SortOrder
+    trialStartDate?: SortOrder
+    trialEndDate?: SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    canceledAt?: SortOrder
+    endedAt?: SortOrder
+    failedPaymentCount?: SortOrder
+    maxRetries?: SortOrder
+    lastRetryAt?: SortOrder
+    nextRetryAt?: SortOrder
+    pausedAt?: SortOrder
+    pausedReason?: SortOrder
+    pauseResumesAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CustomerSubscriptionMinOrderByAggregateInput = {
+    id?: SortOrder
+    planId?: SortOrder
+    merchantId?: SortOrder
+    paymentActorId?: SortOrder
+    customerRef?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    stripeCustomerId?: SortOrder
+    stripePaymentMethodId?: SortOrder
+    status?: SortOrder
+    billingAnchor?: SortOrder
+    nextBillingDate?: SortOrder
+    trialStartDate?: SortOrder
+    trialEndDate?: SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    canceledAt?: SortOrder
+    endedAt?: SortOrder
+    failedPaymentCount?: SortOrder
+    maxRetries?: SortOrder
+    lastRetryAt?: SortOrder
+    nextRetryAt?: SortOrder
+    pausedAt?: SortOrder
+    pausedReason?: SortOrder
+    pauseResumesAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type CustomerSubscriptionSumOrderByAggregateInput = {
+    amount?: SortOrder
+    failedPaymentCount?: SortOrder
+    maxRetries?: SortOrder
+  }
+
+  export type EnumBillingIntervalWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.BillingInterval | EnumBillingIntervalFieldRefInput<$PrismaModel>
+    in?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    notIn?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    not?: NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel> | $Enums.BillingInterval
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumBillingIntervalFilter<$PrismaModel>
+    _max?: NestedEnumBillingIntervalFilter<$PrismaModel>
+  }
+
+  export type EnumSubscriptionStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionStatus | EnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionStatusWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumSubscriptionStatusFilter<$PrismaModel>
+    _max?: NestedEnumSubscriptionStatusFilter<$PrismaModel>
+  }
+
+  export type EnumInvoiceStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.InvoiceStatus | EnumInvoiceStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumInvoiceStatusFilter<$PrismaModel> | $Enums.InvoiceStatus
+  }
+
+  export type CustomerSubscriptionScalarRelationFilter = {
+    is?: CustomerSubscriptionWhereInput
+    isNot?: CustomerSubscriptionWhereInput
+  }
+
+  export type PaymentIntentNullableScalarRelationFilter = {
+    is?: PaymentIntentWhereInput | null
+    isNot?: PaymentIntentWhereInput | null
+  }
+
+  export type SubscriptionInvoiceCountOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    subscriptionId?: SortOrder
+    paymentIntentId?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    dueDate?: SortOrder
+    paidAt?: SortOrder
+    status?: SortOrder
+    invoiceNumber?: SortOrder
+    periodStart?: SortOrder
+    periodEnd?: SortOrder
+    metadata?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SubscriptionInvoiceAvgOrderByAggregateInput = {
+    amount?: SortOrder
+  }
+
+  export type SubscriptionInvoiceMaxOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    subscriptionId?: SortOrder
+    paymentIntentId?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    dueDate?: SortOrder
+    paidAt?: SortOrder
+    status?: SortOrder
+    invoiceNumber?: SortOrder
+    periodStart?: SortOrder
+    periodEnd?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SubscriptionInvoiceMinOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    subscriptionId?: SortOrder
+    paymentIntentId?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    dueDate?: SortOrder
+    paidAt?: SortOrder
+    status?: SortOrder
+    invoiceNumber?: SortOrder
+    periodStart?: SortOrder
+    periodEnd?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SubscriptionInvoiceSumOrderByAggregateInput = {
+    amount?: SortOrder
+  }
+
+  export type EnumInvoiceStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.InvoiceStatus | EnumInvoiceStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumInvoiceStatusWithAggregatesFilter<$PrismaModel> | $Enums.InvoiceStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumInvoiceStatusFilter<$PrismaModel>
+    _max?: NestedEnumInvoiceStatusFilter<$PrismaModel>
+  }
+
+  export type IntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
+  export type EnumSubscriptionPlanStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionPlanStatus | EnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionPlanStatusFilter<$PrismaModel> | $Enums.SubscriptionPlanStatus
+  }
+
+  export type SubscriptionPlanCountOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    name?: SortOrder
+    description?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    setupFee?: SortOrder
+    trialPeriodDays?: SortOrder
+    features?: SortOrder
+    metadata?: SortOrder
+    status?: SortOrder
+    maxSubscribers?: SortOrder
+    maxAmount?: SortOrder
+    webhookUrl?: SortOrder
+    webhookEvents?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SubscriptionPlanAvgOrderByAggregateInput = {
+    amount?: SortOrder
+    setupFee?: SortOrder
+    trialPeriodDays?: SortOrder
+    maxSubscribers?: SortOrder
+    maxAmount?: SortOrder
+  }
+
+  export type SubscriptionPlanMaxOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    name?: SortOrder
+    description?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    setupFee?: SortOrder
+    trialPeriodDays?: SortOrder
+    status?: SortOrder
+    maxSubscribers?: SortOrder
+    maxAmount?: SortOrder
+    webhookUrl?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SubscriptionPlanMinOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    name?: SortOrder
+    description?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    interval?: SortOrder
+    environment?: SortOrder
+    setupFee?: SortOrder
+    trialPeriodDays?: SortOrder
+    status?: SortOrder
+    maxSubscribers?: SortOrder
+    maxAmount?: SortOrder
+    webhookUrl?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type SubscriptionPlanSumOrderByAggregateInput = {
+    amount?: SortOrder
+    setupFee?: SortOrder
+    trialPeriodDays?: SortOrder
+    maxSubscribers?: SortOrder
+    maxAmount?: SortOrder
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type EnumSubscriptionPlanStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionPlanStatus | EnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionPlanStatusWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionPlanStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumSubscriptionPlanStatusFilter<$PrismaModel>
+    _max?: NestedEnumSubscriptionPlanStatusFilter<$PrismaModel>
+  }
+
   export type EnumCurrencyNullableFilter<$PrismaModel = never> = {
     equals?: $Enums.Currency | EnumCurrencyFieldRefInput<$PrismaModel> | null
     in?: $Enums.Currency[] | ListEnumCurrencyFieldRefInput<$PrismaModel> | null
@@ -55824,17 +64108,6 @@ export namespace Prisma {
   export type BoolNullableFilter<$PrismaModel = never> = {
     equals?: boolean | BooleanFieldRefInput<$PrismaModel> | null
     not?: NestedBoolNullableFilter<$PrismaModel> | boolean | null
-  }
-
-  export type IntNullableFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
   export type EnumRiskLevelNullableFilter<$PrismaModel = never> = {
@@ -55865,6 +64138,7 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
     cardLast4?: SortOrder
     cardBrand?: SortOrder
     cardToken?: SortOrder
@@ -55882,6 +64156,7 @@ export namespace Prisma {
     userAgent?: SortOrder
     createdAt?: SortOrder
     processedAt?: SortOrder
+    stripeChargeId?: SortOrder
   }
 
   export type TransactionAvgOrderByAggregateInput = {
@@ -55910,6 +64185,7 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
     cardLast4?: SortOrder
     cardBrand?: SortOrder
     cardToken?: SortOrder
@@ -55926,6 +64202,7 @@ export namespace Prisma {
     userAgent?: SortOrder
     createdAt?: SortOrder
     processedAt?: SortOrder
+    stripeChargeId?: SortOrder
   }
 
   export type TransactionMinOrderByAggregateInput = {
@@ -55944,6 +64221,7 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     paymentMethod?: SortOrder
+    paymentType?: SortOrder
     cardLast4?: SortOrder
     cardBrand?: SortOrder
     cardToken?: SortOrder
@@ -55960,6 +64238,7 @@ export namespace Prisma {
     userAgent?: SortOrder
     createdAt?: SortOrder
     processedAt?: SortOrder
+    stripeChargeId?: SortOrder
   }
 
   export type TransactionSumOrderByAggregateInput = {
@@ -56008,22 +64287,6 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedBoolNullableFilter<$PrismaModel>
     _max?: NestedBoolNullableFilter<$PrismaModel>
-  }
-
-  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _avg?: NestedFloatNullableFilter<$PrismaModel>
-    _sum?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedIntNullableFilter<$PrismaModel>
-    _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
   export type EnumRiskLevelNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -56117,6 +64380,7 @@ export namespace Prisma {
     notes?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeRefundId?: SortOrder
     processedAt?: SortOrder
     createdAt?: SortOrder
   }
@@ -56134,6 +64398,7 @@ export namespace Prisma {
     notes?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeRefundId?: SortOrder
     processedAt?: SortOrder
     createdAt?: SortOrder
   }
@@ -56147,6 +64412,7 @@ export namespace Prisma {
     notes?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeRefundId?: SortOrder
     processedAt?: SortOrder
     createdAt?: SortOrder
   }
@@ -56180,6 +64446,7 @@ export namespace Prisma {
     reason?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeDisputeId?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
   }
@@ -56196,6 +64463,7 @@ export namespace Prisma {
     reason?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeDisputeId?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
   }
@@ -56208,6 +64476,7 @@ export namespace Prisma {
     reason?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    stripeDisputeId?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
   }
@@ -56270,6 +64539,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
     rulesTriggered?: SortOrder
     signals?: SortOrder
     ipAddress?: SortOrder
@@ -56286,6 +64556,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
   }
 
   export type RiskScoreMaxOrderByAggregateInput = {
@@ -56301,6 +64572,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
     ipAddress?: SortOrder
     country?: SortOrder
     deviceFingerprint?: SortOrder
@@ -56320,6 +64592,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
     ipAddress?: SortOrder
     country?: SortOrder
     deviceFingerprint?: SortOrder
@@ -56334,6 +64607,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
   }
 
   export type EnumRiskPhaseWithAggregatesFilter<$PrismaModel = never> = {
@@ -56387,6 +64661,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
     rulesTriggered?: SortOrder
     signals?: SortOrder
     ipAddress?: SortOrder
@@ -56403,6 +64678,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
   }
 
   export type RiskScoreHistoryMaxOrderByAggregateInput = {
@@ -56419,6 +64695,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
     ipAddress?: SortOrder
     country?: SortOrder
     deviceFingerprint?: SortOrder
@@ -56439,6 +64716,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
     ipAddress?: SortOrder
     country?: SortOrder
     deviceFingerprint?: SortOrder
@@ -56453,6 +64731,7 @@ export namespace Prisma {
     ipScore?: SortOrder
     locationScore?: SortOrder
     actorHistoryScore?: SortOrder
+    merchantScore?: SortOrder
   }
 
   export type RiskEngineConfigCountOrderByAggregateInput = {
@@ -57527,6 +65806,20 @@ export namespace Prisma {
     connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
   }
 
+  export type CustomerSubscriptionCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutMerchantInput, CustomerSubscriptionUncheckedCreateWithoutMerchantInput> | CustomerSubscriptionCreateWithoutMerchantInput[] | CustomerSubscriptionUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutMerchantInput | CustomerSubscriptionCreateOrConnectWithoutMerchantInput[]
+    createMany?: CustomerSubscriptionCreateManyMerchantInputEnvelope
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+  }
+
+  export type SubscriptionPlanCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<SubscriptionPlanCreateWithoutMerchantInput, SubscriptionPlanUncheckedCreateWithoutMerchantInput> | SubscriptionPlanCreateWithoutMerchantInput[] | SubscriptionPlanUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionPlanCreateOrConnectWithoutMerchantInput | SubscriptionPlanCreateOrConnectWithoutMerchantInput[]
+    createMany?: SubscriptionPlanCreateManyMerchantInputEnvelope
+    connect?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+  }
+
   export type RefundCreateNestedManyWithoutMerchantInput = {
     create?: XOR<RefundCreateWithoutMerchantInput, RefundUncheckedCreateWithoutMerchantInput> | RefundCreateWithoutMerchantInput[] | RefundUncheckedCreateWithoutMerchantInput[]
     connectOrCreate?: RefundCreateOrConnectWithoutMerchantInput | RefundCreateOrConnectWithoutMerchantInput[]
@@ -57569,6 +65862,20 @@ export namespace Prisma {
     connect?: DisputeWhereUniqueInput | DisputeWhereUniqueInput[]
   }
 
+  export type MerchantDocumentCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<MerchantDocumentCreateWithoutMerchantInput, MerchantDocumentUncheckedCreateWithoutMerchantInput> | MerchantDocumentCreateWithoutMerchantInput[] | MerchantDocumentUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: MerchantDocumentCreateOrConnectWithoutMerchantInput | MerchantDocumentCreateOrConnectWithoutMerchantInput[]
+    createMany?: MerchantDocumentCreateManyMerchantInputEnvelope
+    connect?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+  }
+
+  export type SubscriptionInvoiceCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutMerchantInput, SubscriptionInvoiceUncheckedCreateWithoutMerchantInput> | SubscriptionInvoiceCreateWithoutMerchantInput[] | SubscriptionInvoiceUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutMerchantInput | SubscriptionInvoiceCreateOrConnectWithoutMerchantInput[]
+    createMany?: SubscriptionInvoiceCreateManyMerchantInputEnvelope
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+  }
+
   export type TransactionUncheckedCreateNestedManyWithoutMerchantInput = {
     create?: XOR<TransactionCreateWithoutMerchantInput, TransactionUncheckedCreateWithoutMerchantInput> | TransactionCreateWithoutMerchantInput[] | TransactionUncheckedCreateWithoutMerchantInput[]
     connectOrCreate?: TransactionCreateOrConnectWithoutMerchantInput | TransactionCreateOrConnectWithoutMerchantInput[]
@@ -57581,6 +65888,20 @@ export namespace Prisma {
     connectOrCreate?: PaymentIntentCreateOrConnectWithoutMerchantInput | PaymentIntentCreateOrConnectWithoutMerchantInput[]
     createMany?: PaymentIntentCreateManyMerchantInputEnvelope
     connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+  }
+
+  export type CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutMerchantInput, CustomerSubscriptionUncheckedCreateWithoutMerchantInput> | CustomerSubscriptionCreateWithoutMerchantInput[] | CustomerSubscriptionUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutMerchantInput | CustomerSubscriptionCreateOrConnectWithoutMerchantInput[]
+    createMany?: CustomerSubscriptionCreateManyMerchantInputEnvelope
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+  }
+
+  export type SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<SubscriptionPlanCreateWithoutMerchantInput, SubscriptionPlanUncheckedCreateWithoutMerchantInput> | SubscriptionPlanCreateWithoutMerchantInput[] | SubscriptionPlanUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionPlanCreateOrConnectWithoutMerchantInput | SubscriptionPlanCreateOrConnectWithoutMerchantInput[]
+    createMany?: SubscriptionPlanCreateManyMerchantInputEnvelope
+    connect?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
   }
 
   export type RefundUncheckedCreateNestedManyWithoutMerchantInput = {
@@ -57625,6 +65946,20 @@ export namespace Prisma {
     connect?: DisputeWhereUniqueInput | DisputeWhereUniqueInput[]
   }
 
+  export type MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<MerchantDocumentCreateWithoutMerchantInput, MerchantDocumentUncheckedCreateWithoutMerchantInput> | MerchantDocumentCreateWithoutMerchantInput[] | MerchantDocumentUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: MerchantDocumentCreateOrConnectWithoutMerchantInput | MerchantDocumentCreateOrConnectWithoutMerchantInput[]
+    createMany?: MerchantDocumentCreateManyMerchantInputEnvelope
+    connect?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+  }
+
+  export type SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutMerchantInput, SubscriptionInvoiceUncheckedCreateWithoutMerchantInput> | SubscriptionInvoiceCreateWithoutMerchantInput[] | SubscriptionInvoiceUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutMerchantInput | SubscriptionInvoiceCreateOrConnectWithoutMerchantInput[]
+    createMany?: SubscriptionInvoiceCreateManyMerchantInputEnvelope
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+  }
+
   export type MerchantUpdatewebhookEventsInput = {
     set?: string[]
     push?: string | string[]
@@ -57644,6 +65979,10 @@ export namespace Prisma {
 
   export type EnumMerchantTierFieldUpdateOperationsInput = {
     set?: $Enums.MerchantTier
+  }
+
+  export type NullableEnumMerchantTierFieldUpdateOperationsInput = {
+    set?: $Enums.MerchantTier | null
   }
 
   export type NullableDecimalFieldUpdateOperationsInput = {
@@ -57688,6 +66027,34 @@ export namespace Prisma {
     update?: PaymentIntentUpdateWithWhereUniqueWithoutMerchantInput | PaymentIntentUpdateWithWhereUniqueWithoutMerchantInput[]
     updateMany?: PaymentIntentUpdateManyWithWhereWithoutMerchantInput | PaymentIntentUpdateManyWithWhereWithoutMerchantInput[]
     deleteMany?: PaymentIntentScalarWhereInput | PaymentIntentScalarWhereInput[]
+  }
+
+  export type CustomerSubscriptionUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutMerchantInput, CustomerSubscriptionUncheckedCreateWithoutMerchantInput> | CustomerSubscriptionCreateWithoutMerchantInput[] | CustomerSubscriptionUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutMerchantInput | CustomerSubscriptionCreateOrConnectWithoutMerchantInput[]
+    upsert?: CustomerSubscriptionUpsertWithWhereUniqueWithoutMerchantInput | CustomerSubscriptionUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: CustomerSubscriptionCreateManyMerchantInputEnvelope
+    set?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    disconnect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    delete?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    update?: CustomerSubscriptionUpdateWithWhereUniqueWithoutMerchantInput | CustomerSubscriptionUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: CustomerSubscriptionUpdateManyWithWhereWithoutMerchantInput | CustomerSubscriptionUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
+  }
+
+  export type SubscriptionPlanUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<SubscriptionPlanCreateWithoutMerchantInput, SubscriptionPlanUncheckedCreateWithoutMerchantInput> | SubscriptionPlanCreateWithoutMerchantInput[] | SubscriptionPlanUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionPlanCreateOrConnectWithoutMerchantInput | SubscriptionPlanCreateOrConnectWithoutMerchantInput[]
+    upsert?: SubscriptionPlanUpsertWithWhereUniqueWithoutMerchantInput | SubscriptionPlanUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: SubscriptionPlanCreateManyMerchantInputEnvelope
+    set?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    disconnect?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    delete?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    connect?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    update?: SubscriptionPlanUpdateWithWhereUniqueWithoutMerchantInput | SubscriptionPlanUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: SubscriptionPlanUpdateManyWithWhereWithoutMerchantInput | SubscriptionPlanUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: SubscriptionPlanScalarWhereInput | SubscriptionPlanScalarWhereInput[]
   }
 
   export type RefundUpdateManyWithoutMerchantNestedInput = {
@@ -57774,6 +66141,34 @@ export namespace Prisma {
     deleteMany?: DisputeScalarWhereInput | DisputeScalarWhereInput[]
   }
 
+  export type MerchantDocumentUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<MerchantDocumentCreateWithoutMerchantInput, MerchantDocumentUncheckedCreateWithoutMerchantInput> | MerchantDocumentCreateWithoutMerchantInput[] | MerchantDocumentUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: MerchantDocumentCreateOrConnectWithoutMerchantInput | MerchantDocumentCreateOrConnectWithoutMerchantInput[]
+    upsert?: MerchantDocumentUpsertWithWhereUniqueWithoutMerchantInput | MerchantDocumentUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: MerchantDocumentCreateManyMerchantInputEnvelope
+    set?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    disconnect?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    delete?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    connect?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    update?: MerchantDocumentUpdateWithWhereUniqueWithoutMerchantInput | MerchantDocumentUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: MerchantDocumentUpdateManyWithWhereWithoutMerchantInput | MerchantDocumentUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: MerchantDocumentScalarWhereInput | MerchantDocumentScalarWhereInput[]
+  }
+
+  export type SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutMerchantInput, SubscriptionInvoiceUncheckedCreateWithoutMerchantInput> | SubscriptionInvoiceCreateWithoutMerchantInput[] | SubscriptionInvoiceUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutMerchantInput | SubscriptionInvoiceCreateOrConnectWithoutMerchantInput[]
+    upsert?: SubscriptionInvoiceUpsertWithWhereUniqueWithoutMerchantInput | SubscriptionInvoiceUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: SubscriptionInvoiceCreateManyMerchantInputEnvelope
+    set?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    disconnect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    delete?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    update?: SubscriptionInvoiceUpdateWithWhereUniqueWithoutMerchantInput | SubscriptionInvoiceUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: SubscriptionInvoiceUpdateManyWithWhereWithoutMerchantInput | SubscriptionInvoiceUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: SubscriptionInvoiceScalarWhereInput | SubscriptionInvoiceScalarWhereInput[]
+  }
+
   export type TransactionUncheckedUpdateManyWithoutMerchantNestedInput = {
     create?: XOR<TransactionCreateWithoutMerchantInput, TransactionUncheckedCreateWithoutMerchantInput> | TransactionCreateWithoutMerchantInput[] | TransactionUncheckedCreateWithoutMerchantInput[]
     connectOrCreate?: TransactionCreateOrConnectWithoutMerchantInput | TransactionCreateOrConnectWithoutMerchantInput[]
@@ -57800,6 +66195,34 @@ export namespace Prisma {
     update?: PaymentIntentUpdateWithWhereUniqueWithoutMerchantInput | PaymentIntentUpdateWithWhereUniqueWithoutMerchantInput[]
     updateMany?: PaymentIntentUpdateManyWithWhereWithoutMerchantInput | PaymentIntentUpdateManyWithWhereWithoutMerchantInput[]
     deleteMany?: PaymentIntentScalarWhereInput | PaymentIntentScalarWhereInput[]
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutMerchantInput, CustomerSubscriptionUncheckedCreateWithoutMerchantInput> | CustomerSubscriptionCreateWithoutMerchantInput[] | CustomerSubscriptionUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutMerchantInput | CustomerSubscriptionCreateOrConnectWithoutMerchantInput[]
+    upsert?: CustomerSubscriptionUpsertWithWhereUniqueWithoutMerchantInput | CustomerSubscriptionUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: CustomerSubscriptionCreateManyMerchantInputEnvelope
+    set?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    disconnect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    delete?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    update?: CustomerSubscriptionUpdateWithWhereUniqueWithoutMerchantInput | CustomerSubscriptionUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: CustomerSubscriptionUpdateManyWithWhereWithoutMerchantInput | CustomerSubscriptionUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
+  }
+
+  export type SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<SubscriptionPlanCreateWithoutMerchantInput, SubscriptionPlanUncheckedCreateWithoutMerchantInput> | SubscriptionPlanCreateWithoutMerchantInput[] | SubscriptionPlanUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionPlanCreateOrConnectWithoutMerchantInput | SubscriptionPlanCreateOrConnectWithoutMerchantInput[]
+    upsert?: SubscriptionPlanUpsertWithWhereUniqueWithoutMerchantInput | SubscriptionPlanUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: SubscriptionPlanCreateManyMerchantInputEnvelope
+    set?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    disconnect?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    delete?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    connect?: SubscriptionPlanWhereUniqueInput | SubscriptionPlanWhereUniqueInput[]
+    update?: SubscriptionPlanUpdateWithWhereUniqueWithoutMerchantInput | SubscriptionPlanUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: SubscriptionPlanUpdateManyWithWhereWithoutMerchantInput | SubscriptionPlanUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: SubscriptionPlanScalarWhereInput | SubscriptionPlanScalarWhereInput[]
   }
 
   export type RefundUncheckedUpdateManyWithoutMerchantNestedInput = {
@@ -57886,6 +66309,34 @@ export namespace Prisma {
     deleteMany?: DisputeScalarWhereInput | DisputeScalarWhereInput[]
   }
 
+  export type MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<MerchantDocumentCreateWithoutMerchantInput, MerchantDocumentUncheckedCreateWithoutMerchantInput> | MerchantDocumentCreateWithoutMerchantInput[] | MerchantDocumentUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: MerchantDocumentCreateOrConnectWithoutMerchantInput | MerchantDocumentCreateOrConnectWithoutMerchantInput[]
+    upsert?: MerchantDocumentUpsertWithWhereUniqueWithoutMerchantInput | MerchantDocumentUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: MerchantDocumentCreateManyMerchantInputEnvelope
+    set?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    disconnect?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    delete?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    connect?: MerchantDocumentWhereUniqueInput | MerchantDocumentWhereUniqueInput[]
+    update?: MerchantDocumentUpdateWithWhereUniqueWithoutMerchantInput | MerchantDocumentUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: MerchantDocumentUpdateManyWithWhereWithoutMerchantInput | MerchantDocumentUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: MerchantDocumentScalarWhereInput | MerchantDocumentScalarWhereInput[]
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutMerchantInput, SubscriptionInvoiceUncheckedCreateWithoutMerchantInput> | SubscriptionInvoiceCreateWithoutMerchantInput[] | SubscriptionInvoiceUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutMerchantInput | SubscriptionInvoiceCreateOrConnectWithoutMerchantInput[]
+    upsert?: SubscriptionInvoiceUpsertWithWhereUniqueWithoutMerchantInput | SubscriptionInvoiceUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: SubscriptionInvoiceCreateManyMerchantInputEnvelope
+    set?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    disconnect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    delete?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    update?: SubscriptionInvoiceUpdateWithWhereUniqueWithoutMerchantInput | SubscriptionInvoiceUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: SubscriptionInvoiceUpdateManyWithWhereWithoutMerchantInput | SubscriptionInvoiceUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: SubscriptionInvoiceScalarWhereInput | SubscriptionInvoiceScalarWhereInput[]
+  }
+
   export type MerchantCreateNestedOneWithoutKycSubmissionsInput = {
     create?: XOR<MerchantCreateWithoutKycSubmissionsInput, MerchantUncheckedCreateWithoutKycSubmissionsInput>
     connectOrCreate?: MerchantCreateOrConnectWithoutKycSubmissionsInput
@@ -57912,11 +66363,32 @@ export namespace Prisma {
     update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutKycSubmissionsInput, MerchantUpdateWithoutKycSubmissionsInput>, MerchantUncheckedUpdateWithoutKycSubmissionsInput>
   }
 
+  export type MerchantCreateNestedOneWithoutDocumentsInput = {
+    create?: XOR<MerchantCreateWithoutDocumentsInput, MerchantUncheckedCreateWithoutDocumentsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutDocumentsInput
+    connect?: MerchantWhereUniqueInput
+  }
+
+  export type MerchantUpdateOneRequiredWithoutDocumentsNestedInput = {
+    create?: XOR<MerchantCreateWithoutDocumentsInput, MerchantUncheckedCreateWithoutDocumentsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutDocumentsInput
+    upsert?: MerchantUpsertWithoutDocumentsInput
+    connect?: MerchantWhereUniqueInput
+    update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutDocumentsInput, MerchantUpdateWithoutDocumentsInput>, MerchantUncheckedUpdateWithoutDocumentsInput>
+  }
+
   export type PaymentIntentCreateNestedManyWithoutPaymentActorInput = {
     create?: XOR<PaymentIntentCreateWithoutPaymentActorInput, PaymentIntentUncheckedCreateWithoutPaymentActorInput> | PaymentIntentCreateWithoutPaymentActorInput[] | PaymentIntentUncheckedCreateWithoutPaymentActorInput[]
     connectOrCreate?: PaymentIntentCreateOrConnectWithoutPaymentActorInput | PaymentIntentCreateOrConnectWithoutPaymentActorInput[]
     createMany?: PaymentIntentCreateManyPaymentActorInputEnvelope
     connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+  }
+
+  export type CustomerSubscriptionCreateNestedManyWithoutPaymentActorInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPaymentActorInput, CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput> | CustomerSubscriptionCreateWithoutPaymentActorInput[] | CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput | CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput[]
+    createMany?: CustomerSubscriptionCreateManyPaymentActorInputEnvelope
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
   }
 
   export type RiskScoreCreateNestedManyWithoutPaymentActorInput = {
@@ -57938,6 +66410,13 @@ export namespace Prisma {
     connectOrCreate?: PaymentIntentCreateOrConnectWithoutPaymentActorInput | PaymentIntentCreateOrConnectWithoutPaymentActorInput[]
     createMany?: PaymentIntentCreateManyPaymentActorInputEnvelope
     connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+  }
+
+  export type CustomerSubscriptionUncheckedCreateNestedManyWithoutPaymentActorInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPaymentActorInput, CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput> | CustomerSubscriptionCreateWithoutPaymentActorInput[] | CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput | CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput[]
+    createMany?: CustomerSubscriptionCreateManyPaymentActorInputEnvelope
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
   }
 
   export type RiskScoreUncheckedCreateNestedManyWithoutPaymentActorInput = {
@@ -57970,6 +66449,20 @@ export namespace Prisma {
     update?: PaymentIntentUpdateWithWhereUniqueWithoutPaymentActorInput | PaymentIntentUpdateWithWhereUniqueWithoutPaymentActorInput[]
     updateMany?: PaymentIntentUpdateManyWithWhereWithoutPaymentActorInput | PaymentIntentUpdateManyWithWhereWithoutPaymentActorInput[]
     deleteMany?: PaymentIntentScalarWhereInput | PaymentIntentScalarWhereInput[]
+  }
+
+  export type CustomerSubscriptionUpdateManyWithoutPaymentActorNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPaymentActorInput, CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput> | CustomerSubscriptionCreateWithoutPaymentActorInput[] | CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput | CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput[]
+    upsert?: CustomerSubscriptionUpsertWithWhereUniqueWithoutPaymentActorInput | CustomerSubscriptionUpsertWithWhereUniqueWithoutPaymentActorInput[]
+    createMany?: CustomerSubscriptionCreateManyPaymentActorInputEnvelope
+    set?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    disconnect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    delete?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    update?: CustomerSubscriptionUpdateWithWhereUniqueWithoutPaymentActorInput | CustomerSubscriptionUpdateWithWhereUniqueWithoutPaymentActorInput[]
+    updateMany?: CustomerSubscriptionUpdateManyWithWhereWithoutPaymentActorInput | CustomerSubscriptionUpdateManyWithWhereWithoutPaymentActorInput[]
+    deleteMany?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
   }
 
   export type RiskScoreUpdateManyWithoutPaymentActorNestedInput = {
@@ -58012,6 +66505,20 @@ export namespace Prisma {
     update?: PaymentIntentUpdateWithWhereUniqueWithoutPaymentActorInput | PaymentIntentUpdateWithWhereUniqueWithoutPaymentActorInput[]
     updateMany?: PaymentIntentUpdateManyWithWhereWithoutPaymentActorInput | PaymentIntentUpdateManyWithWhereWithoutPaymentActorInput[]
     deleteMany?: PaymentIntentScalarWhereInput | PaymentIntentScalarWhereInput[]
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateManyWithoutPaymentActorNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPaymentActorInput, CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput> | CustomerSubscriptionCreateWithoutPaymentActorInput[] | CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput | CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput[]
+    upsert?: CustomerSubscriptionUpsertWithWhereUniqueWithoutPaymentActorInput | CustomerSubscriptionUpsertWithWhereUniqueWithoutPaymentActorInput[]
+    createMany?: CustomerSubscriptionCreateManyPaymentActorInputEnvelope
+    set?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    disconnect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    delete?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    update?: CustomerSubscriptionUpdateWithWhereUniqueWithoutPaymentActorInput | CustomerSubscriptionUpdateWithWhereUniqueWithoutPaymentActorInput[]
+    updateMany?: CustomerSubscriptionUpdateManyWithWhereWithoutPaymentActorInput | CustomerSubscriptionUpdateManyWithWhereWithoutPaymentActorInput[]
+    deleteMany?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
   }
 
   export type RiskScoreUncheckedUpdateManyWithoutPaymentActorNestedInput = {
@@ -58068,6 +66575,12 @@ export namespace Prisma {
     connect?: PaymentActorWhereUniqueInput
   }
 
+  export type CustomerSubscriptionCreateNestedOneWithoutPaymentIntentsInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPaymentIntentsInput, CustomerSubscriptionUncheckedCreateWithoutPaymentIntentsInput>
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPaymentIntentsInput
+    connect?: CustomerSubscriptionWhereUniqueInput
+  }
+
   export type TransactionCreateNestedOneWithoutPaymentIntentInput = {
     create?: XOR<TransactionCreateWithoutPaymentIntentInput, TransactionUncheckedCreateWithoutPaymentIntentInput>
     connectOrCreate?: TransactionCreateOrConnectWithoutPaymentIntentInput
@@ -58078,6 +66591,12 @@ export namespace Prisma {
     create?: XOR<RiskScoreCreateWithoutPaymentIntentInput, RiskScoreUncheckedCreateWithoutPaymentIntentInput>
     connectOrCreate?: RiskScoreCreateOrConnectWithoutPaymentIntentInput
     connect?: RiskScoreWhereUniqueInput
+  }
+
+  export type SubscriptionInvoiceCreateNestedOneWithoutPaymentIntentInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedCreateWithoutPaymentIntentInput>
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutPaymentIntentInput
+    connect?: SubscriptionInvoiceWhereUniqueInput
   }
 
   export type TransactionUncheckedCreateNestedOneWithoutPaymentIntentInput = {
@@ -58092,6 +66611,12 @@ export namespace Prisma {
     connect?: RiskScoreWhereUniqueInput
   }
 
+  export type SubscriptionInvoiceUncheckedCreateNestedOneWithoutPaymentIntentInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedCreateWithoutPaymentIntentInput>
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutPaymentIntentInput
+    connect?: SubscriptionInvoiceWhereUniqueInput
+  }
+
   export type EnumEnvironmentFieldUpdateOperationsInput = {
     set?: $Enums.Environment
   }
@@ -58102,6 +66627,10 @@ export namespace Prisma {
 
   export type NullableEnumPaymentMethodFieldUpdateOperationsInput = {
     set?: $Enums.PaymentMethod | null
+  }
+
+  export type EnumPaymentTypeFieldUpdateOperationsInput = {
+    set?: $Enums.PaymentType
   }
 
   export type MerchantUpdateOneRequiredWithoutPaymentIntentsNestedInput = {
@@ -58120,6 +66649,16 @@ export namespace Prisma {
     delete?: PaymentActorWhereInput | boolean
     connect?: PaymentActorWhereUniqueInput
     update?: XOR<XOR<PaymentActorUpdateToOneWithWhereWithoutPaymentIntentsInput, PaymentActorUpdateWithoutPaymentIntentsInput>, PaymentActorUncheckedUpdateWithoutPaymentIntentsInput>
+  }
+
+  export type CustomerSubscriptionUpdateOneWithoutPaymentIntentsNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPaymentIntentsInput, CustomerSubscriptionUncheckedCreateWithoutPaymentIntentsInput>
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPaymentIntentsInput
+    upsert?: CustomerSubscriptionUpsertWithoutPaymentIntentsInput
+    disconnect?: CustomerSubscriptionWhereInput | boolean
+    delete?: CustomerSubscriptionWhereInput | boolean
+    connect?: CustomerSubscriptionWhereUniqueInput
+    update?: XOR<XOR<CustomerSubscriptionUpdateToOneWithWhereWithoutPaymentIntentsInput, CustomerSubscriptionUpdateWithoutPaymentIntentsInput>, CustomerSubscriptionUncheckedUpdateWithoutPaymentIntentsInput>
   }
 
   export type TransactionUpdateOneWithoutPaymentIntentNestedInput = {
@@ -58142,6 +66681,16 @@ export namespace Prisma {
     update?: XOR<XOR<RiskScoreUpdateToOneWithWhereWithoutPaymentIntentInput, RiskScoreUpdateWithoutPaymentIntentInput>, RiskScoreUncheckedUpdateWithoutPaymentIntentInput>
   }
 
+  export type SubscriptionInvoiceUpdateOneWithoutPaymentIntentNestedInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedCreateWithoutPaymentIntentInput>
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutPaymentIntentInput
+    upsert?: SubscriptionInvoiceUpsertWithoutPaymentIntentInput
+    disconnect?: SubscriptionInvoiceWhereInput | boolean
+    delete?: SubscriptionInvoiceWhereInput | boolean
+    connect?: SubscriptionInvoiceWhereUniqueInput
+    update?: XOR<XOR<SubscriptionInvoiceUpdateToOneWithWhereWithoutPaymentIntentInput, SubscriptionInvoiceUpdateWithoutPaymentIntentInput>, SubscriptionInvoiceUncheckedUpdateWithoutPaymentIntentInput>
+  }
+
   export type TransactionUncheckedUpdateOneWithoutPaymentIntentNestedInput = {
     create?: XOR<TransactionCreateWithoutPaymentIntentInput, TransactionUncheckedCreateWithoutPaymentIntentInput>
     connectOrCreate?: TransactionCreateOrConnectWithoutPaymentIntentInput
@@ -58160,6 +66709,286 @@ export namespace Prisma {
     delete?: RiskScoreWhereInput | boolean
     connect?: RiskScoreWhereUniqueInput
     update?: XOR<XOR<RiskScoreUpdateToOneWithWhereWithoutPaymentIntentInput, RiskScoreUpdateWithoutPaymentIntentInput>, RiskScoreUncheckedUpdateWithoutPaymentIntentInput>
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateOneWithoutPaymentIntentNestedInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedCreateWithoutPaymentIntentInput>
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutPaymentIntentInput
+    upsert?: SubscriptionInvoiceUpsertWithoutPaymentIntentInput
+    disconnect?: SubscriptionInvoiceWhereInput | boolean
+    delete?: SubscriptionInvoiceWhereInput | boolean
+    connect?: SubscriptionInvoiceWhereUniqueInput
+    update?: XOR<XOR<SubscriptionInvoiceUpdateToOneWithWhereWithoutPaymentIntentInput, SubscriptionInvoiceUpdateWithoutPaymentIntentInput>, SubscriptionInvoiceUncheckedUpdateWithoutPaymentIntentInput>
+  }
+
+  export type SubscriptionPlanCreateNestedOneWithoutSubscriptionsInput = {
+    create?: XOR<SubscriptionPlanCreateWithoutSubscriptionsInput, SubscriptionPlanUncheckedCreateWithoutSubscriptionsInput>
+    connectOrCreate?: SubscriptionPlanCreateOrConnectWithoutSubscriptionsInput
+    connect?: SubscriptionPlanWhereUniqueInput
+  }
+
+  export type MerchantCreateNestedOneWithoutSubscriptionsInput = {
+    create?: XOR<MerchantCreateWithoutSubscriptionsInput, MerchantUncheckedCreateWithoutSubscriptionsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutSubscriptionsInput
+    connect?: MerchantWhereUniqueInput
+  }
+
+  export type PaymentActorCreateNestedOneWithoutSubscriptionsInput = {
+    create?: XOR<PaymentActorCreateWithoutSubscriptionsInput, PaymentActorUncheckedCreateWithoutSubscriptionsInput>
+    connectOrCreate?: PaymentActorCreateOrConnectWithoutSubscriptionsInput
+    connect?: PaymentActorWhereUniqueInput
+  }
+
+  export type SubscriptionInvoiceCreateNestedManyWithoutSubscriptionInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput> | SubscriptionInvoiceCreateWithoutSubscriptionInput[] | SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput | SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput[]
+    createMany?: SubscriptionInvoiceCreateManySubscriptionInputEnvelope
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+  }
+
+  export type PaymentIntentCreateNestedManyWithoutSubscriptionInput = {
+    create?: XOR<PaymentIntentCreateWithoutSubscriptionInput, PaymentIntentUncheckedCreateWithoutSubscriptionInput> | PaymentIntentCreateWithoutSubscriptionInput[] | PaymentIntentUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: PaymentIntentCreateOrConnectWithoutSubscriptionInput | PaymentIntentCreateOrConnectWithoutSubscriptionInput[]
+    createMany?: PaymentIntentCreateManySubscriptionInputEnvelope
+    connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+  }
+
+  export type SubscriptionInvoiceUncheckedCreateNestedManyWithoutSubscriptionInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput> | SubscriptionInvoiceCreateWithoutSubscriptionInput[] | SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput | SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput[]
+    createMany?: SubscriptionInvoiceCreateManySubscriptionInputEnvelope
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+  }
+
+  export type PaymentIntentUncheckedCreateNestedManyWithoutSubscriptionInput = {
+    create?: XOR<PaymentIntentCreateWithoutSubscriptionInput, PaymentIntentUncheckedCreateWithoutSubscriptionInput> | PaymentIntentCreateWithoutSubscriptionInput[] | PaymentIntentUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: PaymentIntentCreateOrConnectWithoutSubscriptionInput | PaymentIntentCreateOrConnectWithoutSubscriptionInput[]
+    createMany?: PaymentIntentCreateManySubscriptionInputEnvelope
+    connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+  }
+
+  export type EnumBillingIntervalFieldUpdateOperationsInput = {
+    set?: $Enums.BillingInterval
+  }
+
+  export type EnumSubscriptionStatusFieldUpdateOperationsInput = {
+    set?: $Enums.SubscriptionStatus
+  }
+
+  export type SubscriptionPlanUpdateOneRequiredWithoutSubscriptionsNestedInput = {
+    create?: XOR<SubscriptionPlanCreateWithoutSubscriptionsInput, SubscriptionPlanUncheckedCreateWithoutSubscriptionsInput>
+    connectOrCreate?: SubscriptionPlanCreateOrConnectWithoutSubscriptionsInput
+    upsert?: SubscriptionPlanUpsertWithoutSubscriptionsInput
+    connect?: SubscriptionPlanWhereUniqueInput
+    update?: XOR<XOR<SubscriptionPlanUpdateToOneWithWhereWithoutSubscriptionsInput, SubscriptionPlanUpdateWithoutSubscriptionsInput>, SubscriptionPlanUncheckedUpdateWithoutSubscriptionsInput>
+  }
+
+  export type MerchantUpdateOneRequiredWithoutSubscriptionsNestedInput = {
+    create?: XOR<MerchantCreateWithoutSubscriptionsInput, MerchantUncheckedCreateWithoutSubscriptionsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutSubscriptionsInput
+    upsert?: MerchantUpsertWithoutSubscriptionsInput
+    connect?: MerchantWhereUniqueInput
+    update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutSubscriptionsInput, MerchantUpdateWithoutSubscriptionsInput>, MerchantUncheckedUpdateWithoutSubscriptionsInput>
+  }
+
+  export type PaymentActorUpdateOneWithoutSubscriptionsNestedInput = {
+    create?: XOR<PaymentActorCreateWithoutSubscriptionsInput, PaymentActorUncheckedCreateWithoutSubscriptionsInput>
+    connectOrCreate?: PaymentActorCreateOrConnectWithoutSubscriptionsInput
+    upsert?: PaymentActorUpsertWithoutSubscriptionsInput
+    disconnect?: PaymentActorWhereInput | boolean
+    delete?: PaymentActorWhereInput | boolean
+    connect?: PaymentActorWhereUniqueInput
+    update?: XOR<XOR<PaymentActorUpdateToOneWithWhereWithoutSubscriptionsInput, PaymentActorUpdateWithoutSubscriptionsInput>, PaymentActorUncheckedUpdateWithoutSubscriptionsInput>
+  }
+
+  export type SubscriptionInvoiceUpdateManyWithoutSubscriptionNestedInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput> | SubscriptionInvoiceCreateWithoutSubscriptionInput[] | SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput | SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput[]
+    upsert?: SubscriptionInvoiceUpsertWithWhereUniqueWithoutSubscriptionInput | SubscriptionInvoiceUpsertWithWhereUniqueWithoutSubscriptionInput[]
+    createMany?: SubscriptionInvoiceCreateManySubscriptionInputEnvelope
+    set?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    disconnect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    delete?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    update?: SubscriptionInvoiceUpdateWithWhereUniqueWithoutSubscriptionInput | SubscriptionInvoiceUpdateWithWhereUniqueWithoutSubscriptionInput[]
+    updateMany?: SubscriptionInvoiceUpdateManyWithWhereWithoutSubscriptionInput | SubscriptionInvoiceUpdateManyWithWhereWithoutSubscriptionInput[]
+    deleteMany?: SubscriptionInvoiceScalarWhereInput | SubscriptionInvoiceScalarWhereInput[]
+  }
+
+  export type PaymentIntentUpdateManyWithoutSubscriptionNestedInput = {
+    create?: XOR<PaymentIntentCreateWithoutSubscriptionInput, PaymentIntentUncheckedCreateWithoutSubscriptionInput> | PaymentIntentCreateWithoutSubscriptionInput[] | PaymentIntentUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: PaymentIntentCreateOrConnectWithoutSubscriptionInput | PaymentIntentCreateOrConnectWithoutSubscriptionInput[]
+    upsert?: PaymentIntentUpsertWithWhereUniqueWithoutSubscriptionInput | PaymentIntentUpsertWithWhereUniqueWithoutSubscriptionInput[]
+    createMany?: PaymentIntentCreateManySubscriptionInputEnvelope
+    set?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    disconnect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    delete?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    update?: PaymentIntentUpdateWithWhereUniqueWithoutSubscriptionInput | PaymentIntentUpdateWithWhereUniqueWithoutSubscriptionInput[]
+    updateMany?: PaymentIntentUpdateManyWithWhereWithoutSubscriptionInput | PaymentIntentUpdateManyWithWhereWithoutSubscriptionInput[]
+    deleteMany?: PaymentIntentScalarWhereInput | PaymentIntentScalarWhereInput[]
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionNestedInput = {
+    create?: XOR<SubscriptionInvoiceCreateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput> | SubscriptionInvoiceCreateWithoutSubscriptionInput[] | SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput | SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput[]
+    upsert?: SubscriptionInvoiceUpsertWithWhereUniqueWithoutSubscriptionInput | SubscriptionInvoiceUpsertWithWhereUniqueWithoutSubscriptionInput[]
+    createMany?: SubscriptionInvoiceCreateManySubscriptionInputEnvelope
+    set?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    disconnect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    delete?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    connect?: SubscriptionInvoiceWhereUniqueInput | SubscriptionInvoiceWhereUniqueInput[]
+    update?: SubscriptionInvoiceUpdateWithWhereUniqueWithoutSubscriptionInput | SubscriptionInvoiceUpdateWithWhereUniqueWithoutSubscriptionInput[]
+    updateMany?: SubscriptionInvoiceUpdateManyWithWhereWithoutSubscriptionInput | SubscriptionInvoiceUpdateManyWithWhereWithoutSubscriptionInput[]
+    deleteMany?: SubscriptionInvoiceScalarWhereInput | SubscriptionInvoiceScalarWhereInput[]
+  }
+
+  export type PaymentIntentUncheckedUpdateManyWithoutSubscriptionNestedInput = {
+    create?: XOR<PaymentIntentCreateWithoutSubscriptionInput, PaymentIntentUncheckedCreateWithoutSubscriptionInput> | PaymentIntentCreateWithoutSubscriptionInput[] | PaymentIntentUncheckedCreateWithoutSubscriptionInput[]
+    connectOrCreate?: PaymentIntentCreateOrConnectWithoutSubscriptionInput | PaymentIntentCreateOrConnectWithoutSubscriptionInput[]
+    upsert?: PaymentIntentUpsertWithWhereUniqueWithoutSubscriptionInput | PaymentIntentUpsertWithWhereUniqueWithoutSubscriptionInput[]
+    createMany?: PaymentIntentCreateManySubscriptionInputEnvelope
+    set?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    disconnect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    delete?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    connect?: PaymentIntentWhereUniqueInput | PaymentIntentWhereUniqueInput[]
+    update?: PaymentIntentUpdateWithWhereUniqueWithoutSubscriptionInput | PaymentIntentUpdateWithWhereUniqueWithoutSubscriptionInput[]
+    updateMany?: PaymentIntentUpdateManyWithWhereWithoutSubscriptionInput | PaymentIntentUpdateManyWithWhereWithoutSubscriptionInput[]
+    deleteMany?: PaymentIntentScalarWhereInput | PaymentIntentScalarWhereInput[]
+  }
+
+  export type MerchantCreateNestedOneWithoutInvoiceInput = {
+    create?: XOR<MerchantCreateWithoutInvoiceInput, MerchantUncheckedCreateWithoutInvoiceInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutInvoiceInput
+    connect?: MerchantWhereUniqueInput
+  }
+
+  export type CustomerSubscriptionCreateNestedOneWithoutInvoicesInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutInvoicesInput, CustomerSubscriptionUncheckedCreateWithoutInvoicesInput>
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutInvoicesInput
+    connect?: CustomerSubscriptionWhereUniqueInput
+  }
+
+  export type PaymentIntentCreateNestedOneWithoutInvoiceInput = {
+    create?: XOR<PaymentIntentCreateWithoutInvoiceInput, PaymentIntentUncheckedCreateWithoutInvoiceInput>
+    connectOrCreate?: PaymentIntentCreateOrConnectWithoutInvoiceInput
+    connect?: PaymentIntentWhereUniqueInput
+  }
+
+  export type EnumInvoiceStatusFieldUpdateOperationsInput = {
+    set?: $Enums.InvoiceStatus
+  }
+
+  export type MerchantUpdateOneRequiredWithoutInvoiceNestedInput = {
+    create?: XOR<MerchantCreateWithoutInvoiceInput, MerchantUncheckedCreateWithoutInvoiceInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutInvoiceInput
+    upsert?: MerchantUpsertWithoutInvoiceInput
+    connect?: MerchantWhereUniqueInput
+    update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutInvoiceInput, MerchantUpdateWithoutInvoiceInput>, MerchantUncheckedUpdateWithoutInvoiceInput>
+  }
+
+  export type CustomerSubscriptionUpdateOneRequiredWithoutInvoicesNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutInvoicesInput, CustomerSubscriptionUncheckedCreateWithoutInvoicesInput>
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutInvoicesInput
+    upsert?: CustomerSubscriptionUpsertWithoutInvoicesInput
+    connect?: CustomerSubscriptionWhereUniqueInput
+    update?: XOR<XOR<CustomerSubscriptionUpdateToOneWithWhereWithoutInvoicesInput, CustomerSubscriptionUpdateWithoutInvoicesInput>, CustomerSubscriptionUncheckedUpdateWithoutInvoicesInput>
+  }
+
+  export type PaymentIntentUpdateOneWithoutInvoiceNestedInput = {
+    create?: XOR<PaymentIntentCreateWithoutInvoiceInput, PaymentIntentUncheckedCreateWithoutInvoiceInput>
+    connectOrCreate?: PaymentIntentCreateOrConnectWithoutInvoiceInput
+    upsert?: PaymentIntentUpsertWithoutInvoiceInput
+    disconnect?: PaymentIntentWhereInput | boolean
+    delete?: PaymentIntentWhereInput | boolean
+    connect?: PaymentIntentWhereUniqueInput
+    update?: XOR<XOR<PaymentIntentUpdateToOneWithWhereWithoutInvoiceInput, PaymentIntentUpdateWithoutInvoiceInput>, PaymentIntentUncheckedUpdateWithoutInvoiceInput>
+  }
+
+  export type SubscriptionPlanCreatefeaturesInput = {
+    set: string[]
+  }
+
+  export type SubscriptionPlanCreatewebhookEventsInput = {
+    set: string[]
+  }
+
+  export type MerchantCreateNestedOneWithoutSubscriptionPlanInput = {
+    create?: XOR<MerchantCreateWithoutSubscriptionPlanInput, MerchantUncheckedCreateWithoutSubscriptionPlanInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutSubscriptionPlanInput
+    connect?: MerchantWhereUniqueInput
+  }
+
+  export type CustomerSubscriptionCreateNestedManyWithoutPlanInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPlanInput, CustomerSubscriptionUncheckedCreateWithoutPlanInput> | CustomerSubscriptionCreateWithoutPlanInput[] | CustomerSubscriptionUncheckedCreateWithoutPlanInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPlanInput | CustomerSubscriptionCreateOrConnectWithoutPlanInput[]
+    createMany?: CustomerSubscriptionCreateManyPlanInputEnvelope
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+  }
+
+  export type CustomerSubscriptionUncheckedCreateNestedManyWithoutPlanInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPlanInput, CustomerSubscriptionUncheckedCreateWithoutPlanInput> | CustomerSubscriptionCreateWithoutPlanInput[] | CustomerSubscriptionUncheckedCreateWithoutPlanInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPlanInput | CustomerSubscriptionCreateOrConnectWithoutPlanInput[]
+    createMany?: CustomerSubscriptionCreateManyPlanInputEnvelope
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+  }
+
+  export type NullableIntFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type SubscriptionPlanUpdatefeaturesInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type EnumSubscriptionPlanStatusFieldUpdateOperationsInput = {
+    set?: $Enums.SubscriptionPlanStatus
+  }
+
+  export type SubscriptionPlanUpdatewebhookEventsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type MerchantUpdateOneRequiredWithoutSubscriptionPlanNestedInput = {
+    create?: XOR<MerchantCreateWithoutSubscriptionPlanInput, MerchantUncheckedCreateWithoutSubscriptionPlanInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutSubscriptionPlanInput
+    upsert?: MerchantUpsertWithoutSubscriptionPlanInput
+    connect?: MerchantWhereUniqueInput
+    update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutSubscriptionPlanInput, MerchantUpdateWithoutSubscriptionPlanInput>, MerchantUncheckedUpdateWithoutSubscriptionPlanInput>
+  }
+
+  export type CustomerSubscriptionUpdateManyWithoutPlanNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPlanInput, CustomerSubscriptionUncheckedCreateWithoutPlanInput> | CustomerSubscriptionCreateWithoutPlanInput[] | CustomerSubscriptionUncheckedCreateWithoutPlanInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPlanInput | CustomerSubscriptionCreateOrConnectWithoutPlanInput[]
+    upsert?: CustomerSubscriptionUpsertWithWhereUniqueWithoutPlanInput | CustomerSubscriptionUpsertWithWhereUniqueWithoutPlanInput[]
+    createMany?: CustomerSubscriptionCreateManyPlanInputEnvelope
+    set?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    disconnect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    delete?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    update?: CustomerSubscriptionUpdateWithWhereUniqueWithoutPlanInput | CustomerSubscriptionUpdateWithWhereUniqueWithoutPlanInput[]
+    updateMany?: CustomerSubscriptionUpdateManyWithWhereWithoutPlanInput | CustomerSubscriptionUpdateManyWithWhereWithoutPlanInput[]
+    deleteMany?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateManyWithoutPlanNestedInput = {
+    create?: XOR<CustomerSubscriptionCreateWithoutPlanInput, CustomerSubscriptionUncheckedCreateWithoutPlanInput> | CustomerSubscriptionCreateWithoutPlanInput[] | CustomerSubscriptionUncheckedCreateWithoutPlanInput[]
+    connectOrCreate?: CustomerSubscriptionCreateOrConnectWithoutPlanInput | CustomerSubscriptionCreateOrConnectWithoutPlanInput[]
+    upsert?: CustomerSubscriptionUpsertWithWhereUniqueWithoutPlanInput | CustomerSubscriptionUpsertWithWhereUniqueWithoutPlanInput[]
+    createMany?: CustomerSubscriptionCreateManyPlanInputEnvelope
+    set?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    disconnect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    delete?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    connect?: CustomerSubscriptionWhereUniqueInput | CustomerSubscriptionWhereUniqueInput[]
+    update?: CustomerSubscriptionUpdateWithWhereUniqueWithoutPlanInput | CustomerSubscriptionUpdateWithWhereUniqueWithoutPlanInput[]
+    updateMany?: CustomerSubscriptionUpdateManyWithWhereWithoutPlanInput | CustomerSubscriptionUpdateManyWithWhereWithoutPlanInput[]
+    deleteMany?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
   }
 
   export type PaymentIntentCreateNestedOneWithoutTransactionInput = {
@@ -58230,14 +67059,6 @@ export namespace Prisma {
 
   export type NullableBoolFieldUpdateOperationsInput = {
     set?: boolean | null
-  }
-
-  export type NullableIntFieldUpdateOperationsInput = {
-    set?: number | null
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
   }
 
   export type NullableEnumRiskLevelFieldUpdateOperationsInput = {
@@ -58829,6 +67650,13 @@ export namespace Prisma {
     not?: NestedEnumMerchantTierFilter<$PrismaModel> | $Enums.MerchantTier
   }
 
+  export type NestedEnumMerchantTierNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.MerchantTier | EnumMerchantTierFieldRefInput<$PrismaModel> | null
+    in?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumMerchantTierNullableFilter<$PrismaModel> | $Enums.MerchantTier | null
+  }
+
   export type NestedDecimalNullableFilter<$PrismaModel = never> = {
     equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel> | null
     in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
@@ -58874,6 +67702,16 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumMerchantTierFilter<$PrismaModel>
     _max?: NestedEnumMerchantTierFilter<$PrismaModel>
+  }
+
+  export type NestedEnumMerchantTierNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.MerchantTier | EnumMerchantTierFieldRefInput<$PrismaModel> | null
+    in?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.MerchantTier[] | ListEnumMerchantTierFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumMerchantTierNullableWithAggregatesFilter<$PrismaModel> | $Enums.MerchantTier | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumMerchantTierNullableFilter<$PrismaModel>
+    _max?: NestedEnumMerchantTierNullableFilter<$PrismaModel>
   }
 
   export type NestedDecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -58973,6 +67811,13 @@ export namespace Prisma {
     notIn?: $Enums.PaymentMethod[] | ListEnumPaymentMethodFieldRefInput<$PrismaModel> | null
     not?: NestedEnumPaymentMethodNullableFilter<$PrismaModel> | $Enums.PaymentMethod | null
   }
+
+  export type NestedEnumPaymentTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentType | EnumPaymentTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentTypeFilter<$PrismaModel> | $Enums.PaymentType
+  }
   export type NestedJsonNullableFilter<$PrismaModel = never> =
     | PatchUndefined<
         Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
@@ -59025,6 +67870,100 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedEnumPaymentMethodNullableFilter<$PrismaModel>
     _max?: NestedEnumPaymentMethodNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumPaymentTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentType | EnumPaymentTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentType[] | ListEnumPaymentTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentTypeWithAggregatesFilter<$PrismaModel> | $Enums.PaymentType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentTypeFilter<$PrismaModel>
+    _max?: NestedEnumPaymentTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumBillingIntervalFilter<$PrismaModel = never> = {
+    equals?: $Enums.BillingInterval | EnumBillingIntervalFieldRefInput<$PrismaModel>
+    in?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    notIn?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    not?: NestedEnumBillingIntervalFilter<$PrismaModel> | $Enums.BillingInterval
+  }
+
+  export type NestedEnumSubscriptionStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionStatus | EnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionStatusFilter<$PrismaModel> | $Enums.SubscriptionStatus
+  }
+
+  export type NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.BillingInterval | EnumBillingIntervalFieldRefInput<$PrismaModel>
+    in?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    notIn?: $Enums.BillingInterval[] | ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+    not?: NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel> | $Enums.BillingInterval
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumBillingIntervalFilter<$PrismaModel>
+    _max?: NestedEnumBillingIntervalFilter<$PrismaModel>
+  }
+
+  export type NestedEnumSubscriptionStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionStatus | EnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionStatus[] | ListEnumSubscriptionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionStatusWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumSubscriptionStatusFilter<$PrismaModel>
+    _max?: NestedEnumSubscriptionStatusFilter<$PrismaModel>
+  }
+
+  export type NestedEnumInvoiceStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.InvoiceStatus | EnumInvoiceStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumInvoiceStatusFilter<$PrismaModel> | $Enums.InvoiceStatus
+  }
+
+  export type NestedEnumInvoiceStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.InvoiceStatus | EnumInvoiceStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.InvoiceStatus[] | ListEnumInvoiceStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumInvoiceStatusWithAggregatesFilter<$PrismaModel> | $Enums.InvoiceStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumInvoiceStatusFilter<$PrismaModel>
+    _max?: NestedEnumInvoiceStatusFilter<$PrismaModel>
+  }
+
+  export type NestedEnumSubscriptionPlanStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionPlanStatus | EnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionPlanStatusFilter<$PrismaModel> | $Enums.SubscriptionPlanStatus
+  }
+
+  export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumSubscriptionPlanStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.SubscriptionPlanStatus | EnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.SubscriptionPlanStatus[] | ListEnumSubscriptionPlanStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumSubscriptionPlanStatusWithAggregatesFilter<$PrismaModel> | $Enums.SubscriptionPlanStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumSubscriptionPlanStatusFilter<$PrismaModel>
+    _max?: NestedEnumSubscriptionPlanStatusFilter<$PrismaModel>
   }
 
   export type NestedEnumCurrencyNullableFilter<$PrismaModel = never> = {
@@ -59096,22 +68035,6 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedBoolNullableFilter<$PrismaModel>
     _max?: NestedBoolNullableFilter<$PrismaModel>
-  }
-
-  export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _avg?: NestedFloatNullableFilter<$PrismaModel>
-    _sum?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedIntNullableFilter<$PrismaModel>
-    _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
   export type NestedEnumRiskLevelNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -59496,6 +68419,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -59503,12 +68434,16 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutUserInput = {
@@ -59544,6 +68479,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -59551,12 +68494,16 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutUserInput = {
@@ -59763,6 +68710,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -59770,12 +68725,16 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutUserInput = {
@@ -59811,6 +68770,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -59818,12 +68785,16 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type CustomerUpsertWithoutUserInput = {
@@ -60694,6 +69665,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentCreateNestedManyWithoutPaymentActorInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutPaymentActorInput
     riskScores?: RiskScoreCreateNestedManyWithoutPaymentActorInput
   }
 
@@ -60716,6 +69688,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutPaymentActorInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutPaymentActorInput
     riskScores?: RiskScoreUncheckedCreateNestedManyWithoutPaymentActorInput
   }
 
@@ -60777,6 +69750,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUpdateManyWithoutPaymentActorNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutPaymentActorNestedInput
     riskScores?: RiskScoreUpdateManyWithoutPaymentActorNestedInput
   }
 
@@ -60799,6 +69773,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutPaymentActorNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutPaymentActorNestedInput
     riskScores?: RiskScoreUncheckedUpdateManyWithoutPaymentActorNestedInput
   }
 
@@ -60944,6 +69919,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -60961,6 +69937,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookCreateNestedManyWithoutTransactionInput
@@ -60982,6 +69959,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -60999,6 +69977,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
@@ -61024,15 +70003,22 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     paymentActor?: PaymentActorCreateNestedOneWithoutPaymentIntentsInput
+    subscription?: CustomerSubscriptionCreateNestedOneWithoutPaymentIntentsInput
     transaction?: TransactionCreateNestedOneWithoutPaymentIntentInput
     riskScore?: RiskScoreCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentUncheckedCreateWithoutMerchantInput = {
@@ -61046,14 +70032,21 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     transaction?: TransactionUncheckedCreateNestedOneWithoutPaymentIntentInput
     riskScore?: RiskScoreUncheckedCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentCreateOrConnectWithoutMerchantInput = {
@@ -61066,6 +70059,136 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type CustomerSubscriptionCreateWithoutMerchantInput = {
+    id?: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    plan: SubscriptionPlanCreateNestedOneWithoutSubscriptionsInput
+    paymentActor?: PaymentActorCreateNestedOneWithoutSubscriptionsInput
+    invoices?: SubscriptionInvoiceCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionUncheckedCreateWithoutMerchantInput = {
+    id?: string
+    planId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    invoices?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionCreateOrConnectWithoutMerchantInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    create: XOR<CustomerSubscriptionCreateWithoutMerchantInput, CustomerSubscriptionUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type CustomerSubscriptionCreateManyMerchantInputEnvelope = {
+    data: CustomerSubscriptionCreateManyMerchantInput | CustomerSubscriptionCreateManyMerchantInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SubscriptionPlanCreateWithoutMerchantInput = {
+    id?: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutPlanInput
+  }
+
+  export type SubscriptionPlanUncheckedCreateWithoutMerchantInput = {
+    id?: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutPlanInput
+  }
+
+  export type SubscriptionPlanCreateOrConnectWithoutMerchantInput = {
+    where: SubscriptionPlanWhereUniqueInput
+    create: XOR<SubscriptionPlanCreateWithoutMerchantInput, SubscriptionPlanUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type SubscriptionPlanCreateManyMerchantInputEnvelope = {
+    data: SubscriptionPlanCreateManyMerchantInput | SubscriptionPlanCreateManyMerchantInput[]
+    skipDuplicates?: boolean
+  }
+
   export type RefundCreateWithoutMerchantInput = {
     id?: string
     amount: Decimal | DecimalJsLike | number | string
@@ -61073,6 +70196,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
     transaction: TransactionCreateNestedOneWithoutRefundsInput
@@ -61086,6 +70210,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
   }
@@ -61274,6 +70399,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
     transaction: TransactionCreateNestedOneWithoutDisputeInput
@@ -61286,6 +70412,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -61297,6 +70424,74 @@ export namespace Prisma {
 
   export type DisputeCreateManyMerchantInputEnvelope = {
     data: DisputeCreateManyMerchantInput | DisputeCreateManyMerchantInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MerchantDocumentCreateWithoutMerchantInput = {
+    id?: string
+    url: string
+    purpose: string
+    uploadedAt?: Date | string
+  }
+
+  export type MerchantDocumentUncheckedCreateWithoutMerchantInput = {
+    id?: string
+    url: string
+    purpose: string
+    uploadedAt?: Date | string
+  }
+
+  export type MerchantDocumentCreateOrConnectWithoutMerchantInput = {
+    where: MerchantDocumentWhereUniqueInput
+    create: XOR<MerchantDocumentCreateWithoutMerchantInput, MerchantDocumentUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type MerchantDocumentCreateManyMerchantInputEnvelope = {
+    data: MerchantDocumentCreateManyMerchantInput | MerchantDocumentCreateManyMerchantInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SubscriptionInvoiceCreateWithoutMerchantInput = {
+    id?: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    subscription: CustomerSubscriptionCreateNestedOneWithoutInvoicesInput
+    paymentIntent?: PaymentIntentCreateNestedOneWithoutInvoiceInput
+  }
+
+  export type SubscriptionInvoiceUncheckedCreateWithoutMerchantInput = {
+    id?: string
+    subscriptionId: string
+    paymentIntentId?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionInvoiceCreateOrConnectWithoutMerchantInput = {
+    where: SubscriptionInvoiceWhereUniqueInput
+    create: XOR<SubscriptionInvoiceCreateWithoutMerchantInput, SubscriptionInvoiceUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type SubscriptionInvoiceCreateManyMerchantInputEnvelope = {
+    data: SubscriptionInvoiceCreateManyMerchantInput | SubscriptionInvoiceCreateManyMerchantInput[]
     skipDuplicates?: boolean
   }
 
@@ -61372,6 +70567,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"Transaction"> | $Enums.Environment
     status?: EnumTransactionStatusFilter<"Transaction"> | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFilter<"Transaction"> | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFilter<"Transaction"> | $Enums.PaymentType
     cardLast4?: StringNullableFilter<"Transaction"> | string | null
     cardBrand?: StringNullableFilter<"Transaction"> | string | null
     cardToken?: StringNullableFilter<"Transaction"> | string | null
@@ -61389,6 +70585,7 @@ export namespace Prisma {
     userAgent?: StringNullableFilter<"Transaction"> | string | null
     createdAt?: DateTimeFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableFilter<"Transaction"> | Date | string | null
+    stripeChargeId?: StringNullableFilter<"Transaction"> | string | null
   }
 
   export type PaymentIntentUpsertWithWhereUniqueWithoutMerchantInput = {
@@ -61422,12 +70619,110 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"PaymentIntent"> | $Enums.Environment
     status?: EnumPaymentIntentStatusFilter<"PaymentIntent"> | $Enums.PaymentIntentStatus
     paymentMethod?: EnumPaymentMethodNullableFilter<"PaymentIntent"> | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFilter<"PaymentIntent"> | $Enums.PaymentType
+    subscriptionId?: StringNullableFilter<"PaymentIntent"> | string | null
+    stripePaymentIntentId?: StringNullableFilter<"PaymentIntent"> | string | null
+    stripeClientSecret?: StringNullableFilter<"PaymentIntent"> | string | null
+    riskSnapshot?: JsonNullableFilter<"PaymentIntent">
     expiresAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     processingStartedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     capturedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
     createdAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     cancelledAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
+    isInitialSubscriptionPayment?: BoolFilter<"PaymentIntent"> | boolean
+  }
+
+  export type CustomerSubscriptionUpsertWithWhereUniqueWithoutMerchantInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    update: XOR<CustomerSubscriptionUpdateWithoutMerchantInput, CustomerSubscriptionUncheckedUpdateWithoutMerchantInput>
+    create: XOR<CustomerSubscriptionCreateWithoutMerchantInput, CustomerSubscriptionUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type CustomerSubscriptionUpdateWithWhereUniqueWithoutMerchantInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    data: XOR<CustomerSubscriptionUpdateWithoutMerchantInput, CustomerSubscriptionUncheckedUpdateWithoutMerchantInput>
+  }
+
+  export type CustomerSubscriptionUpdateManyWithWhereWithoutMerchantInput = {
+    where: CustomerSubscriptionScalarWhereInput
+    data: XOR<CustomerSubscriptionUpdateManyMutationInput, CustomerSubscriptionUncheckedUpdateManyWithoutMerchantInput>
+  }
+
+  export type CustomerSubscriptionScalarWhereInput = {
+    AND?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
+    OR?: CustomerSubscriptionScalarWhereInput[]
+    NOT?: CustomerSubscriptionScalarWhereInput | CustomerSubscriptionScalarWhereInput[]
+    id?: StringFilter<"CustomerSubscription"> | string
+    planId?: StringFilter<"CustomerSubscription"> | string
+    merchantId?: StringFilter<"CustomerSubscription"> | string
+    paymentActorId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    customerRef?: StringNullableFilter<"CustomerSubscription"> | string | null
+    amount?: DecimalFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"CustomerSubscription"> | $Enums.Currency
+    interval?: EnumBillingIntervalFilter<"CustomerSubscription"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentFilter<"CustomerSubscription"> | $Enums.Environment
+    stripeCustomerId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    stripePaymentMethodId?: StringNullableFilter<"CustomerSubscription"> | string | null
+    status?: EnumSubscriptionStatusFilter<"CustomerSubscription"> | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    nextBillingDate?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    trialStartDate?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    trialEndDate?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    cancelAtPeriodEnd?: BoolFilter<"CustomerSubscription"> | boolean
+    canceledAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    endedAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    failedPaymentCount?: IntFilter<"CustomerSubscription"> | number
+    maxRetries?: IntFilter<"CustomerSubscription"> | number
+    lastRetryAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    nextRetryAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    metadata?: JsonNullableFilter<"CustomerSubscription">
+    pausedAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    pausedReason?: StringNullableFilter<"CustomerSubscription"> | string | null
+    pauseResumesAt?: DateTimeNullableFilter<"CustomerSubscription"> | Date | string | null
+    createdAt?: DateTimeFilter<"CustomerSubscription"> | Date | string
+    updatedAt?: DateTimeFilter<"CustomerSubscription"> | Date | string
+  }
+
+  export type SubscriptionPlanUpsertWithWhereUniqueWithoutMerchantInput = {
+    where: SubscriptionPlanWhereUniqueInput
+    update: XOR<SubscriptionPlanUpdateWithoutMerchantInput, SubscriptionPlanUncheckedUpdateWithoutMerchantInput>
+    create: XOR<SubscriptionPlanCreateWithoutMerchantInput, SubscriptionPlanUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type SubscriptionPlanUpdateWithWhereUniqueWithoutMerchantInput = {
+    where: SubscriptionPlanWhereUniqueInput
+    data: XOR<SubscriptionPlanUpdateWithoutMerchantInput, SubscriptionPlanUncheckedUpdateWithoutMerchantInput>
+  }
+
+  export type SubscriptionPlanUpdateManyWithWhereWithoutMerchantInput = {
+    where: SubscriptionPlanScalarWhereInput
+    data: XOR<SubscriptionPlanUpdateManyMutationInput, SubscriptionPlanUncheckedUpdateManyWithoutMerchantInput>
+  }
+
+  export type SubscriptionPlanScalarWhereInput = {
+    AND?: SubscriptionPlanScalarWhereInput | SubscriptionPlanScalarWhereInput[]
+    OR?: SubscriptionPlanScalarWhereInput[]
+    NOT?: SubscriptionPlanScalarWhereInput | SubscriptionPlanScalarWhereInput[]
+    id?: StringFilter<"SubscriptionPlan"> | string
+    merchantId?: StringFilter<"SubscriptionPlan"> | string
+    name?: StringFilter<"SubscriptionPlan"> | string
+    description?: StringNullableFilter<"SubscriptionPlan"> | string | null
+    amount?: DecimalFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"SubscriptionPlan"> | $Enums.Currency
+    interval?: EnumBillingIntervalFilter<"SubscriptionPlan"> | $Enums.BillingInterval
+    environment?: EnumEnvironmentFilter<"SubscriptionPlan"> | $Enums.Environment
+    setupFee?: DecimalNullableFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: IntNullableFilter<"SubscriptionPlan"> | number | null
+    features?: StringNullableListFilter<"SubscriptionPlan">
+    metadata?: JsonNullableFilter<"SubscriptionPlan">
+    status?: EnumSubscriptionPlanStatusFilter<"SubscriptionPlan"> | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: IntNullableFilter<"SubscriptionPlan"> | number | null
+    maxAmount?: DecimalNullableFilter<"SubscriptionPlan"> | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: StringNullableFilter<"SubscriptionPlan"> | string | null
+    webhookEvents?: StringNullableListFilter<"SubscriptionPlan">
+    createdAt?: DateTimeFilter<"SubscriptionPlan"> | Date | string
+    updatedAt?: DateTimeFilter<"SubscriptionPlan"> | Date | string
   }
 
   export type RefundUpsertWithWhereUniqueWithoutMerchantInput = {
@@ -61458,6 +70753,7 @@ export namespace Prisma {
     notes?: StringNullableFilter<"Refund"> | string | null
     environment?: EnumEnvironmentFilter<"Refund"> | $Enums.Environment
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
+    stripeRefundId?: StringNullableFilter<"Refund"> | string | null
     processedAt?: DateTimeNullableFilter<"Refund"> | Date | string | null
     createdAt?: DateTimeFilter<"Refund"> | Date | string
   }
@@ -61633,8 +70929,73 @@ export namespace Prisma {
     reason?: StringFilter<"Dispute"> | string
     environment?: EnumEnvironmentFilter<"Dispute"> | $Enums.Environment
     status?: EnumDisputeStatusFilter<"Dispute"> | $Enums.DisputeStatus
+    stripeDisputeId?: StringNullableFilter<"Dispute"> | string | null
     createdAt?: DateTimeFilter<"Dispute"> | Date | string
     resolvedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
+  }
+
+  export type MerchantDocumentUpsertWithWhereUniqueWithoutMerchantInput = {
+    where: MerchantDocumentWhereUniqueInput
+    update: XOR<MerchantDocumentUpdateWithoutMerchantInput, MerchantDocumentUncheckedUpdateWithoutMerchantInput>
+    create: XOR<MerchantDocumentCreateWithoutMerchantInput, MerchantDocumentUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type MerchantDocumentUpdateWithWhereUniqueWithoutMerchantInput = {
+    where: MerchantDocumentWhereUniqueInput
+    data: XOR<MerchantDocumentUpdateWithoutMerchantInput, MerchantDocumentUncheckedUpdateWithoutMerchantInput>
+  }
+
+  export type MerchantDocumentUpdateManyWithWhereWithoutMerchantInput = {
+    where: MerchantDocumentScalarWhereInput
+    data: XOR<MerchantDocumentUpdateManyMutationInput, MerchantDocumentUncheckedUpdateManyWithoutMerchantInput>
+  }
+
+  export type MerchantDocumentScalarWhereInput = {
+    AND?: MerchantDocumentScalarWhereInput | MerchantDocumentScalarWhereInput[]
+    OR?: MerchantDocumentScalarWhereInput[]
+    NOT?: MerchantDocumentScalarWhereInput | MerchantDocumentScalarWhereInput[]
+    id?: StringFilter<"MerchantDocument"> | string
+    merchantId?: StringFilter<"MerchantDocument"> | string
+    url?: StringFilter<"MerchantDocument"> | string
+    purpose?: StringFilter<"MerchantDocument"> | string
+    uploadedAt?: DateTimeFilter<"MerchantDocument"> | Date | string
+  }
+
+  export type SubscriptionInvoiceUpsertWithWhereUniqueWithoutMerchantInput = {
+    where: SubscriptionInvoiceWhereUniqueInput
+    update: XOR<SubscriptionInvoiceUpdateWithoutMerchantInput, SubscriptionInvoiceUncheckedUpdateWithoutMerchantInput>
+    create: XOR<SubscriptionInvoiceCreateWithoutMerchantInput, SubscriptionInvoiceUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type SubscriptionInvoiceUpdateWithWhereUniqueWithoutMerchantInput = {
+    where: SubscriptionInvoiceWhereUniqueInput
+    data: XOR<SubscriptionInvoiceUpdateWithoutMerchantInput, SubscriptionInvoiceUncheckedUpdateWithoutMerchantInput>
+  }
+
+  export type SubscriptionInvoiceUpdateManyWithWhereWithoutMerchantInput = {
+    where: SubscriptionInvoiceScalarWhereInput
+    data: XOR<SubscriptionInvoiceUpdateManyMutationInput, SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantInput>
+  }
+
+  export type SubscriptionInvoiceScalarWhereInput = {
+    AND?: SubscriptionInvoiceScalarWhereInput | SubscriptionInvoiceScalarWhereInput[]
+    OR?: SubscriptionInvoiceScalarWhereInput[]
+    NOT?: SubscriptionInvoiceScalarWhereInput | SubscriptionInvoiceScalarWhereInput[]
+    id?: StringFilter<"SubscriptionInvoice"> | string
+    merchantId?: StringFilter<"SubscriptionInvoice"> | string
+    subscriptionId?: StringFilter<"SubscriptionInvoice"> | string
+    paymentIntentId?: StringNullableFilter<"SubscriptionInvoice"> | string | null
+    amount?: DecimalFilter<"SubscriptionInvoice"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"SubscriptionInvoice"> | $Enums.Currency
+    dueDate?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    paidAt?: DateTimeNullableFilter<"SubscriptionInvoice"> | Date | string | null
+    status?: EnumInvoiceStatusFilter<"SubscriptionInvoice"> | $Enums.InvoiceStatus
+    invoiceNumber?: StringNullableFilter<"SubscriptionInvoice"> | string | null
+    periodStart?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    periodEnd?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    metadata?: JsonNullableFilter<"SubscriptionInvoice">
+    createdAt?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
+    updatedAt?: DateTimeFilter<"SubscriptionInvoice"> | Date | string
   }
 
   export type MerchantCreateWithoutKycSubmissionsInput = {
@@ -61670,6 +71031,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -61678,11 +71047,15 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutKycSubmissionsInput = {
@@ -61719,6 +71092,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -61726,11 +71107,15 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutKycSubmissionsInput = {
@@ -61782,6 +71167,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -61790,11 +71183,15 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutKycSubmissionsInput = {
@@ -61831,6 +71228,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -61838,11 +71243,271 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantCreateWithoutDocumentsInput = {
+    id?: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutMerchantInput
+    transactions?: TransactionCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
+    refunds?: RefundCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantUncheckedCreateWithoutDocumentsInput = {
+    id?: string
+    userId: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantCreateOrConnectWithoutDocumentsInput = {
+    where: MerchantWhereUniqueInput
+    create: XOR<MerchantCreateWithoutDocumentsInput, MerchantUncheckedCreateWithoutDocumentsInput>
+  }
+
+  export type MerchantUpsertWithoutDocumentsInput = {
+    update: XOR<MerchantUpdateWithoutDocumentsInput, MerchantUncheckedUpdateWithoutDocumentsInput>
+    create: XOR<MerchantCreateWithoutDocumentsInput, MerchantUncheckedCreateWithoutDocumentsInput>
+    where?: MerchantWhereInput
+  }
+
+  export type MerchantUpdateToOneWithWhereWithoutDocumentsInput = {
+    where?: MerchantWhereInput
+    data: XOR<MerchantUpdateWithoutDocumentsInput, MerchantUncheckedUpdateWithoutDocumentsInput>
+  }
+
+  export type MerchantUpdateWithoutDocumentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutMerchantNestedInput
+    transactions?: TransactionUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantUncheckedUpdateWithoutDocumentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type PaymentIntentCreateWithoutPaymentActorInput = {
@@ -61855,15 +71520,22 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     merchant: MerchantCreateNestedOneWithoutPaymentIntentsInput
+    subscription?: CustomerSubscriptionCreateNestedOneWithoutPaymentIntentsInput
     transaction?: TransactionCreateNestedOneWithoutPaymentIntentInput
     riskScore?: RiskScoreCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentUncheckedCreateWithoutPaymentActorInput = {
@@ -61877,14 +71549,21 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     transaction?: TransactionUncheckedCreateNestedOneWithoutPaymentIntentInput
     riskScore?: RiskScoreUncheckedCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentCreateOrConnectWithoutPaymentActorInput = {
@@ -61894,6 +71573,82 @@ export namespace Prisma {
 
   export type PaymentIntentCreateManyPaymentActorInputEnvelope = {
     data: PaymentIntentCreateManyPaymentActorInput | PaymentIntentCreateManyPaymentActorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CustomerSubscriptionCreateWithoutPaymentActorInput = {
+    id?: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    plan: SubscriptionPlanCreateNestedOneWithoutSubscriptionsInput
+    merchant: MerchantCreateNestedOneWithoutSubscriptionsInput
+    invoices?: SubscriptionInvoiceCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput = {
+    id?: string
+    planId: string
+    merchantId: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    invoices?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionCreateOrConnectWithoutPaymentActorInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    create: XOR<CustomerSubscriptionCreateWithoutPaymentActorInput, CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput>
+  }
+
+  export type CustomerSubscriptionCreateManyPaymentActorInputEnvelope = {
+    data: CustomerSubscriptionCreateManyPaymentActorInput | CustomerSubscriptionCreateManyPaymentActorInput[]
     skipDuplicates?: boolean
   }
 
@@ -61909,6 +71664,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -61931,6 +71687,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -61989,6 +71746,22 @@ export namespace Prisma {
     data: XOR<PaymentIntentUpdateManyMutationInput, PaymentIntentUncheckedUpdateManyWithoutPaymentActorInput>
   }
 
+  export type CustomerSubscriptionUpsertWithWhereUniqueWithoutPaymentActorInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    update: XOR<CustomerSubscriptionUpdateWithoutPaymentActorInput, CustomerSubscriptionUncheckedUpdateWithoutPaymentActorInput>
+    create: XOR<CustomerSubscriptionCreateWithoutPaymentActorInput, CustomerSubscriptionUncheckedCreateWithoutPaymentActorInput>
+  }
+
+  export type CustomerSubscriptionUpdateWithWhereUniqueWithoutPaymentActorInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    data: XOR<CustomerSubscriptionUpdateWithoutPaymentActorInput, CustomerSubscriptionUncheckedUpdateWithoutPaymentActorInput>
+  }
+
+  export type CustomerSubscriptionUpdateManyWithWhereWithoutPaymentActorInput = {
+    where: CustomerSubscriptionScalarWhereInput
+    data: XOR<CustomerSubscriptionUpdateManyMutationInput, CustomerSubscriptionUncheckedUpdateManyWithoutPaymentActorInput>
+  }
+
   export type RiskScoreUpsertWithWhereUniqueWithoutPaymentActorInput = {
     where: RiskScoreWhereUniqueInput
     update: XOR<RiskScoreUpdateWithoutPaymentActorInput, RiskScoreUncheckedUpdateWithoutPaymentActorInput>
@@ -62022,6 +71795,7 @@ export namespace Prisma {
     ipScore?: IntFilter<"RiskScore"> | number
     locationScore?: IntFilter<"RiskScore"> | number
     actorHistoryScore?: IntNullableFilter<"RiskScore"> | number | null
+    merchantScore?: IntNullableFilter<"RiskScore"> | number | null
     rulesTriggered?: StringNullableListFilter<"RiskScore">
     signals?: JsonFilter<"RiskScore">
     ipAddress?: StringNullableFilter<"RiskScore"> | string | null
@@ -62147,6 +71921,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -62154,12 +71936,16 @@ export namespace Prisma {
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutPaymentIntentsInput = {
@@ -62196,18 +71982,30 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutPaymentIntentsInput = {
@@ -62233,6 +72031,7 @@ export namespace Prisma {
     blockReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutPaymentActorInput
     riskScores?: RiskScoreCreateNestedManyWithoutPaymentActorInput
     paymentActorDevice?: PaymentActorDeviceCreateNestedManyWithoutPaymentActorInput
   }
@@ -62255,6 +72054,7 @@ export namespace Prisma {
     blockReason?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutPaymentActorInput
     riskScores?: RiskScoreUncheckedCreateNestedManyWithoutPaymentActorInput
     paymentActorDevice?: PaymentActorDeviceUncheckedCreateNestedManyWithoutPaymentActorInput
   }
@@ -62262,6 +72062,77 @@ export namespace Prisma {
   export type PaymentActorCreateOrConnectWithoutPaymentIntentsInput = {
     where: PaymentActorWhereUniqueInput
     create: XOR<PaymentActorCreateWithoutPaymentIntentsInput, PaymentActorUncheckedCreateWithoutPaymentIntentsInput>
+  }
+
+  export type CustomerSubscriptionCreateWithoutPaymentIntentsInput = {
+    id?: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    plan: SubscriptionPlanCreateNestedOneWithoutSubscriptionsInput
+    merchant: MerchantCreateNestedOneWithoutSubscriptionsInput
+    paymentActor?: PaymentActorCreateNestedOneWithoutSubscriptionsInput
+    invoices?: SubscriptionInvoiceCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionUncheckedCreateWithoutPaymentIntentsInput = {
+    id?: string
+    planId: string
+    merchantId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    invoices?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionCreateOrConnectWithoutPaymentIntentsInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    create: XOR<CustomerSubscriptionCreateWithoutPaymentIntentsInput, CustomerSubscriptionUncheckedCreateWithoutPaymentIntentsInput>
   }
 
   export type TransactionCreateWithoutPaymentIntentInput = {
@@ -62278,6 +72149,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -62295,6 +72167,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookCreateNestedManyWithoutTransactionInput
@@ -62316,6 +72189,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -62333,6 +72207,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
@@ -62355,6 +72230,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -62377,6 +72253,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -62388,6 +72265,45 @@ export namespace Prisma {
   export type RiskScoreCreateOrConnectWithoutPaymentIntentInput = {
     where: RiskScoreWhereUniqueInput
     create: XOR<RiskScoreCreateWithoutPaymentIntentInput, RiskScoreUncheckedCreateWithoutPaymentIntentInput>
+  }
+
+  export type SubscriptionInvoiceCreateWithoutPaymentIntentInput = {
+    id?: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutInvoiceInput
+    subscription: CustomerSubscriptionCreateNestedOneWithoutInvoicesInput
+  }
+
+  export type SubscriptionInvoiceUncheckedCreateWithoutPaymentIntentInput = {
+    id?: string
+    merchantId: string
+    subscriptionId: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionInvoiceCreateOrConnectWithoutPaymentIntentInput = {
+    where: SubscriptionInvoiceWhereUniqueInput
+    create: XOR<SubscriptionInvoiceCreateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedCreateWithoutPaymentIntentInput>
   }
 
   export type MerchantUpsertWithoutPaymentIntentsInput = {
@@ -62434,6 +72350,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -62441,12 +72365,16 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutPaymentIntentsInput = {
@@ -62483,18 +72411,30 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type PaymentActorUpsertWithoutPaymentIntentsInput = {
@@ -62526,6 +72466,7 @@ export namespace Prisma {
     blockReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutPaymentActorNestedInput
     riskScores?: RiskScoreUpdateManyWithoutPaymentActorNestedInput
     paymentActorDevice?: PaymentActorDeviceUpdateManyWithoutPaymentActorNestedInput
   }
@@ -62548,8 +72489,86 @@ export namespace Prisma {
     blockReason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutPaymentActorNestedInput
     riskScores?: RiskScoreUncheckedUpdateManyWithoutPaymentActorNestedInput
     paymentActorDevice?: PaymentActorDeviceUncheckedUpdateManyWithoutPaymentActorNestedInput
+  }
+
+  export type CustomerSubscriptionUpsertWithoutPaymentIntentsInput = {
+    update: XOR<CustomerSubscriptionUpdateWithoutPaymentIntentsInput, CustomerSubscriptionUncheckedUpdateWithoutPaymentIntentsInput>
+    create: XOR<CustomerSubscriptionCreateWithoutPaymentIntentsInput, CustomerSubscriptionUncheckedCreateWithoutPaymentIntentsInput>
+    where?: CustomerSubscriptionWhereInput
+  }
+
+  export type CustomerSubscriptionUpdateToOneWithWhereWithoutPaymentIntentsInput = {
+    where?: CustomerSubscriptionWhereInput
+    data: XOR<CustomerSubscriptionUpdateWithoutPaymentIntentsInput, CustomerSubscriptionUncheckedUpdateWithoutPaymentIntentsInput>
+  }
+
+  export type CustomerSubscriptionUpdateWithoutPaymentIntentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    plan?: SubscriptionPlanUpdateOneRequiredWithoutSubscriptionsNestedInput
+    merchant?: MerchantUpdateOneRequiredWithoutSubscriptionsNestedInput
+    paymentActor?: PaymentActorUpdateOneWithoutSubscriptionsNestedInput
+    invoices?: SubscriptionInvoiceUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateWithoutPaymentIntentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    invoices?: SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionNestedInput
   }
 
   export type TransactionUpsertWithoutPaymentIntentInput = {
@@ -62577,6 +72596,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -62594,6 +72614,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUpdateManyWithoutTransactionNestedInput
@@ -62615,6 +72636,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -62632,6 +72654,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
@@ -62660,6 +72683,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -62682,12 +72706,1548 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     country?: NullableStringFieldUpdateOperationsInput | string | null
     deviceFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionInvoiceUpsertWithoutPaymentIntentInput = {
+    update: XOR<SubscriptionInvoiceUpdateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedUpdateWithoutPaymentIntentInput>
+    create: XOR<SubscriptionInvoiceCreateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedCreateWithoutPaymentIntentInput>
+    where?: SubscriptionInvoiceWhereInput
+  }
+
+  export type SubscriptionInvoiceUpdateToOneWithWhereWithoutPaymentIntentInput = {
+    where?: SubscriptionInvoiceWhereInput
+    data: XOR<SubscriptionInvoiceUpdateWithoutPaymentIntentInput, SubscriptionInvoiceUncheckedUpdateWithoutPaymentIntentInput>
+  }
+
+  export type SubscriptionInvoiceUpdateWithoutPaymentIntentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutInvoiceNestedInput
+    subscription?: CustomerSubscriptionUpdateOneRequiredWithoutInvoicesNestedInput
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateWithoutPaymentIntentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    subscriptionId?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionPlanCreateWithoutSubscriptionsInput = {
+    id?: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutSubscriptionPlanInput
+  }
+
+  export type SubscriptionPlanUncheckedCreateWithoutSubscriptionsInput = {
+    id?: string
+    merchantId: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionPlanCreateOrConnectWithoutSubscriptionsInput = {
+    where: SubscriptionPlanWhereUniqueInput
+    create: XOR<SubscriptionPlanCreateWithoutSubscriptionsInput, SubscriptionPlanUncheckedCreateWithoutSubscriptionsInput>
+  }
+
+  export type MerchantCreateWithoutSubscriptionsInput = {
+    id?: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutMerchantInput
+    transactions?: TransactionCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
+    refunds?: RefundCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantUncheckedCreateWithoutSubscriptionsInput = {
+    id?: string
+    userId: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantCreateOrConnectWithoutSubscriptionsInput = {
+    where: MerchantWhereUniqueInput
+    create: XOR<MerchantCreateWithoutSubscriptionsInput, MerchantUncheckedCreateWithoutSubscriptionsInput>
+  }
+
+  export type PaymentActorCreateWithoutSubscriptionsInput = {
+    id?: string
+    deviceFingerprint?: string | null
+    ipAddress?: string | null
+    bankAccountHash?: string | null
+    senderNameHash?: string | null
+    country?: string | null
+    userAgent?: string | null
+    totalPaid?: Decimal | DecimalJsLike | number | string
+    transactionCount?: number
+    riskScore?: number
+    riskLevel?: $Enums.RiskLevel
+    firstSeenAt?: Date | string
+    lastSeenAt?: Date | string
+    isBlocked?: boolean
+    blockReason?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutPaymentActorInput
+    riskScores?: RiskScoreCreateNestedManyWithoutPaymentActorInput
+    paymentActorDevice?: PaymentActorDeviceCreateNestedManyWithoutPaymentActorInput
+  }
+
+  export type PaymentActorUncheckedCreateWithoutSubscriptionsInput = {
+    id?: string
+    deviceFingerprint?: string | null
+    ipAddress?: string | null
+    bankAccountHash?: string | null
+    senderNameHash?: string | null
+    country?: string | null
+    userAgent?: string | null
+    totalPaid?: Decimal | DecimalJsLike | number | string
+    transactionCount?: number
+    riskScore?: number
+    riskLevel?: $Enums.RiskLevel
+    firstSeenAt?: Date | string
+    lastSeenAt?: Date | string
+    isBlocked?: boolean
+    blockReason?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutPaymentActorInput
+    riskScores?: RiskScoreUncheckedCreateNestedManyWithoutPaymentActorInput
+    paymentActorDevice?: PaymentActorDeviceUncheckedCreateNestedManyWithoutPaymentActorInput
+  }
+
+  export type PaymentActorCreateOrConnectWithoutSubscriptionsInput = {
+    where: PaymentActorWhereUniqueInput
+    create: XOR<PaymentActorCreateWithoutSubscriptionsInput, PaymentActorUncheckedCreateWithoutSubscriptionsInput>
+  }
+
+  export type SubscriptionInvoiceCreateWithoutSubscriptionInput = {
+    id?: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutInvoiceInput
+    paymentIntent?: PaymentIntentCreateNestedOneWithoutInvoiceInput
+  }
+
+  export type SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput = {
+    id?: string
+    merchantId: string
+    paymentIntentId?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionInvoiceCreateOrConnectWithoutSubscriptionInput = {
+    where: SubscriptionInvoiceWhereUniqueInput
+    create: XOR<SubscriptionInvoiceCreateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput>
+  }
+
+  export type SubscriptionInvoiceCreateManySubscriptionInputEnvelope = {
+    data: SubscriptionInvoiceCreateManySubscriptionInput | SubscriptionInvoiceCreateManySubscriptionInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PaymentIntentCreateWithoutSubscriptionInput = {
+    id?: string
+    merchantCustomerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    description?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment: $Enums.Environment
+    status?: $Enums.PaymentIntentStatus
+    paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    confirmedAt?: Date | string | null
+    processingStartedAt?: Date | string | null
+    capturedAt?: Date | string | null
+    createdAt?: Date | string
+    cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
+    merchant: MerchantCreateNestedOneWithoutPaymentIntentsInput
+    paymentActor?: PaymentActorCreateNestedOneWithoutPaymentIntentsInput
+    transaction?: TransactionCreateNestedOneWithoutPaymentIntentInput
+    riskScore?: RiskScoreCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceCreateNestedOneWithoutPaymentIntentInput
+  }
+
+  export type PaymentIntentUncheckedCreateWithoutSubscriptionInput = {
+    id?: string
+    merchantId: string
+    paymentActorId?: string | null
+    merchantCustomerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    description?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment: $Enums.Environment
+    status?: $Enums.PaymentIntentStatus
+    paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    confirmedAt?: Date | string | null
+    processingStartedAt?: Date | string | null
+    capturedAt?: Date | string | null
+    createdAt?: Date | string
+    cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
+    transaction?: TransactionUncheckedCreateNestedOneWithoutPaymentIntentInput
+    riskScore?: RiskScoreUncheckedCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedOneWithoutPaymentIntentInput
+  }
+
+  export type PaymentIntentCreateOrConnectWithoutSubscriptionInput = {
+    where: PaymentIntentWhereUniqueInput
+    create: XOR<PaymentIntentCreateWithoutSubscriptionInput, PaymentIntentUncheckedCreateWithoutSubscriptionInput>
+  }
+
+  export type PaymentIntentCreateManySubscriptionInputEnvelope = {
+    data: PaymentIntentCreateManySubscriptionInput | PaymentIntentCreateManySubscriptionInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SubscriptionPlanUpsertWithoutSubscriptionsInput = {
+    update: XOR<SubscriptionPlanUpdateWithoutSubscriptionsInput, SubscriptionPlanUncheckedUpdateWithoutSubscriptionsInput>
+    create: XOR<SubscriptionPlanCreateWithoutSubscriptionsInput, SubscriptionPlanUncheckedCreateWithoutSubscriptionsInput>
+    where?: SubscriptionPlanWhereInput
+  }
+
+  export type SubscriptionPlanUpdateToOneWithWhereWithoutSubscriptionsInput = {
+    where?: SubscriptionPlanWhereInput
+    data: XOR<SubscriptionPlanUpdateWithoutSubscriptionsInput, SubscriptionPlanUncheckedUpdateWithoutSubscriptionsInput>
+  }
+
+  export type SubscriptionPlanUpdateWithoutSubscriptionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutSubscriptionPlanNestedInput
+  }
+
+  export type SubscriptionPlanUncheckedUpdateWithoutSubscriptionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MerchantUpsertWithoutSubscriptionsInput = {
+    update: XOR<MerchantUpdateWithoutSubscriptionsInput, MerchantUncheckedUpdateWithoutSubscriptionsInput>
+    create: XOR<MerchantCreateWithoutSubscriptionsInput, MerchantUncheckedCreateWithoutSubscriptionsInput>
+    where?: MerchantWhereInput
+  }
+
+  export type MerchantUpdateToOneWithWhereWithoutSubscriptionsInput = {
+    where?: MerchantWhereInput
+    data: XOR<MerchantUpdateWithoutSubscriptionsInput, MerchantUncheckedUpdateWithoutSubscriptionsInput>
+  }
+
+  export type MerchantUpdateWithoutSubscriptionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutMerchantNestedInput
+    transactions?: TransactionUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantUncheckedUpdateWithoutSubscriptionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type PaymentActorUpsertWithoutSubscriptionsInput = {
+    update: XOR<PaymentActorUpdateWithoutSubscriptionsInput, PaymentActorUncheckedUpdateWithoutSubscriptionsInput>
+    create: XOR<PaymentActorCreateWithoutSubscriptionsInput, PaymentActorUncheckedCreateWithoutSubscriptionsInput>
+    where?: PaymentActorWhereInput
+  }
+
+  export type PaymentActorUpdateToOneWithWhereWithoutSubscriptionsInput = {
+    where?: PaymentActorWhereInput
+    data: XOR<PaymentActorUpdateWithoutSubscriptionsInput, PaymentActorUncheckedUpdateWithoutSubscriptionsInput>
+  }
+
+  export type PaymentActorUpdateWithoutSubscriptionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    deviceFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountHash?: NullableStringFieldUpdateOperationsInput | string | null
+    senderNameHash?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    totalPaid?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    transactionCount?: IntFieldUpdateOperationsInput | number
+    riskScore?: IntFieldUpdateOperationsInput | number
+    riskLevel?: EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+    firstSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    isBlocked?: BoolFieldUpdateOperationsInput | boolean
+    blockReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentIntents?: PaymentIntentUpdateManyWithoutPaymentActorNestedInput
+    riskScores?: RiskScoreUpdateManyWithoutPaymentActorNestedInput
+    paymentActorDevice?: PaymentActorDeviceUpdateManyWithoutPaymentActorNestedInput
+  }
+
+  export type PaymentActorUncheckedUpdateWithoutSubscriptionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    deviceFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountHash?: NullableStringFieldUpdateOperationsInput | string | null
+    senderNameHash?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    totalPaid?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    transactionCount?: IntFieldUpdateOperationsInput | number
+    riskScore?: IntFieldUpdateOperationsInput | number
+    riskLevel?: EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+    firstSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    isBlocked?: BoolFieldUpdateOperationsInput | boolean
+    blockReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutPaymentActorNestedInput
+    riskScores?: RiskScoreUncheckedUpdateManyWithoutPaymentActorNestedInput
+    paymentActorDevice?: PaymentActorDeviceUncheckedUpdateManyWithoutPaymentActorNestedInput
+  }
+
+  export type SubscriptionInvoiceUpsertWithWhereUniqueWithoutSubscriptionInput = {
+    where: SubscriptionInvoiceWhereUniqueInput
+    update: XOR<SubscriptionInvoiceUpdateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedUpdateWithoutSubscriptionInput>
+    create: XOR<SubscriptionInvoiceCreateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedCreateWithoutSubscriptionInput>
+  }
+
+  export type SubscriptionInvoiceUpdateWithWhereUniqueWithoutSubscriptionInput = {
+    where: SubscriptionInvoiceWhereUniqueInput
+    data: XOR<SubscriptionInvoiceUpdateWithoutSubscriptionInput, SubscriptionInvoiceUncheckedUpdateWithoutSubscriptionInput>
+  }
+
+  export type SubscriptionInvoiceUpdateManyWithWhereWithoutSubscriptionInput = {
+    where: SubscriptionInvoiceScalarWhereInput
+    data: XOR<SubscriptionInvoiceUpdateManyMutationInput, SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionInput>
+  }
+
+  export type PaymentIntentUpsertWithWhereUniqueWithoutSubscriptionInput = {
+    where: PaymentIntentWhereUniqueInput
+    update: XOR<PaymentIntentUpdateWithoutSubscriptionInput, PaymentIntentUncheckedUpdateWithoutSubscriptionInput>
+    create: XOR<PaymentIntentCreateWithoutSubscriptionInput, PaymentIntentUncheckedCreateWithoutSubscriptionInput>
+  }
+
+  export type PaymentIntentUpdateWithWhereUniqueWithoutSubscriptionInput = {
+    where: PaymentIntentWhereUniqueInput
+    data: XOR<PaymentIntentUpdateWithoutSubscriptionInput, PaymentIntentUncheckedUpdateWithoutSubscriptionInput>
+  }
+
+  export type PaymentIntentUpdateManyWithWhereWithoutSubscriptionInput = {
+    where: PaymentIntentScalarWhereInput
+    data: XOR<PaymentIntentUpdateManyMutationInput, PaymentIntentUncheckedUpdateManyWithoutSubscriptionInput>
+  }
+
+  export type MerchantCreateWithoutInvoiceInput = {
+    id?: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutMerchantInput
+    transactions?: TransactionCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
+    refunds?: RefundCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantUncheckedCreateWithoutInvoiceInput = {
+    id?: string
+    userId: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantCreateOrConnectWithoutInvoiceInput = {
+    where: MerchantWhereUniqueInput
+    create: XOR<MerchantCreateWithoutInvoiceInput, MerchantUncheckedCreateWithoutInvoiceInput>
+  }
+
+  export type CustomerSubscriptionCreateWithoutInvoicesInput = {
+    id?: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    plan: SubscriptionPlanCreateNestedOneWithoutSubscriptionsInput
+    merchant: MerchantCreateNestedOneWithoutSubscriptionsInput
+    paymentActor?: PaymentActorCreateNestedOneWithoutSubscriptionsInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionUncheckedCreateWithoutInvoicesInput = {
+    id?: string
+    planId: string
+    merchantId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionCreateOrConnectWithoutInvoicesInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    create: XOR<CustomerSubscriptionCreateWithoutInvoicesInput, CustomerSubscriptionUncheckedCreateWithoutInvoicesInput>
+  }
+
+  export type PaymentIntentCreateWithoutInvoiceInput = {
+    id?: string
+    merchantCustomerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    description?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment: $Enums.Environment
+    status?: $Enums.PaymentIntentStatus
+    paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    confirmedAt?: Date | string | null
+    processingStartedAt?: Date | string | null
+    capturedAt?: Date | string | null
+    createdAt?: Date | string
+    cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
+    merchant: MerchantCreateNestedOneWithoutPaymentIntentsInput
+    paymentActor?: PaymentActorCreateNestedOneWithoutPaymentIntentsInput
+    subscription?: CustomerSubscriptionCreateNestedOneWithoutPaymentIntentsInput
+    transaction?: TransactionCreateNestedOneWithoutPaymentIntentInput
+    riskScore?: RiskScoreCreateNestedOneWithoutPaymentIntentInput
+  }
+
+  export type PaymentIntentUncheckedCreateWithoutInvoiceInput = {
+    id?: string
+    merchantId: string
+    paymentActorId?: string | null
+    merchantCustomerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    description?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment: $Enums.Environment
+    status?: $Enums.PaymentIntentStatus
+    paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    confirmedAt?: Date | string | null
+    processingStartedAt?: Date | string | null
+    capturedAt?: Date | string | null
+    createdAt?: Date | string
+    cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
+    transaction?: TransactionUncheckedCreateNestedOneWithoutPaymentIntentInput
+    riskScore?: RiskScoreUncheckedCreateNestedOneWithoutPaymentIntentInput
+  }
+
+  export type PaymentIntentCreateOrConnectWithoutInvoiceInput = {
+    where: PaymentIntentWhereUniqueInput
+    create: XOR<PaymentIntentCreateWithoutInvoiceInput, PaymentIntentUncheckedCreateWithoutInvoiceInput>
+  }
+
+  export type MerchantUpsertWithoutInvoiceInput = {
+    update: XOR<MerchantUpdateWithoutInvoiceInput, MerchantUncheckedUpdateWithoutInvoiceInput>
+    create: XOR<MerchantCreateWithoutInvoiceInput, MerchantUncheckedCreateWithoutInvoiceInput>
+    where?: MerchantWhereInput
+  }
+
+  export type MerchantUpdateToOneWithWhereWithoutInvoiceInput = {
+    where?: MerchantWhereInput
+    data: XOR<MerchantUpdateWithoutInvoiceInput, MerchantUncheckedUpdateWithoutInvoiceInput>
+  }
+
+  export type MerchantUpdateWithoutInvoiceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutMerchantNestedInput
+    transactions?: TransactionUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantUncheckedUpdateWithoutInvoiceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type CustomerSubscriptionUpsertWithoutInvoicesInput = {
+    update: XOR<CustomerSubscriptionUpdateWithoutInvoicesInput, CustomerSubscriptionUncheckedUpdateWithoutInvoicesInput>
+    create: XOR<CustomerSubscriptionCreateWithoutInvoicesInput, CustomerSubscriptionUncheckedCreateWithoutInvoicesInput>
+    where?: CustomerSubscriptionWhereInput
+  }
+
+  export type CustomerSubscriptionUpdateToOneWithWhereWithoutInvoicesInput = {
+    where?: CustomerSubscriptionWhereInput
+    data: XOR<CustomerSubscriptionUpdateWithoutInvoicesInput, CustomerSubscriptionUncheckedUpdateWithoutInvoicesInput>
+  }
+
+  export type CustomerSubscriptionUpdateWithoutInvoicesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    plan?: SubscriptionPlanUpdateOneRequiredWithoutSubscriptionsNestedInput
+    merchant?: MerchantUpdateOneRequiredWithoutSubscriptionsNestedInput
+    paymentActor?: PaymentActorUpdateOneWithoutSubscriptionsNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateWithoutInvoicesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type PaymentIntentUpsertWithoutInvoiceInput = {
+    update: XOR<PaymentIntentUpdateWithoutInvoiceInput, PaymentIntentUncheckedUpdateWithoutInvoiceInput>
+    create: XOR<PaymentIntentCreateWithoutInvoiceInput, PaymentIntentUncheckedCreateWithoutInvoiceInput>
+    where?: PaymentIntentWhereInput
+  }
+
+  export type PaymentIntentUpdateToOneWithWhereWithoutInvoiceInput = {
+    where?: PaymentIntentWhereInput
+    data: XOR<PaymentIntentUpdateWithoutInvoiceInput, PaymentIntentUncheckedUpdateWithoutInvoiceInput>
+  }
+
+  export type PaymentIntentUpdateWithoutInvoiceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantCustomerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
+    paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+    merchant?: MerchantUpdateOneRequiredWithoutPaymentIntentsNestedInput
+    paymentActor?: PaymentActorUpdateOneWithoutPaymentIntentsNestedInput
+    subscription?: CustomerSubscriptionUpdateOneWithoutPaymentIntentsNestedInput
+    transaction?: TransactionUpdateOneWithoutPaymentIntentNestedInput
+    riskScore?: RiskScoreUpdateOneWithoutPaymentIntentNestedInput
+  }
+
+  export type PaymentIntentUncheckedUpdateWithoutInvoiceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantCustomerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
+    paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+    transaction?: TransactionUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    riskScore?: RiskScoreUncheckedUpdateOneWithoutPaymentIntentNestedInput
+  }
+
+  export type MerchantCreateWithoutSubscriptionPlanInput = {
+    id?: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutMerchantInput
+    transactions?: TransactionCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    refunds?: RefundCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantUncheckedCreateWithoutSubscriptionPlanInput = {
+    id?: string
+    userId: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantCreateOrConnectWithoutSubscriptionPlanInput = {
+    where: MerchantWhereUniqueInput
+    create: XOR<MerchantCreateWithoutSubscriptionPlanInput, MerchantUncheckedCreateWithoutSubscriptionPlanInput>
+  }
+
+  export type CustomerSubscriptionCreateWithoutPlanInput = {
+    id?: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutSubscriptionsInput
+    paymentActor?: PaymentActorCreateNestedOneWithoutSubscriptionsInput
+    invoices?: SubscriptionInvoiceCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionUncheckedCreateWithoutPlanInput = {
+    id?: string
+    merchantId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    invoices?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutSubscriptionInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutSubscriptionInput
+  }
+
+  export type CustomerSubscriptionCreateOrConnectWithoutPlanInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    create: XOR<CustomerSubscriptionCreateWithoutPlanInput, CustomerSubscriptionUncheckedCreateWithoutPlanInput>
+  }
+
+  export type CustomerSubscriptionCreateManyPlanInputEnvelope = {
+    data: CustomerSubscriptionCreateManyPlanInput | CustomerSubscriptionCreateManyPlanInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MerchantUpsertWithoutSubscriptionPlanInput = {
+    update: XOR<MerchantUpdateWithoutSubscriptionPlanInput, MerchantUncheckedUpdateWithoutSubscriptionPlanInput>
+    create: XOR<MerchantCreateWithoutSubscriptionPlanInput, MerchantUncheckedCreateWithoutSubscriptionPlanInput>
+    where?: MerchantWhereInput
+  }
+
+  export type MerchantUpdateToOneWithWhereWithoutSubscriptionPlanInput = {
+    where?: MerchantWhereInput
+    data: XOR<MerchantUpdateWithoutSubscriptionPlanInput, MerchantUncheckedUpdateWithoutSubscriptionPlanInput>
+  }
+
+  export type MerchantUpdateWithoutSubscriptionPlanInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutMerchantNestedInput
+    transactions?: TransactionUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantUncheckedUpdateWithoutSubscriptionPlanInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type CustomerSubscriptionUpsertWithWhereUniqueWithoutPlanInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    update: XOR<CustomerSubscriptionUpdateWithoutPlanInput, CustomerSubscriptionUncheckedUpdateWithoutPlanInput>
+    create: XOR<CustomerSubscriptionCreateWithoutPlanInput, CustomerSubscriptionUncheckedCreateWithoutPlanInput>
+  }
+
+  export type CustomerSubscriptionUpdateWithWhereUniqueWithoutPlanInput = {
+    where: CustomerSubscriptionWhereUniqueInput
+    data: XOR<CustomerSubscriptionUpdateWithoutPlanInput, CustomerSubscriptionUncheckedUpdateWithoutPlanInput>
+  }
+
+  export type CustomerSubscriptionUpdateManyWithWhereWithoutPlanInput = {
+    where: CustomerSubscriptionScalarWhereInput
+    data: XOR<CustomerSubscriptionUpdateManyMutationInput, CustomerSubscriptionUncheckedUpdateManyWithoutPlanInput>
   }
 
   export type PaymentIntentCreateWithoutTransactionInput = {
@@ -62700,15 +74260,22 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     merchant: MerchantCreateNestedOneWithoutPaymentIntentsInput
     paymentActor?: PaymentActorCreateNestedOneWithoutPaymentIntentsInput
+    subscription?: CustomerSubscriptionCreateNestedOneWithoutPaymentIntentsInput
     riskScore?: RiskScoreCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentUncheckedCreateWithoutTransactionInput = {
@@ -62723,13 +74290,20 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     riskScore?: RiskScoreUncheckedCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentCreateOrConnectWithoutTransactionInput = {
@@ -62770,6 +74344,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -62777,12 +74359,16 @@ export namespace Prisma {
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutTransactionsInput = {
@@ -62819,18 +74405,30 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutTransactionsInput = {
@@ -62845,6 +74443,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
     merchant: MerchantCreateNestedOneWithoutRefundsInput
@@ -62858,6 +74457,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
   }
@@ -62922,6 +74522,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
     merchant: MerchantCreateNestedOneWithoutDisputeInput
@@ -62934,6 +74535,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -62969,15 +74571,22 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     merchant?: MerchantUpdateOneRequiredWithoutPaymentIntentsNestedInput
     paymentActor?: PaymentActorUpdateOneWithoutPaymentIntentsNestedInput
+    subscription?: CustomerSubscriptionUpdateOneWithoutPaymentIntentsNestedInput
     riskScore?: RiskScoreUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentUncheckedUpdateWithoutTransactionInput = {
@@ -62992,13 +74601,20 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     riskScore?: RiskScoreUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type MerchantUpsertWithoutTransactionsInput = {
@@ -63045,6 +74661,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -63052,12 +74676,16 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutTransactionsInput = {
@@ -63094,18 +74722,30 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type RefundUpsertWithWhereUniqueWithoutTransactionInput = {
@@ -63170,6 +74810,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -63187,6 +74828,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     webhooks?: WebhookCreateNestedManyWithoutTransactionInput
@@ -63209,6 +74851,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -63226,6 +74869,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
   }
@@ -63268,6 +74912,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -63276,11 +74928,15 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutRefundsInput = {
@@ -63317,6 +74973,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -63324,11 +74988,15 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutRefundsInput = {
@@ -63361,6 +75029,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -63378,6 +75047,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     webhooks?: WebhookUpdateManyWithoutTransactionNestedInput
@@ -63400,6 +75070,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -63417,6 +75088,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
   }
@@ -63465,6 +75137,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -63473,11 +75153,15 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutRefundsInput = {
@@ -63514,6 +75198,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -63521,11 +75213,15 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type TransactionCreateWithoutDisputeInput = {
@@ -63542,6 +75238,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -63559,6 +75256,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
@@ -63581,6 +75279,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -63598,6 +75297,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
   }
@@ -63640,6 +75340,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -63648,11 +75356,15 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutDisputeInput = {
@@ -63689,6 +75401,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -63696,11 +75416,15 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutDisputeInput = {
@@ -63733,6 +75457,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -63750,6 +75475,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
@@ -63772,6 +75498,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -63789,6 +75516,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
   }
@@ -63837,6 +75565,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -63845,11 +75581,15 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutDisputeInput = {
@@ -63886,6 +75626,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -63893,11 +75641,15 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type PaymentIntentCreateWithoutRiskScoreInput = {
@@ -63910,15 +75662,22 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     merchant: MerchantCreateNestedOneWithoutPaymentIntentsInput
     paymentActor?: PaymentActorCreateNestedOneWithoutPaymentIntentsInput
+    subscription?: CustomerSubscriptionCreateNestedOneWithoutPaymentIntentsInput
     transaction?: TransactionCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentUncheckedCreateWithoutRiskScoreInput = {
@@ -63933,13 +75692,20 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
     transaction?: TransactionUncheckedCreateNestedOneWithoutPaymentIntentInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedOneWithoutPaymentIntentInput
   }
 
   export type PaymentIntentCreateOrConnectWithoutRiskScoreInput = {
@@ -63966,6 +75732,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentCreateNestedManyWithoutPaymentActorInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutPaymentActorInput
     paymentActorDevice?: PaymentActorDeviceCreateNestedManyWithoutPaymentActorInput
   }
 
@@ -63988,6 +75755,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutPaymentActorInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutPaymentActorInput
     paymentActorDevice?: PaymentActorDeviceUncheckedCreateNestedManyWithoutPaymentActorInput
   }
 
@@ -64017,15 +75785,22 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     merchant?: MerchantUpdateOneRequiredWithoutPaymentIntentsNestedInput
     paymentActor?: PaymentActorUpdateOneWithoutPaymentIntentsNestedInput
+    subscription?: CustomerSubscriptionUpdateOneWithoutPaymentIntentsNestedInput
     transaction?: TransactionUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentUncheckedUpdateWithoutRiskScoreInput = {
@@ -64040,13 +75815,20 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     transaction?: TransactionUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentActorUpsertWithoutRiskScoresInput = {
@@ -64079,6 +75861,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUpdateManyWithoutPaymentActorNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutPaymentActorNestedInput
     paymentActorDevice?: PaymentActorDeviceUpdateManyWithoutPaymentActorNestedInput
   }
 
@@ -64101,6 +75884,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutPaymentActorNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutPaymentActorNestedInput
     paymentActorDevice?: PaymentActorDeviceUncheckedUpdateManyWithoutPaymentActorNestedInput
   }
 
@@ -64137,6 +75921,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -64145,11 +75937,15 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutWebhooksInput = {
@@ -64186,6 +75982,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -64193,11 +75997,15 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutWebhooksInput = {
@@ -64219,6 +76027,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -64236,6 +76045,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
@@ -64258,6 +76068,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -64275,6 +76086,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
   }
@@ -64328,6 +76140,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -64336,11 +76156,15 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutWebhooksInput = {
@@ -64377,6 +76201,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -64384,11 +76216,15 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type TransactionUpsertWithoutWebhooksInput = {
@@ -64416,6 +76252,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -64433,6 +76270,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
@@ -64455,6 +76293,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -64472,6 +76311,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
   }
@@ -64509,6 +76349,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -64517,11 +76365,15 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutApiKeysInput = {
@@ -64558,6 +76410,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -64565,11 +76425,15 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutApiKeysInput = {
@@ -64621,6 +76485,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -64629,11 +76501,15 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutApiKeysInput = {
@@ -64670,6 +76546,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -64677,11 +76561,15 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantCreateWithoutBalanceLogsInput = {
@@ -64717,6 +76605,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -64725,11 +76621,15 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutMerchantInput
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
     refunds?: RefundCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
     dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutBalanceLogsInput = {
@@ -64766,6 +76666,14 @@ export namespace Prisma {
     kycStatus?: $Enums.KYCStatus
     verifiedAt?: Date | string | null
     tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
     isVerified?: boolean
     autoWithdraw?: boolean
     withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
@@ -64773,11 +76681,15 @@ export namespace Prisma {
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
     refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
     kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutBalanceLogsInput = {
@@ -64829,6 +76741,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -64837,11 +76757,15 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutBalanceLogsInput = {
@@ -64878,6 +76802,14 @@ export namespace Prisma {
     kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
     isVerified?: BoolFieldUpdateOperationsInput | boolean
     autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
     withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
@@ -64885,11 +76817,15 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
     kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type UserCreateWithoutAuditLogsInput = {
@@ -65289,6 +77225,7 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.TransactionStatus
     paymentMethod: $Enums.PaymentMethod
+    paymentType?: $Enums.PaymentType
     cardLast4?: string | null
     cardBrand?: string | null
     cardToken?: string | null
@@ -65306,6 +77243,7 @@ export namespace Prisma {
     userAgent?: string | null
     createdAt?: Date | string
     processedAt?: Date | string | null
+    stripeChargeId?: string | null
   }
 
   export type PaymentIntentCreateManyMerchantInput = {
@@ -65319,12 +77257,70 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
+  }
+
+  export type CustomerSubscriptionCreateManyMerchantInput = {
+    id?: string
+    planId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SubscriptionPlanCreateManyMerchantInput = {
+    id?: string
+    name: string
+    description?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    setupFee?: Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: number | null
+    features?: SubscriptionPlanCreatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: $Enums.SubscriptionPlanStatus
+    maxSubscribers?: number | null
+    maxAmount?: Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: string | null
+    webhookEvents?: SubscriptionPlanCreatewebhookEventsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type RefundCreateManyMerchantInput = {
@@ -65335,6 +77331,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
   }
@@ -65410,8 +77407,33 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
+  }
+
+  export type MerchantDocumentCreateManyMerchantInput = {
+    id?: string
+    url: string
+    purpose: string
+    uploadedAt?: Date | string
+  }
+
+  export type SubscriptionInvoiceCreateManyMerchantInput = {
+    id?: string
+    subscriptionId: string
+    paymentIntentId?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type TransactionUpdateWithoutMerchantInput = {
@@ -65428,6 +77450,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -65445,6 +77468,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUpdateManyWithoutTransactionNestedInput
@@ -65466,6 +77490,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -65483,6 +77508,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
@@ -65503,6 +77529,7 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumTransactionStatusFieldUpdateOperationsInput | $Enums.TransactionStatus
     paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     cardLast4?: NullableStringFieldUpdateOperationsInput | string | null
     cardBrand?: NullableStringFieldUpdateOperationsInput | string | null
     cardToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -65520,6 +77547,7 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type PaymentIntentUpdateWithoutMerchantInput = {
@@ -65532,15 +77560,22 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     paymentActor?: PaymentActorUpdateOneWithoutPaymentIntentsNestedInput
+    subscription?: CustomerSubscriptionUpdateOneWithoutPaymentIntentsNestedInput
     transaction?: TransactionUpdateOneWithoutPaymentIntentNestedInput
     riskScore?: RiskScoreUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentUncheckedUpdateWithoutMerchantInput = {
@@ -65554,14 +77589,21 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     transaction?: TransactionUncheckedUpdateOneWithoutPaymentIntentNestedInput
     riskScore?: RiskScoreUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentUncheckedUpdateManyWithoutMerchantInput = {
@@ -65575,12 +77617,180 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type CustomerSubscriptionUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    plan?: SubscriptionPlanUpdateOneRequiredWithoutSubscriptionsNestedInput
+    paymentActor?: PaymentActorUpdateOneWithoutSubscriptionsNestedInput
+    invoices?: SubscriptionInvoiceUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    invoices?: SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateManyWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionPlanUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutPlanNestedInput
+  }
+
+  export type SubscriptionPlanUncheckedUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutPlanNestedInput
+  }
+
+  export type SubscriptionPlanUncheckedUpdateManyWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    setupFee?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    trialPeriodDays?: NullableIntFieldUpdateOperationsInput | number | null
+    features?: SubscriptionPlanUpdatefeaturesInput | string[]
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    status?: EnumSubscriptionPlanStatusFieldUpdateOperationsInput | $Enums.SubscriptionPlanStatus
+    maxSubscribers?: NullableIntFieldUpdateOperationsInput | number | null
+    maxAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    webhookUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: SubscriptionPlanUpdatewebhookEventsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type RefundUpdateWithoutMerchantInput = {
@@ -65590,6 +77800,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transaction?: TransactionUpdateOneRequiredWithoutRefundsNestedInput
@@ -65603,6 +77814,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -65615,6 +77827,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -65817,6 +78030,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     transaction?: TransactionUpdateOneRequiredWithoutDisputeNestedInput
@@ -65829,6 +78043,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -65840,8 +78055,81 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type MerchantDocumentUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    uploadedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MerchantDocumentUncheckedUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    uploadedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MerchantDocumentUncheckedUpdateManyWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    url?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    uploadedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionInvoiceUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subscription?: CustomerSubscriptionUpdateOneRequiredWithoutInvoicesNestedInput
+    paymentIntent?: PaymentIntentUpdateOneWithoutInvoiceNestedInput
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subscriptionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    subscriptionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PaymentIntentCreateManyPaymentActorInput = {
@@ -65855,12 +78143,49 @@ export namespace Prisma {
     environment: $Enums.Environment
     status?: $Enums.PaymentIntentStatus
     paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    subscriptionId?: string | null
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
     processingStartedAt?: Date | string | null
     capturedAt?: Date | string | null
     createdAt?: Date | string
     cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
+  }
+
+  export type CustomerSubscriptionCreateManyPaymentActorInput = {
+    id?: string
+    planId: string
+    merchantId: string
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type RiskScoreCreateManyPaymentActorInput = {
@@ -65876,6 +78201,7 @@ export namespace Prisma {
     ipScore: number
     locationScore: number
     actorHistoryScore?: number | null
+    merchantScore?: number | null
     rulesTriggered?: RiskScoreCreaterulesTriggeredInput | string[]
     signals: JsonNullValueInput | InputJsonValue
     ipAddress?: string | null
@@ -65901,15 +78227,22 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     merchant?: MerchantUpdateOneRequiredWithoutPaymentIntentsNestedInput
+    subscription?: CustomerSubscriptionUpdateOneWithoutPaymentIntentsNestedInput
     transaction?: TransactionUpdateOneWithoutPaymentIntentNestedInput
     riskScore?: RiskScoreUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentUncheckedUpdateWithoutPaymentActorInput = {
@@ -65923,14 +78256,21 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
     transaction?: TransactionUncheckedUpdateOneWithoutPaymentIntentNestedInput
     riskScore?: RiskScoreUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateOneWithoutPaymentIntentNestedInput
   }
 
   export type PaymentIntentUncheckedUpdateManyWithoutPaymentActorInput = {
@@ -65944,12 +78284,115 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
     paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type CustomerSubscriptionUpdateWithoutPaymentActorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    plan?: SubscriptionPlanUpdateOneRequiredWithoutSubscriptionsNestedInput
+    merchant?: MerchantUpdateOneRequiredWithoutSubscriptionsNestedInput
+    invoices?: SubscriptionInvoiceUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateWithoutPaymentActorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    invoices?: SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateManyWithoutPaymentActorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    planId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type RiskScoreUpdateWithoutPaymentActorInput = {
@@ -65964,6 +78407,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -65986,6 +78430,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -66007,6 +78452,7 @@ export namespace Prisma {
     ipScore?: IntFieldUpdateOperationsInput | number
     locationScore?: IntFieldUpdateOperationsInput | number
     actorHistoryScore?: NullableIntFieldUpdateOperationsInput | number | null
+    merchantScore?: NullableIntFieldUpdateOperationsInput | number | null
     rulesTriggered?: RiskScoreUpdaterulesTriggeredInput | string[]
     signals?: JsonNullValueInput | InputJsonValue
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -66036,6 +78482,308 @@ export namespace Prisma {
     linkedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type SubscriptionInvoiceCreateManySubscriptionInput = {
+    id?: string
+    merchantId: string
+    paymentIntentId?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    dueDate: Date | string
+    paidAt?: Date | string | null
+    status?: $Enums.InvoiceStatus
+    invoiceNumber?: string | null
+    periodStart: Date | string
+    periodEnd: Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PaymentIntentCreateManySubscriptionInput = {
+    id?: string
+    merchantId: string
+    paymentActorId?: string | null
+    merchantCustomerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    description?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment: $Enums.Environment
+    status?: $Enums.PaymentIntentStatus
+    paymentMethod?: $Enums.PaymentMethod | null
+    paymentType?: $Enums.PaymentType
+    stripePaymentIntentId?: string | null
+    stripeClientSecret?: string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    confirmedAt?: Date | string | null
+    processingStartedAt?: Date | string | null
+    capturedAt?: Date | string | null
+    createdAt?: Date | string
+    cancelledAt?: Date | string | null
+    isInitialSubscriptionPayment?: boolean
+  }
+
+  export type SubscriptionInvoiceUpdateWithoutSubscriptionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutInvoiceNestedInput
+    paymentIntent?: PaymentIntentUpdateOneWithoutInvoiceNestedInput
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateWithoutSubscriptionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    dueDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+    invoiceNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    periodStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    periodEnd?: DateTimeFieldUpdateOperationsInput | Date | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PaymentIntentUpdateWithoutSubscriptionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantCustomerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
+    paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+    merchant?: MerchantUpdateOneRequiredWithoutPaymentIntentsNestedInput
+    paymentActor?: PaymentActorUpdateOneWithoutPaymentIntentsNestedInput
+    transaction?: TransactionUpdateOneWithoutPaymentIntentNestedInput
+    riskScore?: RiskScoreUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUpdateOneWithoutPaymentIntentNestedInput
+  }
+
+  export type PaymentIntentUncheckedUpdateWithoutSubscriptionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantCustomerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
+    paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+    transaction?: TransactionUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    riskScore?: RiskScoreUncheckedUpdateOneWithoutPaymentIntentNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateOneWithoutPaymentIntentNestedInput
+  }
+
+  export type PaymentIntentUncheckedUpdateManyWithoutSubscriptionInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantCustomerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    status?: EnumPaymentIntentStatusFieldUpdateOperationsInput | $Enums.PaymentIntentStatus
+    paymentMethod?: NullableEnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod | null
+    paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    processingStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    capturedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isInitialSubscriptionPayment?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type CustomerSubscriptionCreateManyPlanInput = {
+    id?: string
+    merchantId: string
+    paymentActorId?: string | null
+    customerRef?: string | null
+    amount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    interval: $Enums.BillingInterval
+    environment: $Enums.Environment
+    stripeCustomerId?: string | null
+    stripePaymentMethodId?: string | null
+    status?: $Enums.SubscriptionStatus
+    billingAnchor: Date | string
+    nextBillingDate: Date | string
+    trialStartDate?: Date | string | null
+    trialEndDate?: Date | string | null
+    cancelAtPeriodEnd?: boolean
+    canceledAt?: Date | string | null
+    endedAt?: Date | string | null
+    failedPaymentCount?: number
+    maxRetries?: number
+    lastRetryAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: Date | string | null
+    pausedReason?: string | null
+    pauseResumesAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CustomerSubscriptionUpdateWithoutPlanInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutSubscriptionsNestedInput
+    paymentActor?: PaymentActorUpdateOneWithoutSubscriptionsNestedInput
+    invoices?: SubscriptionInvoiceUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateWithoutPlanInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    invoices?: SubscriptionInvoiceUncheckedUpdateManyWithoutSubscriptionNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutSubscriptionNestedInput
+  }
+
+  export type CustomerSubscriptionUncheckedUpdateManyWithoutPlanInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
+    customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentMethodId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+    billingAnchor?: DateTimeFieldUpdateOperationsInput | Date | string
+    nextBillingDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    trialStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    trialEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedPaymentCount?: IntFieldUpdateOperationsInput | number
+    maxRetries?: IntFieldUpdateOperationsInput | number
+    lastRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    pausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    pausedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    pauseResumesAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type RefundCreateManyTransactionInput = {
     id?: string
     merchantId: string
@@ -66044,6 +78792,7 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
   }
@@ -66072,6 +78821,7 @@ export namespace Prisma {
     reason: string
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
+    stripeDisputeId?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -66083,6 +78833,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     merchant?: MerchantUpdateOneRequiredWithoutRefundsNestedInput
@@ -66096,6 +78847,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -66108,6 +78860,7 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -66169,6 +78922,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     merchant?: MerchantUpdateOneRequiredWithoutDisputeNestedInput
@@ -66181,6 +78935,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -66192,6 +78947,7 @@ export namespace Prisma {
     reason?: StringFieldUpdateOperationsInput | string
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
+    stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }

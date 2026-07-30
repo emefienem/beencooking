@@ -2,13 +2,11 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.buildMerchantContext = buildMerchantContext;
 exports.resolveMerchantContext = resolveMerchantContext;
-// backend/shared/src/domain/merchant/merchant.context.factory.ts
-const merchant_tier_resolver_1 = require("./merchant.tier.resolver");
 function buildMerchantContext(merchant) {
-    const tier = merchant_tier_resolver_1.MerchantTierResolver.resolve(merchant);
+    // const tier = MerchantTierResolver.resolve(merchant);
     return {
         id: merchant.id,
-        tier,
+        tier: merchant.tier,
         isVerified: merchant.isVerified,
         isSuspended: merchant.isSuspended,
     };

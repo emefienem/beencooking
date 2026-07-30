@@ -32,7 +32,7 @@ export default function DisputesPage() {
   const queryClient = useQueryClient();
 
   const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "OPEN" | "WON" | "LOST"
+    "ALL" | "OPEN" | "MERCHANT_WON" | "CUSTOMER_WON"
   >("ALL");
   const [selectedDispute, setSelectedDispute] = useState<Dispute | null>(null);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
@@ -52,8 +52,13 @@ export default function DisputesPage() {
   const disputes = data ?? [];
 
   const resolveMutation = useMutation({
-    mutationFn: ({ id, outcome }: { id: string; outcome: "WON" | "LOST" }) =>
-      api.resolveDispute(id, outcome),
+    mutationFn: ({
+      id,
+      outcome,
+    }: {
+      id: string;
+      outcome: "MERCHANT_WON" | "CUSTOMER_WON";
+    }) => api.resolveDispute(id, outcome),
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["disputes"] });
@@ -112,8 +117,8 @@ export default function DisputesPage() {
             <SelectContent>
               <SelectItem value="ALL">All</SelectItem>
               <SelectItem value="OPEN">Open</SelectItem>
-              <SelectItem value="WON">Won</SelectItem>
-              <SelectItem value="LOST">Lost</SelectItem>
+              <SelectItem value="MERCHANT_WON">Won</SelectItem>
+              <SelectItem value="CUSTOMER_WON">Lost</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -177,7 +182,7 @@ function DisputeDrawer({
 }: {
   dispute: Dispute | null;
   onClose: () => void;
-  onResolve: (outcome: "WON" | "LOST") => void;
+  onResolve: (outcome: "MERCHANT_WON" | "CUSTOMER_WON") => void;
   resolving: boolean;
 }) {
   if (!dispute) return null;
@@ -227,7 +232,7 @@ function DisputeDrawer({
           <div className="flex gap-2 pt-4">
             <Button
               disabled={resolving}
-              onClick={() => onResolve("WON")}
+              onClick={() => onResolve("MERCHANT_WON")}
               className="flex-1 cursor-pointer"
             >
               <CheckCircle className="w-4 h-4 mr-2" /> Mark Won
@@ -235,7 +240,7 @@ function DisputeDrawer({
             <Button
               disabled={resolving}
               variant="destructive"
-              onClick={() => onResolve("LOST")}
+              onClick={() => onResolve("CUSTOMER_WON")}
               className="flex-1 cursor-pointer"
             >
               <XCircle className="w-4 h-4 mr-2" /> Mark Lost
@@ -255,7 +260,7 @@ function StatusBadge({ status }: { status: Dispute["status"] }) {
       </span>
     );
   }
-  if (status === "WON") {
+  if (status === "MERCHANT_WON") {
     return (
       <span className="text-green-600 flex gap-1 items-center">
         <CheckCircle className="w-4 h-4" /> Won
@@ -264,7 +269,7 @@ function StatusBadge({ status }: { status: Dispute["status"] }) {
   }
   return (
     <span className="text-red-600 flex gap-1 items-center">
-      <XCircle className="w-4 h-4" /> Lost
+      <XCircle className="w-4 h-4" /> Customer Won
     </span>
   );
 }

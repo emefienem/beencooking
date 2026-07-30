@@ -2,12 +2,16 @@
 import express, { Request, Response } from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import { errorLogger, Logger, requestLogger } from "@shared/logger/logger";
+import {
+  configureAuditLogger,
+  errorLogger,
+  Logger,
+  requestLogger,
+} from "@shared/logger/logger";
 import { PrismaClient } from "@shared/generated/prisma";
 import {
   corsOptions,
   helmetConfig,
-  requestIdMiddleware,
   requestTracing,
 } from "@shared/middleware/security.middleware";
 import { ShardRouter } from "@shared/database/shard-router";
@@ -18,6 +22,7 @@ import { RedisClient } from "@shared/database/redis";
 import { WebhookEventConsumer } from "./consumer/webhook.consumer";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { WebhookService } from "./service/webhook.service";
+import { AuditService } from "@shared/logger/audit";
 
 const prisma = new PrismaClient();
 
@@ -76,22 +81,11 @@ async function initializeService() {
     // helmet - Security headers
     app.use(helmetConfig);
 
-    // request ID tracking
-    app.use(requestIdMiddleware);
-
     // CORS - Whitelist origins
     app.use(cors(corsOptions));
 
     // body parsing with size limits (prevent DOS)
     app.use(express.json({ limit: "10kb" }));
-    // app.use(
-    //   express.json({
-    //     limit: "10kb",
-    //     verify: (req: any, _res, buf) => {
-    //       req.rawBody = buf.toString("utf8");
-    //     },
-    //   })
-    // );
 
     app.use(requestTracing);
     app.use(express.urlencoded({ extended: true, limit: "10kb" }));
@@ -116,13 +110,13 @@ async function initializeService() {
       shardRouter,
       redisClient,
     );
+    const auditService = new AuditService(shardRouter);
+
+    configureAuditLogger(auditService);
     app.use("/api/webhook", merchantWebhookController.router);
 
     const webhookIngressController = new WebhookIngressController(shardRouter);
     app.use("/webhooks", webhookIngressController.router);
-
-    // Error handling
-    // app.use(errorHandler);
 
     // ==================== ERROR HANDLER ====================
     app.use(errorLogger);

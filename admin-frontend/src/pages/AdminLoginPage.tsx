@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { AlertCircle, Shield } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export const AdminLogin = ({ onLoginSuccess }: any) => {
   const [email, setEmail] = useState("");
@@ -11,6 +12,7 @@ export const AdminLogin = ({ onLoginSuccess }: any) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const navigate = useNavigate();
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -25,6 +27,7 @@ export const AdminLogin = ({ onLoginSuccess }: any) => {
       } else {
         localStorage.setItem("admin_token", result.sessionToken);
         onLoginSuccess();
+        navigate("/admin");
       }
     } catch (err: any) {
       setError(err.message || "Login failed");
@@ -42,6 +45,7 @@ export const AdminLogin = ({ onLoginSuccess }: any) => {
       const result = await api.verify2FA(tempToken, twoFactorCode);
       localStorage.setItem("admin_token", result.sessionToken);
       onLoginSuccess();
+      navigate("/admin");
     } catch (err: any) {
       setError(err.message || "2FA verification failed");
     } finally {

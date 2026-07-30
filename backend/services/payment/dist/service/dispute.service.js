@@ -1,11 +1,25 @@
 "use strict";
+// import {
+//   DisputeStatus,
+//   Environment,
+//   TransactionStatus,
+// } from "@shared/generated/prisma";
+// import { Decimal } from "@shared/generated/prisma/runtime/library";
+// import { ShardRouter } from "@shared/database/shard-router";
+// import { RedisClient } from "@shared/database/redis";
+// import { KafkaProducer } from "../kafka/producer";
+// import { AuditLogger, Logger } from "@shared/logger/logger";
+// // import { WebhookService } from "@shared/domain/webhook/webhook.service";
+// import { CacheService } from "@shared/database/cache-service";
+// import { CreateDisputeInput } from "../types/payment.types";
+// import { BalanceHelper } from "../utils/balanceHelper";
+// import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DisputeService = void 0;
 const prisma_1 = require("@shared/generated/prisma");
 const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
-// import { WebhookService } from "@shared/domain/webhook/webhook.service";
-const cache_service_1 = require("../cache/cache.service");
+const cache_service_1 = require("@shared/database/cache-service");
 const balanceHelper_1 = require("../utils/balanceHelper");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
 class DisputeService {
@@ -15,13 +29,59 @@ class DisputeService {
         this.kafka = kafka;
         this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
     }
-    /** get balance for specific environment */
     getBalanceField(environment) {
         return environment === "LIVE" ? "liveBalance" : "testBalance";
     }
-    // ==================== DISPUTES ====================
+    // ==================== DISPUTES: CREATE ====================
+    /**
+     * HTTP-triggered creation. In LIVE, disputes are opened by the customer's
+     * bank via Stripe, not by the merchant hitting an endpoint — so this stays
+     * TEST-only. See createDisputeFromStripeEvent for the LIVE equivalent.
+     */
     async createDispute(input, pathEnvironment) {
-        const { transactionId, amount, reason } = input;
+        if (pathEnvironment === "live") {
+            throw new Error("Disputes cannot be created directly in LIVE mode — they are opened automatically from Stripe dispute events");
+        }
+        return this.createDisputeInternal(input.transactionId, input.amount, input.reason, {
+            environment: "TEST",
+            actor: "customer",
+            actorType: "CUSTOMER",
+        });
+    }
+    /** Called from the Stripe webhook on `charge.dispute.created`. */
+    async createDisputeFromStripeEvent(stripeDispute) {
+        const chargeId = typeof stripeDispute.charge === "string"
+            ? stripeDispute.charge
+            : stripeDispute.charge.id;
+        const transaction = await this.shardRouter.executeGlobal((db) => db.transaction.findFirst({
+            where: { stripeChargeId: chargeId },
+            include: { dispute: true },
+        }));
+        if (!transaction) {
+            logger_1.Logger.error("charge.dispute.created referenced unknown charge", {
+                chargeId,
+                stripeDisputeId: stripeDispute.id,
+            });
+            return;
+        }
+        if (transaction.dispute && transaction.dispute.length > 0) {
+            // expected on webhook redelivery — createDisputeInternal's own check
+            // would also catch this, but bail early to avoid the log noise.
+            logger_1.Logger.info("Dispute already exists for this transaction, skipping", {
+                transactionId: transaction.id,
+                stripeDisputeId: stripeDispute.id,
+            });
+            return;
+        }
+        return this.createDisputeInternal(transaction.id, stripeDispute.amount / 100, // Stripe sends minor units
+        stripeDispute.reason, {
+            environment: "LIVE",
+            actor: "stripe_webhook",
+            actorType: "SYSTEM",
+            stripeDisputeId: stripeDispute.id,
+        });
+    }
+    async createDisputeInternal(transactionId, amount, reason, source) {
         const lockKey = `dispute:create:${transactionId}`;
         const lock = await this.redis.acquireLock(lockKey, 60);
         if (!lock)
@@ -35,9 +95,9 @@ class DisputeService {
             });
             if (!transaction)
                 throw new Error("Transaction not found");
-            const txnEnv = transaction.environment === "LIVE" ? "live" : "test";
-            if (txnEnv !== pathEnvironment)
-                throw new Error(`Cannot dispute ${transaction.environment}, transaction in ${pathEnvironment.toUpperCase()} environment`);
+            if (transaction.environment !== source.environment) {
+                throw new Error(`Cannot dispute ${transaction.environment} transaction from a ${source.environment} source`);
+            }
             if (transaction.status !== prisma_1.TransactionStatus.SUCCEEDED)
                 throw new Error("Can only dispute succeeded transactions");
             if (transaction.dispute && transaction.dispute.length > 0)
@@ -57,6 +117,13 @@ class DisputeService {
                             environment,
                             reason,
                             status: prisma_1.DisputeStatus.OPEN,
+                            stripeDisputeId: source.stripeDisputeId ?? null,
+                        },
+                    });
+                    await tx.transaction.update({
+                        where: { id: transactionId },
+                        data: {
+                            status: prisma_1.TransactionStatus.DISPUTE_OPEN,
                         },
                     });
                     await balanceHelper.adjustBalanceOnTx(tx, merchantUserId, balanceField, disputeAmount, {
@@ -68,13 +135,12 @@ class DisputeService {
                 });
             });
             logger_1.AuditLogger.audit("disputed.created", {
-                actor: "customer",
-                actorType: "CUSTOMER",
+                actor: source.actor,
+                actorType: source.actorType,
                 disputeId: dispute.id,
                 merchantId: transaction.merchantId,
                 environment: dispute.environment,
             });
-            // 🔥 PUBLISH DISPUTE EVENT
             const shouldPublishEvents = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
             if (shouldPublishEvents) {
                 try {
@@ -99,47 +165,80 @@ class DisputeService {
             await this.redis.releaseLock(lockKey, lock);
         }
     }
+    // ==================== DISPUTES: RESOLVE ====================
+    /** HTTP-triggered resolution (TEST — an admin/merchant decides the outcome). */
     async resolveDispute(disputeId, outcome, pathEnvironment) {
-        const lockKey = `dispute:resolve:${disputeId}`;
+        const result = await this.resolveDisputeInternal({ disputeId }, outcome, "admin", "ADMIN");
+        if (result.data.environment !== (pathEnvironment === "live" ? "LIVE" : "TEST")) {
+            throw new Error(`Environment mismatch: dispute is ${result.data.environment}, request is ${pathEnvironment.toUpperCase()}`);
+        }
+        return result;
+    }
+    /** Called from the Stripe webhook on `charge.dispute.closed`. */
+    async resolveDisputeFromStripeEvent(stripeDispute) {
+        const outcome = this.mapStripeDisputeOutcome(stripeDispute.status);
+        if (!outcome) {
+            // e.g. "warning_needs_response", "under_review" — not a terminal state yet
+            logger_1.Logger.info("Stripe dispute updated with a non-terminal status, ignoring", {
+                stripeDisputeId: stripeDispute.id,
+                status: stripeDispute.status,
+            });
+            return;
+        }
+        return this.resolveDisputeInternal({ stripeDisputeId: stripeDispute.id }, outcome, "stripe_webhook", "SYSTEM");
+    }
+    mapStripeDisputeOutcome(status) {
+        if (status === "won")
+            return "MERCHANT_WON";
+        if (status === "lost")
+            return "CUSTOMER_WON";
+        return undefined;
+    }
+    async resolveDisputeInternal(lookup, outcome, actor, actorType) {
+        const dispute = await this.shardRouter.executeGlobal((db) => db.dispute.findFirst({
+            where: lookup.disputeId
+                ? { id: lookup.disputeId }
+                : { stripeDisputeId: lookup.stripeDisputeId },
+            include: { merchant: true, transaction: true },
+        }));
+        if (!dispute)
+            throw new Error("Dispute not found");
+        const lockKey = `dispute:resolve:${dispute.id}`;
         const lock = await this.redis.acquireLock(lockKey, 60);
         if (!lock)
             throw new Error("Dispute resolution in progress");
         try {
-            const dispute = await this.shardRouter.executeGlobal(async (db) => {
-                return db.dispute.findUnique({
-                    where: { id: disputeId },
-                    include: { merchant: true, transaction: true },
-                });
-            });
-            if (!dispute)
-                throw new Error("Dispute not found");
-            const disputeEnv = dispute.environment === "LIVE" ? "live" : "test";
-            if (disputeEnv !== pathEnvironment)
-                throw new Error(`Cannot dispute ${dispute.environment}, transaction in ${pathEnvironment.toUpperCase()} environment`);
-            if (dispute.status !== prisma_1.DisputeStatus.OPEN)
-                throw new Error("Dispute already resolved");
+            if (dispute.status !== prisma_1.DisputeStatus.OPEN) {
+                // idempotent — Stripe redelivers webhooks, and a duplicate resolve
+                // call shouldn't double-release/double-charge the balance.
+                return {
+                    data: dispute,
+                    message: "Dispute already resolved",
+                    alreadyResolved: true,
+                };
+            }
             const merchantUserId = dispute.merchant.userId;
             const balanceField = this.getBalanceField(dispute.environment);
             const balanceHelper = new balanceHelper_1.BalanceHelper(this.shardRouter);
             const resolvedDispute = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
                 return db.$transaction(async (tx) => {
                     const updatedDispute = await tx.dispute.update({
-                        where: { id: disputeId },
+                        where: { id: dispute.id },
                         data: { status: outcome, resolvedAt: new Date() },
                     });
                     const txnId = dispute.transactionId;
-                    if (outcome === "LOST") {
+                    if (outcome === "CUSTOMER_WON") {
                         await balanceHelper.adjustBalanceOnTx(tx, merchantUserId, balanceField, parseFloat(dispute.amount.toString()), {
                             hold: false,
                             reason: "DISPUTE_RELEASE",
-                            metadata: { disputeId: disputeId },
+                            metadata: { disputeId: dispute.id },
                         });
                         await tx.transaction.update({
                             where: { id: txnId },
-                            data: { status: prisma_1.TransactionStatus.DISPUTED },
+                            data: { status: prisma_1.TransactionStatus.CHARGEBACK },
                         });
                     }
-                    else if (outcome === "WON") {
+                    else if (outcome === "MERCHANT_WON") {
                         await tx.transaction.update({
                             where: { id: txnId },
                             data: { status: prisma_1.TransactionStatus.SUCCEEDED },
@@ -149,32 +248,32 @@ class DisputeService {
                 });
             });
             logger_1.AuditLogger.audit("dispute.resolved", {
-                actor: "admin",
-                actorType: "ADMIN",
+                actor,
+                actorType,
                 disputeId: resolvedDispute.id,
                 outcome,
                 environment: resolvedDispute.environment,
             });
-            // PUBLISH DISPUTE RESOLVED EVENT
             const shouldPublishEvents = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
             if (shouldPublishEvents) {
                 try {
-                    await this.kafka.publishDisputeResolved(disputeId, dispute.transactionId, dispute.merchantId, outcome, dispute.environment);
+                    await this.kafka.publishDisputeResolved(dispute.id, dispute.transactionId, dispute.merchantId, outcome, dispute.environment);
                     logger_1.Logger.info("Dispute resolved event published", {
-                        disputeId,
+                        disputeId: dispute.id,
                         outcome,
                     });
                 }
                 catch (kafkaError) {
                     logger_1.Logger.error("Failed to publish dispute resolved event", {
                         error: kafkaError.message,
-                        disputeId,
+                        disputeId: dispute.id,
                     });
                 }
             }
             return {
                 data: resolvedDispute,
                 message: `Dispute resolved as ${outcome}`,
+                alreadyResolved: false,
             };
         }
         finally {

@@ -34,10 +34,8 @@ const TransactionsPage = () => {
   const statusColors: Record<string, string> = {
     SUCCEEDED: "bg-green-100 text-green-800",
     FAILED: "bg-red-100 text-red-800",
-    PENDING: "bg-yellow-100 text-yellow-800",
-    PROCESSING: "bg-blue-100 text-blue-800",
-    CANCELLED: "bg-gray-100 text-gray-800",
-    DISPUTED: "bg-orange-100 text-orange-800",
+    CHARGEBACK: "bg-gray-100 text-gray-800",
+    DISPUTED_OPEN: "bg-orange-100 text-orange-800",
     REFUNDED: "bg-purple-100 text-purple-800",
     PARTIALLY_REFUNDED: "bg-purple-200 text-purple-700",
   };
@@ -76,6 +74,9 @@ const TransactionsPage = () => {
               </th>
               <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
                 Amount
+              </th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
+                Type
               </th>
               <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
                 Status
@@ -118,10 +119,24 @@ const TransactionsPage = () => {
                   <td className="px-4 py-3">
                     <span
                       className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        tx.paymentType === "RECURRING"
+                          ? "bg-indigo-100 text-indigo-700"
+                          : "bg-gray-100 text-gray-700"
+                      }`}
+                    >
+                      {tx.paymentType === "RECURRING"
+                        ? "Recurring"
+                        : "One-time"}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3">
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs font-medium ${
                         statusColors[tx.status] ?? "bg-gray-100 text-gray-800"
                       }`}
                     >
-                      {tx.status}
+                      s{tx.status}
                     </span>
                   </td>
 

@@ -14,6 +14,7 @@ const logger_1 = require("@shared/logger/logger");
 // middleware imports
 const security_middleware_1 = require("@shared/middleware/security.middleware");
 const shard_router_1 = require("@shared/database/shard-router");
+const audit_1 = require("@shared/logger/audit");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -51,19 +52,17 @@ async function initializeService() {
         }
         shardRouter = new shard_router_1.ShardRouter();
         logger_1.Logger.info("Database shards initialized");
-        // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
+        const auditService = new audit_1.AuditService(shardRouter);
+        (0, logger_1.configureAuditLogger)(auditService);
+        // ==================== SECURITY MIDDLEWARE ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
-        // request ID tracking
-        app.use(security_middleware_1.requestIdMiddleware);
         // CORS - Whitelist origins
         app.use((0, cors_1.default)(security_middleware_1.corsOptions));
         // body parsing with size limits (prevent DOS)
         app.use(express_1.default.json({ limit: "10kb" }));
         app.use(security_middleware_1.requestTracing);
         app.use(express_1.default.urlencoded({ extended: true, limit: "10kb" }));
-        // prevent card data from being logged
-        // app.use(preventCardLogging);
         // request logging
         app.use(logger_1.requestLogger);
         // Health check
@@ -77,8 +76,6 @@ async function initializeService() {
         // Routes
         const authController = new auth_1.AuthController(kafkaProducer, redisClient, shardRouter);
         app.use("/api/auth", authController.router);
-        // Error handling
-        // app.use(errorHandler);
         // ==================== ERROR HANDLER ====================
         app.use(logger_1.errorLogger);
         // Start server

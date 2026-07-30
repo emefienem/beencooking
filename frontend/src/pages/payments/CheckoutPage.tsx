@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   TestTube,
   AlertCircle,
+  ShieldCheck,
 } from "lucide-react";
 import api from "../../api/client";
 import { useParams } from "react-router-dom";
@@ -75,27 +76,11 @@ function PaymentCheckout() {
 
   const queryClient = useQueryClient();
   useEffect(() => {
-    // let mounted = true;
-
     if (env && (env === "test" || env === "live")) {
       api.setEnvironmentDirect(env as Environment);
       setEnvSet(true);
-
-      // api
-      //   .canShowSimulation()
-      //   .then((canSimulate) => {
-      //     if (mounted) setShowSimulation(canSimulate);
-      //   })
-      //   .catch(() => {
-      //     // silently fail for public pages without API keys
-      //     if (mounted) setShowSimulation(false);
-      //   });
       setShowSimulation(env === "test");
     }
-
-    // return () => {
-    //   mounted = false;
-    // };
   }, [env]);
 
   if (!paymentIntentId) {
@@ -103,11 +88,7 @@ function PaymentCheckout() {
   }
 
   // fetch payment intent details with polling for stuck payments
-  const {
-    data: intent,
-    isLoading: loadingIntent,
-    // refetch: refetchIntent,
-  } = useQuery<PaymentIntent>({
+  const { data: intent, isLoading: loadingIntent } = useQuery<PaymentIntent>({
     queryKey: ["payment-intent", paymentIntentId, env],
     queryFn: () =>
       api.getPaymentIntent(paymentIntentId).then((res) => res.data.data),
@@ -209,7 +190,6 @@ function PaymentCheckout() {
       }
 
       // Add idempotency key
-
       const idempotencyKey = getOrCreateIdempotencyKey(storageKey);
 
       return api.processPayment(paymentIntentId, paymentData, idempotencyKey);
@@ -296,10 +276,12 @@ function PaymentCheckout() {
 
   if (loadingIntent) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
-        <div className="flex items-center space-x-3">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-          <span className="text-lg text-gray-700">Loading payment...</span>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center gap-3">
+          <Loader2 className="w-6 h-6 animate-spin text-secondary" />
+          <span className="text-[15px] text-muted-foreground">
+            Loading payment…
+          </span>
         </div>
       </div>
     );
@@ -307,13 +289,15 @@ function PaymentCheckout() {
 
   if (!intent) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
-          <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Payment Not Found
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="bg-card border border-border rounded-2xl shadow-sm p-8 max-w-md text-center">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-destructive/10">
+            <XCircle className="w-7 h-7 text-destructive" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-foreground mb-2">
+            Payment not found
           </h2>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground text-sm">
             This payment link is invalid or has expired.
           </p>
         </div>
@@ -321,60 +305,32 @@ function PaymentCheckout() {
     );
   }
 
-  // if (
-  //   intent?.status === "REQUIRES_CONFIRMATION" &&
-  //   attemptedPayment &&
-  //   !paymentFailed
-  // ) {
-  //   return (
-  //     <div className="min-h-screen bg-linear-to-br from-yellow-50 to-orange-100 flex items-center justify-center p-4">
-  //       <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
-  //         <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-  //         <h2 className="text-2xl font-bold text-gray-900 mb-2">
-  //           Something went wrong
-  //         </h2>
-  //         <p className="text-gray-600 mb-6">
-  //           Your payment couldn't be completed. Please try again.
-  //         </p>
-  //         <button
-  //           onClick={() => {
-  //             clearIdempotencyKey(storageKey);
-  //             setAttemptedPayment(false);
-  //             refetchIntent();
-  //           }}
-  //           className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
-  //         >
-  //           Retry payment
-  //         </button>
-  //       </div>
-  //     </div>
-  //   );
-  // }
-
   if (paymentComplete) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-green-50 to-emerald-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
-          <div className="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <CheckCircle className="w-12 h-12 text-green-600" />
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="bg-card border border-border rounded-2xl shadow-sm p-8 max-w-md w-full text-center">
+          <div className="bg-success/12 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="w-8 h-8 text-success" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
-            Payment Successful!
+          <h2 className="font-display text-2xl font-bold text-foreground mb-2">
+            Payment successful
           </h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-muted-foreground mb-6 text-sm">
             Your payment of{" "}
-            <span className="font-semibold">
+            <span className="font-semibold text-foreground tabular-nums">
               {formatMoney(intent.currency, Number(intent.amount))}
             </span>{" "}
             has been processed.
           </p>
-          <div className="bg-gray-50 rounded-lg p-4 mb-6">
-            <p className="text-sm text-gray-600">Payment ID</p>
-            <p className="text-sm font-mono mt-1">{paymentIntentId}</p>
+          <div className="bg-surface rounded-xl border border-border p-4 mb-6">
+            <p className="text-xs text-muted-foreground">Payment ID</p>
+            <p className="text-sm font-mono mt-1 text-foreground break-all">
+              {paymentIntentId}
+            </p>
           </div>
           <button
             onClick={() => (window.location.href = "/")}
-            className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition"
+            className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-semibold hover:bg-primary/92 transition"
           >
             Done
           </button>
@@ -383,9 +339,9 @@ function PaymentCheckout() {
               onClick={() => {
                 window.location.href = `/report-dispute?transactionId=${transactionId}`;
               }}
-              className="w-full mt-4 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700 transition"
+              className="w-full mt-3 border border-border text-foreground py-3 rounded-xl font-semibold hover:bg-accent transition"
             >
-              Report a Dispute
+              Report a dispute
             </button>
           )}
         </div>
@@ -399,21 +355,21 @@ function PaymentCheckout() {
 
   if (paymentFailed) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-red-50 to-pink-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md text-center">
-          <div className="bg-red-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <XCircle className="w-12 h-12 text-red-600" />
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="bg-card border border-border rounded-2xl shadow-sm p-8 max-w-md w-full text-center">
+          <div className="bg-destructive/12 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
+            <XCircle className="w-8 h-8 text-destructive" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
-            Payment Failed
+          <h2 className="font-display text-2xl font-bold text-foreground mb-2">
+            Payment failed
           </h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-muted-foreground mb-6 text-sm">
             {failureReason || "Your payment could not be processed."}
           </p>
           {failureCode && (
-            <p className="text-xs text-gray-500 mb-6">
+            <p className="text-xs text-muted-foreground mb-6">
               Error code:{" "}
-              <span className="font-mono bg-gray-100 px-2 py-1 rounded">
+              <span className="font-mono bg-surface border border-border px-2 py-1 rounded-md">
                 {failureCode}
               </span>
             </p>
@@ -428,15 +384,15 @@ function PaymentCheckout() {
                 setSimulationOutcome(undefined);
                 setSimulationFailureCode(undefined);
               }}
-              className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
+              className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-semibold hover:bg-primary/92 transition"
             >
-              Try Again
+              Try again
             </button>
           )}
           {!retryAllowed && (
-            <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <p className="text-sm text-yellow-800">
-                This payment cannot be retried. Please contact support for
+            <div className="mb-4 p-4 bg-warning/15 border border-warning/30 rounded-xl">
+              <p className="text-sm text-warning-foreground">
+                This payment can't be retried. Please contact support for
                 assistance.
               </p>
             </div>
@@ -446,9 +402,9 @@ function PaymentCheckout() {
               onClick={() => {
                 window.location.href = `/report-dispute?transactionId=${transactionId}`;
               }}
-              className="w-full mt-4 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700 transition"
+              className="w-full mt-3 border border-border text-foreground py-3 rounded-xl font-semibold hover:bg-accent transition"
             >
-              Report a Dispute
+              Report a dispute
             </button>
           )}
         </div>
@@ -458,30 +414,30 @@ function PaymentCheckout() {
 
   if (paymentCancelled) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-xl p-8 max-w-md text-center">
-          <div className="bg-gray-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <XCircle className="w-12 h-12 text-gray-600" />
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="bg-card border border-border rounded-2xl shadow-sm p-8 max-w-md w-full text-center">
+          <div className="bg-muted w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
+            <XCircle className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Payment Cancelled
+          <h2 className="font-display text-xl font-bold text-foreground mb-2">
+            Payment cancelled
           </h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-muted-foreground mb-6 text-sm">
             Your payment of{" "}
-            <span className="font-semibold">
+            <span className="font-semibold text-foreground tabular-nums">
               {formatMoney(intent.currency, Number(intent.amount))}
             </span>{" "}
             was cancelled and no charges were made.
           </p>
-          <div className="bg-gray-50 rounded-lg p-4 mb-6">
-            <p className="text-xs text-gray-500">Payment ID</p>
-            <p className="text-sm font-mono mt-1 break-all">
+          <div className="bg-surface rounded-xl border border-border p-4 mb-6">
+            <p className="text-xs text-muted-foreground">Payment ID</p>
+            <p className="text-sm font-mono mt-1 text-foreground break-all">
               {paymentIntentId}
             </p>
           </div>
           <button
             onClick={() => (window.location.href = "/")}
-            className="w-full bg-gray-900 text-white py-3 rounded-lg font-semibold hover:bg-gray-800 transition"
+            className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-semibold hover:bg-primary/92 transition"
           >
             Done
           </button>
@@ -490,84 +446,185 @@ function PaymentCheckout() {
     );
   }
 
+  const isRecurring = intent.paymentType === "RECURRING";
+  const subscription = intent.subscription;
+  const plan = subscription?.plan;
+
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 py-8 px-4">
+    <div className="min-h-screen bg-background py-8 px-4">
       <Toaster position="top-right" />
 
       <div className="max-w-4xl mx-auto">
         <button
           onClick={() => window.history.back()}
-          className="flex items-center text-gray-700 hover:text-gray-900 mb-6"
+          className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
         >
-          <ArrowLeft className="w-5 h-5 mr-2" />
+          <ArrowLeft className="w-4 h-4 mr-1.5" />
           Back
         </button>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-5 gap-6">
           {/* Payment Details */}
-          <div className="md:col-span-1">
-            <div className="bg-white rounded-xl shadow-lg p-6 sticky top-8">
-              <h3 className="text-lg font-semibold mb-4">Order Summary</h3>
+          <div className="md:col-span-2">
+            <div className="bg-card border border-border rounded-2xl p-6 sticky top-8 shadow-sm">
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-display text-lg font-semibold text-foreground">
+                  {isRecurring ? "Subscription summary" : "Order summary"}
+                </h3>
 
-              {intent?.expiresAt && (
-                <CountdownTimer
-                  expiresAt={intent.expiresAt}
-                  onExpire={() => {
-                    toast.error("Payment link has expired");
-                    setPaymentFailed(true);
-                  }}
-                />
-              )}
-
-              <div className="space-y-3 mb-6">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Merchant</span>
-                  <span className="font-medium">
-                    {intent?.merchant?.businessName}
+                {isRecurring && (
+                  <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+                    Recurring
                   </span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Amount</span>
-                  <span className="font-semibold text-lg">
-                    {intent.amount} {intent.currency}
-                  </span>
-                </div>
-
-                {intent.description && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Description</span>
-                    <span className="text-sm">{intent.description}</span>
-                  </div>
                 )}
               </div>
 
-              <div className="border-t pt-4">
-                <div className="flex items-center text-green-600 text-sm">
-                  <Lock className="w-4 h-4 mr-2" />
-                  <span>Secured by PaymentFlow</span>
+              {isRecurring && plan ? (
+                <>
+                  <div className="mb-6">
+                    <h4 className="font-display text-xl font-bold text-foreground">
+                      {plan.name}
+                    </h4>
+
+                    {plan.description && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {plan.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-surface p-4 mb-5">
+                    <div className="flex items-end justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          {plan.trialPeriodDays
+                            ? `${plan.trialPeriodDays}-day trial`
+                            : "Subscription"}
+                        </p>
+
+                        <p className="font-display text-2xl font-bold text-foreground mt-1 tabular-nums">
+                          {formatMoney(plan.currency, plan.amount)}
+                        </p>
+                      </div>
+
+                      <span className="text-sm text-muted-foreground mb-1">
+                        / {plan.interval.toLowerCase()}
+                      </span>
+                    </div>
+                  </div>
+
+                  {plan.features?.length > 0 && (
+                    <div className="mb-6">
+                      <p className="text-sm font-semibold text-foreground mb-3">
+                        What's included
+                      </p>
+
+                      <div className="space-y-2.5">
+                        {plan.features.map((feature) => (
+                          <div
+                            key={feature}
+                            className="flex items-start gap-2 text-sm text-muted-foreground"
+                          >
+                            <CheckCircle className="w-4 h-4 text-success shrink-0 mt-0.5" />
+                            <span>{feature}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="border-t border-border pt-4 space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        {plan.trialPeriodDays ? "Due today" : "Today"}
+                      </span>
+
+                      <span className="font-semibold text-foreground">
+                        {plan.trialPeriodDays
+                          ? plan.setupFee
+                            ? formatMoney(plan.currency, plan.setupFee)
+                            : "€0"
+                          : formatMoney(plan.currency, plan.amount)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Recurring</span>
+
+                      <span className="font-medium text-foreground">
+                        {formatMoney(plan.currency, plan.amount)}
+                        {" / "}
+                        {plan.interval.toLowerCase()}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-3 mb-6">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Merchant</span>
+                      <span className="font-medium text-foreground">
+                        {intent.merchant?.businessName}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-baseline pt-3 border-t border-border">
+                      <span className="text-muted-foreground text-sm">
+                        Amount
+                      </span>
+
+                      <span className="font-display font-bold text-xl text-foreground tabular-nums">
+                        {intent.amount} {intent.currency}
+                      </span>
+                    </div>
+
+                    {intent.description && (
+                      <div className="flex justify-between text-sm pt-1">
+                        <span className="text-muted-foreground">
+                          Description
+                        </span>
+
+                        <span className="text-foreground text-right">
+                          {intent.description}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+              {intent.expiresAt && (
+                <div className="mb-5">
+                  <CountdownTimer expiresAt={intent.expiresAt} />
+                </div>
+              )}
+
+              <div className="border-t border-border pt-4">
+                <div className="flex items-center text-success text-xs font-medium">
+                  <Lock className="w-3.5 h-3.5 mr-1.5" />
+                  <span>Secured by EBINUM</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Payment Form */}
-          <div className="md:col-span-2">
-            <div className="bg-white rounded-xl shadow-lg p-8">
+          <div className="md:col-span-3">
+            <div className="bg-card border border-border rounded-2xl shadow-sm p-6 sm:p-8">
               {/* Test Mode Banner */}
               {showSimulation && (
-                <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="mb-6 bg-gold/10 border border-gold/30 rounded-xl p-4">
                   <div className="flex items-center mb-3">
-                    <TestTube className="w-5 h-5 text-blue-600 mr-2" />
-                    <span className="font-semibold text-blue-900">
-                      Test Mode Simulation
+                    <TestTube className="w-4.5 h-4.5 text-gold-foreground mr-2" />
+                    <span className="font-semibold text-sm text-gold-foreground">
+                      Test mode simulation
                     </span>
                   </div>
 
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Simulate Outcome
+                      <label className="block text-sm font-medium text-foreground mb-1.5">
+                        Simulate outcome
                       </label>
                       <select
                         value={simulationOutcome || ""}
@@ -580,18 +637,18 @@ function PaymentCheckout() {
                           confirmMutation.isPending ||
                           processPaymentMutation.isPending
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3.5 py-2.5 border border-input rounded-lg bg-surface-elevated text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
                       >
                         <option value="">Random (default)</option>
-                        <option value="success">Force Success</option>
-                        <option value="fail">Force Failure</option>
+                        <option value="success">Force success</option>
+                        <option value="fail">Force failure</option>
                       </select>
                     </div>
 
                     {simulationOutcome === "fail" && (
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Failure Type
+                        <label className="block text-sm font-medium text-foreground mb-1.5">
+                          Failure type
                         </label>
                         <select
                           value={simulationFailureCode || ""}
@@ -600,31 +657,30 @@ function PaymentCheckout() {
                               e.target.value as PaymentFailureCode,
                             )
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-3.5 py-2.5 border border-input rounded-lg bg-surface-elevated text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
                         >
                           <option value="">Random failure</option>
                           <option value="insufficient_funds">
-                            Insufficient Funds
+                            Insufficient funds
                           </option>
-                          <option value="card_declined">Card Declined</option>
-                          <option value="invalid_card">Invalid Card</option>
-                          <option value="expired_card">Expired Card</option>
+                          <option value="card_declined">Card declined</option>
+                          <option value="invalid_card">Invalid card</option>
+                          <option value="expired_card">Expired card</option>
                           <option value="fraud_suspected">
-                            Fraud Suspected
+                            Fraud suspected
                           </option>
-                          <option value="risk_blocked">Risk Blocked</option>
-                          <option value="gateway_error">Gateway Error</option>
-                          <option value="network_error">Network Error</option>
+                          <option value="risk_blocked">Risk blocked</option>
+                          <option value="gateway_error">Gateway error</option>
+                          <option value="network_error">Network error</option>
                         </select>
                       </div>
                     )}
 
-                    <div className="flex items-start text-xs text-blue-700 mt-2">
-                      <AlertCircle className="w-4 h-4 mr-1 shrink-0 mt-0.5" />
+                    <div className="flex items-start text-xs text-gold-foreground/80 mt-2">
+                      <AlertCircle className="w-3.5 h-3.5 mr-1.5 shrink-0 mt-0.5" />
                       <span>
-                        This is a test payment. No real money will be charged.
-                        Use these controls to test success and failure
-                        scenarios.
+                        This is a test payment. No real money will be charged —
+                        use these controls to try success and failure scenarios.
                       </span>
                     </div>
                   </div>
@@ -633,57 +689,59 @@ function PaymentCheckout() {
 
               {/* Processing State Banner */}
               {intent?.status === "PROCESSING" && (
-                <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="mb-6 bg-secondary/8 border border-secondary/25 rounded-xl p-4">
                   <div className="flex items-center">
-                    <Loader2 className="w-5 h-5 text-blue-600 mr-2 animate-spin" />
-                    <span className="font-medium text-blue-900">
-                      Payment Processing
+                    <Loader2 className="w-4.5 h-4.5 text-secondary mr-2 animate-spin" />
+                    <span className="font-medium text-sm text-foreground">
+                      Payment processing
                     </span>
                   </div>
-                  <p className="text-sm text-blue-700 mt-2">
-                    Your payment is being processed. This may take a moment...
+                  <p className="text-sm text-muted-foreground mt-1.5">
+                    Your payment is being processed. This may take a moment…
                   </p>
                 </div>
               )}
 
-              <h2 className="text-2xl font-bold mb-6">Payment Method</h2>
+              <h2 className="font-display text-xl font-bold text-foreground mb-6">
+                Payment method
+              </h2>
 
               {/* Payment Method Tabs */}
-              <div className="flex space-x-2 mb-8 border-b">
+              <div className="flex gap-1 mb-8 border-b border-border">
                 <button
                   onClick={() => setPaymentMethod("CARD")}
-                  className={`flex items-center space-x-2 px-4 py-3 border-b-2 transition ${
+                  className={`flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-medium transition ${
                     paymentMethod === "CARD"
-                      ? "border-indigo-600 text-indigo-600"
-                      : "border-transparent text-gray-600 hover:text-gray-900"
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <CreditCard className="w-5 h-5" />
+                  <CreditCard className="w-4 h-4" />
                   <span>Card</span>
                 </button>
 
                 <button
                   onClick={() => setPaymentMethod("BANK_TRANSFER")}
-                  className={`flex items-center space-x-2 px-4 py-3 border-b-2 transition ${
+                  className={`flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-medium transition ${
                     paymentMethod === "BANK_TRANSFER"
-                      ? "border-indigo-600 text-indigo-600"
-                      : "border-transparent text-gray-600 hover:text-gray-900"
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <Building2 className="w-5 h-5" />
+                  <Building2 className="w-4 h-4" />
                   <span>Bank</span>
                 </button>
 
                 <button
                   onClick={() => setPaymentMethod("WALLET")}
-                  className={`flex items-center space-x-2 px-4 py-3 border-b-2 transition ${
+                  className={`flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-medium transition ${
                     paymentMethod === "WALLET"
-                      ? "border-indigo-600 text-indigo-600"
-                      : "border-transparent text-gray-600 hover:text-gray-900"
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <Smartphone className="w-5 h-5" />
-                  <span>Mobile Money</span>
+                  <Smartphone className="w-4 h-4" />
+                  <span>Mobile money</span>
                 </button>
               </div>
 
@@ -691,21 +749,21 @@ function PaymentCheckout() {
               {paymentMethod === "CARD" && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Cardholder Name
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Cardholder name
                     </label>
                     <input
                       type="text"
                       value={cardholderName}
                       onChange={(e) => setCardholderName(e.target.value)}
                       placeholder="John Doe"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Card Number
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Card number
                     </label>
                     <input
                       type="text"
@@ -715,14 +773,14 @@ function PaymentCheckout() {
                       }
                       placeholder="1234 5678 9012 3456"
                       maxLength={19}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Expiry Date
+                      <label className="block text-sm font-medium text-foreground mb-1.5">
+                        Expiry date
                       </label>
                       <input
                         type="text"
@@ -732,12 +790,12 @@ function PaymentCheckout() {
                         }
                         placeholder="MM/YY"
                         maxLength={5}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-1.5">
                         CVV
                       </label>
                       <input
@@ -748,7 +806,7 @@ function PaymentCheckout() {
                         }
                         placeholder="123"
                         maxLength={3}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -759,33 +817,33 @@ function PaymentCheckout() {
               {paymentMethod === "BANK_TRANSFER" && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Account Holder Name
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Account holder name
                     </label>
                     <input
                       type="text"
                       value={accountName}
                       onChange={(e) => setAccountName(e.target.value)}
                       placeholder="John Doe"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Bank Account Number
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Bank account number
                     </label>
                     <input
                       type="text"
                       value={bankAccount}
                       onChange={(e) => setBankAccount(e.target.value)}
                       placeholder="1234567890"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                     />
                   </div>
 
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
-                    Bank transfers may take 1-2 business days to process.
+                  <div className="bg-secondary/8 border border-secondary/20 rounded-lg p-4 text-sm text-foreground/80">
+                    Bank transfers may take 1–2 business days to process.
                   </div>
                 </div>
               )}
@@ -794,13 +852,13 @@ function PaymentCheckout() {
               {paymentMethod === "WALLET" && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
                       Provider
                     </label>
                     <select
                       value={provider}
                       onChange={(e) => setProvider(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                     >
                       <option value="M-PESA">M-Pesa (Kenya)</option>
                       <option value="MTN">MTN Mobile Money</option>
@@ -809,20 +867,20 @@ function PaymentCheckout() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Phone Number
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Phone number
                     </label>
                     <input
                       type="tel"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder="+254712345678"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
                     />
                   </div>
 
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
-                    You will receive a prompt on your phone to authorize the
+                  <div className="bg-secondary/8 border border-secondary/20 rounded-lg p-4 text-sm text-foreground/80">
+                    You'll receive a prompt on your phone to authorize the
                     payment.
                   </div>
                 </div>
@@ -836,30 +894,33 @@ function PaymentCheckout() {
                   processPaymentMutation.isPending ||
                   intent?.status === "PROCESSING"
                 }
-                className="w-full mt-8 bg-indigo-600 text-white py-4 rounded-lg font-semibold text-lg hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="w-full mt-8 bg-primary text-primary-foreground py-4 rounded-xl font-semibold text-[15px] hover:bg-primary/92 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {confirmMutation.isPending ||
                 processPaymentMutation.isPending ? (
                   <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Processing...
+                    <Loader2 className="w-4.5 h-4.5 mr-2 animate-spin" />
+                    Processing…
                   </>
                 ) : intent?.status === "PROCESSING" ? (
-                  "Payment in Progress..."
+                  "Payment in progress…"
                 ) : (
                   `Pay ${intent.amount} ${intent.currency}`
                 )}
               </button>
 
-              <p className="text-center text-sm text-gray-600 mt-4">
-                By completing this payment, you agree to our Terms of Service
-              </p>
+              <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground mt-4">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>
+                  By completing this payment, you agree to our Terms of Service
+                </span>
+              </div>
               <button
                 onClick={handleCancel}
                 disabled={
                   confirmMutation.isPending || processPaymentMutation.isPending
                 }
-                className="text-gray-500 underline mt-2 disabled:opacity-50"
+                className="w-full text-center text-muted-foreground text-sm underline mt-3 disabled:opacity-50 hover:text-foreground transition-colors"
               >
                 Cancel payment
               </button>

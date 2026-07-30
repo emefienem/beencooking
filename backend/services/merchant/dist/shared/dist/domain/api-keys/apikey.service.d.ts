@@ -41,5 +41,7 @@ export declare class ApiKeyService {
         createdAt: Date;
         lastUsedAt: Date | null;
     }[]>;
+    static revokeAllKeys(merchantId: string, userId: string, reason: string): Promise<number>;
+    static revokeLiveKeys(merchantId: string, userId: string, reason: string): Promise<number>;
 }
 //# sourceMappingURL=apikey.service.d.ts.map

@@ -70,13 +70,14 @@ enum PaymentIntentStatus {
 }
 
 enum TransactionStatus {
-  // PENDING
-  // PROCESSING
   SUCCEEDED
   FAILED
-  DISPUTED
+
   REFUNDED
   PARTIALLY_REFUNDED
+
+  DISPUTE_OPEN
+  CHARGEBACK
 }
 
 enum PaymentMethod {
@@ -93,8 +94,9 @@ enum RefundStatus {
 
 enum DisputeStatus {
   OPEN
-  WON
-  LOST
+
+  MERCHANT_WON
+  CUSTOMER_WON
 }
 
 enum WebhookStatus {
@@ -120,6 +122,7 @@ enum KYCStatus {
   PENDING
   APPROVED
   REJECTED
+  REVOKED
 }
 
 enum KYCSubmissionStatus {
@@ -148,6 +151,43 @@ enum RiskPhase {
   INTENT
   TRANSACTION
   REFUND // later. stuffs
+}
+
+enum PaymentType {
+  ONE_TIME
+  RECURRING
+}
+
+enum BillingInterval {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAUSED
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+  INCOMPLETE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PENDING
+  PAID
+  FAILED
+  VOID
+  REFUNDED
+}
+
+enum SubscriptionPlanStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
 }
 
 model EarlyAccessRequest {
@@ -445,7 +485,20 @@ model Merchant {
   kycStatus  KYCStatus @default(NOT_STARTED) @map("kyc_status")
   verifiedAt DateTime?
 
-  tier MerchantTier @default(NEW)
+  tier         MerchantTier  @default(NEW)
+  previousTier MerchantTier? @map("previous_tier")
+
+  // compliance watchlist metadata — populated when flagged, cleared on unflag
+  flaggedReason String?   @map("flagged_reason")
+  flaggedBy     String?   @map("flagged_by")
+  flaggedAt     DateTime? @map("flagged_at")
+
+  // payout hold — independent of tier, since a VERIFIED merchant under
+  // active investigation might need payouts held without a tier change
+  payoutsHeld       Boolean   @default(false) @map("payouts_held")
+  payoutsHeldAt     DateTime? @map("payouts_held_at")
+  payoutsHeldBy     String?   @map("payouts_held_by")
+  payoutsHeldReason String?   @map("payouts_held_reason")
 
   // settings
   isVerified        Boolean  @default(false) @map("is_verified")
@@ -455,15 +508,19 @@ model Merchant {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions   Transaction[]
-  paymentIntents PaymentIntent[]
-  refunds        Refund[]
-  webhooks       Webhook[]
-  apiKeys        ApiKey[]
-  kycSubmissions KYCSubmission[]
-  balanceLogs    BalanceLog[]
-  dispute        Dispute[]
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions     Transaction[]
+  paymentIntents   PaymentIntent[]
+  subscriptions    CustomerSubscription[]
+  subscriptionPlan SubscriptionPlan[]
+  refunds          Refund[]
+  webhooks         Webhook[]
+  apiKeys          ApiKey[]
+  kycSubmissions   KYCSubmission[]
+  balanceLogs      BalanceLog[]
+  dispute          Dispute[]
+  documents        MerchantDocument[]
+  invoice          SubscriptionInvoice[]
 
   @@map("merchants")
 }
@@ -532,6 +589,19 @@ model KYCSubmission {
   @@map("kyc_submissions")
 }
 
+model MerchantDocument {
+  id         String   @id @default(uuid())
+  merchantId String   @map("merchant_id")
+  url        String   @unique
+  purpose    String // identity | proof_of_address | business_registration
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId])
+  @@map("merchant_documents")
+}
+
 // ==================== PAYMENT ACTOR (Anonymous Customer Identity) ====================
 model PaymentActor {
   id String @id @default(uuid())
@@ -566,11 +636,11 @@ model PaymentActor {
 
   // relations
   paymentIntents     PaymentIntent[]
+  subscriptions      CustomerSubscription[]
   riskScores         RiskScore[]
   paymentActorDevice PaymentActorDevice[]
 
   // indexes for fast lookups during payment creation
-  @@unique([deviceFingerprint, ipAddress])
   @@index([bankAccountHash])
   @@index([senderNameHash])
   @@index([deviceFingerprint])
@@ -624,7 +694,14 @@ model PaymentIntent {
   status        PaymentIntentStatus @default(REQUIRES_CONFIRMATION)
   paymentMethod PaymentMethod?      @map("payment_method")
 
+  paymentType    PaymentType @default(ONE_TIME)
+  subscriptionId String?     @map("subscription_id")
+
   // lifecycle
+  stripePaymentIntentId String? @unique @map("stripe_payment_intent_id")
+  stripeClientSecret    String? @map("stripe_client_secret")
+  riskSnapshot          Json?   @map("risk_snapshot") @db.JsonB
+
   expiresAt           DateTime  @map("expires_at")
   confirmedAt         DateTime? @map("confirmed_at")
   processingStartedAt DateTime? @map("processing_started_at")
@@ -632,18 +709,155 @@ model PaymentIntent {
   createdAt           DateTime  @default(now()) @map("created_at")
   cancelledAt         DateTime? @map("cancelled_at")
 
-  merchant     Merchant      @relation(fields: [merchantId], references: [id])
-  paymentActor PaymentActor? @relation(fields: [paymentActorId], references: [id])
+  isInitialSubscriptionPayment Boolean @default(false) @map("is_initial_subscription_payment")
+
+  merchant     Merchant              @relation(fields: [merchantId], references: [id])
+  paymentActor PaymentActor?         @relation(fields: [paymentActorId], references: [id])
+  subscription CustomerSubscription? @relation(fields: [subscriptionId], references: [id])
   transaction  Transaction?
   riskScore    RiskScore?
+  invoice      SubscriptionInvoice?
 
+  @@index([merchantId, status, createdAt])
   @@index([merchantId, environment])
   @@index([merchantId])
   @@index([paymentActorId])
   @@index([merchantCustomerRef])
   @@index([status])
   @@index([createdAt])
+  @@index([subscriptionId])
   @@map("payment_intents")
+}
+
+model CustomerSubscription {
+  id String @id @default(uuid())
+
+  planId String           @map("plan_id")
+  plan   SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  merchantId String   @map("merchant_id")
+  merchant   Merchant @relation(fields: [merchantId], references: [id])
+
+  paymentActorId String?       @map("payment_actor_id")
+  paymentActor   PaymentActor? @relation(fields: [paymentActorId], references: [id])
+  customerRef    String?       @map("customer_ref") // Merchant's internal customer ID
+
+  amount      Decimal         @db.Decimal(18, 2)
+  currency    Currency        @default(EUR)
+  interval    BillingInterval
+  environment Environment
+
+  stripeCustomerId      String? @map("stripe_customer_id")
+  stripePaymentMethodId String? @map("stripe_payment_method_id")
+
+  status SubscriptionStatus @default(INCOMPLETE)
+
+  billingAnchor   DateTime // When billing cycle started
+  nextBillingDate DateTime
+
+  trialStartDate DateTime?
+  trialEndDate   DateTime?
+
+  cancelAtPeriodEnd Boolean   @default(false)
+  canceledAt        DateTime?
+  endedAt           DateTime?
+
+  failedPaymentCount Int       @default(0)
+  maxRetries         Int       @default(3)
+  lastRetryAt        DateTime?
+  nextRetryAt        DateTime?
+
+  // Metadata
+  metadata Json? @db.JsonB
+
+  // Pause support
+  pausedAt       DateTime?
+  pausedReason   String?
+  pauseResumesAt DateTime? // Auto-resume date
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  invoices       SubscriptionInvoice[]
+  paymentIntents PaymentIntent[] // Direct reference for initial payment
+
+  @@index([merchantId, status])
+  @@index([merchantId, environment])
+  @@index([nextBillingDate])
+  @@index([paymentActorId])
+  @@index([planId])
+  @@index([merchantId, nextBillingDate, status])
+  @@index([status, nextRetryAt])
+  @@map("customer_subscriptions")
+}
+
+model SubscriptionInvoice {
+  id             String               @id @default(uuid())
+  merchantId     String               @map("merchant_id")
+  merchant       Merchant             @relation(fields: [merchantId], references: [id])
+  subscriptionId String
+  subscription   CustomerSubscription @relation(fields: [subscriptionId], references: [id])
+
+  paymentIntentId String?        @unique @map("payment_intent_id")
+  paymentIntent   PaymentIntent? @relation(fields: [paymentIntentId], references: [id])
+
+  amount   Decimal  @db.Decimal(18, 2)
+  currency Currency @default(EUR)
+
+  dueDate DateTime
+  paidAt  DateTime?
+
+  status InvoiceStatus @default(PENDING)
+
+  invoiceNumber String? @unique
+
+  periodStart DateTime
+  periodEnd   DateTime
+
+  metadata Json? @db.JsonB
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subscriptionId, status])
+  @@index([dueDate])
+  @@index([paymentIntentId])
+  @@map("subscription_invoices")
+}
+
+model SubscriptionPlan {
+  id         String @id @default(uuid())
+  merchantId String @map("merchant_id")
+
+  name        String // "Netflix Monthly", "Premium Plan"
+  description String?
+
+  amount          Decimal         @db.Decimal(18, 2)
+  currency        Currency        @default(EUR)
+  interval        BillingInterval
+  environment     Environment
+  setupFee        Decimal?        @db.Decimal(18, 2)
+  trialPeriodDays Int?
+
+  features String[] @default([])
+  metadata Json?    @db.JsonB
+
+  status SubscriptionPlanStatus @default(ACTIVE)
+
+  maxSubscribers Int?
+  maxAmount      Decimal? @db.Decimal(18, 2)
+
+  webhookUrl    String?  @map("webhook_url")
+  webhookEvents String[] @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  merchant      Merchant               @relation(fields: [merchantId], references: [id])
+  subscriptions CustomerSubscription[]
+
+  @@index([merchantId, status])
+  @@map("subscription_plans")
 }
 
 model Transaction {
@@ -666,11 +880,11 @@ model Transaction {
   environment   Environment
   status        TransactionStatus
   paymentMethod PaymentMethod     @map("payment_method")
-
+  paymentType   PaymentType       @default(ONE_TIME) @map("payment_type")
   // payment details (never store full card number!)
-  cardLast4 String? @map("card_last_4")
-  cardBrand String? @map("card_brand")
-  cardToken String? @map("card_token") // tokenized reference
+  cardLast4     String?           @map("card_last_4")
+  cardBrand     String?           @map("card_brand")
+  cardToken     String?           @map("card_token") // tokenized reference
 
   // bank transfer details
   senderBankName      String? @map("sender_bank_name")
@@ -680,11 +894,9 @@ model Transaction {
   fraudLabeledAt DateTime?
   fraudLabeledBy String?
 
-  // Risk
   riskScore Int?       @map("risk_score")
   riskLevel RiskLevel? @map("risk_level")
 
-  // Metadata
   failureReason String? @map("failure_reason")
   failureCode   String? @map("failure_code")
   metadata      Json?   @db.JsonB
@@ -696,6 +908,8 @@ model Transaction {
   createdAt   DateTime  @default(now()) @map("created_at")
   processedAt DateTime? @map("processed_at")
 
+  stripeChargeId String? @map("stripe_charge_id")
+
   paymentIntent PaymentIntent @relation(fields: [paymentIntentId], references: [id], onDelete: Cascade)
   merchant      Merchant      @relation(fields: [merchantId], references: [id])
   refunds       Refund[]
@@ -703,6 +917,7 @@ model Transaction {
   dispute       Dispute[]
 
   @@index([merchantId, environment])
+  @@index([merchantId, createdAt])
   @@index([merchantId])
   @@index([paymentActorId])
   @@index([status])
@@ -746,8 +961,9 @@ model Refund {
   environment Environment
   status      RefundStatus @default(PENDING)
 
-  processedAt DateTime? @map("processed_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  stripeRefundId String?   @unique
+  processedAt    DateTime? @map("processed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
 
   transaction Transaction @relation(fields: [transactionId], references: [id])
   merchant    Merchant    @relation(fields: [merchantId], references: [id])
@@ -768,8 +984,9 @@ model Dispute {
   environment Environment
   status      DisputeStatus
 
-  createdAt  DateTime  @default(now())
-  resolvedAt DateTime?
+  stripeDisputeId String?   @unique
+  createdAt       DateTime  @default(now())
+  resolvedAt      DateTime?
 
   transaction Transaction @relation(fields: [transactionId], references: [id])
   merchant    Merchant    @relation(fields: [merchantId], references: [id])
@@ -798,6 +1015,7 @@ model RiskScore {
   ipScore           Int  @map("ip_score")
   locationScore     Int  @map("location_score")
   actorHistoryScore Int? @map("actor_history_score")
+  merchantScore     Int? @map("merchant_score")
 
   // rules triggered
   rulesTriggered String[] @map("rules_triggered")
@@ -813,6 +1031,7 @@ model RiskScore {
   paymentIntent PaymentIntent @relation(fields: [paymentIntentId], references: [id])
   paymentActor  PaymentActor? @relation(fields: [paymentActorId], references: [id])
 
+  @@index([paymentActorId, createdAt])
   @@index([paymentActorId])
   @@index([score])
   @@map("risk_scores")
@@ -836,6 +1055,7 @@ model RiskScoreHistory {
   ipScore           Int
   locationScore     Int
   actorHistoryScore Int?
+  merchantScore     Int?
 
   // rules triggered
   rulesTriggered String[]
@@ -902,7 +1122,7 @@ model ApiKey {
   merchantId  String
   name        String
   keyHash     String
-  environment ApiKeyEnvironment // TEST | LIVE
+  environment ApiKeyEnvironment
   isRevoked   Boolean           @default(false)
   createdBy   String // SYSTEM | USER
   lastUsedAt  DateTime?

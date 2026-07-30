@@ -2,8 +2,6 @@ import { Routes, Route } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
-import PaymentCheckout from "./pages/payments/CheckoutPage";
-import ReportDisputePage from "./pages/disputes/ReportDisputePage";
 import React, { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
 
@@ -16,17 +14,26 @@ const AnalyticsPage = React.lazy(() => import("./pages/Analytics"));
 const CreatePaymentPage = React.lazy(
   () => import("./pages/payments/CreatePaymentPage"),
 );
+const PaymentCheckout = React.lazy(
+  () => import("./pages/payments/CheckoutPage"),
+);
 const RiskIntelligencePage = React.lazy(
   () => import("./pages/RiskIntelligencePage"),
 );
 const SavingsDashboard = React.lazy(() => import("./pages/SavingsDashboard"));
 const RefundsPage = React.lazy(() => import("./pages/RefundPage"));
+const ReportDisputePage = React.lazy(
+  () => import("./pages/disputes/ReportDisputePage"),
+);
 const DisputesPage = React.lazy(() => import("./pages/disputes/DisputePage"));
 const ApiKeysPage = React.lazy(() => import("./pages/ApiKeyPage"));
 const WebhookManagement = React.lazy(() => import("./pages/WebhookPage"));
+const KYCPage = React.lazy(() => import("./pages/KycPage"));
 const AuditLogsPage = React.lazy(() => import("./pages/AuditLogPage"));
 const ProfilePage = React.lazy(() => import("./pages/ProfilePage"));
 const DocsPage = React.lazy(() => import("./pages/DocsPage"));
+const SubscriptionsPage = React.lazy(() => import("./pages/SubscriptionPage"));
+const SettingsPage = React.lazy(() => import("./pages/SettingsPage"));
 
 export default function AppRoutes() {
   return (
@@ -60,12 +67,14 @@ export default function AppRoutes() {
         <Route path="risk-intelligence" element={<RiskIntelligencePage />} />
         <Route path="savings" element={<SavingsDashboard />} />
         <Route path="refunds" element={<RefundsPage />} />
+        <Route path="subscriptions" element={<SubscriptionsPage />} />
         <Route path="dispute" element={<DisputesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />
         <Route path="webhooks" element={<WebhookManagement />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />
-        <Route path="profile" element={<ProfilePage />} />
-        {/* <Route path="settings" element={<SettingsPage  />} /> */}
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/profile" element={<ProfilePage />} />
+        <Route path="settings/kyc" element={<KYCPage />} />
       </Route>
     </Routes>
   );

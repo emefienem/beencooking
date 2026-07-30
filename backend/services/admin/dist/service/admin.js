@@ -6,6 +6,7 @@ const prisma_1 = require("@shared/generated/prisma");
 const logger_1 = require("@shared/logger/logger");
 const global_prisma_1 = require("@shared/database/global-prisma");
 const environment_resolver_1 = require("@shared/domain/environment/environment.resolver");
+const domain_events_1 = require("@shared/domain/events/domain.events");
 class AdminService {
     constructor(shardRouter, redis) {
         this.shardRouter = shardRouter;
@@ -551,6 +552,11 @@ class AdminService {
             isSuspended: merchant.isSuspended,
             suspendedAt: merchant.suspendedAt,
             suspendedReason: merchant.suspendedReason,
+            flaggedReason: merchant.flaggedReason,
+            flaggedBy: merchant.flaggedBy,
+            flaggedAt: merchant.flaggedAt,
+            payoutsHeld: merchant.payoutsHeld,
+            payoutsHeldReason: merchant.payoutsHeldReason,
             limitedLive: merchant.limitedLive,
             liveBalance: Number(merchant.liveBalance),
             testBalance: Number(merchant.testBalance),
@@ -606,6 +612,11 @@ class AdminService {
             merchantId,
             reason,
             adminId,
+        });
+        await domain_events_1.DomainEvents.emit("merchant.suspended", {
+            merchantId,
+            userId: result.userId,
+            reason: `Merchant suspended: ${reason}`,
         });
         return { success: true, message: "Merchant suspended" };
     }
@@ -666,7 +677,11 @@ class AdminService {
                 where: { userId },
             });
         });
-        // audit log
+        await domain_events_1.DomainEvents.emit("merchant.owner.deactivated", {
+            merchantId,
+            userId: merchantResult.userId,
+            reason: `Merchant Owner deactivated: ${reason}`,
+        });
         logger_1.AuditLogger.audit("user.deactivated_by_admin", {
             actor: adminId,
             actorType: "ADMIN",
@@ -674,7 +689,6 @@ class AdminService {
             merchantId,
             metadata: { reason },
         });
-        // security log
         logger_1.SecurityLogger.suspiciousActivity("User deactivated by admin", {
             userId,
             merchantId,
@@ -714,11 +728,11 @@ class AdminService {
             message: "Merchant owner account reactivated",
         };
     }
-    async flagMerchantHighRisk(merchantId, adminId, reason) {
+    async flagMerchantHighRisk(merchantId, adminId, reason, holdPayouts = true) {
         const result = await this.shardRouter.executeGlobal(async (db) => {
             const merchant = await db.merchant.findUnique({
                 where: { id: merchantId },
-                select: { userId: true },
+                select: { userId: true, tier: true },
             });
             if (!merchant)
                 return null;
@@ -726,19 +740,532 @@ class AdminService {
         });
         if (!result)
             throw new Error("Merchant not found");
+        if (result.tier === prisma_1.MerchantTier.RESTRICTED)
+            throw new Error("Merchant is already flagged as high risk");
+        const now = new Date();
         await this.shardRouter.executeScoped(result.userId, async (db) => {
             await db.merchant.update({
                 where: { id: merchantId },
-                data: { tier: prisma_1.MerchantTier.RESTRICTED },
+                data: {
+                    previousTier: result.tier, // remember what to restore on unflag
+                    tier: prisma_1.MerchantTier.RESTRICTED,
+                    flaggedReason: reason,
+                    flaggedBy: adminId,
+                    flaggedAt: now,
+                    ...(holdPayouts && {
+                        payoutsHeld: true,
+                        payoutsHeldAt: now,
+                        payoutsHeldBy: adminId,
+                        payoutsHeldReason: `Held due to high-risk flag: ${reason}`,
+                    }),
+                },
             });
         });
         logger_1.AuditLogger.audit("merchant.flagged_high_risk", {
             actor: adminId,
             actorType: "ADMIN",
             merchantId,
+            metadata: { reason, holdPayouts },
+        });
+        await domain_events_1.DomainEvents.emit("merchant.updated", {
+            merchantId,
+            userId: result.userId,
+        });
+        return {
+            success: true,
+            message: holdPayouts
+                ? "Merchant flagged as high risk. Payouts held pending review."
+                : "Merchant flagged as high risk.",
+        };
+    }
+    async unflagMerchantHighRisk(merchantId, adminId, reason, releasePayouts = true) {
+        const result = await this.shardRouter.executeGlobal(async (db) => {
+            const merchant = await db.merchant.findUnique({
+                where: { id: merchantId },
+                select: { userId: true, tier: true, previousTier: true },
+            });
+            return merchant;
+        });
+        if (!result)
+            throw new Error("Merchant not found");
+        if (result.tier !== prisma_1.MerchantTier.RESTRICTED) {
+            throw new Error("Merchant is not currently flagged as high risk");
+        }
+        // fall back to NEW if previousTier was never set (e.g. legacy rows
+        // flagged before this field existed)
+        const restoredTier = result.previousTier ?? prisma_1.MerchantTier.NEW;
+        await this.shardRouter.executeScoped(result.userId, async (db) => {
+            await db.merchant.update({
+                where: { id: merchantId },
+                data: {
+                    tier: restoredTier,
+                    previousTier: null,
+                    flaggedReason: null,
+                    flaggedBy: null,
+                    flaggedAt: null,
+                    ...(releasePayouts && {
+                        payoutsHeld: false,
+                        payoutsHeldAt: null,
+                        payoutsHeldBy: null,
+                        payoutsHeldReason: null,
+                    }),
+                },
+            });
+        });
+        logger_1.AuditLogger.audit("merchant.unflagged_high_risk", {
+            actor: adminId,
+            actorType: "ADMIN",
+            merchantId,
+            metadata: { reason, restoredTier, releasePayouts },
+        });
+        await domain_events_1.DomainEvents.emit("merchant.updated", {
+            merchantId,
+            userId: result.userId,
+        });
+        return {
+            success: true,
+            message: `Merchant unflagged. Tier restored to ${restoredTier}.`,
+        };
+    }
+    async setMerchantPayoutHold(merchantId, adminId, held, reason) {
+        const result = await this.shardRouter.executeGlobal((db) => db.merchant.findUnique({
+            where: { id: merchantId },
+            select: { userId: true },
+        }));
+        if (!result)
+            throw new Error("Merchant not found");
+        const now = new Date();
+        await this.shardRouter.executeScoped(result.userId, (db) => db.merchant.update({
+            where: { id: merchantId },
+            data: held
+                ? {
+                    payoutsHeld: true,
+                    payoutsHeldAt: now,
+                    payoutsHeldBy: adminId,
+                    payoutsHeldReason: reason ?? "Manual hold",
+                }
+                : {
+                    payoutsHeld: false,
+                    payoutsHeldAt: null,
+                    payoutsHeldBy: null,
+                    payoutsHeldReason: null,
+                },
+        }));
+        logger_1.AuditLogger.audit(held ? "merchant.payouts.held" : "merchant.payouts.released", {
+            actor: adminId,
+            actorType: "ADMIN",
+            merchantId,
             metadata: { reason },
         });
-        return { success: true, message: "Merchant flagged as high risk" };
+        return { success: true, payoutsHeld: held };
+    }
+    // ==================== COMPLIANCE ====================
+    async getComplianceOverview() {
+        return this.shardRouter.executeGlobal(async (db) => {
+            const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+            const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+            const [totalMerchants, restrictedMerchants, suspendedMerchants, payoutsHeldCount, recentlyFlagged, merchantsWithOpenDisputes, merchantsWithChargebacks,] = await Promise.all([
+                db.merchant.count(),
+                db.merchant.count({
+                    where: {
+                        tier: prisma_1.MerchantTier.RESTRICTED,
+                    },
+                }),
+                db.merchant.count({
+                    where: {
+                        isSuspended: true,
+                    },
+                }),
+                db.merchant.count({
+                    where: {
+                        payoutsHeld: true,
+                    },
+                }),
+                db.merchant.count({
+                    where: {
+                        flaggedAt: {
+                            gte: sevenDaysAgo,
+                        },
+                    },
+                }),
+                db.dispute.groupBy({
+                    by: ["merchantId"],
+                    where: {
+                        createdAt: {
+                            gte: thirtyDaysAgo,
+                        },
+                        status: prisma_1.DisputeStatus.OPEN,
+                    },
+                }),
+                db.dispute.groupBy({
+                    by: ["merchantId"],
+                    where: {
+                        createdAt: {
+                            gte: thirtyDaysAgo,
+                        },
+                        status: prisma_1.DisputeStatus.CUSTOMER_WON,
+                    },
+                }),
+            ]);
+            return {
+                totalMerchants,
+                restrictedMerchants,
+                suspendedMerchants,
+                payoutsHeldCount,
+                recentlyFlagged,
+                merchantsWithOpenDisputes: merchantsWithOpenDisputes.length,
+                merchantsWithChargebacks: merchantsWithChargebacks.length,
+            };
+        });
+    }
+    async getRestrictedMerchants(filters) {
+        const limit = filters.limit ?? 50;
+        const offset = filters.offset ?? 0;
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        return this.shardRouter.executeGlobal(async (db) => {
+            const [merchants, total] = await Promise.all([
+                db.merchant.findMany({
+                    where: {
+                        tier: prisma_1.MerchantTier.RESTRICTED,
+                    },
+                    select: {
+                        id: true,
+                        businessName: true,
+                        businessCountry: true,
+                        flaggedReason: true,
+                        flaggedBy: true,
+                        flaggedAt: true,
+                        payoutsHeld: true,
+                    },
+                    orderBy: {
+                        flaggedAt: "desc",
+                    },
+                    take: limit,
+                    skip: offset,
+                }),
+                db.merchant.count({
+                    where: {
+                        tier: prisma_1.MerchantTier.RESTRICTED,
+                    },
+                }),
+            ]);
+            const enriched = await Promise.all(merchants.map(async (merchant) => {
+                const [todayTransactions, successfulTransactions, totalDisputes, openDisputes, merchantWon, customerWon,] = await Promise.all([
+                    db.transaction.aggregate({
+                        where: {
+                            merchantId: merchant.id,
+                            createdAt: {
+                                gte: todayStart,
+                            },
+                        },
+                        _count: true,
+                        _sum: {
+                            amount: true,
+                        },
+                    }),
+                    db.transaction.count({
+                        where: {
+                            merchantId: merchant.id,
+                            status: prisma_1.TransactionStatus.SUCCEEDED,
+                        },
+                    }),
+                    db.dispute.count({
+                        where: {
+                            merchantId: merchant.id,
+                        },
+                    }),
+                    db.dispute.count({
+                        where: {
+                            merchantId: merchant.id,
+                            status: prisma_1.DisputeStatus.OPEN,
+                        },
+                    }),
+                    db.dispute.count({
+                        where: {
+                            merchantId: merchant.id,
+                            status: prisma_1.DisputeStatus.MERCHANT_WON,
+                        },
+                    }),
+                    db.dispute.count({
+                        where: {
+                            merchantId: merchant.id,
+                            status: prisma_1.DisputeStatus.CUSTOMER_WON,
+                        },
+                    }),
+                ]);
+                return {
+                    merchantId: merchant.id,
+                    businessName: merchant.businessName,
+                    businessCountry: merchant.businessCountry,
+                    flaggedReason: merchant.flaggedReason,
+                    flaggedBy: merchant.flaggedBy,
+                    flaggedAt: merchant.flaggedAt,
+                    payoutsHeld: merchant.payoutsHeld,
+                    transactionsToday: todayTransactions._count,
+                    volumeToday: Number(todayTransactions._sum.amount ?? 0),
+                    successfulTransactions,
+                    totalDisputes,
+                    openDisputes,
+                    merchantWonDisputes: merchantWon,
+                    customerWonDisputes: customerWon,
+                    disputeRate: successfulTransactions > 0
+                        ? totalDisputes / successfulTransactions
+                        : 0,
+                    chargebackRate: successfulTransactions > 0
+                        ? customerWon / successfulTransactions
+                        : 0,
+                };
+            }));
+            return {
+                merchants: enriched,
+                total,
+                limit,
+                offset,
+            };
+        });
+    }
+    // ==================== KYC REVIEW ====================
+    async approveKYC(merchantId, adminId, limitedLive, reviewNotes) {
+        const result = await this.shardRouter.executeGlobal(async (db) => {
+            const merchant = await db.merchant.findUnique({
+                where: { id: merchantId },
+                select: { id: true, userId: true, kycStatus: true },
+            });
+            return merchant;
+        });
+        if (!result)
+            throw new Error("Merchant not found");
+        if (result.kycStatus !== "PENDING") {
+            throw new Error(`Cannot approve KYC in status ${result.kycStatus}`);
+        }
+        return this.shardRouter.executeScoped(result.userId, async (db) => {
+            const merchant = await db.merchant.update({
+                where: { id: merchantId },
+                data: {
+                    kycStatus: "APPROVED",
+                    isVerified: true,
+                    limitedLive,
+                    verifiedAt: new Date(),
+                },
+            });
+            const latestSubmission = await db.kYCSubmission.findFirst({
+                where: { merchantId },
+                orderBy: { submittedAt: "desc" },
+            });
+            if (latestSubmission) {
+                await db.kYCSubmission.update({
+                    where: { id: latestSubmission.id },
+                    data: {
+                        status: "APPROVED",
+                        reviewedBy: adminId,
+                        reviewedAt: new Date(),
+                        reviewNotes: reviewNotes ?? null,
+                    },
+                });
+            }
+            await domain_events_1.DomainEvents.emit("merchant.kyc.approved", {
+                merchantId: merchant.id,
+                userId: merchant.userId,
+                limitedLive,
+            });
+            logger_1.AuditLogger.audit("kyc.approved", {
+                actor: adminId,
+                actorType: "ADMIN",
+                merchantId,
+                metadata: { limitedLive, reviewNotes },
+            });
+            return {
+                success: true,
+                message: limitedLive
+                    ? "KYC approved. Merchant in LIMITED live mode."
+                    : "KYC approved. Merchant in LIVE mode.",
+                mode: limitedLive ? "LIMITED" : "LIVE",
+            };
+        });
+    }
+    async rejectKYC(merchantId, adminId, reason) {
+        const result = await this.shardRouter.executeGlobal(async (db) => {
+            const merchant = await db.merchant.findUnique({
+                where: { id: merchantId },
+                select: { id: true, userId: true, kycStatus: true },
+            });
+            return merchant;
+        });
+        if (!result)
+            throw new Error("Merchant not found");
+        if (result.kycStatus !== "PENDING") {
+            throw new Error(`Cannot reject KYC in status ${result.kycStatus}`);
+        }
+        return this.shardRouter.executeScoped(result.userId, async (db) => {
+            await db.merchant.update({
+                where: { id: merchantId },
+                data: { kycStatus: "REJECTED" },
+            });
+            const latestSubmission = await db.kYCSubmission.findFirst({
+                where: { merchantId },
+                orderBy: { submittedAt: "desc" },
+            });
+            if (latestSubmission) {
+                await db.kYCSubmission.update({
+                    where: { id: latestSubmission.id },
+                    data: {
+                        status: "REJECTED",
+                        reviewedBy: adminId,
+                        reviewedAt: new Date(),
+                        reviewNotes: reason,
+                    },
+                });
+            }
+            logger_1.AuditLogger.audit("kyc.rejected", {
+                actor: adminId,
+                actorType: "ADMIN",
+                merchantId,
+                metadata: { reason },
+            });
+            return { success: true, message: "KYC rejected" };
+        });
+    }
+    async revokeKYC(merchantId, adminId, reason) {
+        const result = await this.shardRouter.executeGlobal(async (db) => {
+            const merchant = await db.merchant.findUnique({
+                where: { id: merchantId },
+                select: { id: true, userId: true, kycStatus: true },
+            });
+            return merchant;
+        });
+        if (!result)
+            throw new Error("Merchant not found");
+        if (result.kycStatus !== "APPROVED") {
+            throw new Error(`Cannot revoke KYC — merchant is ${result.kycStatus}, not APPROVED`);
+        }
+        return this.shardRouter.executeScoped(result.userId, async (db) => {
+            const merchant = await db.merchant.update({
+                where: { id: merchantId },
+                data: {
+                    kycStatus: "REVOKED",
+                    isVerified: false,
+                    limitedLive: false,
+                },
+            });
+            const latestSubmission = await db.kYCSubmission.findFirst({
+                where: { merchantId },
+                orderBy: { submittedAt: "desc" },
+            });
+            if (latestSubmission) {
+                await db.kYCSubmission.update({
+                    where: { id: latestSubmission.id },
+                    data: {
+                        status: "REJECTED",
+                        reviewedBy: adminId,
+                        reviewedAt: new Date(),
+                        reviewNotes: `Revoked post-approval: ${reason}`,
+                    },
+                });
+            }
+            await domain_events_1.DomainEvents.emit("merchant.kyc.revoked", {
+                merchantId: merchant.id,
+                userId: merchant.userId,
+                reason: `KYC revoked: ${reason}`,
+            });
+            logger_1.AuditLogger.audit("kyc.revoked", {
+                actor: adminId,
+                actorType: "ADMIN",
+                merchantId,
+                metadata: { reason },
+            });
+            logger_1.SecurityLogger.suspiciousActivity("Merchant KYC revoked by admin", {
+                merchantId,
+                reason,
+                adminId,
+            });
+            return { success: true, message: "KYC revoked. Live access disabled." };
+        });
+    }
+    // ==================== KYC QUEUE ====================
+    async getKYCQueue(filters) {
+        const limit = filters.limit || 50;
+        const offset = filters.offset || 0;
+        return this.shardRouter.executeGlobal(async (db) => {
+            const [merchants, total] = await Promise.all([
+                db.merchant.findMany({
+                    where: { kycStatus: "PENDING" },
+                    select: {
+                        id: true,
+                        businessName: true,
+                        businessCountry: true,
+                        createdAt: true,
+                        kycSubmissions: {
+                            orderBy: { submittedAt: "desc" },
+                            take: 1,
+                            select: { id: true, submittedAt: true },
+                        },
+                    },
+                    take: limit,
+                    skip: offset,
+                    orderBy: { createdAt: "asc" }, // oldest pending first — FIFO review queue
+                }),
+                db.merchant.count({ where: { kycStatus: "PENDING" } }),
+            ]);
+            return {
+                requests: merchants.map((m) => ({
+                    merchantId: m.id,
+                    businessName: m.businessName,
+                    businessCountry: m.businessCountry,
+                    submissionId: m.kycSubmissions[0]?.id ?? null,
+                    submittedAt: m.kycSubmissions[0]?.submittedAt ?? m.createdAt,
+                })),
+                total,
+                limit,
+                offset,
+            };
+        });
+    }
+    async getKYCSubmissionDetails(merchantId) {
+        const merchant = await this.shardRouter.executeGlobal((db) => db.merchant.findUnique({
+            where: { id: merchantId },
+            select: {
+                id: true,
+                businessName: true,
+                businessCountry: true,
+                kycStatus: true,
+                kycSubmissions: { orderBy: { submittedAt: "desc" }, take: 1 },
+            },
+        }));
+        if (!merchant)
+            throw new Error("Merchant not found");
+        const submission = merchant.kycSubmissions[0];
+        if (!submission)
+            throw new Error("No KYC submission found for this merchant");
+        return {
+            merchantId: merchant.id,
+            businessName: merchant.businessName,
+            businessCountry: merchant.businessCountry,
+            kycStatus: merchant.kycStatus,
+            submission: {
+                id: submission.id,
+                businessRegistrationNumber: submission.businessRegistrationNumber,
+                businessType: submission.businessType,
+                businessAddress: this.safeParse(submission.businessAddress),
+                ownerFirstName: submission.ownerFirstName,
+                ownerLastName: submission.ownerLastName,
+                ownerEmail: submission.ownerEmail,
+                ownerPhone: submission.ownerPhone,
+                ownerDateOfBirth: submission.ownerDateOfBirth,
+                ownerIdNumber: submission.ownerIdNumber, // consider masking — see note below
+                documents: this.safeParse(submission.documents),
+                bankAccount: this.maskBankAccount(submission.bankAccount),
+                website: submission.website,
+                monthlyVolume: submission.monthlyVolume,
+                averageTransactionSize: submission.averageTransactionSize,
+                businessDescription: submission.businessDescription,
+                status: submission.status,
+                submittedAt: submission.submittedAt,
+                reviewedAt: submission.reviewedAt,
+                reviewedBy: submission.reviewedBy,
+                reviewNotes: submission.reviewNotes,
+            },
+        };
     }
     // ==================== TRANSACTION OVERSIGHT ====================
     async searchTransactions(filters) {
@@ -1216,6 +1743,26 @@ class AdminService {
             // Silently fail and use database fallback
         }
         return null;
+    }
+    safeParse(raw) {
+        try {
+            return JSON.parse(raw);
+        }
+        catch {
+            return null;
+        }
+    }
+    maskBankAccount(raw) {
+        const parsed = this.safeParse(raw);
+        if (!parsed)
+            return null;
+        return {
+            accountHolderName: parsed.accountHolderName,
+            bankName: parsed.bankName,
+            accountNumberMasked: parsed.accountNumber
+                ? `****${String(parsed.accountNumber).slice(-4)}`
+                : undefined,
+        };
     }
 }
 exports.AdminService = AdminService;

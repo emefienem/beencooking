@@ -4,28 +4,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PerformanceLogger = exports.AuditLogger = exports.SecurityLogger = exports.PaymentLogger = exports.Logger = exports.logger = void 0;
-exports.getShardRouter = getShardRouter;
-exports.getAuditService = getAuditService;
+exports.configureAuditLogger = configureAuditLogger;
 exports.requestLogger = requestLogger;
 exports.errorLogger = errorLogger;
 // backend/shared/src/logger/logger.ts
 const winston_1 = __importDefault(require("winston"));
 const winston_daily_rotate_file_1 = __importDefault(require("winston-daily-rotate-file"));
 const security_middleware_1 = require("../middleware/security.middleware");
-const audit_1 = require("./audit");
-const shard_router_1 = require("../database/shard-router");
 /* ==================== LOGGER CONFIGURATION ==================== */
-let _shardRouter = null;
-let _auditService = null;
-function getShardRouter() {
-    if (!_shardRouter)
-        _shardRouter = new shard_router_1.ShardRouter();
-    return _shardRouter;
-}
-function getAuditService() {
-    if (!_auditService)
-        _auditService = new audit_1.AuditService(getShardRouter());
-    return _auditService;
+let auditService;
+function configureAuditLogger(service) {
+    auditService = service;
 }
 // define custom log levels
 const logLevels = {
@@ -301,8 +290,11 @@ exports.SecurityLogger = {
 /** ==================== AUDIT LOGGING HELPERS ==================== */
 exports.AuditLogger = {
     audit(action, meta) {
+        if (!auditService) {
+            throw new Error("AuditLogger not configured");
+        }
         const { actor, actorType, merchantId, userId, environment, resource, resourceId, ipAddress, userAgent, ...metadata } = meta;
-        getAuditService()
+        auditService
             .log({
             action,
             actor,

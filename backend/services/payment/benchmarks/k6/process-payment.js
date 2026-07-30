@@ -19,8 +19,13 @@ export const options = {
   scenarios: {
     process_payment: {
       executor: "constant-vus",
-      // process-payment is capped at 5 req / 60s PER IP — stay under that.
-      // With 1 VU doing ~1 full flow every ~15s you're at 4/min, safely under.
+      // process-payment is currently limited to:
+      // - 300 requests / 60s per IP
+      // - 1000 requests / 60s per merchant
+      //
+      // The default VU count is intentionally low because the benchmark is focused
+      // on payment-processing latency rather than load testing. Increase VUs when
+      // performing throughput or saturation testing.
       vus: Number(__ENV.VUS || 1),
       duration: __ENV.DURATION || "3m",
     },

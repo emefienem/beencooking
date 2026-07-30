@@ -2,34 +2,78 @@
 
 import { ShardRouter } from "@shared/database/shard-router";
 import { AuditLogger } from "@shared/logger/logger";
-import { DomainEvents } from "@shared/domain/events/domain.events";
 import { KYCStatus } from "@shared/generated/prisma";
+import { NormalizedKYCSubmission } from "../dto/kyc.dto";
+import { DocumentService } from "./document.service";
 // import { KYCStatus } from "@shared/domain/environment/kyc-status";
 
 export class KYCService {
-  private static shardRouter = new ShardRouter();
+  constructor(private shardRouter: ShardRouter) {}
 
+  private async findUnownedUrls(
+    userId: string,
+    merchantId: string,
+    urls: string[],
+  ): Promise<string[]> {
+    return this.shardRouter.executeScoped(userId, async (db) => {
+      const owned = await db.merchantDocument.findMany({
+        where: { merchantId, url: { in: urls } },
+        select: { url: true },
+      });
+      const ownedSet = new Set(owned.map((d) => d.url));
+      return urls.filter((u) => !ownedSet.has(u));
+    });
+  }
+
+  private extractDocumentUrls(normalized: NormalizedKYCSubmission): string[] {
+    const docs = JSON.parse(normalized.documents);
+    return [
+      docs.identityDocument,
+      docs.proofOfAddress,
+      docs.businessRegistrationCertificate,
+    ];
+  }
   // ==================== SUBMIT KYC ====================
-  static async submit(userId: string, merchantId: string, data: any) {
+  async submit(
+    userId: string,
+    merchantId: string,
+    data: NormalizedKYCSubmission,
+  ) {
+    // ownership check happens before we touch the transaction —
+    // no reason to hold a scoped connection open for an auth check
+    const urls = this.extractDocumentUrls(data);
+    const unowned = await this.findUnownedUrls(userId, merchantId, urls);
+    if (unowned.length > 0) {
+      throw new Error(
+        `One or more documents are not associated with your account: ${unowned.join(", ")}`,
+      );
+    }
     return this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
       });
-
       if (!merchant) throw new Error("Merchant not found");
 
       if (merchant.kycStatus !== KYCStatus.NOT_STARTED) {
         throw new Error(`KYC already ${merchant.kycStatus}`);
       }
 
-      await db.kYCSubmission.create({
-        data: {
-          merchantId,
-          ...data,
-          status: "PENDING",
-          submittedAt: new Date(),
-        },
-      });
+      try {
+        await db.kYCSubmission.create({
+          data: {
+            merchantId,
+            ...data,
+            status: "PENDING",
+            submittedAt: new Date(),
+          },
+        });
+      } catch (err: any) {
+        // P2002 = unique constraint violation → the partial index caught a race
+        if (err.code === "P2002") {
+          throw new Error("A KYC submission is already pending review");
+        }
+        throw err;
+      }
 
       await db.merchant.update({
         where: { id: merchantId },
@@ -38,110 +82,12 @@ export class KYCService {
 
       AuditLogger.audit("kyc.submitted", { userId, merchantId });
 
-      return {
-        success: true,
-        message: "KYC submitted for review",
-      };
-    });
-  }
-
-  // ==================== APPROVE KYC ====================
-  static async approve(
-    adminId: string,
-    merchantId: string,
-    limitedLive = false
-  ) {
-    // PHASE 1: global lookup
-    const result = await this.shardRouter.executeGlobal(async (db) => {
-      const merchant = await db.merchant.findUnique({
-        where: { id: merchantId },
-        select: { id: true, userId: true },
-      });
-
-      if (!merchant) return null;
-
-      return merchant;
-    });
-
-    if (!result) {
-      throw new Error("Merchant not found");
-    }
-
-    // PHASE 2: scoped mutation
-    return this.shardRouter.executeScoped(result.userId, async (db) => {
-      const merchant = await db.merchant.update({
-        where: { id: merchantId },
-        data: {
-          kycStatus: "APPROVED",
-          isVerified: true,
-          limitedLive,
-          verifiedAt: new Date(),
-        },
-      });
-
-      // Emit domain event AFTER DB success
-      await DomainEvents.emit("merchant.kyc.approved", {
-        merchantId: merchant.id,
-        userId: merchant.userId,
-        limitedLive,
-      });
-
-      AuditLogger.audit("kyc.approved", {
-        adminId,
-        merchantId,
-        limitedLive,
-      });
-
-      return {
-        success: true,
-        message: limitedLive
-          ? "KYC approved. Merchant in LIMITED live mode."
-          : "KYC approved. Merchant in LIVE mode.",
-        mode: limitedLive ? "LIMITED" : "LIVE",
-      };
-    });
-  }
-
-  // ==================== REJECT KYC ====================
-  static async reject(adminId: string, merchantId: string, reason: string) {
-    // PHASE 1: global lookup
-    const result = await this.shardRouter.executeGlobal(async (db) => {
-      const merchant = await db.merchant.findUnique({
-        where: { id: merchantId },
-        select: { id: true, userId: true },
-      });
-
-      if (!merchant) return null;
-
-      return merchant;
-    });
-
-    if (!result) {
-      throw new Error("Merchant not found");
-    }
-
-    // PHASE 2: scoped mutation
-    return this.shardRouter.executeScoped(result.userId, async (db) => {
-      await db.merchant.update({
-        where: { id: merchantId },
-        data: { kycStatus: "REJECTED" },
-      });
-
-      AuditLogger.audit("kyc.rejected", {
-        adminId,
-        merchantId,
-        reason,
-      });
-
-      return {
-        success: true,
-        message: "KYC rejected",
-      };
+      return { success: true, message: "KYC submitted for review" };
     });
   }
 
   // ==================== GET KYC STATUS ====================
-  static async getKYCStatus(userId: string, merchantId: string) {
+  async getKYCStatus(userId: string, merchantId: string) {
     return this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
@@ -152,9 +98,7 @@ export class KYCService {
         },
       });
 
-      if (!merchant) {
-        throw new Error("Merchant not found");
-      }
+      if (!merchant) throw new Error("Merchant not found");
 
       const kycSubmission = await db.kYCSubmission.findFirst({
         where: { merchantId },
@@ -180,28 +124,29 @@ export class KYCService {
   }
 
   // ==================== RESUBMIT KYC (After Rejection) ====================
-  static async resubmitKYC(userId: string, merchantId: string, kycData: any) {
+  async resubmitKYC(
+    userId: string,
+    merchantId: string,
+    data: NormalizedKYCSubmission,
+  ) {
     return this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
         where: { id: merchantId },
       });
 
-      if (!merchant) {
-        throw new Error("Merchant not found");
-      }
+      if (!merchant) throw new Error("Merchant not found");
 
-      if (merchant.kycStatus !== "REJECTED") {
+      if (merchant.kycStatus !== "REJECTED")
         throw new Error("Can only resubmit rejected KYC applications");
-      }
 
-      // Update merchant status back to NOT_STARTED to allow resubmission
+      // update merchant status back to NOT_STARTED to allow resubmission
       await db.merchant.update({
         where: { id: merchantId },
         data: { kycStatus: "NOT_STARTED" },
       });
 
       // Submit new KYC
-      return this.submit(userId, merchantId, kycData);
+      return this.submit(userId, merchantId, data);
     });
   }
 }

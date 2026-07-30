@@ -8,6 +8,7 @@ exports.IdempotencyMiddleware = void 0;
 const crypto_1 = __importDefault(require("crypto"));
 const logger_1 = require("@shared/logger/logger");
 const payment_errors_1 = require("../errors/payment.errors");
+const fast_json_stable_stringify_1 = __importDefault(require("fast-json-stable-stringify"));
 class IdempotencyMiddleware {
     constructor(shardRouter, redis) {
         this.shardRouter = shardRouter;
@@ -15,12 +16,13 @@ class IdempotencyMiddleware {
     }
     async process(key, scopeId, endpoint, requestBody, operation) {
         const requestHash = this.hash({ endpoint, body: requestBody });
-        const redisKey = this.redisKey(scopeId, key);
+        const recordKey = this.recordKey(scopeId, key);
+        const lockKey = this.lockKey(scopeId, key);
         // one round trip: SET NX doubles as existence check + lock acquisition
-        const lockValue = await this.redis.acquireLock(redisKey, 86400);
+        const lockValue = await this.redis.acquireLock(lockKey, 60);
         if (!lockValue) {
             // key already exists — figure out why
-            const existingRaw = await this.redis.get(redisKey);
+            const existingRaw = await this.redis.get(recordKey);
             const existing = existingRaw
                 ? JSON.parse(existingRaw)
                 : null;
@@ -37,11 +39,25 @@ class IdempotencyMiddleware {
             throw new payment_errors_1.IdempotencyInProgressError();
         }
         // we hold the key — store the in-progress marker, then run the operation
-        await this.redis.set(redisKey, JSON.stringify({ requestHash }), 86400);
+        const created = await this.redis.set(recordKey, JSON.stringify({ requestHash }), 86400);
+        if (!created) {
+            throw new Error(`Failed to create idempotency record for ${recordKey}`);
+        }
         try {
             const response = await operation();
+            logger_1.Logger.info("Operation completed", {
+                paymentIntentId: response.id,
+            });
             // fast path: caller unblocks as soon as Redis has the result
-            await this.redis.set(redisKey, JSON.stringify({ requestHash, response }), 86400);
+            // await this.redis.set(
+            //   redisKey,
+            //   JSON.stringify({ requestHash, response } as IdempotencyRecord),
+            //   86400,
+            // );
+            const stored = await this.redis.set(recordKey, JSON.stringify({ requestHash, response }), 86400);
+            if (!stored) {
+                throw new Error(`Failed to persist idempotency response for ${recordKey}`);
+            }
             // durability path: mirror to Postgres, doesn't block the caller
             this.persistToDbAsync(key, scopeId, endpoint, requestHash, response, 200).catch((err) => {
                 logger_1.Logger.warn("Idempotency DB persistence failed", {
@@ -54,12 +70,15 @@ class IdempotencyMiddleware {
         }
         catch (error) {
             // release so retries aren't stuck behind a failed attempt
-            await this.redis.del(redisKey);
+            await this.redis.del(recordKey);
             throw error;
         }
     }
-    redisKey(scopeId, key) {
+    recordKey(scopeId, key) {
         return `idem:${scopeId}:${key}`;
+    }
+    lockKey(scopeId, key) {
+        return `idem-lock:${scopeId}:${key}`;
     }
     /**
      * mirrors the idempotency record to Postgres for durability/audit purposes.
@@ -89,7 +108,7 @@ class IdempotencyMiddleware {
     hash(body) {
         return crypto_1.default
             .createHash("sha256")
-            .update(JSON.stringify(body))
+            .update((0, fast_json_stable_stringify_1.default)(body))
             .digest("hex");
     }
 }

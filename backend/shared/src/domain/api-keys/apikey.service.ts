@@ -74,7 +74,7 @@ export class ApiKeyService {
     merchantId: string,
     userId: string,
     name: string,
-    environment: ApiKeyEnvironment
+    environment: ApiKeyEnvironment,
   ) {
     return this.shardRouter.executeScoped(userId, async (db) => {
       const merchant = await db.merchant.findUnique({
@@ -345,6 +345,65 @@ export class ApiKeyService {
         createdAt: k.createdAt,
         lastUsedAt: k.lastUsedAt,
       }));
+    });
+  }
+
+  // ==================== BULK REVOKE (COMPLIANCE ACTIONS) ====================
+  static async revokeAllKeys(
+    merchantId: string,
+    userId: string,
+    reason: string,
+  ) {
+    return this.shardRouter.executeScoped(userId, async (db) => {
+      const result = await db.apiKey.updateMany({
+        where: {
+          merchantId,
+          isRevoked: false,
+        },
+        data: {
+          isRevoked: true,
+        },
+      });
+
+      AuditLogger.audit("api_key.revoked.bulk", {
+        actor: "system",
+        actorType: "SYSTEM",
+        merchantId,
+        reason,
+        count: result.count,
+      });
+
+      return result.count;
+    });
+  }
+  static async revokeLiveKeys(
+    merchantId: string,
+    userId: string,
+    reason: string,
+  ) {
+    return this.shardRouter.executeScoped(userId, async (db) => {
+      const result = await db.apiKey.updateMany({
+        where: {
+          merchantId,
+          environment: ApiKeyEnvironment.LIVE,
+          isRevoked: false,
+        },
+        data: { isRevoked: true },
+      });
+
+      if (result.count > 0) {
+        SecurityLogger.apiKeyRevoked(merchantId, ApiKeyEnvironment.LIVE);
+        AuditLogger.audit("api_key.revoked.bulk", {
+          actor: "system",
+          actorType: "SYSTEM",
+          merchantId,
+          environment: ApiKeyEnvironment.LIVE,
+          reason,
+          count: result.count,
+        });
+      }
+
+      return result.count;
     });
   }
 }

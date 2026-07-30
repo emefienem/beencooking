@@ -4,16 +4,19 @@ import { RedisClient } from "@shared/database/redis";
 import { KafkaProducer } from "../kafka/producer";
 import { CreatePaymentIntentInput, PaymentFailureCode, PublicPaymentIntentDTO } from "../types/payment.types";
 import { SupportedCountry } from "@shared/domain/country/country.config";
+import { StripeService } from "src/gateway/stripe.service";
+import { Stripe } from "stripe/cjs/stripe.core";
 export declare class PaymentService {
     private shardRouter;
     private redis;
     private kafka;
+    private stripeService;
     private static readonly FEE_PERCENTAGE;
     private static readonly FEE_FIXED;
     private static readonly INTENT_EXPIRY_MINUTES;
     private cacheService;
     private actorService;
-    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer);
+    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService);
     private getMerchantCurrency;
     /** get balance for specific environment */
     private getBalanceField;
@@ -38,6 +41,20 @@ export declare class PaymentService {
             signals: never[];
         };
         expiresAt: Date;
+    }>;
+    createPaymentIntentScoped(db: any, input: CreatePaymentIntentInput, environment: Environment, merchantUserId: string): Promise<{
+        id: any;
+        amount: any;
+        currency: any;
+        status: any;
+        environment: any;
+        riskAnalysis: {
+            score: number;
+            level: "LOW" | "MEDIUM" | "HIGH";
+            recommendation: "APPROVE";
+            signals: never[];
+        };
+        expiresAt: any;
     }>;
     private quickRiskEstimate;
     private runBackgroundPostCreate;
@@ -65,31 +82,19 @@ export declare class PaymentService {
             failureCode?: PaymentFailureCode;
         };
         deviceFingerprint?: string;
-    }, pathEnvironment: "test" | "live"): Promise<{
-        failureReason: any;
-        failureCode: any;
-        transactionId: `${string}-${string}-${string}-${string}-${string}`;
-        status: "SUCCEEDED" | "FAILED";
-        environment: any;
-        amount: number;
-        fee: number;
-        netAmount: number;
-        intelligence: {
-            risk: {
-                score: number;
-                level: import("@shared/generated/prisma").$Enums.RiskLevel;
-                recommendation: "APPROVE" | "REVIEW" | "DECLINE";
-                signals: import("../risk/risk.types").RiskSignal[];
-                summary: {
-                    total_signals: number;
-                    critical_signals: number;
-                    high_signals: number;
-                };
-                rulesTriggered: string[];
-            };
-        };
-    }>;
+        stripePaymentMethodId?: string;
+        offSession?: boolean;
+    }, pathEnvironment: "test" | "live"): Promise<any>;
     private publishPaymentEventAsync;
+    /** Finalizes a payment intent that has a definitive gateway outcome —
+     *  called synchronously for the no-3DS-challenge path, and from the
+     *  Stripe webhook for the async 3DS-completed path. Safe to call twice:
+     *  the conditional updateMany means a second call is a no-op. */
+    private finalizePaymentOutcome;
+    /** Called from PaymentController's webhook route on payment_intent.succeeded
+     *  / payment_intent.payment_failed. Handles the case where a 3DS challenge
+     *  completed after processPayment already returned requires_action. */
+    handleStripeWebhookEvent(event: Stripe.Event): Promise<void>;
     getPublicPaymentIntent(id: string, pathEnvironment: "test" | "live"): Promise<PublicPaymentIntentDTO | null>;
     protected static simulatePaymentGateway(amount: number, method: PaymentMethod, options?: {
         forceOutcome?: "success" | "fail";

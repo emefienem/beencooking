@@ -65,17 +65,23 @@ export declare class PaymentActorService {
     getActorHistory(actorId: string): Promise<({
         paymentIntents: {
             id: string;
-            merchantId: string;
-            paymentActorId: string | null;
             amount: import("@shared/generated/prisma/runtime/library").Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
-            paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod | null;
             metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             createdAt: Date;
-            merchantCustomerRef: string | null;
+            merchantId: string;
+            paymentActorId: string | null;
             description: string | null;
+            merchantCustomerRef: string | null;
+            paymentType: import("@shared/generated/prisma").$Enums.PaymentType;
+            subscriptionId: string | null;
+            isInitialSubscriptionPayment: boolean;
+            paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod | null;
+            stripePaymentIntentId: string | null;
+            stripeClientSecret: string | null;
+            riskSnapshot: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             expiresAt: Date;
             confirmedAt: Date | null;
             processingStartedAt: Date | null;
@@ -84,12 +90,12 @@ export declare class PaymentActorService {
         }[];
     } & {
         id: string;
+        createdAt: Date;
+        updatedAt: Date;
         riskScore: number;
         riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         ipAddress: string | null;
         userAgent: string | null;
-        createdAt: Date;
-        updatedAt: Date;
         deviceFingerprint: string | null;
         bankAccountHash: string | null;
         senderNameHash: string | null;

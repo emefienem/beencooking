@@ -8,7 +8,7 @@ exports.PaymentActorService = void 0;
 const crypto_1 = __importDefault(require("crypto"));
 const logger_1 = require("@shared/logger/logger");
 const risk_service_1 = require("../risk/risk.service");
-const cache_service_1 = require("../cache/cache.service");
+const cache_service_1 = require("@shared/database/cache-service");
 class PaymentActorService {
     constructor(shardRouter, redis) {
         this.shardRouter = shardRouter;

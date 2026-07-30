@@ -1,32 +1,39 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MerchantController = void 0;
 // backend/services/merchant/src/controller/merchant.ts
+const dotenv_1 = __importDefault(require("dotenv"));
+dotenv_1.default.config();
 const express_1 = require("express");
 const logger_1 = require("@shared/logger/logger");
 const middleware_1 = require("../http/middleware");
-const merchant_service_1 = require("../service/merchant.service");
 const prisma_1 = require("@shared/generated/prisma");
 const environment_middleware_1 = require("@shared/middleware/environment.middleware");
 const environment_resolver_1 = require("@shared/domain/environment/environment.resolver");
 const merchant_mode_1 = require("@shared/domain/environment/merchant.mode");
 const global_prisma_1 = require("@shared/database/global-prisma");
 const country_config_1 = require("@shared/domain/country/country.config");
-const audit_1 = require("@shared/logger/audit");
 const apikey_service_1 = require("@shared/domain/api-keys/apikey.service");
+const kyc_dto_1 = require("../dto/kyc.dto");
+const storage_service_1 = require("../service/storage.service");
+const upload_middleware_1 = require("../http/upload.middleware");
 class MerchantController {
-    constructor(redisClient, shardRouter, auditService) {
+    constructor(redisClient, shardRouter, merchantService, kycService, auditService, documentService) {
         this.redisClient = redisClient;
         this.shardRouter = shardRouter;
+        this.merchantService = merchantService;
+        this.kycService = kycService;
         this.auditService = auditService;
+        this.documentService = documentService;
         this.router = (0, express_1.Router)();
         this.initializeRoutes();
-        this.auditService = new audit_1.AuditService(shardRouter);
     }
     initializeRoutes() {
         // ==================== TEST ENVIRONMENT ROUTES ====================
         this.router.patch("/v1/test/update", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.updateMerchant.bind(this));
-        this.router.post("/v1/test/tier/refresh", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.refreshMerchantTier.bind(this));
         this.router.get("/v1/test/me", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyMerchant.bind(this));
         this.router.post("/v1/test/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.createApiKey.bind(this));
         this.router.get("/v1/test/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getApiKeys.bind(this));
@@ -34,7 +41,6 @@ class MerchantController {
         this.router.get("/v1/test/audit-logs", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyAuditLogs.bind(this));
         // ==================== LIVE ENVIRONMENT ROUTES ====================
         this.router.patch("/v1/live/update", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.updateMerchant.bind(this));
-        this.router.post("/v1/live/tier/refresh", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.refreshMerchantTier.bind(this));
         this.router.get("/v1/live/me", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyMerchant.bind(this));
         this.router.post("/v1/live/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.createApiKey.bind(this));
         this.router.get("/v1/live/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getApiKeys.bind(this));
@@ -43,6 +49,10 @@ class MerchantController {
         this.router.get("/countries", this.getActiveCountries.bind(this));
         this.router.get("/countries/code", this.getCountryDetails.bind(this));
         this.router.post("/v1/early-access", this.submitEarlyAccess.bind(this));
+        this.router.post("/v1/kyc/submit", middleware_1.authenticate, this.submitKYC.bind(this));
+        this.router.get("/v1/kyc/status", middleware_1.authenticate, this.getKYCStatus.bind(this));
+        this.router.post("/v1/kyc/resubmit", middleware_1.authenticate, this.resubmitKYC.bind(this));
+        this.router.post("/v1/documents/upload", middleware_1.authenticate, upload_middleware_1.documentUpload, this.uploadDocument.bind(this));
     }
     /** GET /v1/{env}/merchant/me */
     async getMyMerchant(req, res) {
@@ -89,6 +99,7 @@ class MerchantController {
                 email: globalUser.email,
                 businessName: merchant.businessName,
                 businessEmail: merchant.businessEmail,
+                isVerified: merchant.isVerified,
                 balance,
                 currency,
                 environment: pathEnv,
@@ -121,10 +132,6 @@ class MerchantController {
             res.status(500).json({ error: error.message });
         }
     }
-    /**
-     * GET /api/countries/:code
-     * Get details for a specific country
-     */
     async getCountryDetails(req, res) {
         try {
             const { code } = req.params;
@@ -160,7 +167,7 @@ class MerchantController {
             const userId = req.user?.userId;
             if (!merchantId)
                 return res.status(403).json({ error: "Merchant access required" });
-            const updated = await merchant_service_1.MerchantService.updateMerchant(userId, merchantId, req.body);
+            const updated = await this.merchantService.updateMerchant(userId, merchantId, req.body);
             res.json({ ...updated, environment: pathEnv });
         }
         catch (error) {
@@ -168,24 +175,114 @@ class MerchantController {
             res.status(400).json({ error: error.message });
         }
     }
-    /** POST /v1/{env}/merchant/tier/refresh */
-    async refreshMerchantTier(req, res) {
-        const pathEnv = req.pathEnvironment;
+    /** POST /v1/kyc/submit */
+    async submitKYC(req, res) {
         try {
-            const merchantId = req.merchant?.id;
             const userId = req.user?.userId;
-            if (!merchantId) {
-                return res.status(403).json({ error: "Merchant access required" });
+            if (!userId) {
+                return res.status(403).json({ error: "Authentication required" });
             }
-            await merchant_service_1.MerchantService.updateMerchantTier(userId, merchantId);
-            res.json({ status: "ok", environment: pathEnv });
+            const merchantId = req.merchant?.id;
+            if (!merchantId)
+                return res.status(404).json({ error: "Merchant not found" });
+            let normalized;
+            try {
+                normalized = (0, kyc_dto_1.validateAndNormalizeKYCSubmission)(req.body);
+            }
+            catch (err) {
+                if (err instanceof kyc_dto_1.KYCValidationError) {
+                    return res
+                        .status(400)
+                        .json({ error: "Validation failed", details: err.errors });
+                }
+                throw err;
+            }
+            const result = await this.kycService.submit(userId, merchantId, normalized);
+            return res.status(201).json(result);
         }
         catch (error) {
-            logger_1.Logger.error("Refresh merchant tier failed", {
-                error,
-                environment: pathEnv,
-            });
-            res.status(400).json({ error: error.message });
+            logger_1.Logger.error("KYC submission failed", { error: error.message });
+            return res.status(400).json({ error: error.message });
+        }
+    }
+    /** GET /v1/kyc/status */
+    async getKYCStatus(req, res) {
+        try {
+            const userId = req.user?.userId;
+            if (!userId) {
+                return res.status(403).json({ error: "Authentication required" });
+            }
+            const merchantId = req.merchant?.id;
+            if (!merchantId) {
+                return res.status(404).json({ error: "Merchant not found" });
+            }
+            const status = await this.kycService.getKYCStatus(userId, merchantId);
+            return res.json(status);
+        }
+        catch (error) {
+            logger_1.Logger.error("Failed to fetch KYC status", { error: error.message });
+            return res.status(400).json({ error: error.message });
+        }
+    }
+    /** POST /v1/documents/upload — multipart, field name "file", body field "purpose" */
+    async uploadDocument(req, res) {
+        try {
+            const userId = req.user?.userId;
+            if (!userId)
+                return res.status(403).json({ error: "Authentication required" });
+            const merchantId = req.merchant?.id;
+            if (!merchantId)
+                return res.status(404).json({ error: "Merchant not found" });
+            const file = req.file;
+            const purpose = req.body?.purpose;
+            const validPurposes = [
+                "identity",
+                "proof_of_address",
+                "business_registration",
+            ];
+            if (!file)
+                return res.status(400).json({ error: "No file provided" });
+            if (!validPurposes.includes(purpose)) {
+                return res.status(400).json({ error: "Invalid document purpose" });
+            }
+            const uploaded = await storage_service_1.StorageService.upload(file.buffer, file.originalname, file.mimetype, purpose);
+            await this.documentService.recordUpload(userId, merchantId, uploaded.url, purpose);
+            return res.status(201).json({ url: uploaded.url });
+        }
+        catch (error) {
+            logger_1.Logger.error("Document upload failed", { error: error.message });
+            return res.status(400).json({ error: error.message });
+        }
+    }
+    /** POST /v1/kyc/resubmit */
+    async resubmitKYC(req, res) {
+        try {
+            const userId = req.user?.userId;
+            if (!userId) {
+                return res.status(403).json({ error: "Authentication required" });
+            }
+            const merchantId = req.merchant?.id;
+            if (!merchantId) {
+                return res.status(404).json({ error: "Merchant not found" });
+            }
+            let normalized;
+            try {
+                normalized = (0, kyc_dto_1.validateAndNormalizeKYCSubmission)(req.body);
+            }
+            catch (err) {
+                if (err instanceof kyc_dto_1.KYCValidationError) {
+                    return res
+                        .status(400)
+                        .json({ error: "Validation failed", details: err.errors });
+                }
+                throw err;
+            }
+            const result = await this.kycService.resubmitKYC(userId, merchantId, normalized);
+            return res.status(201).json(result);
+        }
+        catch (error) {
+            logger_1.Logger.error("KYC resubmission failed", { error: error.message });
+            return res.status(400).json({ error: error.message });
         }
     }
     /** POST /v1/{env}/merchant/api-keys */

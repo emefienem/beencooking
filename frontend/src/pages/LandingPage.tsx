@@ -541,7 +541,7 @@ const LandingPage = () => {
       <footer className="bg-slate-900 text-slate-400 py-12 text-center">
         <div className="text-white font-bold text-xl mb-4">EBINUM</div>
         <p className="text-sm">
-          © 2025 EBINUM. Built for the next generation of global payments.
+          © 2026 EBINUM. Built for the next generation of global payments.
         </p>
       </footer>
     </div>

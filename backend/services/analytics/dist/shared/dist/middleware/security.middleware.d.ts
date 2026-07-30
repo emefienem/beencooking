@@ -6,6 +6,5 @@ export declare function maskCardNumber(cardNumber: string): string;
 export declare function validateCardNumber(cardNumber: string): boolean;
 export declare function sanitizeCardData(data: any): any;
 export declare function preventCardLogging(req: Request, res: Response, next: NextFunction): void;
-export declare function requestIdMiddleware(req: Request, res: Response, next: NextFunction): void;
 export declare function requestTracing(req: Request, res: Response, next: NextFunction): void;
 //# sourceMappingURL=security.middleware.d.ts.map

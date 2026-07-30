@@ -34,9 +34,9 @@ export declare const transactionQuerySchema: z.ZodObject<{
     limit: z.ZodOptional<z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<number, string>>, z.ZodNumber>>;
     offset: z.ZodOptional<z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<number, string>>, z.ZodNumber>>;
     status: z.ZodOptional<z.ZodEnum<{
+        PENDING: "PENDING";
         FAILED: "FAILED";
         REFUNDED: "REFUNDED";
-        PENDING: "PENDING";
         PROCESSING: "PROCESSING";
         COMPLETED: "COMPLETED";
     }>>;

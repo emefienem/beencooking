@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.createAuthMiddleware = createAuthMiddleware;
 const logger_1 = require("../logger/logger");
 const shard_router_1 = require("../database/shard-router");
+const shardRouter = new shard_router_1.ShardRouter();
 function createAuthMiddleware(apiKeyVerifier, tokenVerifier) {
     return async function authenticate(req, res, next) {
         try {
@@ -64,10 +65,8 @@ function createAuthMiddleware(apiKeyVerifier, tokenVerifier) {
 }
 // helpers
 async function getMerchant(userId) {
-    const router = new shard_router_1.ShardRouter();
-    return router.executeScoped(userId, (db) => db.merchant.findUnique({ where: { userId } }));
+    return shardRouter.executeScoped(userId, (db) => db.merchant.findUnique({ where: { userId } }));
 }
 async function getCustomer(userId) {
-    const router = new shard_router_1.ShardRouter();
-    return router.executeScoped(userId, (db) => db.customer.findUnique({ where: { userId } }));
+    return shardRouter.executeScoped(userId, (db) => db.customer.findUnique({ where: { userId } }));
 }

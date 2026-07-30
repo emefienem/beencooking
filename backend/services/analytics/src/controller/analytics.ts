@@ -19,6 +19,25 @@ import { environmentRouteMiddleware } from "@shared/middleware/environment.middl
 import { buildRecommendation } from "@shared/utils/recommendation";
 import { TransactionDailyStats } from "@shared/types/index.types";
 
+// ==================== SAVINGS STATS CONFIG ====================
+// These are business assumptions, not platform-measured facts. Keep them
+// isolated and clearly labeled so they never get silently treated as real
+// metrics downstream (dashboards, merchant-facing copy, finance reports).
+const SAVINGS_CONFIG = {
+  // € per chargeback/dispute — varies by processor (Stripe/Adyen/Checkout.com
+  // all differ). Move to per-merchant config once we support multiple
+  // acquirers/processors with different fee schedules.
+  CHARGEBACK_FEE_EUR: 35,
+  // Reference point only — NOT derived from platform data. Source this from
+  // an actual published benchmark before showing it as authoritative.
+  INDUSTRY_BENCHMARK_SUCCESS_RATE: 87.5,
+  // Retry recovery is fully estimated until we can correlate failed→succeeded
+  // attempts via idempotencyKey/retryOf on the transaction itself. Do not
+  // treat this as measured revenue.
+  ESTIMATED_RETRY_RECOVERY_RATE: 0.05, // 5% of successful tx assumed to be recoveries
+  ESTIMATED_RETRY_RECOVERY_AVG_VALUE_EUR: 25,
+};
+
 export class AnalyticsController {
   public router: Router;
 
@@ -203,6 +222,7 @@ export class AnalyticsController {
           status: tx.status,
           environment: tx.environment,
           paymentMethod: tx.paymentMethod,
+          paymentType: tx.paymentType,
           ipAddress: tx.ipAddress,
           userAgent: tx.userAgent,
           riskScore: tx.riskScore,
@@ -235,6 +255,7 @@ export class AnalyticsController {
       const total = await db.transaction.count({
         where: {
           merchantId,
+          environment,
           ...(status && { status }),
           ...(startDate || endDate
             ? {
@@ -284,8 +305,9 @@ export class AnalyticsController {
             SUM(amount)::decimal as revenue,
             SUM(net_amount)::decimal as net_revenue,
             AVG(risk_score)::int as avg_risk
-          FROM transactions
+          FROM "transactions"
           WHERE merchant_id = ${merchantId}
+            AND environment = ${environment}::"Environment"
             AND status = 'SUCCEEDED'
             AND created_at >= ${startDate}
           GROUP BY DATE(created_at)
@@ -319,6 +341,7 @@ export class AnalyticsController {
     try {
       const { interval = "hourly" } = req.query;
       const userId = req.user?.userId;
+      const merchantId = req.merchant?.id;
       const pathEnv = req.pathEnvironment;
       const environment: Environment = pathEnv === "live" ? "LIVE" : "TEST";
       const groupBySql =
@@ -343,7 +366,8 @@ export class AnalyticsController {
             SUM(CASE WHEN status = 'SUCCEEDED' THEN 1 ELSE 0 END)::int AS successful,
             SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END)::int AS failed
           FROM "transactions"
-          WHERE environment = ${environment}::"Environment"
+          WHERE merchant_id = ${merchantId}
+            AND environment = ${environment}::"Environment"
             AND "created_at" >= NOW() - INTERVAL '30 days'
           GROUP BY time_bucket
           ORDER BY time_bucket ASC
@@ -438,178 +462,216 @@ export class AnalyticsController {
       startDate.setDate(startDate.getDate() - Number(days));
 
       const stats = await this.shardRouter.executeScoped(userId, async (db) => {
-        // blocked transactions (fraud prevented)
-        const blocked = await db.transaction.aggregate({
-          where: {
-            merchantId,
-            environment,
-            riskLevel: RiskLevel.BLOCKED,
-            createdAt: { gte: startDate },
-          },
-          _count: true,
-          _sum: { amount: true },
-        });
+        const [
+          blocked,
+          customerWonDisputes,
+          merchantWonDisputes,
+          openDisputes,
+          totalTx,
+          successfulTx,
+          fastTrackedCount,
+          reviewedApprovedCount,
+        ] = await Promise.all([
+          // Fraud prevented
+          db.transaction.aggregate({
+            where: {
+              merchantId,
+              environment,
+              riskLevel: RiskLevel.BLOCKED,
+              createdAt: { gte: startDate },
+            },
+            _count: true,
+            _sum: { amount: true },
+          }),
 
+          // Merchant lost (customer won)
+          db.dispute.aggregate({
+            where: {
+              merchantId,
+              environment,
+              status: DisputeStatus.CUSTOMER_WON,
+              createdAt: { gte: startDate },
+            },
+            _count: true,
+            _sum: { amount: true },
+          }),
+
+          // Merchant won
+          db.dispute.aggregate({
+            where: {
+              merchantId,
+              environment,
+              status: DisputeStatus.MERCHANT_WON,
+              createdAt: { gte: startDate },
+            },
+            _count: true,
+            _sum: { amount: true },
+          }),
+
+          // Still open
+          db.dispute.aggregate({
+            where: {
+              merchantId,
+              environment,
+              status: DisputeStatus.OPEN,
+              createdAt: { gte: startDate },
+            },
+            _count: true,
+            _sum: { amount: true },
+          }),
+
+          db.transaction.count({
+            where: {
+              merchantId,
+              environment,
+              createdAt: { gte: startDate },
+            },
+          }),
+
+          db.transaction.count({
+            where: {
+              merchantId,
+              environment,
+              status: TransactionStatus.SUCCEEDED,
+              createdAt: { gte: startDate },
+            },
+          }),
+
+          db.transaction.count({
+            where: {
+              merchantId,
+              environment,
+              createdAt: { gte: startDate },
+              riskLevel: RiskLevel.LOW,
+              riskScore: { lt: 30 },
+              status: TransactionStatus.SUCCEEDED,
+            },
+          }),
+
+          db.transaction.count({
+            where: {
+              merchantId,
+              environment,
+              createdAt: { gte: startDate },
+              riskLevel: {
+                in: [RiskLevel.HIGH, RiskLevel.MEDIUM],
+              },
+              riskScore: {
+                gt: 60,
+                lt: 90,
+              },
+              status: TransactionStatus.SUCCEEDED,
+            },
+          }),
+        ]);
+
+        // ---------- REAL metrics ----------
         const blockedTransactions = blocked._count || 0;
         const blockedValue = Number(blocked._sum.amount || 0);
 
-        // REAL chargeback prevention using dispute system
-        // calculate actual disputes that were prevented by blocking
-        const potentialDisputesPrevented = await db.dispute.aggregate({
-          where: {
-            merchantId,
-            environment,
-            status: DisputeStatus.LOST, // merchant lost these disputes
-            transaction: {
-              // find disputes where the transaction would have been risky
-              riskLevel: { in: [RiskLevel.HIGH, RiskLevel.MEDIUM] },
-              riskScore: { gt: 60 },
-            },
-            createdAt: { gte: startDate },
-          },
-          _count: true,
-          _sum: { amount: true },
-        });
+        const customerWonCount = customerWonDisputes._count || 0;
+        const customerWonAmount = Number(customerWonDisputes._sum.amount || 0);
 
-        // calculate actual chargeback fees saved from prevented transactions
-        const disputesLost = potentialDisputesPrevented._count || 0;
-        const disputeAmountLost = Number(
-          potentialDisputesPrevented._sum.amount || 0,
-        );
+        const merchantWonCount = merchantWonDisputes._count || 0;
+        const merchantWonAmount = Number(merchantWonDisputes._sum.amount || 0);
 
-        // real chargeback fee calculation (using actual dispute data)
-        const chargebackFee = 35; // € per dispute
-        const chargebacksAvoidedValue = disputesLost * chargebackFee;
-
-        // also consider disputes won (money kept)
-        const disputesWon = await db.dispute.aggregate({
-          where: {
-            merchantId,
-            environment,
-            status: DisputeStatus.WON,
-            createdAt: { gte: startDate },
-          },
-          _count: true,
-          _sum: { amount: true },
-        });
-
-        const disputesWonCount = disputesWon._count || 0;
-        const disputesWonAmount = Number(disputesWon._sum.amount || 0);
-
-        // success rate calculation
-        const totalTx = await db.transaction.count({
-          where: {
-            merchantId,
-            environment,
-            createdAt: { gte: startDate },
-          },
-        });
-
-        const successfulTx = await db.transaction.count({
-          where: {
-            merchantId,
-            environment,
-            status: TransactionStatus.SUCCEEDED,
-            createdAt: { gte: startDate },
-          },
-        });
+        const openDisputesCount = openDisputes._count || 0;
+        const openDisputesAmount = Number(openDisputes._sum.amount || 0);
 
         const yourSuccessRate =
           totalTx > 0 ? (successfulTx / totalTx) * 100 : 0;
-        const industryAverage = 87.5; // Industry benchmark
-        const successRateImprovement = yourSuccessRate - industryAverage;
 
-        // fast-tracked transactions (low risk, high trust)
-        const fastTrackedCount = await db.transaction.count({
-          where: {
-            merchantId,
-            environment,
-            createdAt: { gte: startDate },
-            riskLevel: RiskLevel.LOW,
-            riskScore: { lt: 30 }, // Very low risk
-            status: TransactionStatus.SUCCEEDED,
-          },
-        });
+        // ---------- ESTIMATED metrics (explicitly labeled, never blended
+        // into a "real" figure) ----------
+        const estimatedChargebackFeesAvoided =
+          blockedTransactions * SAVINGS_CONFIG.CHARGEBACK_FEE_EUR;
 
-        // high-risk but approved transactions
-        const reviewedApprovedCount = await db.transaction.count({
-          where: {
-            merchantId,
-            environment,
-            createdAt: { gte: startDate },
-            riskLevel: { in: [RiskLevel.HIGH, RiskLevel.MEDIUM] },
-            riskScore: { gt: 60, lt: 90 },
-            status: TransactionStatus.SUCCEEDED,
-          },
-        });
+        const estimatedRetryRecovery =
+          successfulTx *
+          SAVINGS_CONFIG.ESTIMATED_RETRY_RECOVERY_RATE *
+          SAVINGS_CONFIG.ESTIMATED_RETRY_RECOVERY_AVG_VALUE_EUR;
+        // TODO: replace with a real figure once transactions carry a
+        // retryOf/idempotencyKey link back to the original failed attempt.
+        // Until then this is a rough estimate and must stay labeled as such
+        // anywhere it's surfaced (UI, merchant emails, reports).
 
-        // retry recovery (transactions that failed initially but succeeded on retry)
-        // i def need to track retries in the payment flow first
-        // for now, i would just estimate based on success rate improvement
-        const estimatedRetryRecovery = successfulTx * 0.05 * 25; // 5% recovered at avg €25
-
-        // total savings calculation
-        const totalSavings =
-          blockedValue + // fraudulent transactions blocked
-          chargebacksAvoidedValue + // actual chargeback fees saved
-          disputesWonAmount + // disputes won (money kept)
-          estimatedRetryRecovery; // recovery from retries
+        const successRateImprovement =
+          yourSuccessRate - SAVINGS_CONFIG.INDUSTRY_BENCHMARK_SUCCESS_RATE;
 
         return {
-          // chargeback/dispute Statistics
-          disputesPrevented: {
-            count: blockedTransactions,
-            value: Number(blockedValue.toFixed(2)),
-            description:
-              "Fraudulent transactions blocked before they could become chargebacks",
+          // ==================== REAL METRICS ====================
+          real: {
+            fraudPrevented: {
+              count: blockedTransactions,
+              value: Number(blockedValue.toFixed(2)),
+              description:
+                "Transactions blocked before they could be processed.",
+            },
+            merchantWonDisputes: {
+              count: merchantWonCount,
+              amount: Number(merchantWonAmount.toFixed(2)),
+              description: "Disputes resolved in the merchant's favor.",
+            },
+
+            chargebacks: {
+              count: customerWonCount,
+              amount: Number(customerWonAmount.toFixed(2)),
+              description:
+                "Disputes won by customers resulting in chargebacks.",
+            },
+            openDisputes: {
+              count: openDisputesCount,
+              amount: Number(openDisputesAmount.toFixed(2)),
+              description: "Disputes currently awaiting resolution.",
+            },
+            transactions: {
+              total: totalTx,
+              successful: successfulTx,
+              successRate: Number(yourSuccessRate.toFixed(1)),
+              failureRate:
+                totalTx > 0 ? Number((100 - yourSuccessRate).toFixed(1)) : 0,
+            },
+            riskHandling: {
+              blockedCount: blockedTransactions,
+              fastTrackedCount,
+              reviewedApprovedCount,
+            },
+            disputeWinRate:
+              merchantWonCount + customerWonCount > 0
+                ? Number(
+                    (
+                      (merchantWonCount /
+                        (merchantWonCount + customerWonCount)) *
+                      100
+                    ).toFixed(1),
+                  )
+                : 0,
           },
 
-          chargebackMetrics: {
-            disputesLost: {
-              count: disputesLost,
-              amount: Number(disputeAmountLost.toFixed(2)),
-              feesSaved: Number(chargebacksAvoidedValue.toFixed(2)),
+          // ==================== ESTIMATED METRICS ====================
+          estimated: {
+            chargebackFeesAvoided: {
+              amount: Number(estimatedChargebackFeesAvoided.toFixed(2)),
+              basis: `${blockedTransactions} blocked transactions × $${SAVINGS_CONFIG.CHARGEBACK_FEE_EUR} estimated chargeback fee`,
             },
-            disputesWon: {
-              count: disputesWonCount,
-              amount: Number(disputesWonAmount.toFixed(2)),
-              description: "Disputes successfully defended",
+
+            retryRecovery: {
+              amount: Number(estimatedRetryRecovery.toFixed(2)),
+              basis: `Assumes ${
+                SAVINGS_CONFIG.ESTIMATED_RETRY_RECOVERY_RATE * 100
+              }% of successful transactions are retries at an average value of $${SAVINGS_CONFIG.ESTIMATED_RETRY_RECOVERY_AVG_VALUE_EUR}.`,
             },
-            totalFeesAvoided: Number(chargebacksAvoidedValue.toFixed(2)),
+
+            successRateVsBenchmark: {
+              yourRate: Number(yourSuccessRate.toFixed(1)),
+              benchmarkRate: SAVINGS_CONFIG.INDUSTRY_BENCHMARK_SUCCESS_RATE,
+              delta: Number(successRateImprovement.toFixed(1)),
+              deltaFormatted: `${
+                successRateImprovement >= 0 ? "+" : ""
+              }${successRateImprovement.toFixed(1)}%`,
+              basis: "Compared against the configured industry benchmark.",
+            },
           },
-
-          // risk Management Statistics
-          blockedTransactions,
-          blockedValue: Number(blockedValue.toFixed(2)),
-          fraudPreventionValue: Number(blockedValue.toFixed(2)),
-
-          // success rate statistics
-          successRateImprovement: Number(successRateImprovement.toFixed(1)),
-          vsIndustryAverage: `${
-            successRateImprovement >= 0 ? "+" : ""
-          }${successRateImprovement.toFixed(1)}%`,
-          industryAverage,
-          yourSuccessRate: Number(yourSuccessRate.toFixed(1)),
-
-          // performance statistics
-          retryRecovery: Number(estimatedRetryRecovery.toFixed(2)),
-          fastTrackedCount,
-          reviewedApprovedCount,
-
-          // totals
-          totalSavings: Number(totalSavings.toFixed(2)),
-
-          // transaction Overview
-          totalTransactions: totalTx,
-          successfulTransactions: successfulTx,
-          failureRate: totalTx > 0 ? (100 - yourSuccessRate).toFixed(1) : 0,
-
-          // dispute summary
-          totalDisputes: disputesLost + disputesWonCount,
-          disputeWinRate:
-            disputesLost + disputesWonCount > 0
-              ? (disputesWonCount / (disputesLost + disputesWonCount)) * 100
-              : 0,
         };
       });
 
@@ -625,133 +687,4 @@ export class AnalyticsController {
       });
     }
   }
-
-  // async getSavingsStats(req: Request, res: Response) {
-  //   try {
-  //     const userId = req.user?.userId!;
-  //     const merchantId = req.merchant?.id!;
-  //     const pathEnv = req.pathEnvironment;
-  //     const environment: Environment = pathEnv === "live" ? "LIVE" : "TEST";
-  //     const { days = 30 } = req.query;
-
-  //     const startDate = new Date();
-  //     startDate.setDate(startDate.getDate() - Number(days));
-
-  //     const stats = await this.shardRouter.executeScoped(userId, async (db) => {
-  //       // blocked transactions (fraud prevented)
-  //       const blocked = await db.transaction.aggregate({
-  //         where: {
-  //           merchantId,
-  //           environment,
-  //           riskLevel: "BLOCKED",
-  //           createdAt: { gte: startDate },
-  //         },
-  //         _count: true,
-  //         _sum: { amount: true },
-  //       });
-
-  //       const blockedTransactions = blocked._count || 0;
-  //       const blockedValue = Number(blocked._sum.amount || 0);
-
-  //       // chargeback avoidance (estimated)
-  //       const chargebackRate = 0.15;
-  //       const chargebackFee = 35; // € per dispute
-  //       const chargebacksAvoided =
-  //         blockedTransactions * chargebackRate * chargebackFee;
-
-  //       // success rate calculation
-  //       const totalTx = await db.transaction.count({
-  //         where: {
-  //           merchantId,
-  //           environment,
-  //           createdAt: { gte: startDate },
-  //         },
-  //       });
-
-  //       const successfulTx = await db.transaction.count({
-  //         where: {
-  //           merchantId,
-  //           environment,
-  //           status: "SUCCEEDED",
-  //           createdAt: { gte: startDate },
-  //         },
-  //       });
-
-  //       const yourSuccessRate =
-  //         totalTx > 0 ? (successfulTx / totalTx) * 100 : 0;
-  //       const industryAverage = 87.5; // Industry benchmark
-  //       const successRateImprovement = yourSuccessRate - industryAverage;
-
-  //       // fast-tracked transactions (low risk, high trust)
-  //       const fastTrackedCount = await db.transaction.count({
-  //         where: {
-  //           merchantId,
-  //           environment,
-  //           createdAt: { gte: startDate },
-  //           riskLevel: "LOW",
-  //           riskScore: { lt: 30 }, // Very low risk
-  //           status: "SUCCEEDED",
-  //         },
-  //       });
-
-  //       // high-risk but approved transactions
-  //       const reviewedApprovedCount = await db.transaction.count({
-  //         where: {
-  //           merchantId,
-  //           environment,
-  //           createdAt: { gte: startDate },
-  //           riskLevel: { in: ["HIGH", "MEDIUM"] },
-  //           riskScore: { gt: 60, lt: 90 },
-  //           status: "SUCCEEDED",
-  //         },
-  //       });
-
-  //       // retry recovery (transactions that failed initially but succeeded on retry)
-  //       // i def need to track retries in the payment flow first
-  //       // for now, i would just estimate based on success rate improvement
-  //       const estimatedRetryRecovery = successfulTx * 0.05 * 25; // 5% recovered at avg €25
-
-  //       // total savings
-  //       const totalSavings =
-  //         blockedValue + chargebacksAvoided + estimatedRetryRecovery;
-
-  //       return {
-  //         chargebacksAvoided: Number(chargebacksAvoided.toFixed(2)),
-  //         blockedTransactions,
-  //         blockedValue: Number(blockedValue.toFixed(2)),
-  //         fraudPreventionValue: Number(blockedValue.toFixed(2)),
-
-  //         successRateImprovement: Number(successRateImprovement.toFixed(1)),
-  //         vsIndustryAverage: `${
-  //           successRateImprovement >= 0 ? "+" : ""
-  //         }${successRateImprovement.toFixed(1)}%`,
-  //         industryAverage,
-  //         yourSuccessRate: Number(yourSuccessRate.toFixed(1)),
-
-  //         retryRecovery: Number(estimatedRetryRecovery.toFixed(2)),
-  //         fastTrackedCount,
-  //         reviewedApprovedCount,
-
-  //         totalSavings: Number(totalSavings.toFixed(2)),
-
-  //         totalTransactions: totalTx,
-  //         successfulTransactions: successfulTx,
-  //         failureRate: totalTx > 0 ? (100 - yourSuccessRate).toFixed(1) : 0,
-  //       };
-  //     });
-
-  //     res.json({
-  //       success: true,
-  //       data: stats,
-  //     });
-  //   } catch (error: any) {
-  //     Logger.error("Failed to get savings stats", error);
-  //     res.status(500).json({
-  //       success: false,
-  //       error: error.message,
-  //       // Return empty stats instead of failing completely
-  //       // data: getFallbackStats()
-  //     });
-  //   }
-  // }
 }

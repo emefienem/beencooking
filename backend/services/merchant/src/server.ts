@@ -9,11 +9,14 @@ import { Logger, errorLogger, requestLogger } from "@shared/logger/logger";
 import {
   corsOptions,
   helmetConfig,
-  requestIdMiddleware,
   requestTracing,
 } from "@shared/middleware/security.middleware";
 import { registerEventHandlers } from "./events/handler";
 import { AuditService } from "@shared/logger/audit";
+import KYCService from "./service/kycService";
+import { DocumentService } from "./service/document.service";
+import { MerchantService } from "./service/merchant.service";
+import { CacheService } from "@shared/database/cache-service";
 
 // load environment variables
 dotenv.config();
@@ -24,7 +27,11 @@ const PORT = process.env.MERCHPORT || 3004;
 
 let redisClient: RedisClient;
 let shardRouter: ShardRouter;
+let merchantService: MerchantService;
 let auditService: AuditService;
+let kycService: KYCService;
+let documentService: DocumentService;
+let cacheService: CacheService;
 
 async function initializeService() {
   try {
@@ -42,14 +49,14 @@ async function initializeService() {
     } else {
       Logger.warn("Redis unavailable — service starting without Redis");
     }
-
+    cacheService = new CacheService(redisClient, shardRouter);
+    merchantService = new MerchantService(shardRouter, cacheService);
     auditService = new AuditService(shardRouter);
+    kycService = new KYCService(shardRouter);
+    documentService = new DocumentService(shardRouter);
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
-
-    // request ID tracking
-    app.use(requestIdMiddleware);
 
     // CORS - Whitelist origins
     app.use(cors(corsOptions));
@@ -75,12 +82,15 @@ async function initializeService() {
     const merchantController = new MerchantController(
       redisClient,
       shardRouter,
+      merchantService,
+      kycService,
       auditService,
+      documentService,
     );
     app.use("/api/merchant", merchantController.router);
 
     try {
-      registerEventHandlers();
+      registerEventHandlers(merchantService);
       Logger.info("Domain event handlers registered");
     } catch (error) {
       Logger.error("Domain event handlers could not be registered", error);

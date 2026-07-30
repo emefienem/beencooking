@@ -40,6 +40,10 @@ export declare class AdminController {
     private deactivateMerchantOwner;
     private reactivateMerchantOwner;
     private flagMerchantHighRisk;
+    private unflagMerchantHighRisk;
+    private setPayoutHold;
+    private getComplianceOverview;
+    private getRestrictedMerchants;
     private searchTransactions;
     private getTransactionDetails;
     private addTransactionNote;
@@ -51,5 +55,10 @@ export declare class AdminController {
     private getWebhookStats;
     private retryWebhook;
     private pauseMerchantWebhooks;
+    private approveKYC;
+    private rejectKYC;
+    private revokeKYC;
+    private getKYCQueue;
+    private getKYCSubmissionDetails;
     private getAuditLogs;
 }

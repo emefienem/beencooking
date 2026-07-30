@@ -16,9 +16,12 @@
     "crypto": "^1.0.1",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
+    "fast-json-stable-stringify": "^2.1.0",
     "ipinfo": "^1.5.2",
     "kafkajs": "^2.2.4",
     "node-cron": "^4.2.1",
+    "stripe": "^22.3.2",
+    "uuid": "^14.0.1",
     "vitest": "^4.0.17",
     "zod": "^4.1.13"
   },

@@ -45,6 +45,17 @@ class AdminController {
         this.router.post("/merchants/:merchantId/deactivate-owner", this.adminAuthMiddleware, this.requirePermission("canDeactivateMerchants"), this.deactivateMerchantOwner.bind(this));
         this.router.post("/merchants/:merchantId/reactivate-owner", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.reactivateMerchantOwner.bind(this));
         this.router.post("/merchants/:merchantId/flag-high-risk", this.adminAuthMiddleware, this.requirePermission("canModifyRiskEngine"), this.flagMerchantHighRisk.bind(this));
+        this.router.post("/merchants/:merchantId/unflag-high-risk", this.adminAuthMiddleware, this.requirePermission("canModifyRiskEngine"), this.unflagMerchantHighRisk.bind(this));
+        this.router.post("/merchants/:merchantId/payouts/hold", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.setPayoutHold.bind(this));
+        this.router.post("/merchants/:merchantId/kyc/approve", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.approveKYC.bind(this));
+        this.router.post("/merchants/:merchantId/kyc/reject", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.rejectKYC.bind(this));
+        this.router.post("/merchants/:merchantId/kyc/revoke", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.revokeKYC.bind(this));
+        // ==================== COMPLIANCE OVERVIEW ====================
+        this.router.get("/compliance/overview", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getComplianceOverview.bind(this));
+        this.router.get("/compliance/restricted-merchants", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getRestrictedMerchants.bind(this));
+        // ==================== KYC ====================
+        this.router.get("/kyc/queue", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getKYCQueue.bind(this));
+        this.router.get("/kyc/:merchantId/details", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getKYCSubmissionDetails.bind(this));
         // ==================== TRANSACTION OVERSIGHT ====================
         this.router.get("/transactions", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.searchTransactions.bind(this));
         this.router.get("/transactions/:transactionId", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getTransactionDetails.bind(this));
@@ -565,11 +576,62 @@ class AdminController {
         try {
             const admin = req.admin;
             const { merchantId } = req.params;
-            const { reason } = req.body;
-            if (!reason) {
+            const { reason, holdPayouts } = req.body;
+            if (!reason)
                 return res.status(400).json({ error: "Reason required" });
+            const result = await this.adminService.flagMerchantHighRisk(merchantId, admin.adminId, reason, holdPayouts !== false);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async unflagMerchantHighRisk(req, res) {
+        try {
+            const admin = req.admin;
+            const { merchantId } = req.params;
+            const { reason } = req.body;
+            if (!reason)
+                return res.status(400).json({ error: "Reason required" });
+            const result = await this.adminService.unflagMerchantHighRisk(merchantId, admin.adminId, reason);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async setPayoutHold(req, res) {
+        try {
+            const admin = req.admin;
+            const { merchantId } = req.params;
+            const { held, reason } = req.body;
+            if (typeof held !== "boolean") {
+                return res.status(400).json({ error: "held must be boolean" });
             }
-            const result = await this.adminService.flagMerchantHighRisk(merchantId, admin.adminId, reason);
+            const result = await this.adminService.setMerchantPayoutHold(merchantId, admin.adminId, held, reason);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getComplianceOverview(req, res) {
+        try {
+            const overview = await this.adminService.getComplianceOverview();
+            return res.json(overview);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getRestrictedMerchants(req, res) {
+        try {
+            const limit = parseInt(req.query.limit) || 50;
+            const offset = parseInt(req.query.offset) || 0;
+            const result = await this.adminService.getRestrictedMerchants({
+                limit,
+                offset,
+            });
             return res.json(result);
         }
         catch (error) {
@@ -737,6 +799,69 @@ class AdminController {
         }
         catch (error) {
             return res.status(500).json({ error: error.message });
+        }
+    }
+    async approveKYC(req, res) {
+        try {
+            const admin = req.admin;
+            const { merchantId } = req.params;
+            const { limitedLive, reviewNotes } = req.body;
+            const result = await this.adminService.approveKYC(merchantId, admin.adminId, Boolean(limitedLive), reviewNotes);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async rejectKYC(req, res) {
+        try {
+            const admin = req.admin;
+            const { merchantId } = req.params;
+            const { reason } = req.body;
+            if (!reason) {
+                return res.status(400).json({ error: "Reason required" });
+            }
+            const result = await this.adminService.rejectKYC(merchantId, admin.adminId, reason);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async revokeKYC(req, res) {
+        try {
+            const admin = req.admin;
+            const { merchantId } = req.params;
+            const { reason } = req.body;
+            if (!reason) {
+                return res.status(400).json({ error: "Reason required" });
+            }
+            const result = await this.adminService.revokeKYC(merchantId, admin.adminId, reason);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getKYCQueue(req, res) {
+        try {
+            const limit = parseInt(req.query.limit) || 50;
+            const offset = parseInt(req.query.offset) || 0;
+            const result = await this.adminService.getKYCQueue({ limit, offset });
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getKYCSubmissionDetails(req, res) {
+        try {
+            const { merchantId } = req.params;
+            const result = await this.adminService.getKYCSubmissionDetails(merchantId);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(404).json({ error: error.message });
         }
     }
     // ==================== AUDIT LOGS ====================

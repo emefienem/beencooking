@@ -25,7 +25,7 @@ export class AdminController {
   private requirePermission: any;
   constructor(
     private shardRouter: ShardRouter,
-    private redisClient: RedisClient
+    private redisClient: RedisClient,
   ) {
     this.router = Router();
     this.adminService = new AdminService(shardRouter, redisClient);
@@ -42,22 +42,22 @@ export class AdminController {
     this.router.post(
       "/auth/logout",
       this.adminAuthMiddleware,
-      this.logout.bind(this)
+      this.logout.bind(this),
     );
     this.router.post(
       "/auth/setup-2fa",
       this.adminAuthMiddleware,
-      this.setup2FA.bind(this)
+      this.setup2FA.bind(this),
     );
     this.router.post(
       "/auth/confirm-2fa",
       this.adminAuthMiddleware,
-      this.confirm2FA.bind(this)
+      this.confirm2FA.bind(this),
     );
     this.router.get(
       "/auth/profile",
       this.adminAuthMiddleware,
-      this.getProfile.bind(this)
+      this.getProfile.bind(this),
     );
 
     // ==================== SYSTEM MANAGEMENT ====================
@@ -65,31 +65,31 @@ export class AdminController {
       "/system/health",
       this.adminAuthMiddleware,
       this.requirePermission("canViewAuditLogs"),
-      this.getSystemHealth.bind(this)
+      this.getSystemHealth.bind(this),
     );
     this.router.post(
       "/system/maintenance",
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
-      this.toggleMaintenanceMode.bind(this)
+      this.toggleMaintenanceMode.bind(this),
     );
     this.router.post(
       "/system/payments",
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
-      this.togglePayments.bind(this)
+      this.togglePayments.bind(this),
     );
     this.router.post(
       "/system/risk-engine",
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
-      this.toggleRiskEngine.bind(this)
+      this.toggleRiskEngine.bind(this),
     );
     this.router.post(
       "/system/webhooks",
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
-      this.toggleWebhooks.bind(this)
+      this.toggleWebhooks.bind(this),
     );
 
     // ==================== MERCHANT MANAGEMENT ====================
@@ -97,43 +97,101 @@ export class AdminController {
       "/merchants",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.searchMerchants.bind(this)
+      this.searchMerchants.bind(this),
     );
     this.router.get(
       "/merchants/:merchantId/profile",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.getMerchantProfile.bind(this)
+      this.getMerchantProfile.bind(this),
     );
     this.router.post(
       "/merchants/:merchantId/suspend",
       this.adminAuthMiddleware,
       this.requirePermission("canSuspendMerchants"),
-      this.suspendMerchant.bind(this)
+      this.suspendMerchant.bind(this),
     );
     this.router.post(
       "/merchants/:merchantId/unsuspend",
       this.adminAuthMiddleware,
       this.requirePermission("canModifyMerchants"),
-      this.unsuspendMerchant.bind(this)
+      this.unsuspendMerchant.bind(this),
     );
     this.router.post(
       "/merchants/:merchantId/deactivate-owner",
       this.adminAuthMiddleware,
       this.requirePermission("canDeactivateMerchants"),
-      this.deactivateMerchantOwner.bind(this)
+      this.deactivateMerchantOwner.bind(this),
     );
     this.router.post(
       "/merchants/:merchantId/reactivate-owner",
       this.adminAuthMiddleware,
       this.requirePermission("canModifyMerchants"),
-      this.reactivateMerchantOwner.bind(this)
+      this.reactivateMerchantOwner.bind(this),
     );
     this.router.post(
       "/merchants/:merchantId/flag-high-risk",
       this.adminAuthMiddleware,
       this.requirePermission("canModifyRiskEngine"),
-      this.flagMerchantHighRisk.bind(this)
+      this.flagMerchantHighRisk.bind(this),
+    );
+    this.router.post(
+      "/merchants/:merchantId/unflag-high-risk",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyRiskEngine"),
+      this.unflagMerchantHighRisk.bind(this),
+    );
+    this.router.post(
+      "/merchants/:merchantId/payouts/hold",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyMerchants"),
+      this.setPayoutHold.bind(this),
+    );
+    this.router.post(
+      "/merchants/:merchantId/kyc/approve",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyMerchants"),
+      this.approveKYC.bind(this),
+    );
+    this.router.post(
+      "/merchants/:merchantId/kyc/reject",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyMerchants"),
+      this.rejectKYC.bind(this),
+    );
+    this.router.post(
+      "/merchants/:merchantId/kyc/revoke",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyMerchants"),
+      this.revokeKYC.bind(this),
+    );
+
+    // ==================== COMPLIANCE OVERVIEW ====================
+    this.router.get(
+      "/compliance/overview",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getComplianceOverview.bind(this),
+    );
+    this.router.get(
+      "/compliance/restricted-merchants",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getRestrictedMerchants.bind(this),
+    );
+
+    // ==================== KYC ====================
+    this.router.get(
+      "/kyc/queue",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getKYCQueue.bind(this),
+    );
+    this.router.get(
+      "/kyc/:merchantId/details",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getKYCSubmissionDetails.bind(this),
     );
 
     // ==================== TRANSACTION OVERSIGHT ====================
@@ -141,25 +199,25 @@ export class AdminController {
       "/transactions",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.searchTransactions.bind(this)
+      this.searchTransactions.bind(this),
     );
     this.router.get(
       "/transactions/:transactionId",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.getTransactionDetails.bind(this)
+      this.getTransactionDetails.bind(this),
     );
     this.router.post(
       "/transactions/:transactionId/notes",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.addTransactionNote.bind(this)
+      this.addTransactionNote.bind(this),
     );
     this.router.post(
       "/transactions/:transactionId/mark-fraud",
       this.adminAuthMiddleware,
       this.requirePermission("canModifyRiskEngine"),
-      this.markTransactionFraud.bind(this)
+      this.markTransactionFraud.bind(this),
     );
 
     // ==================== RISK ENGINE ====================
@@ -167,25 +225,25 @@ export class AdminController {
       "/risk/config",
       this.adminAuthMiddleware,
       this.requirePermission("canModifyRiskEngine"),
-      this.getRiskEngineConfig.bind(this)
+      this.getRiskEngineConfig.bind(this),
     );
     this.router.put(
       "/risk/config/update",
       this.adminAuthMiddleware,
       this.requirePermission("canModifyRiskEngine"),
-      this.updateRiskEngineConfig.bind(this)
+      this.updateRiskEngineConfig.bind(this),
     );
     this.router.get(
       "/risk/distribution",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.getRiskDistribution.bind(this)
+      this.getRiskDistribution.bind(this),
     );
     this.router.get(
       "/risk/top-signals",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.getTopRiskSignals.bind(this)
+      this.getTopRiskSignals.bind(this),
     );
 
     // ==================== WEBHOOKS ====================
@@ -193,19 +251,19 @@ export class AdminController {
       "/webhooks/stats",
       this.adminAuthMiddleware,
       this.requirePermission("canViewTransactions"),
-      this.getWebhookStats.bind(this)
+      this.getWebhookStats.bind(this),
     );
     this.router.post(
       "/webhooks/:webhookId/retry",
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
-      this.retryWebhook.bind(this)
+      this.retryWebhook.bind(this),
     );
     this.router.post(
       "/webhooks/merchants/:merchantId/pause",
       this.adminAuthMiddleware,
       this.requirePermission("canModifyMerchants"),
-      this.pauseMerchantWebhooks.bind(this)
+      this.pauseMerchantWebhooks.bind(this),
     );
 
     // ==================== AUDIT LOGS ====================
@@ -213,7 +271,7 @@ export class AdminController {
       "/audit-logs",
       this.adminAuthMiddleware,
       this.requirePermission("canViewAuditLogs"),
-      this.getAuditLogs.bind(this)
+      this.getAuditLogs.bind(this),
     );
 
     // ==================== ADMIN MANAGEMENT ====================
@@ -221,25 +279,25 @@ export class AdminController {
       "/admins",
       this.adminAuthMiddleware,
       this.requirePermission("canManageAdmins"),
-      this.getAllAdmins.bind(this)
+      this.getAllAdmins.bind(this),
     );
     this.router.post(
       "/admins",
       this.adminAuthMiddleware,
       this.requirePermission("canManageAdmins"),
-      this.createAdmin.bind(this)
+      this.createAdmin.bind(this),
     );
     this.router.put(
       "/admins/:adminId/role",
       this.adminAuthMiddleware,
       this.requirePermission("canManageAdmins"),
-      this.updateAdminRole.bind(this)
+      this.updateAdminRole.bind(this),
     );
     this.router.delete(
       "/admins/:adminId",
       this.adminAuthMiddleware,
       this.requirePermission("canManageAdmins"),
-      this.deactivateAdmin.bind(this)
+      this.deactivateAdmin.bind(this),
     );
 
     // ==================== IP ALLOWLIST MANAGEMENT ====================
@@ -253,13 +311,13 @@ export class AdminController {
       "/ip-allowlist",
       this.adminAuthMiddleware,
       this.requirePermission("canManageAdmins"),
-      this.addIPToAllowlist.bind(this)
+      this.addIPToAllowlist.bind(this),
     );
     this.router.delete(
       "/ip-allowlist/:ipAddress",
       this.adminAuthMiddleware,
       this.requirePermission("canManageAdmins"),
-      this.removeIPFromAllowlist.bind(this)
+      this.removeIPFromAllowlist.bind(this),
     );
 
     // ==================== EMERGENCY CONTROLS ====================
@@ -267,31 +325,31 @@ export class AdminController {
       "/emergency/activate",
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
-      this.activateGlobalKillSwitch.bind(this)
+      this.activateGlobalKillSwitch.bind(this),
     );
     this.router.post(
       "/emergency/deactivate",
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
-      this.deactivateGlobalKillSwitch.bind(this)
+      this.deactivateGlobalKillSwitch.bind(this),
     );
 
     this.router.get(
       "/v1/early-access",
       this.adminAuthMiddleware,
-      this.getEarlyAccessRequests.bind(this)
+      this.getEarlyAccessRequests.bind(this),
     );
 
     this.router.get(
       "/v1/early-access/stats",
       this.adminAuthMiddleware,
-      this.getEarlyAccessStats.bind(this)
+      this.getEarlyAccessStats.bind(this),
     );
 
     this.router.get(
       "/v1/early-access/export",
       this.adminAuthMiddleware,
-      this.exportEarlyAccessRequests.bind(this)
+      this.exportEarlyAccessRequests.bind(this),
     );
   }
 
@@ -402,7 +460,7 @@ export class AdminController {
         adminId,
         role as AdminRole,
         admin.adminId,
-        reason
+        reason,
       );
 
       return res.json({ message: "Admin role updated successfully" });
@@ -463,7 +521,7 @@ export class AdminController {
       const result = await this.adminAuthService.login(
         email,
         password,
-        ipAddress
+        ipAddress,
       );
 
       return res.json(result);
@@ -482,7 +540,7 @@ export class AdminController {
 
       const sessionToken = await this.adminAuthService.verifyTwoFactor(
         tempToken,
-        code
+        code,
       );
 
       return res.json({ sessionToken });
@@ -527,7 +585,7 @@ export class AdminController {
 
       const success = await this.adminAuthService.confirm2FA(
         admin.adminId,
-        code
+        code,
       );
 
       if (!success) {
@@ -588,7 +646,7 @@ export class AdminController {
 
       await this.adminAuthService.removeIPFromAllowlist(
         ipAddress,
-        admin.adminId
+        admin.adminId,
       );
 
       return res.json({ message: "IP address removed from allowlist" });
@@ -696,14 +754,14 @@ export class AdminController {
       const csv = [
         headers.join(","),
         ...rows.map((row) =>
-          row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")
+          row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","),
         ),
       ].join("\n");
 
       res.setHeader("Content-Type", "text/csv");
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="early-access-${Date.now()}.csv"`
+        `attachment; filename="early-access-${Date.now()}.csv"`,
       );
       res.send(csv);
     } catch (error: any) {
@@ -723,7 +781,7 @@ export class AdminController {
 
       const result = await this.adminService.toggleMaintenanceMode(
         enabled,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -738,7 +796,7 @@ export class AdminController {
 
       const result = await this.adminService.togglePayments(
         enabled,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -753,7 +811,7 @@ export class AdminController {
 
       const result = await this.adminService.toggleRiskEngine(
         enabled,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -768,7 +826,7 @@ export class AdminController {
 
       const result = await this.adminService.toggleWebhooks(
         enabled,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -820,7 +878,7 @@ export class AdminController {
       const result = await this.adminService.suspendMerchant(
         merchantId,
         reason,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -835,7 +893,7 @@ export class AdminController {
 
       const result = await this.adminService.unsuspendMerchant(
         merchantId,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -856,7 +914,7 @@ export class AdminController {
       const result = await this.adminService.deactivateMerchantOwner(
         merchantId,
         reason,
-        admin.adminId
+        admin.adminId,
       );
 
       return res.json(result);
@@ -872,7 +930,7 @@ export class AdminController {
 
       const result = await this.adminService.reactivateMerchantOwner(
         merchantId,
-        admin.adminId
+        admin.adminId,
       );
 
       return res.json(result);
@@ -885,17 +943,80 @@ export class AdminController {
     try {
       const admin = (req as any).admin;
       const { merchantId } = req.params;
-      const { reason } = req.body;
+      const { reason, holdPayouts } = req.body;
 
-      if (!reason) {
-        return res.status(400).json({ error: "Reason required" });
-      }
+      if (!reason) return res.status(400).json({ error: "Reason required" });
 
       const result = await this.adminService.flagMerchantHighRisk(
         merchantId,
         admin.adminId,
-        reason
+        reason,
+        holdPayouts !== false,
       );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async unflagMerchantHighRisk(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { merchantId } = req.params;
+      const { reason } = req.body;
+
+      if (!reason) return res.status(400).json({ error: "Reason required" });
+
+      const result = await this.adminService.unflagMerchantHighRisk(
+        merchantId,
+        admin.adminId,
+        reason,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async setPayoutHold(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { merchantId } = req.params;
+      const { held, reason } = req.body;
+
+      if (typeof held !== "boolean") {
+        return res.status(400).json({ error: "held must be boolean" });
+      }
+
+      const result = await this.adminService.setMerchantPayoutHold(
+        merchantId,
+        admin.adminId,
+        held,
+        reason,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getComplianceOverview(req: Request, res: Response) {
+    try {
+      const overview = await this.adminService.getComplianceOverview();
+      return res.json(overview);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getRestrictedMerchants(req: Request, res: Response) {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const result = await this.adminService.getRestrictedMerchants({
+        limit,
+        offset,
+      });
       return res.json(result);
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
@@ -960,9 +1081,8 @@ export class AdminController {
   private async getTransactionDetails(req: Request, res: Response) {
     try {
       const { transactionId } = req.params;
-      const details = await this.adminService.getTransactionDetails(
-        transactionId
-      );
+      const details =
+        await this.adminService.getTransactionDetails(transactionId);
       return res.json(details);
     } catch (error: any) {
       return res.status(404).json({ error: error.message });
@@ -982,7 +1102,7 @@ export class AdminController {
       const result = await this.adminService.addTransactionNote(
         transactionId,
         note,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -1003,7 +1123,7 @@ export class AdminController {
       const result = await this.adminService.markTransactionFraud(
         transactionId,
         isFraud,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -1028,7 +1148,7 @@ export class AdminController {
 
       const updated = await this.adminService.updateRiskEngineConfig(
         config,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(updated);
     } catch (error: any) {
@@ -1074,7 +1194,7 @@ export class AdminController {
 
       const result = await this.adminService.retryWebhook(
         webhookId,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
@@ -1089,11 +1209,93 @@ export class AdminController {
 
       const result = await this.adminService.pauseMerchantWebhooks(
         merchantId,
-        admin.adminId
+        admin.adminId,
       );
       return res.json(result);
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async approveKYC(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { merchantId } = req.params;
+      const { limitedLive, reviewNotes } = req.body;
+
+      const result = await this.adminService.approveKYC(
+        merchantId,
+        admin.adminId,
+        Boolean(limitedLive),
+        reviewNotes,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async rejectKYC(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { merchantId } = req.params;
+      const { reason } = req.body;
+
+      if (!reason) {
+        return res.status(400).json({ error: "Reason required" });
+      }
+
+      const result = await this.adminService.rejectKYC(
+        merchantId,
+        admin.adminId,
+        reason,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async revokeKYC(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { merchantId } = req.params;
+      const { reason } = req.body;
+
+      if (!reason) {
+        return res.status(400).json({ error: "Reason required" });
+      }
+
+      const result = await this.adminService.revokeKYC(
+        merchantId,
+        admin.adminId,
+        reason,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getKYCQueue(req: Request, res: Response) {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const result = await this.adminService.getKYCQueue({ limit, offset });
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getKYCSubmissionDetails(req: Request, res: Response) {
+    try {
+      const { merchantId } = req.params;
+      const result =
+        await this.adminService.getKYCSubmissionDetails(merchantId);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(404).json({ error: error.message });
     }
   }
 

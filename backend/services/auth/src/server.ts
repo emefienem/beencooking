@@ -5,16 +5,21 @@ import cors from "cors";
 import { KafkaProducer } from "./kafka/producer";
 import { RedisClient } from "@shared/database/redis";
 import { AuthController } from "./controller/auth";
-import { errorLogger, Logger, requestLogger } from "@shared/logger/logger";
+import {
+  configureAuditLogger,
+  errorLogger,
+  Logger,
+  requestLogger,
+} from "@shared/logger/logger";
 
 // middleware imports
 import {
   corsOptions,
   helmetConfig,
-  requestIdMiddleware,
   requestTracing,
 } from "@shared/middleware/security.middleware";
 import { ShardRouter } from "@shared/database/shard-router";
+import { AuditService } from "@shared/logger/audit";
 
 // load environment variables
 dotenv.config();
@@ -58,12 +63,12 @@ async function initializeService() {
     shardRouter = new ShardRouter();
     Logger.info("Database shards initialized");
 
-    // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
+    const auditService = new AuditService(shardRouter);
+
+    configureAuditLogger(auditService);
+    // ==================== SECURITY MIDDLEWARE ====================
     // helmet - Security headers
     app.use(helmetConfig);
-
-    // request ID tracking
-    app.use(requestIdMiddleware);
 
     // CORS - Whitelist origins
     app.use(cors(corsOptions));
@@ -72,9 +77,6 @@ async function initializeService() {
     app.use(express.json({ limit: "10kb" }));
     app.use(requestTracing);
     app.use(express.urlencoded({ extended: true, limit: "10kb" }));
-
-    // prevent card data from being logged
-    // app.use(preventCardLogging);
 
     // request logging
     app.use(requestLogger);
@@ -96,8 +98,6 @@ async function initializeService() {
     );
     app.use("/api/auth", authController.router);
 
-    // Error handling
-    // app.use(errorHandler);
     // ==================== ERROR HANDLER ====================
     app.use(errorLogger);
 

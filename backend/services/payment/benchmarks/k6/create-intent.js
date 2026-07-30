@@ -11,7 +11,12 @@ export const options = {
   scenarios: {
     create_intent: {
       executor: "constant-vus",
-      vus: Number(__ENV.VUS || 2), // kept low: route allows 50/60s per merchant
+      vus: Number(__ENV.VUS || 2),
+      // create-intent is currently limited to:
+      // - 300 requests / 60s per IP
+      // - 300 requests / 60s per merchant
+      // Default VUs are intentionally conservative to keep latency measurements
+      // focused on service performance rather than rate-limit behavior.
       duration: __ENV.DURATION || "90s",
     },
   },

@@ -8,17 +8,10 @@ import { ApiKeyEnvironment } from "@shared/generated/prisma";
 import { ShardRouter } from "@shared/database/shard-router";
 
 /* ==================== LOGGER CONFIGURATION ==================== */
-let _shardRouter: ShardRouter | null = null;
-let _auditService: AuditService | null = null;
+let auditService: AuditService;
 
-export function getShardRouter() {
-  if (!_shardRouter) _shardRouter = new ShardRouter();
-  return _shardRouter;
-}
-
-export function getAuditService() {
-  if (!_auditService) _auditService = new AuditService(getShardRouter());
-  return _auditService;
+export function configureAuditLogger(service: AuditService) {
+  auditService = service;
 }
 
 // define custom log levels
@@ -361,6 +354,9 @@ export const SecurityLogger = {
 /** ==================== AUDIT LOGGING HELPERS ==================== */
 export const AuditLogger = {
   audit(action: string, meta: Record<string, any>) {
+    if (!auditService) {
+      throw new Error("AuditLogger not configured");
+    }
     const {
       actor,
       actorType,
@@ -374,7 +370,7 @@ export const AuditLogger = {
       ...metadata
     } = meta;
 
-    getAuditService()
+    auditService
       .log({
         action,
         actor,

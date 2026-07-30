@@ -4,7 +4,7 @@ import { Logger } from "../logger/logger";
 import { MemoryStore } from "./memory-lock";
 import crypto from "crypto";
 
-const COMMAND_TIMEOUT_MS = 250; // hard ceiling per redis op
+const COMMAND_TIMEOUT_MS = 1000; // hard ceiling per redis op
 const BREAKER_FAILURE_THRESHOLD = 3; // trip breaker after N consecutive failures
 const BREAKER_COOLDOWN_MS = 10_000; // stop trying redis for this long once tripped
 

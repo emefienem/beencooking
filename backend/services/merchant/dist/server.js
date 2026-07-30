@@ -14,6 +14,10 @@ const logger_1 = require("@shared/logger/logger");
 const security_middleware_1 = require("@shared/middleware/security.middleware");
 const handler_1 = require("./events/handler");
 const audit_1 = require("@shared/logger/audit");
+const kycService_1 = __importDefault(require("./service/kycService"));
+const document_service_1 = require("./service/document.service");
+const merchant_service_1 = require("./service/merchant.service");
+const cache_service_1 = require("@shared/database/cache-service");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -21,7 +25,11 @@ const app = (0, express_1.default)();
 const PORT = process.env.MERCHPORT || 3004;
 let redisClient;
 let shardRouter;
+let merchantService;
 let auditService;
+let kycService;
+let documentService;
+let cacheService;
 async function initializeService() {
     try {
         // initialize database shards
@@ -36,12 +44,14 @@ async function initializeService() {
         else {
             logger_1.Logger.warn("Redis unavailable — service starting without Redis");
         }
+        cacheService = new cache_service_1.CacheService(redisClient, shardRouter);
+        merchantService = new merchant_service_1.MerchantService(shardRouter, cacheService);
         auditService = new audit_1.AuditService(shardRouter);
+        kycService = new kycService_1.default(shardRouter);
+        documentService = new document_service_1.DocumentService(shardRouter);
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
-        // request ID tracking
-        app.use(security_middleware_1.requestIdMiddleware);
         // CORS - Whitelist origins
         app.use((0, cors_1.default)(security_middleware_1.corsOptions));
         // body parsing with size limits (prevent DOS)
@@ -59,10 +69,10 @@ async function initializeService() {
             });
         });
         // routes
-        const merchantController = new merchant_1.MerchantController(redisClient, shardRouter, auditService);
+        const merchantController = new merchant_1.MerchantController(redisClient, shardRouter, merchantService, kycService, auditService, documentService);
         app.use("/api/merchant", merchantController.router);
         try {
-            (0, handler_1.registerEventHandlers)();
+            (0, handler_1.registerEventHandlers)(merchantService);
             logger_1.Logger.info("Domain event handlers registered");
         }
         catch (error) {

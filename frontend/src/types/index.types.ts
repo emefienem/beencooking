@@ -31,6 +31,17 @@ export interface Merchant {
   updatedAt: string;
 }
 
+type SubscriptionStatus =
+  | "TRIALING"
+  | "ACTIVE"
+  | "PAUSED"
+  | "PAST_DUE"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "INCOMPLETE";
+
+type Currency = "EUR";
+type PaymentType = "RECURRING" | "ONE_TIME";
 export interface PaymentIntent {
   paymentIntentId: string;
   merchantId: string;
@@ -59,6 +70,30 @@ export interface PaymentIntent {
   };
 
   processingStartedAt?: Date;
+  subscription?: {
+    id: string;
+    amount: number;
+    currency: Currency;
+    interval: BillingInterval;
+    status: SubscriptionStatus;
+    nextBillingDate: string | Date;
+
+    trialStartDate?: string | Date | null;
+    trialEndDate?: string | Date | null;
+
+    plan?: {
+      id: string;
+      name: string;
+      description?: string | null;
+      amount: number;
+      currency: Currency;
+      interval: BillingInterval;
+      setupFee?: number | null;
+      trialPeriodDays?: number | null;
+      features: string[];
+    } | null;
+  } | null;
+  paymentType: PaymentType;
 }
 
 export type PaymentFailureCode =
@@ -163,7 +198,7 @@ export interface Dispute {
   amount?: number;
   environment: "TEST" | "LIVE";
   reason: string;
-  status: "OPEN" | "WON" | "LOST";
+  status: "OPEN" | "MERCHANT_WON" | "CUSTOMER_WON";
   createdAt: string;
   resolvedAt?: string;
   evidence?: string[];
@@ -209,45 +244,113 @@ export interface WebhookDelivery {
 export type WebhookStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "RETRYING";
 
 export interface SavingsStats {
-  // chargeback/dispute statistics
-  disputesPrevented: {
-    count: number;
-    value: number;
-    description: string;
-  };
-
-  chargebackMetrics: {
-    disputesLost: {
+  // ==================== REAL METRICS ====================
+  real: {
+    fraudPrevented: {
       count: number;
-      amount: number;
-      feesSaved: number;
+      value: number;
+      description: string;
     };
-    disputesWon: {
+
+    merchantWonDisputes: {
       count: number;
       amount: number;
       description: string;
     };
-    totalFeesAvoided: number;
+
+    chargebacks: {
+      count: number;
+      amount: number;
+      description: string;
+    };
+
+    openDisputes: {
+      count: number;
+      amount: number;
+      description: string;
+    };
+
+    transactions: {
+      total: number;
+      successful: number;
+      successRate: number;
+      failureRate: number;
+    };
+
+    riskHandling: {
+      blockedCount: number;
+      fastTrackedCount: number; // low risk, auto-approved
+      reviewedApprovedCount: number; // higher risk, approved after review
+    };
+
+    disputeWinRate: number;
   };
-  blockedTransactions: number;
-  blockedValue: number;
-  fraudPreventionValue: number;
-  successRateImprovement: number;
-  vsIndustryAverage: string;
-  industryAverage: number;
-  yourSuccessRate: number;
-  retryRecovery: number;
-  fastTrackedCount: number;
-  reviewedApprovedCount: number;
-  totalSavings: number;
-  totalTransactions: number;
-  successfulTransactions: number;
-  failureRate: string;
-  totalDisputes: number;
-  disputeWinRate: number;
+
+  // ==================== ESTIMATED METRICS ====================
+  estimated: {
+    chargebackFeesAvoided: {
+      amount: number;
+      basis: string; // human-readable explanation of the assumption
+    };
+    retryRecovery: {
+      amount: number;
+      basis: string;
+    };
+    successRateVsBenchmark: {
+      yourRate: number;
+      benchmarkRate: number;
+      delta: number;
+      deltaFormatted: string;
+      basis: string;
+    };
+  };
 }
 
 export interface SavingsDashboardProps {
   merchant: any;
   timeRange?: number;
 }
+
+export type SubscriptionPlanStatus = "ACTIVE" | "INACTIVE";
+
+export type BillingInterval = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+
+export type SubscriptionPlan = {
+  id: string;
+  merchantId: string;
+  name: string;
+  description?: string | null;
+  amount: number | string;
+  currency: string;
+  interval: BillingInterval;
+  trialPeriodDays?: number | null;
+  setupFee?: number | string | null;
+  features: string[];
+  metadata?: Record<string, any>;
+  status: SubscriptionPlanStatus;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    subscriptions: number;
+  };
+};
+
+export type CustomerSubscription = {
+  id: string;
+  planId: string;
+  merchantId: string;
+  customerRef?: string | null;
+  amount: number | string;
+  currency: string;
+  interval: BillingInterval;
+  environment: "TEST" | "LIVE";
+  status: "TRIALING" | "INCOMPLETE" | "ACTIVE" | "PAUSED" | "CANCELLED";
+  nextBillingDate: string;
+  trialStartDate?: string | null;
+  trialEndDate?: string | null;
+  cancelAtPeriodEnd: boolean;
+  canceledAt?: string | null;
+  pausedAt?: string | null;
+  pausedReason?: string | null;
+  pauseResumesAt?: string | null;
+};

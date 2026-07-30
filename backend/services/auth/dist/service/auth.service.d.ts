@@ -67,6 +67,14 @@ export declare class AuthService {
                 kycStatus: import("@shared/generated/prisma").$Enums.KYCStatus;
                 verifiedAt: Date | null;
                 tier: import("@shared/generated/prisma").$Enums.MerchantTier;
+                previousTier: import("@shared/generated/prisma").$Enums.MerchantTier | null;
+                flaggedReason: string | null;
+                flaggedBy: string | null;
+                flaggedAt: Date | null;
+                payoutsHeld: boolean;
+                payoutsHeldAt: Date | null;
+                payoutsHeldBy: string | null;
+                payoutsHeldReason: string | null;
                 isVerified: boolean;
                 autoWithdraw: boolean;
                 withdrawThreshold: import("@shared/generated/prisma/runtime/library").Decimal | null;

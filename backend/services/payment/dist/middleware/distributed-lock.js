@@ -1,7 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.distributedLock = distributedLock;
-const logger_1 = require("@shared/logger/logger");
 function distributedLock(redisClient) {
     return async (req, res, next) => {
         // only apply to mutation endpoints
@@ -19,10 +18,6 @@ function distributedLock(redisClient) {
         const lockKey = `request:${req.method}:${req.path}:${resourceId}`;
         const acquireStart = performance.now();
         const lockValue = await redisClient.acquireLock(lockKey, 30);
-        logger_1.Logger.info("DistributedLock acquire", {
-            ms: performance.now() - acquireStart,
-            resourceId,
-        });
         if (!lockValue) {
             return res.status(409).json({
                 success: false,

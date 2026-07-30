@@ -296,6 +296,52 @@ class ApiKeyService {
             }));
         });
     }
+    // ==================== BULK REVOKE (COMPLIANCE ACTIONS) ====================
+    static async revokeAllKeys(merchantId, userId, reason) {
+        return this.shardRouter.executeScoped(userId, async (db) => {
+            const result = await db.apiKey.updateMany({
+                where: {
+                    merchantId,
+                    isRevoked: false,
+                },
+                data: {
+                    isRevoked: true,
+                },
+            });
+            logger_1.AuditLogger.audit("api_key.revoked.bulk", {
+                actor: "system",
+                actorType: "SYSTEM",
+                merchantId,
+                reason,
+                count: result.count,
+            });
+            return result.count;
+        });
+    }
+    static async revokeLiveKeys(merchantId, userId, reason) {
+        return this.shardRouter.executeScoped(userId, async (db) => {
+            const result = await db.apiKey.updateMany({
+                where: {
+                    merchantId,
+                    environment: prisma_1.ApiKeyEnvironment.LIVE,
+                    isRevoked: false,
+                },
+                data: { isRevoked: true },
+            });
+            if (result.count > 0) {
+                logger_1.SecurityLogger.apiKeyRevoked(merchantId, prisma_1.ApiKeyEnvironment.LIVE);
+                logger_1.AuditLogger.audit("api_key.revoked.bulk", {
+                    actor: "system",
+                    actorType: "SYSTEM",
+                    merchantId,
+                    environment: prisma_1.ApiKeyEnvironment.LIVE,
+                    reason,
+                    count: result.count,
+                });
+            }
+            return result.count;
+        });
+    }
 }
 exports.ApiKeyService = ApiKeyService;
 ApiKeyService.shardRouter = new shard_router_1.ShardRouter();

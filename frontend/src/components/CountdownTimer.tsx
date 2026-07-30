@@ -46,18 +46,17 @@ export default function CountdownTimer({
 
   if (isExpired) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+      <div className="rounded-xl border border-destructive/25 bg-destructive/8 p-4 mb-6">
         <div className="flex items-center gap-3">
-          <div className="shrink-0">
-            <AlertTriangle className="w-6 h-6 text-red-600" />
+          <div className="shrink-0 grid h-9 w-9 place-items-center rounded-full bg-destructive/12">
+            <AlertTriangle className="w-4.5 h-4.5 text-destructive" />
           </div>
           <div className="flex-1">
-            <h3 className="text-sm font-semibold text-red-900">
-              Payment Link Expired
+            <h3 className="text-sm font-semibold text-destructive">
+              Payment link expired
             </h3>
-            <p className="text-sm text-red-700 mt-1">
-              This payment link has expired. Please request a new payment link
-              from the merchant.
+            <p className="text-[13px] text-destructive/80 mt-0.5">
+              Ask the merchant for a new payment link to continue.
             </p>
           </div>
         </div>
@@ -67,41 +66,47 @@ export default function CountdownTimer({
 
   return (
     <div
-      className={`rounded-lg p-4 mb-6 transition-all duration-300 ${
+      className={`rounded-xl p-4 mb-6 border transition-colors duration-300 ${
         isUrgent
-          ? "bg-red-50 border border-red-200 animate-pulse"
-          : "bg-blue-50 border border-blue-200"
+          ? "bg-destructive/8 border-destructive/25"
+          : "bg-accent/60 border-border"
       }`}
     >
       <div className="flex items-center gap-3">
-        <div className="shrink-0">
+        <div
+          className={`shrink-0 grid h-9 w-9 place-items-center rounded-full ${
+            isUrgent ? "bg-destructive/12" : "bg-accent"
+          }`}
+        >
           <Clock
-            className={`w-6 h-6 ${isUrgent ? "text-red-600" : "text-blue-600"}`}
+            className={`w-4.5 h-4.5 ${
+              isUrgent ? "text-destructive" : "text-secondary"
+            } ${isUrgent ? "animate-pulse" : ""}`}
           />
         </div>
         <div className="flex-1">
           <h3
-            className={`text-sm font-semibold ${
-              isUrgent ? "text-red-900" : "text-blue-900"
+            className={`text-[13px] font-semibold ${
+              isUrgent ? "text-destructive" : "text-foreground"
             }`}
           >
-            {isUrgent ? "Payment expires soon!" : "Time remaining"}
+            {isUrgent ? "Expires soon" : "Time remaining"}
           </h3>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-baseline gap-1.5 mt-0.5">
             <span
-              className={`text-2xl font-bold tabular-nums ${
-                isUrgent ? "text-red-700" : "text-blue-700"
+              className={`text-2xl font-display font-bold tabular-nums ${
+                isUrgent ? "text-destructive" : "text-primary"
               }`}
             >
               {String(minutes).padStart(2, "0")}:
               {String(seconds).padStart(2, "0")}
             </span>
             <span
-              className={`text-sm ${
-                isUrgent ? "text-red-600" : "text-blue-600"
+              className={`text-xs ${
+                isUrgent ? "text-destructive/80" : "text-muted-foreground"
               }`}
             >
-              minutes
+              min
             </span>
           </div>
         </div>

@@ -128,43 +128,37 @@ export function sanitizeCardData(data: any): any {
 export function preventCardLogging(
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
-  // override req.body for logging purposes
+  if (Buffer.isBuffer(req.body)) {
+    return next();
+  }
+
   const originalBody = req.body;
+
   Object.defineProperty(req, "body", {
     get() {
       return sanitizeCardData(originalBody);
     },
-    enumerable: true,
     configurable: true,
+    enumerable: true,
   });
+
   next();
 }
 
 // ==================== REQUEST ID TRACKING ====================
-export function requestIdMiddleware(
-  req: Request,
-  res: Response,
-  next: NextFunction
-) {
-  const requestId =
-    (req.headers["x-request-id"] as string) || crypto.randomUUID();
-
-  req.headers["x-request-id"] = requestId;
-  res.setHeader("X-Request-ID", requestId);
-
-  next();
-}
-
 export function requestTracing(
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): void {
+  // preserve IDs from upstream (API Gateway, Load Balancer, etc.)
   const correlationId =
-    (req.headers["x-correlation-id"] as string) || crypto.randomUUID();
-  const requestId = crypto.randomUUID();
+    (req.headers["x-correlation-id"] as string) ?? crypto.randomUUID();
+
+  const requestId =
+    (req.headers["x-request-id"] as string) ?? crypto.randomUUID();
 
   req.headers["x-correlation-id"] = correlationId;
   req.headers["x-request-id"] = requestId;
@@ -175,13 +169,11 @@ export function requestTracing(
   const start = Date.now();
 
   res.on("finish", () => {
-    const duration = Date.now() - start;
-
     Logger.info("Request completed", {
       method: req.method,
-      url: req.url,
+      url: req.originalUrl,
       statusCode: res.statusCode,
-      duration: `${duration}ms`,
+      duration: `${Date.now() - start}ms`,
       correlationId,
       requestId,
     });

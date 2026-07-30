@@ -3,29 +3,37 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PaymentController = void 0;
 // backend/services/payment/src/controller/payment.ts
 const express_1 = require("express");
-const payment_service_1 = require("../service/payment.service");
 const logger_1 = require("@shared/logger/logger");
 const helper_1 = require("@shared/utils/helper");
 const middleware_1 = require("../http/middleware");
 const environment_middleware_1 = require("@shared/middleware/environment.middleware");
+const prisma_1 = require("@shared/generated/prisma");
 const idempotency_middleware_1 = require("../middleware/idempotency.middleware");
-const refund_service_1 = require("../service/refund.service");
-const dispute_service_1 = require("../service/dispute.service");
 class PaymentController {
-    constructor(kafkaProducer, redisClient, shardRouter) {
+    constructor(paymentService, refundService, disputeService, subscriptionPlanService, customerSubscriptionService, stripeService, kafkaProducer, redisClient, shardRouter) {
+        this.paymentService = paymentService;
+        this.refundService = refundService;
+        this.disputeService = disputeService;
+        this.subscriptionPlanService = subscriptionPlanService;
+        this.customerSubscriptionService = customerSubscriptionService;
+        this.stripeService = stripeService;
         this.kafkaProducer = kafkaProducer;
         this.redisClient = redisClient;
         this.shardRouter = shardRouter;
         this.router = (0, express_1.Router)();
-        this.paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer);
-        this.refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer);
-        this.disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, kafkaProducer);
         this.idempotency = new idempotency_middleware_1.IdempotencyMiddleware(shardRouter, redisClient);
         this.initializeRoutes();
     }
     initializeRoutes() {
         // ==================== TEST ENVIRONMENT ROUTES ====================
         this.router.post("/v1/test/create-intent", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createPaymentIntent.bind(this));
+        this.router.post("/v1/test/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createSubscriptionPlan.bind(this));
+        this.router.get("/v1/test/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
+        this.router.patch("/v1/test/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
+        this.router.post("/v1/test/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribeToPlan.bind(this));
+        this.router.post("/v1/test/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
+        this.router.post("/v1/test/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
+        this.router.post("/v1/test/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
         this.router.get("/v1/test/intents/:id", environment_middleware_1.environmentRouteMiddleware, this.getPayment.bind(this));
         this.router.post("/v1/test/confirm-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.confirmPayment.bind(this));
         this.router.post("/v1/test/cancel-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.cancelPaymentIntent.bind(this));
@@ -38,6 +46,14 @@ class PaymentController {
         this.router.get("/v1/test/disputes", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getDisputes.bind(this));
         // ==================== LIVE ENVIRONMENT ROUTES ====================
         this.router.post("/v1/live/create-intent", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createPaymentIntent.bind(this));
+        this.router.post("/v1/live/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createSubscriptionPlan.bind(this));
+        this.router.get("/v1/live/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
+        this.router.patch("/v1/live/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
+        // Customer subscribes to a plan
+        this.router.post("/v1/live/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribeToPlan.bind(this));
+        this.router.post("/v1/live/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
+        this.router.post("/v1/live/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
+        this.router.post("/v1/live/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
         this.router.get("/v1/live/intents/:id", environment_middleware_1.environmentRouteMiddleware, this.getPayment.bind(this));
         this.router.post("/v1/live/confirm-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.confirmPayment.bind(this));
         this.router.post("/v1/live/cancel-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.cancelPaymentIntent.bind(this));
@@ -123,6 +139,222 @@ class PaymentController {
             });
             res.status(400).json({
                 success: false,
+                error: error.message,
+            });
+        }
+    }
+    async createSubscriptionPlan(req, res) {
+        if (!req.merchant) {
+            return res.status(403).json({ error: "Merchant access required" });
+        }
+        const { name, description, amount, currency, interval, trialPeriodDays, setupFee, features, } = req.body;
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? prisma_1.Environment.LIVE : prisma_1.Environment.TEST;
+        try {
+            const plan = await this.subscriptionPlanService.createPlan({
+                merchantId: req.merchant.id,
+                name,
+                description,
+                amount,
+                currency: currency || "EUR",
+                interval,
+                environment,
+                trialPeriodDays,
+                setupFee,
+                features,
+            });
+            res.status(201).json({
+                success: true,
+                data: plan,
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                error: error.message,
+            });
+        }
+    }
+    async getSubscriptionPlans(req, res) {
+        if (!req.merchant) {
+            return res.status(403).json({ error: "Merchant access required" });
+        }
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? prisma_1.Environment.LIVE : prisma_1.Environment.TEST;
+        const includeInactive = req.query.includeInactive === "true";
+        try {
+            const plans = await this.subscriptionPlanService.getPlans(req.merchant.id, environment, includeInactive);
+            return res.json({ success: true, environment: pathEnv, data: plans });
+        }
+        catch (error) {
+            return res
+                .status(400)
+                .json({ success: false, environment: pathEnv, error: error.message });
+        }
+    }
+    async updateSubscriptionPlan(req, res) {
+        if (!req.merchant) {
+            return res.status(403).json({
+                error: "Merchant access required",
+            });
+        }
+        const { id } = req.params;
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? prisma_1.Environment.LIVE : prisma_1.Environment.TEST;
+        try {
+            const plan = await this.subscriptionPlanService.updatePlan(id, req.merchant.id, environment, req.body);
+            return res.json({
+                success: true,
+                environment: pathEnv,
+                data: plan,
+            });
+        }
+        catch (error) {
+            return res.status(400).json({
+                success: false,
+                environment: pathEnv,
+                error: error.message,
+            });
+        }
+    }
+    async subscribeToPlan(req, res) {
+        const { planId } = req.params;
+        const { paymentMethod, customerRef, paymentDetails } = req.body;
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? prisma_1.Environment.LIVE : prisma_1.Environment.TEST;
+        const idempotencyKey = req.headers["idempotency-key"];
+        if (!idempotencyKey) {
+            return res.status(400).json({
+                error: "Idempotency-Key header is required",
+            });
+        }
+        try {
+            /*
+             * Plan locator.
+             *
+             * This should return both merchantId and
+             * merchantUserId without requiring a global
+             * database lookup.
+             */
+            const planLocator = await this.customerSubscriptionService.getPlanLocator(planId);
+            if (!planLocator) {
+                return res.status(404).json({
+                    error: "Plan not found",
+                });
+            }
+            /*
+             * Verify that the plan belongs to the
+             * requested environment.
+             */
+            if (planLocator.environment !== environment) {
+                return res.status(404).json({
+                    error: "Plan not found",
+                });
+            }
+            const ipAddress = req.headers["x-forwarded-for"]?.split(",")[0] ||
+                req.socket.remoteAddress ||
+                "";
+            const deviceFingerprint = (0, helper_1.getDeviceFingerprintFromHeaders)(req);
+            const userAgent = req.headers["user-agent"];
+            const result = await this.idempotency.process(idempotencyKey, `${planLocator.merchantId}:${pathEnv}:subscribe:${planId}`, "/subscribe", req.body, () => this.customerSubscriptionService.subscribeToPlan({
+                planId,
+                merchantUserId: planLocator.merchantUserId,
+                customerRef,
+                paymentMethod,
+                paymentDetails,
+                environment,
+                ipAddress,
+                userAgent,
+                deviceFingerprint,
+            }));
+            return res.status(201).json({
+                success: true,
+                environment: pathEnv,
+                data: result,
+            });
+        }
+        catch (error) {
+            logger_1.Logger.error("Failed to subscribe to plan", {
+                error: error.message,
+                planId,
+                environment,
+            });
+            return res.status(400).json({
+                success: false,
+                environment: pathEnv,
+                error: error.message,
+            });
+        }
+    }
+    async cancelSubscription(req, res) {
+        if (!req.merchant) {
+            return res.status(403).json({ error: "Merchant access required" });
+        }
+        const { id } = req.params;
+        const { cancelAtPeriodEnd = true } = req.body;
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? "LIVE" : "TEST";
+        try {
+            const result = await this.customerSubscriptionService.cancelSubscription(id, req.merchant.id, environment, cancelAtPeriodEnd);
+            res.json({
+                success: true,
+                data: result,
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                error: error.message,
+            });
+        }
+    }
+    async pauseSubscription(req, res) {
+        if (!req.merchant) {
+            return res.status(403).json({
+                error: "Merchant access required",
+            });
+        }
+        const { id } = req.params;
+        const { reason, resumeAt } = req.body;
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? "LIVE" : "TEST";
+        try {
+            const result = await this.customerSubscriptionService.pauseSubscription(id, req.merchant.id, environment, reason, resumeAt ? new Date(resumeAt) : undefined);
+            return res.json({
+                success: true,
+                environment: pathEnv,
+                data: result,
+            });
+        }
+        catch (error) {
+            return res.status(400).json({
+                success: false,
+                environment: pathEnv,
+                error: error.message,
+            });
+        }
+    }
+    async resumeSubscription(req, res) {
+        if (!req.merchant) {
+            return res.status(403).json({
+                error: "Merchant access required",
+            });
+        }
+        const { id } = req.params;
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? "LIVE" : "TEST";
+        try {
+            const result = await this.customerSubscriptionService.resumeSubscription(id, req.merchant.id, environment);
+            return res.json({
+                success: true,
+                environment: pathEnv,
+                data: result,
+            });
+        }
+        catch (error) {
+            return res.status(400).json({
+                success: false,
+                environment: pathEnv,
                 error: error.message,
             });
         }
@@ -423,7 +655,9 @@ class PaymentController {
         try {
             const disputeId = req.params.id;
             const { outcome } = req.body;
-            if (!disputeId || !outcome || !["WON", "LOST"].includes(outcome)) {
+            if (!disputeId ||
+                !outcome ||
+                !["MERCHANT_WON", "CUSTOMER_WON"].includes(outcome)) {
                 return res
                     .status(400)
                     .json({ error: "Valid disputeId and outcome are required" });

@@ -11,8 +11,10 @@ import type {
   WebhookDelivery,
   Environment,
   PaymentFailureCode,
+  SubscriptionPlan,
 } from "../types/index.types";
 import { hardLogout } from "./hardLogout";
+import type { KYCStatusResponse, SubmitKYCInput } from "@/types/kyc";
 
 const AUTH_URL = import.meta.env.VITE_AUTH_URL;
 const PAYMENT_URL = import.meta.env.VITE_PAYMENT_URL;
@@ -25,9 +27,34 @@ interface FailedRequest {
   reject: (error: any) => void;
 }
 
-// interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
-//   public?: boolean;
-// }
+type CreatePaymentData = {
+  amount: number;
+  currency: string;
+  description?: string;
+  merchantCustomerRef?: string;
+  metadata?: Record<string, any>;
+};
+
+type CreateSubscriptionPlanData = {
+  name: string;
+  description?: string;
+  amount: number;
+  currency: string;
+  interval: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+  trialPeriodDays?: number;
+  setupFee?: number;
+  features?: string[];
+};
+
+type UpdateSubscriptionPlanData = {
+  name?: string;
+  description?: string;
+  amount?: number;
+  interval?: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+  trialPeriodDays?: number;
+  status?: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+  features?: string[];
+};
 
 class ApiClient {
   private axiosInstance: AxiosInstance;
@@ -271,11 +298,44 @@ class ApiClient {
     );
   };
 
-  refreshMerchantTier = async () => {
-    return this.axiosInstance.post(
-      `${MERCHANT_URL}${this.getEnvPrefix()}/tier/refresh`,
+  submitKyc = async (data: SubmitKYCInput) => {
+    const res = await this.axiosInstance.post(
+      `${MERCHANT_URL}/v1/kyc/submit`,
+      data,
     );
+    return res.data;
   };
+
+  resubmitKyc = async (data: SubmitKYCInput) => {
+    const res = await this.axiosInstance.post<{
+      success: boolean;
+      message: string;
+    }>(`${MERCHANT_URL}/v1/kyc/resubmit`, data);
+    return res.data;
+  };
+
+  getKycStatus = async (): Promise<KYCStatusResponse> => {
+    const res = this.axiosInstance.get<KYCStatusResponse>(
+      `${MERCHANT_URL}/v1/kyc/status`,
+    );
+    return (await res).data;
+  };
+
+  // uploadDocument = async (
+  //   file: File,
+  //   purpose: "identity" | "proof_of_address" | "business_registration",
+  // ) => {
+  //   const formData = new FormData();
+
+  //   formData.append("file", file);
+  //   formData.append("purpose", purpose);
+
+  //   const res = await this.axiosInstance.post(
+  //     `${MERCHANT_URL}/v1/documents/upload`,
+  //     formData,
+  //   );
+  //   return res.data;
+  // };
 
   getMyAuditlogs = async (limit?: number) => {
     return this.axiosInstance.get(
@@ -317,13 +377,7 @@ class ApiClient {
 
   // ================= PAYMENTS =================
   createPaymentIntent = async (
-    data: {
-      amount: number;
-      currency: string;
-      description?: string;
-      merchantCustomerRef?: string;
-      metadata?: any;
-    },
+    data: CreatePaymentData,
     idempotencyKey?: string,
   ) => {
     const headers: Record<string, string> = {};
@@ -335,6 +389,68 @@ class ApiClient {
       `${PAYMENT_URL}${this.getEnvPrefix()}/create-intent`,
       data,
       { headers },
+    );
+  };
+
+  createSubscriptionPlan = async (
+    data: CreateSubscriptionPlanData,
+    idempotencyKey?: string,
+  ) => {
+    const headers: Record<string, string> = {};
+
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    }
+
+    return this.axiosInstance.post<{
+      data: SubscriptionPlan;
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/plans`, data, { headers });
+  };
+
+  getSubscriptionPlans = async () => {
+    return this.axiosInstance.get<{
+      data: SubscriptionPlan[];
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/plans`);
+  };
+
+  updateSubscriptionPlan = async (
+    planId: string,
+    data: UpdateSubscriptionPlanData,
+  ) => {
+    return this.axiosInstance.patch<{
+      data: SubscriptionPlan;
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/plans/${planId}`, data);
+  };
+
+  cancelSubscription = async (
+    subscriptionId: string,
+    cancelAtPeriodEnd = true,
+  ) => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/subscriptions/${subscriptionId}/cancel`,
+      {
+        cancelAtPeriodEnd,
+      },
+    );
+  };
+
+  pauseSubscription = async (
+    subscriptionId: string,
+    reason?: string,
+    resumeAt?: string,
+  ) => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/subscriptions/${subscriptionId}/pause`,
+      {
+        reason,
+        resumeAt,
+      },
+    );
+  };
+
+  resumeSubscription = async (subscriptionId: string) => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/subscriptions/${subscriptionId}/resume`,
     );
   };
 
@@ -438,7 +554,10 @@ class ApiClient {
     );
   };
 
-  resolveDispute = async (disputeId: string, outcome: "WON" | "LOST") => {
+  resolveDispute = async (
+    disputeId: string,
+    outcome: "MERCHANT_WON" | "CUSTOMER_WON",
+  ) => {
     return this.axiosInstance.post(
       `${PAYMENT_URL}${this.getEnvPrefix()}/disputes/${disputeId}/resolve`,
       { outcome },
@@ -446,7 +565,7 @@ class ApiClient {
   };
 
   getDisputes = async (
-    status: "OPEN" | "WON" | "LOST" | "ALL" = "ALL",
+    status: "OPEN" | "MERCHANT_WON" | "CUSTOMER_WON" | "ALL" = "ALL",
   ): Promise<Dispute[]> => {
     const params = status === "ALL" ? {} : { status };
     const response = await this.axiosInstance.get(

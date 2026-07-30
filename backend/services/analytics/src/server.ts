@@ -4,11 +4,10 @@ import dotenv from "dotenv";
 import cors from "cors";
 import { AnalyticsController } from "./controller/analytics";
 import { errorLogger, Logger, requestLogger } from "@shared/logger/logger";
-import { Environment, PrismaClient } from "@shared/generated/prisma";
+import { PrismaClient } from "@shared/generated/prisma";
 import {
   corsOptions,
   helmetConfig,
-  requestIdMiddleware,
   requestTracing,
 } from "@shared/middleware/security.middleware";
 import { ShardRouter } from "@shared/database/shard-router";
@@ -31,9 +30,6 @@ async function initializeService() {
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
-
-    // request ID tracking
-    app.use(requestIdMiddleware);
 
     // CORS - Whitelist origins
     app.use(cors(corsOptions));

@@ -12,6 +12,7 @@ import type {
   SearchTransactionsResponse,
   Verify2FAResponse,
 } from "../types/index.types";
+import type { KYCQueueResponse, KYCSubmissionDetails } from "../types/adminKyc";
 
 class AdminApiClient {
   private client: AxiosInstance;
@@ -49,7 +50,7 @@ class AdminApiClient {
           "Request failed";
 
         return Promise.reject(new Error(message));
-      }
+      },
     );
   }
 
@@ -77,7 +78,7 @@ class AdminApiClient {
   }
 
   getEarlyAccessRequests(
-    filters: Record<string, any>
+    filters: Record<string, any>,
   ): Promise<EarlyAccessResponse> {
     return this.client.get("/v1/early-access", { params: filters });
   }
@@ -151,15 +152,68 @@ class AdminApiClient {
     return this.client.post(`/merchants/${merchantId}/reactivate-owner`);
   }
 
-  flagMerchantHighRisk(merchantId: string, reason: string) {
+  flagMerchantHighRisk(merchantId: string, reason: string, holdPayouts = true) {
     return this.client.post(`/merchants/${merchantId}/flag-high-risk`, {
+      reason,
+      holdPayouts,
+    });
+  }
+  unflagMerchantHighRisk(merchantId: string, reason: string) {
+    return this.client.post(`/merchants/${merchantId}/unflag-high-risk`, {
       reason,
     });
   }
 
+  getComplianceOverview() {
+    return this.client.get("/compliance/overview");
+  }
+  async getRestrictedMerchants(
+    params: { limit?: number; offset?: number } = {},
+  ) {
+    return this.client.get(
+      `/compliance/restricted-merchants?limit=${params.limit ?? 50}&offset=${params.offset ?? 0}`,
+    );
+  }
+
+  setPayoutHold(merchantId: string, held: boolean, reason?: string) {
+    return this.client.post(`/merchants/${merchantId}/payouts/hold`, {
+      held,
+      reason,
+    });
+  }
+
+  async getKycQueue(limit = 50, offset = 0) {
+    const res = (await this.client.get<KYCQueueResponse>(
+      `/kyc/queue?limit=${limit}&offset=${offset}`,
+    )) as unknown as KYCQueueResponse;
+    return res;
+  }
+
+  async getKycSubmissionDetails(
+    merchantId: string,
+  ): Promise<KYCSubmissionDetails> {
+    return (await this.client.get(
+      `/kyc/${merchantId}/details`,
+    )) as unknown as KYCSubmissionDetails;
+  }
+  approveKyc(merchantId: string, limitedLive: boolean, reviewNotes?: string) {
+    return this.client.post(`/merchants/${merchantId}/kyc/approve`, {
+      limitedLive,
+      reviewNotes,
+    });
+  }
+
+  rejectKyc(merchantId: string, reason: string) {
+    this.client.post(`/merchants/${merchantId}/kyc/reject`, { reason });
+  }
+
+  revokeKyc(merchantId: string, reason: string) {
+    return this.client.post(`/merchants/${merchantId}/kyc/revoke`, { reason });
+  }
+
   // ==================== TRANSACTIONS ====================
   searchTransactions(
-    filters: Record<string, any>
+    filters: Record<string, any>,
   ): Promise<SearchTransactionsResponse> {
     return this.client.get("/transactions", { params: filters });
   }

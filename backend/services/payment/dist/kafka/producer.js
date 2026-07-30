@@ -207,5 +207,23 @@ class KafkaProducer {
         };
         await this.publishEvent("payments.events", event);
     }
+    async publishPaymentIntentFinalized(paymentIntentId, subscriptionId, merchantId, merchantUserId, succeeded) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "payment.intent.finalized",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: paymentIntentId,
+            data: {
+                paymentIntentId,
+                subscriptionId,
+                merchantId,
+                merchantUserId,
+                succeeded,
+            },
+        };
+        await this.publishEvent("payments.events", event);
+    }
 }
 exports.KafkaProducer = KafkaProducer;

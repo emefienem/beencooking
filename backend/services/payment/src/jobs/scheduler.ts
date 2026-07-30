@@ -3,16 +3,20 @@ import cron from "node-cron";
 import { ShardRouter } from "@shared/database/shard-router";
 import { Logger } from "@shared/logger/logger";
 import { recoverStuckPaymentIntents } from "./recover.stuck.intents";
+import { CustomerSubscriptionService } from "src/service/customer-subscription.service";
 
 export class PaymentJobScheduler {
   private shardRouter: ShardRouter;
 
-  constructor(shardRouter: ShardRouter) {
+  constructor(
+    shardRouter: ShardRouter,
+    private customerSubscriptionService: CustomerSubscriptionService,
+  ) {
     this.shardRouter = shardRouter;
   }
 
   public start(): void {
-    // Run every 5 minutes to recover stuck payment intents
+    // run every 5 minutes to recover stuck payment intents
     cron.schedule("*/5 * * * *", async () => {
       try {
         Logger.info("Starting stuck payment intent recovery job");
@@ -25,14 +29,25 @@ export class PaymentJobScheduler {
       }
     });
 
-    // Cleanup expired idempotency keys daily at 3 AM
-    cron.schedule("0 3 * * *", async () => {
+    // process due subscriptions every hour
+    cron.schedule("0 * * * *", async () => {
       try {
-        Logger.info("🧹 Starting idempotency key cleanup job");
-        await this.cleanupExpiredIdempotencyKeys();
-        Logger.info("Completed idempotency key cleanup job");
+        Logger.info("Running subscription processor");
+        await this.customerSubscriptionService.processDueSubscriptions();
       } catch (error: any) {
-        Logger.error("Failed to cleanup idempotency keys", {
+        Logger.error("Subscription processor failed", {
+          error: error.message,
+        });
+      }
+    });
+
+    // retry failed payments every 6 hour
+    cron.schedule("0 */6 * * *", async () => {
+      try {
+        Logger.info("Running payment retry processor");
+        await this.customerSubscriptionService.retryFailedPayments();
+      } catch (error: any) {
+        Logger.error("Subscription processor failed", {
           error: error.message,
         });
       }
@@ -44,17 +59,5 @@ export class PaymentJobScheduler {
   public stop(): void {
     // Cleanup if needed
     Logger.info("Payment job scheduler stopped");
-  }
-
-  private async cleanupExpiredIdempotencyKeys(): Promise<void> {
-    const expiredThreshold = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000); // 7 days ago
-
-    // This is a bit tricky with sharded database. We need to:
-    // 1. Get all merchants
-    // 2. For each merchant's shard, delete expired keys
-    // Since we don't have a simple way to get all merchants, we might need a different approach
-
-    // Alternative: Add a cleanup method in your IdempotencyMiddleware
-    Logger.warn("Idempotency key cleanup not implemented for sharded database");
   }
 }

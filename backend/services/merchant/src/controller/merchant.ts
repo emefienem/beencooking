@@ -1,4 +1,6 @@
 // backend/services/merchant/src/controller/merchant.ts
+import dotenv from "dotenv";
+dotenv.config();
 import { Router, Request, Response } from "express";
 import { RedisClient } from "@shared/database/redis";
 import { Logger } from "@shared/logger/logger";
@@ -16,6 +18,14 @@ import {
 } from "@shared/domain/country/country.config";
 import { AuditService } from "@shared/logger/audit";
 import { ApiKeyService } from "@shared/domain/api-keys/apikey.service";
+import {
+  KYCValidationError,
+  validateAndNormalizeKYCSubmission,
+} from "../dto/kyc.dto";
+import KYCService from "../service/kycService";
+import { DocumentService } from "../service/document.service";
+import { StorageService } from "../service/storage.service";
+import { documentUpload } from "../http/upload.middleware";
 
 export class MerchantController {
   public router: Router;
@@ -23,11 +33,13 @@ export class MerchantController {
   constructor(
     private redisClient: RedisClient,
     private shardRouter: ShardRouter,
+    private merchantService: MerchantService,
+    private kycService: KYCService,
     private auditService: AuditService,
+    private documentService: DocumentService,
   ) {
     this.router = Router();
     this.initializeRoutes();
-    this.auditService = new AuditService(shardRouter);
   }
 
   private initializeRoutes(): void {
@@ -37,13 +49,6 @@ export class MerchantController {
       authenticate,
       environmentRouteMiddleware,
       this.updateMerchant.bind(this),
-    );
-
-    this.router.post(
-      "/v1/test/tier/refresh",
-      authenticate,
-      environmentRouteMiddleware,
-      this.refreshMerchantTier.bind(this),
     );
 
     this.router.get(
@@ -89,13 +94,6 @@ export class MerchantController {
       this.updateMerchant.bind(this),
     );
 
-    this.router.post(
-      "/v1/live/tier/refresh",
-      authenticate,
-      environmentRouteMiddleware,
-      this.refreshMerchantTier.bind(this),
-    );
-
     this.router.get(
       "/v1/live/me",
       authenticate,
@@ -134,6 +132,23 @@ export class MerchantController {
     this.router.get("/countries", this.getActiveCountries.bind(this));
     this.router.get("/countries/code", this.getCountryDetails.bind(this));
     this.router.post("/v1/early-access", this.submitEarlyAccess.bind(this));
+    this.router.post("/v1/kyc/submit", authenticate, this.submitKYC.bind(this));
+    this.router.get(
+      "/v1/kyc/status",
+      authenticate,
+      this.getKYCStatus.bind(this),
+    );
+    this.router.post(
+      "/v1/kyc/resubmit",
+      authenticate,
+      this.resubmitKYC.bind(this),
+    );
+    this.router.post(
+      "/v1/documents/upload",
+      authenticate,
+      documentUpload,
+      this.uploadDocument.bind(this),
+    );
   }
 
   /** GET /v1/{env}/merchant/me */
@@ -192,6 +207,7 @@ export class MerchantController {
         email: globalUser.email,
         businessName: merchant.businessName,
         businessEmail: merchant.businessEmail,
+        isVerified: merchant.isVerified,
         balance,
         currency,
         environment: pathEnv,
@@ -226,10 +242,6 @@ export class MerchantController {
     }
   }
 
-  /**
-   * GET /api/countries/:code
-   * Get details for a specific country
-   */
   private async getCountryDetails(req: Request, res: Response) {
     try {
       const { code } = req.params;
@@ -269,7 +281,7 @@ export class MerchantController {
       if (!merchantId)
         return res.status(403).json({ error: "Merchant access required" });
 
-      const updated = await MerchantService.updateMerchant(
+      const updated = await this.merchantService.updateMerchant(
         userId,
         merchantId,
         req.body,
@@ -282,26 +294,141 @@ export class MerchantController {
     }
   }
 
-  /** POST /v1/{env}/merchant/tier/refresh */
-  private async refreshMerchantTier(req: Request, res: Response) {
-    const pathEnv = req.pathEnvironment;
+  /** POST /v1/kyc/submit */
+  private async submitKYC(req: Request, res: Response) {
     try {
-      const merchantId = req.merchant?.id;
-      const userId = req.user?.userId!;
-
-      if (!merchantId) {
-        return res.status(403).json({ error: "Merchant access required" });
+      const userId = req.user?.userId;
+      if (!userId) {
+        return res.status(403).json({ error: "Authentication required" });
       }
 
-      await MerchantService.updateMerchantTier(userId, merchantId);
+      const merchantId = req.merchant?.id;
+      if (!merchantId)
+        return res.status(404).json({ error: "Merchant not found" });
 
-      res.json({ status: "ok", environment: pathEnv });
+      let normalized;
+      try {
+        normalized = validateAndNormalizeKYCSubmission(req.body);
+      } catch (err: any) {
+        if (err instanceof KYCValidationError) {
+          return res
+            .status(400)
+            .json({ error: "Validation failed", details: err.errors });
+        }
+        throw err;
+      }
+
+      const result = await this.kycService.submit(
+        userId,
+        merchantId,
+        normalized,
+      );
+      return res.status(201).json(result);
     } catch (error: any) {
-      Logger.error("Refresh merchant tier failed", {
-        error,
-        environment: pathEnv,
-      });
-      res.status(400).json({ error: error.message });
+      Logger.error("KYC submission failed", { error: error.message });
+      return res.status(400).json({ error: error.message });
+    }
+  }
+
+  /** GET /v1/kyc/status */
+  private async getKYCStatus(req: Request, res: Response) {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        return res.status(403).json({ error: "Authentication required" });
+      }
+
+      const merchantId = req.merchant?.id;
+      if (!merchantId) {
+        return res.status(404).json({ error: "Merchant not found" });
+      }
+
+      const status = await this.kycService.getKYCStatus(userId, merchantId);
+      return res.json(status);
+    } catch (error: any) {
+      Logger.error("Failed to fetch KYC status", { error: error.message });
+      return res.status(400).json({ error: error.message });
+    }
+  }
+
+  /** POST /v1/documents/upload — multipart, field name "file", body field "purpose" */
+  private async uploadDocument(req: Request, res: Response) {
+    try {
+      const userId = req.user?.userId;
+      if (!userId)
+        return res.status(403).json({ error: "Authentication required" });
+
+      const merchantId = req.merchant?.id;
+      if (!merchantId)
+        return res.status(404).json({ error: "Merchant not found" });
+
+      const file = (req as any).file;
+      const purpose = req.body?.purpose;
+      const validPurposes = [
+        "identity",
+        "proof_of_address",
+        "business_registration",
+      ];
+
+      if (!file) return res.status(400).json({ error: "No file provided" });
+      if (!validPurposes.includes(purpose)) {
+        return res.status(400).json({ error: "Invalid document purpose" });
+      }
+
+      const uploaded = await StorageService.upload(
+        file.buffer,
+        file.originalname,
+        file.mimetype,
+        purpose,
+      );
+
+      await this.documentService.recordUpload(
+        userId,
+        merchantId,
+        uploaded.url,
+        purpose,
+      );
+
+      return res.status(201).json({ url: uploaded.url });
+    } catch (error: any) {
+      Logger.error("Document upload failed", { error: error.message });
+      return res.status(400).json({ error: error.message });
+    }
+  }
+  /** POST /v1/kyc/resubmit */
+  private async resubmitKYC(req: Request, res: Response) {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        return res.status(403).json({ error: "Authentication required" });
+      }
+
+      const merchantId = req.merchant?.id;
+      if (!merchantId) {
+        return res.status(404).json({ error: "Merchant not found" });
+      }
+
+      let normalized;
+      try {
+        normalized = validateAndNormalizeKYCSubmission(req.body);
+      } catch (err: any) {
+        if (err instanceof KYCValidationError) {
+          return res
+            .status(400)
+            .json({ error: "Validation failed", details: err.errors });
+        }
+        throw err;
+      }
+
+      const result = await this.kycService.resubmitKYC(
+        userId,
+        merchantId,
+        normalized,
+      );
+      return res.status(201).json(result);
+    } catch (error: any) {
+      Logger.error("KYC resubmission failed", { error: error.message });
+      return res.status(400).json({ error: error.message });
     }
   }
 
