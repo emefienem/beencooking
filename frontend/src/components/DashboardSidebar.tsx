@@ -151,6 +151,7 @@ export function DashboardSidebar({
   const isVerified = merchant?.isVerified || false;
   const kycStatus = merchant?.kycStatus || "NOT_STARTED";
 
+  if (error) return <div>Cannot switch</div>;
   return (
     <aside
       className={cn(
