@@ -5,7 +5,12 @@ import cors from "cors";
 import { RedisClient } from "@shared/database/redis";
 import { ShardRouter } from "@shared/database/shard-router";
 import { MerchantController } from "./controller/merchant";
-import { Logger, errorLogger, requestLogger } from "@shared/logger/logger";
+import {
+  Logger,
+  configureAuditLogger,
+  errorLogger,
+  requestLogger,
+} from "@shared/logger/logger";
 import {
   corsOptions,
   helmetConfig,
@@ -54,6 +59,7 @@ async function initializeService() {
     auditService = new AuditService(shardRouter);
     kycService = new KYCService(shardRouter);
     documentService = new DocumentService(shardRouter);
+    configureAuditLogger(auditService);
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);

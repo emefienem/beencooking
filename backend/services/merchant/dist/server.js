@@ -49,6 +49,7 @@ async function initializeService() {
         auditService = new audit_1.AuditService(shardRouter);
         kycService = new kycService_1.default(shardRouter);
         documentService = new document_service_1.DocumentService(shardRouter);
+        (0, logger_1.configureAuditLogger)(auditService);
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
