@@ -6,7 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.StripeService = void 0;
 const stripe_1 = __importDefault(require("stripe"));
 const logger_1 = require("@shared/logger/logger");
-const payment_types_1 = require("src/types/payment.types");
+const payment_types_1 = require("../types/payment.types");
 class StripeService {
     constructor(secretKey) {
         if (!secretKey)

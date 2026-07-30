@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { Currency } from "@shared/generated/prisma";
 import { Logger } from "@shared/logger/logger";
-import { PaymentFailureCode } from "src/types/payment.types";
+import { PaymentFailureCode } from "../types/payment.types";
 
 export interface StripeConfirmResult {
   success: boolean;

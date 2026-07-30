@@ -19,19 +19,19 @@ export declare class RefundService {
     createRefund(input: RefundPaymentInput, pathEnvironment: "test" | "live"): Promise<{
         refund: {
             id: string;
+            merchantId: string;
             amount: Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.RefundStatus;
             createdAt: Date;
-            merchantId: string;
-            transactionId: string;
             processedAt: Date | null;
+            transactionId: string;
             reason: string;
             notes: string | null;
             stripeRefundId: string | null;
         };
         refundAmount: number;
-        status: "PENDING" | "SUCCEEDED";
+        status: "SUCCEEDED" | "PENDING";
     }>;
     /**
      * Called from the Stripe webhook on `refund.updated` — settles a refund
