@@ -147,6 +147,7 @@ export class CustomerSubscriptionService {
       });
 
       const invoice = await this.createInvoice(db, {
+        merchantId: plan.merchantId,
         subscriptionId: subscription.id,
         amount: Number(plan.amount),
         currency: plan.currency,
@@ -222,6 +223,7 @@ export class CustomerSubscriptionService {
   async createInvoice(
     db: any,
     input: {
+      merchantId: string;
       subscriptionId: string;
       amount: number;
       currency: Currency;
@@ -235,6 +237,7 @@ export class CustomerSubscriptionService {
 
     return db.subscriptionInvoice.create({
       data: {
+        merchantId: input.merchantId,
         subscriptionId: input.subscriptionId,
         invoiceNumber,
         amount: new Decimal(input.amount),
@@ -599,6 +602,7 @@ export class CustomerSubscriptionService {
 
         await this.shardRouter.executeScoped(merchantUserId, async (db) => {
           const invoice = await this.createInvoice(db, {
+            merchantId: subscription.merchantId,
             subscriptionId: subscription.id,
             amount: Number(subscription.amount),
             currency: subscription.currency,

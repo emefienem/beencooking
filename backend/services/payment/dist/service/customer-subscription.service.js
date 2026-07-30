@@ -83,6 +83,7 @@ class CustomerSubscriptionService {
                 },
             });
             const invoice = await this.createInvoice(db, {
+                merchantId: plan.merchantId,
                 subscriptionId: subscription.id,
                 amount: Number(plan.amount),
                 currency: plan.currency,
@@ -140,6 +141,7 @@ class CustomerSubscriptionService {
         const invoiceNumber = `INV-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
         return db.subscriptionInvoice.create({
             data: {
+                merchantId: input.merchantId,
                 subscriptionId: input.subscriptionId,
                 invoiceNumber,
                 amount: new library_1.Decimal(input.amount),
@@ -372,6 +374,7 @@ class CustomerSubscriptionService {
                     continue; // already generated this cycle
                 await this.shardRouter.executeScoped(merchantUserId, async (db) => {
                     const invoice = await this.createInvoice(db, {
+                        merchantId: subscription.merchantId,
                         subscriptionId: subscription.id,
                         amount: Number(subscription.amount),
                         currency: subscription.currency,

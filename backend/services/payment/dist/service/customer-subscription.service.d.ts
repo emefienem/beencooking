@@ -32,20 +32,14 @@ export declare class CustomerSubscriptionService {
     }): Promise<{
         subscription: {
             id: string;
-            merchantId: string;
-            paymentActorId: string | null;
+            customerRef: string | null;
             amount: Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
-            status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
-            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-            createdAt: Date;
-            updatedAt: Date;
             interval: import("@shared/generated/prisma").$Enums.BillingInterval;
-            planId: string;
-            customerRef: string | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
             stripeCustomerId: string | null;
             stripePaymentMethodId: string | null;
+            status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
             billingAnchor: Date;
             nextBillingDate: Date;
             trialStartDate: Date | null;
@@ -57,9 +51,15 @@ export declare class CustomerSubscriptionService {
             maxRetries: number;
             lastRetryAt: Date | null;
             nextRetryAt: Date | null;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             pausedAt: Date | null;
             pausedReason: string | null;
             pauseResumesAt: Date | null;
+            createdAt: Date;
+            updatedAt: Date;
+            planId: string;
+            merchantId: string;
+            paymentActorId: string | null;
         };
         invoice: any;
         paymentIntent: {
@@ -80,6 +80,7 @@ export declare class CustomerSubscriptionService {
         firstPaymentResult: any;
     }>;
     createInvoice(db: any, input: {
+        merchantId: string;
         subscriptionId: string;
         amount: number;
         currency: Currency;
