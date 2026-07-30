@@ -14,7 +14,7 @@ import { RefundService } from "../service/refund.service";
 import { DisputeService } from "../service/dispute.service";
 import { StripeService } from "../gateway/stripe.service";
 import { SubscriptionPlanService } from "../service/subscription-plan.service";
-import { CustomerSubscriptionService } from "src/service/customer-subscription.service";
+import { CustomerSubscriptionService } from "../service/customer-subscription.service";
 
 export class PaymentController {
   public router: Router;
