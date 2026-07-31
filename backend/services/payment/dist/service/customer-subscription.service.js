@@ -210,6 +210,54 @@ class CustomerSubscriptionService {
             };
         });
     }
+    async createSubscription(input) {
+        const prepared = await this.prepareSubscription(input);
+        // Trial subscription — nothing to charge.
+        if (prepared.trial) {
+            return prepared;
+        }
+        if (!prepared.paymentIntent) {
+            throw new Error("Payment intent was not created for a non-trial subscription");
+        }
+        /*
+         * Step 1: confirm the internal EBINUM payment intent.
+         */
+        await this.paymentService.confirmPaymentIntent(prepared.paymentIntent.id, input.environment === prisma_1.Environment.LIVE ? "live" : "test");
+        /*
+         * Step 2: actually process/charge the payment.
+         */
+        const paymentResult = await this.paymentService.processPayment({
+            paymentIntentId: prepared.paymentIntent.id,
+            paymentMethod: input.paymentMethod,
+            cardToken: input.paymentDetails.cardToken,
+            cardLast4: input.paymentDetails.cardLast4,
+            cardBrand: input.paymentDetails.cardBrand,
+            stripePaymentMethodId: input.paymentDetails.stripePaymentMethodId,
+            ipAddress: input.ipAddress,
+            userAgent: input.userAgent,
+            deviceFingerprint: input.deviceFingerprint,
+            /*
+             * Initial subscription payment is an ON-SESSION payment.
+             */
+            offSession: false,
+        }, input.environment === prisma_1.Environment.LIVE ? "live" : "test");
+        if (paymentResult.status === "requires_action") {
+            return {
+                ...prepared,
+                payment: paymentResult,
+                requiresPayment: true,
+                requiresAction: true,
+                trial: false,
+            };
+        }
+        return {
+            ...prepared,
+            payment: paymentResult,
+            requiresPayment: false,
+            requiresAction: false,
+            trial: false,
+        };
+    }
     async createInvoice(db, input) {
         const invoiceNumber = `INV-${Date.now()}-${Math.random()
             .toString(36)

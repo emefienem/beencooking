@@ -73,7 +73,7 @@ export class PaymentController {
     this.router.post(
       "/v1/test/plans/:planId/subscribe",
       environmentRouteMiddleware,
-      this.prepareSubscription.bind(this), // No auth - customer
+      this.subscribe.bind(this), // No auth - customer
     );
     this.router.post(
       "/v1/test/subscriptions/:id/cancel",
@@ -185,7 +185,7 @@ export class PaymentController {
     this.router.post(
       "/v1/live/plans/:planId/subscribe",
       environmentRouteMiddleware,
-      this.prepareSubscription.bind(this), // No auth - customer
+      this.subscribe.bind(this), // No auth - customer
     );
     this.router.post(
       "/v1/live/subscriptions/:id/cancel",
@@ -517,7 +517,7 @@ export class PaymentController {
     }
   }
 
-  private async prepareSubscription(req: Request, res: Response) {
+  private async subscribe(req: Request, res: Response) {
     const { planId } = req.params;
 
     const { paymentMethod, customerRef, paymentDetails } = req.body;
@@ -536,13 +536,6 @@ export class PaymentController {
     }
 
     try {
-      /*
-       * Plan locator.
-       *
-       * This should return both merchantId and
-       * merchantUserId without requiring a global
-       * database lookup.
-       */
       const planLocator =
         await this.customerSubscriptionService.getPlanLocator(planId);
 
@@ -552,10 +545,6 @@ export class PaymentController {
         });
       }
 
-      /*
-       * Verify that the plan belongs to the
-       * requested environment.
-       */
       if (planLocator.environment !== environment) {
         return res.status(404).json({
           error: "Plan not found",
@@ -573,40 +562,26 @@ export class PaymentController {
 
       const result = await this.idempotency.process(
         idempotencyKey,
-
         `${planLocator.merchantId}:${pathEnv}:subscribe:${planId}`,
-
         "/subscribe",
-
         req.body,
-
         () =>
-          this.customerSubscriptionService.prepareSubscription({
+          this.customerSubscriptionService.createSubscription({
             planId,
-
             merchantUserId: planLocator.merchantUserId,
-
             customerRef,
-
             paymentMethod,
-
             paymentDetails,
-
             environment,
-
             ipAddress,
-
             userAgent,
-
             deviceFingerprint,
           }),
       );
 
       return res.status(201).json({
         success: true,
-
         environment: pathEnv,
-
         data: result,
       });
     } catch (error: any) {

@@ -31,7 +31,7 @@ class PaymentController {
         this.router.get("/v1/test/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
         this.router.get("/v1/test/plan", environment_middleware_1.environmentRouteMiddleware, this.getPlan.bind(this));
         this.router.patch("/v1/test/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
-        this.router.post("/v1/test/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.prepareSubscription.bind(this));
+        this.router.post("/v1/test/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribe.bind(this));
         this.router.post("/v1/test/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
         this.router.post("/v1/test/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
         this.router.post("/v1/test/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
@@ -52,7 +52,7 @@ class PaymentController {
         this.router.get("/v1/live/plan", environment_middleware_1.environmentRouteMiddleware, this.getPlan.bind(this));
         this.router.patch("/v1/live/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
         // Customer subscribes to a plan
-        this.router.post("/v1/live/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.prepareSubscription.bind(this));
+        this.router.post("/v1/live/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribe.bind(this));
         this.router.post("/v1/live/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
         this.router.post("/v1/live/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
         this.router.post("/v1/live/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
@@ -246,7 +246,7 @@ class PaymentController {
             });
         }
     }
-    async prepareSubscription(req, res) {
+    async subscribe(req, res) {
         const { planId } = req.params;
         const { paymentMethod, customerRef, paymentDetails } = req.body;
         const pathEnv = req.pathEnvironment;
@@ -258,23 +258,12 @@ class PaymentController {
             });
         }
         try {
-            /*
-             * Plan locator.
-             *
-             * This should return both merchantId and
-             * merchantUserId without requiring a global
-             * database lookup.
-             */
             const planLocator = await this.customerSubscriptionService.getPlanLocator(planId);
             if (!planLocator) {
                 return res.status(404).json({
                     error: "Plan not found",
                 });
             }
-            /*
-             * Verify that the plan belongs to the
-             * requested environment.
-             */
             if (planLocator.environment !== environment) {
                 return res.status(404).json({
                     error: "Plan not found",
@@ -285,7 +274,7 @@ class PaymentController {
                 "";
             const deviceFingerprint = (0, helper_1.getDeviceFingerprintFromHeaders)(req);
             const userAgent = req.headers["user-agent"];
-            const result = await this.idempotency.process(idempotencyKey, `${planLocator.merchantId}:${pathEnv}:subscribe:${planId}`, "/subscribe", req.body, () => this.customerSubscriptionService.prepareSubscription({
+            const result = await this.idempotency.process(idempotencyKey, `${planLocator.merchantId}:${pathEnv}:subscribe:${planId}`, "/subscribe", req.body, () => this.customerSubscriptionService.createSubscription({
                 planId,
                 merchantUserId: planLocator.merchantUserId,
                 customerRef,
