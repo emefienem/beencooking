@@ -25,8 +25,9 @@ export declare class PaymentController {
     private createPaymentIntent;
     private createSubscriptionPlan;
     private getSubscriptionPlans;
+    private getPlan;
     private updateSubscriptionPlan;
-    private subscribeToPlan;
+    private prepareSubscription;
     private cancelSubscription;
     private pauseSubscription;
     private resumeSubscription;

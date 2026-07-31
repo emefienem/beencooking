@@ -12,6 +12,10 @@ import type {
   Environment,
   PaymentFailureCode,
   SubscriptionPlan,
+  UpdateSubscriptionPlanData,
+  CreateSubscriptionPlanData,
+  PrepareSubscriptionData,
+  PrepareSubscriptionResponse,
 } from "../types/index.types";
 import { hardLogout } from "./hardLogout";
 import type { KYCStatusResponse, SubmitKYCInput } from "@/types/kyc";
@@ -33,27 +37,6 @@ type CreatePaymentData = {
   description?: string;
   merchantCustomerRef?: string;
   metadata?: Record<string, any>;
-};
-
-type CreateSubscriptionPlanData = {
-  name: string;
-  description?: string;
-  amount: number;
-  currency: string;
-  interval: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
-  trialPeriodDays?: number;
-  setupFee?: number;
-  features?: string[];
-};
-
-type UpdateSubscriptionPlanData = {
-  name?: string;
-  description?: string;
-  amount?: number;
-  interval?: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
-  trialPeriodDays?: number;
-  status?: "ACTIVE" | "INACTIVE" | "ARCHIVED";
-  features?: string[];
 };
 
 class ApiClient {
@@ -394,23 +377,30 @@ class ApiClient {
 
   createSubscriptionPlan = async (
     data: CreateSubscriptionPlanData,
-    idempotencyKey?: string,
+    // idempotencyKey?: string,
   ) => {
-    const headers: Record<string, string> = {};
+    // const headers: Record<string, string> = {};
 
-    if (idempotencyKey) {
-      headers["Idempotency-Key"] = idempotencyKey;
-    }
+    // if (idempotencyKey) {
+    //   headers["Idempotency-Key"] = idempotencyKey;
+    // }
 
     return this.axiosInstance.post<{
       data: SubscriptionPlan;
-    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/plans`, data, { headers });
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/plans`, data);
   };
 
   getSubscriptionPlans = async () => {
     return this.axiosInstance.get<{
       data: SubscriptionPlan[];
     }>(`${PAYMENT_URL}${this.getEnvPrefix()}/plans`);
+  };
+
+  getPlan = async (planId: string) => {
+    return this.axiosInstance.get<{ data: SubscriptionPlan }>(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/plan`,
+      { params: { planId } },
+    );
   };
 
   updateSubscriptionPlan = async (
@@ -422,6 +412,21 @@ class ApiClient {
     }>(`${PAYMENT_URL}${this.getEnvPrefix()}/plans/${planId}`, data);
   };
 
+  prepareSubscription = async (
+    planId: string,
+    data: PrepareSubscriptionData,
+    idempotencyKey?: string,
+  ) => {
+    const headers: Record<string, string> = {};
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    }
+    return this.axiosInstance.post<{ data: PrepareSubscriptionResponse }>(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/plans/${planId}/subscribe`,
+      data,
+      { headers },
+    );
+  };
   cancelSubscription = async (
     subscriptionId: string,
     cancelAtPeriodEnd = true,

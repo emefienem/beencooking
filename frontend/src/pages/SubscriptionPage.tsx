@@ -148,8 +148,6 @@ const SubscriptionPlansPage = () => {
 
         <button
           onClick={() => {
-            // Navigate to your existing create-payment page
-            // or replace this with your router navigation.
             window.location.href = "/dashboard/payment-link";
           }}
           className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"

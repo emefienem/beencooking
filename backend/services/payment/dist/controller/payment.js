@@ -29,8 +29,9 @@ class PaymentController {
         this.router.post("/v1/test/create-intent", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createPaymentIntent.bind(this));
         this.router.post("/v1/test/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createSubscriptionPlan.bind(this));
         this.router.get("/v1/test/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
+        this.router.get("/v1/test/plan", environment_middleware_1.environmentRouteMiddleware, this.getPlan.bind(this));
         this.router.patch("/v1/test/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
-        this.router.post("/v1/test/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribeToPlan.bind(this));
+        this.router.post("/v1/test/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.prepareSubscription.bind(this));
         this.router.post("/v1/test/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
         this.router.post("/v1/test/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
         this.router.post("/v1/test/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
@@ -48,9 +49,10 @@ class PaymentController {
         this.router.post("/v1/live/create-intent", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createPaymentIntent.bind(this));
         this.router.post("/v1/live/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createSubscriptionPlan.bind(this));
         this.router.get("/v1/live/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
+        this.router.get("/v1/live/plan", environment_middleware_1.environmentRouteMiddleware, this.getPlan.bind(this));
         this.router.patch("/v1/live/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
         // Customer subscribes to a plan
-        this.router.post("/v1/live/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribeToPlan.bind(this));
+        this.router.post("/v1/live/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.prepareSubscription.bind(this));
         this.router.post("/v1/live/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
         this.router.post("/v1/live/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
         this.router.post("/v1/live/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
@@ -192,6 +194,33 @@ class PaymentController {
                 .json({ success: false, environment: pathEnv, error: error.message });
         }
     }
+    async getPlan(req, res) {
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv === "live" ? prisma_1.Environment.LIVE : prisma_1.Environment.TEST;
+        const { planId } = req.query;
+        if (typeof planId !== "string" || !planId) {
+            return res.status(400).json({
+                success: false,
+                environment: pathEnv,
+                error: "Plan ID is required",
+            });
+        }
+        try {
+            const plan = await this.subscriptionPlanService.getPlan(planId, environment);
+            return res.json({
+                success: true,
+                environment: pathEnv,
+                data: plan,
+            });
+        }
+        catch (error) {
+            return res.status(400).json({
+                success: false,
+                environment: pathEnv,
+                error: error.message,
+            });
+        }
+    }
     async updateSubscriptionPlan(req, res) {
         if (!req.merchant) {
             return res.status(403).json({
@@ -217,7 +246,7 @@ class PaymentController {
             });
         }
     }
-    async subscribeToPlan(req, res) {
+    async prepareSubscription(req, res) {
         const { planId } = req.params;
         const { paymentMethod, customerRef, paymentDetails } = req.body;
         const pathEnv = req.pathEnvironment;
@@ -256,7 +285,7 @@ class PaymentController {
                 "";
             const deviceFingerprint = (0, helper_1.getDeviceFingerprintFromHeaders)(req);
             const userAgent = req.headers["user-agent"];
-            const result = await this.idempotency.process(idempotencyKey, `${planLocator.merchantId}:${pathEnv}:subscribe:${planId}`, "/subscribe", req.body, () => this.customerSubscriptionService.subscribeToPlan({
+            const result = await this.idempotency.process(idempotencyKey, `${planLocator.merchantId}:${pathEnv}:subscribe:${planId}`, "/subscribe", req.body, () => this.customerSubscriptionService.prepareSubscription({
                 planId,
                 merchantUserId: planLocator.merchantUserId,
                 customerRef,

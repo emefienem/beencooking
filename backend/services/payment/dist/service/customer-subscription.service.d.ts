@@ -11,7 +11,7 @@ export declare class CustomerSubscriptionService {
     private actorService;
     constructor(shardRouter: ShardRouter, redis: RedisClient, paymentService: PaymentService);
     private resolveMerchantUserId;
-    subscribeToPlan(input: {
+    prepareSubscription(input: {
         planId: string;
         merchantUserId: string;
         paymentActorId?: string;
@@ -31,15 +31,21 @@ export declare class CustomerSubscriptionService {
         startDate?: Date;
     }): Promise<{
         subscription: {
+            merchantId: string;
             id: string;
-            customerRef: string | null;
             amount: Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
+            createdAt: Date;
+            paymentActorId: string | null;
+            updatedAt: Date;
+            planId: string;
+            customerRef: string | null;
+            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
             stripeCustomerId: string | null;
             stripePaymentMethodId: string | null;
-            status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
             billingAnchor: Date;
             nextBillingDate: Date;
             trialStartDate: Date | null;
@@ -51,15 +57,46 @@ export declare class CustomerSubscriptionService {
             maxRetries: number;
             lastRetryAt: Date | null;
             nextRetryAt: Date | null;
-            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             pausedAt: Date | null;
             pausedReason: string | null;
             pauseResumesAt: Date | null;
+        };
+        invoice: any;
+        paymentIntent: null;
+        requiresPayment: boolean;
+        trial: boolean;
+        trialEndDate: Date | null;
+    } | {
+        subscription: {
+            merchantId: string;
+            id: string;
+            amount: Decimal;
+            currency: import("@shared/generated/prisma").$Enums.Currency;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
             createdAt: Date;
+            paymentActorId: string | null;
             updatedAt: Date;
             planId: string;
-            merchantId: string;
-            paymentActorId: string | null;
+            customerRef: string | null;
+            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
+            stripeCustomerId: string | null;
+            stripePaymentMethodId: string | null;
+            billingAnchor: Date;
+            nextBillingDate: Date;
+            trialStartDate: Date | null;
+            trialEndDate: Date | null;
+            cancelAtPeriodEnd: boolean;
+            canceledAt: Date | null;
+            endedAt: Date | null;
+            failedPaymentCount: number;
+            maxRetries: number;
+            lastRetryAt: Date | null;
+            nextRetryAt: Date | null;
+            pausedAt: Date | null;
+            pausedReason: string | null;
+            pauseResumesAt: Date | null;
         };
         invoice: any;
         paymentIntent: {
@@ -77,7 +114,8 @@ export declare class CustomerSubscriptionService {
             expiresAt: any;
         };
         requiresPayment: boolean;
-        firstPaymentResult: any;
+        trial: boolean;
+        trialEndDate: null;
     }>;
     createInvoice(db: any, input: {
         merchantId: string;
@@ -89,26 +127,26 @@ export declare class CustomerSubscriptionService {
         dueDate: Date;
         lineItems?: any[];
     }): Promise<any>;
-    /** Customer-present charge — used only for the very first payment on a
-     *  subscription, where paymentDetails comes fresh from the checkout form. */
-    processSubscriptionPayment(subscriptionId: string, merchantUserId: string, invoiceId: string, paymentIntentId: string, environment: Environment, paymentMethod: PaymentMethod, paymentDetails: {
-        cardToken?: string;
-        cardLast4?: string;
-        cardBrand?: string;
-        stripePaymentMethodId?: string;
-    }): Promise<any>;
-    /** Unattended charge — used for scheduled renewals and retries, against
-     *  the stripePaymentMethodId captured at subscribe time. */
     private processSavedPaymentMethod;
-    markInvoicePaid(merchantUserId: string, invoiceId: string, paymentIntentId: string): Promise<void>;
+    markInvoicePaid(merchantUserId: string, invoiceId: string, paymentIntentId: string): Promise<{
+        merchantId: string;
+        id: string;
+        amount: Decimal;
+        currency: import("@shared/generated/prisma").$Enums.Currency;
+        metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+        status: import("@shared/generated/prisma").$Enums.InvoiceStatus;
+        createdAt: Date;
+        subscriptionId: string;
+        paymentIntentId: string | null;
+        updatedAt: Date;
+        dueDate: Date;
+        paidAt: Date | null;
+        invoiceNumber: string | null;
+        periodStart: Date;
+        periodEnd: Date;
+    }>;
     handlePaymentFailure(merchantUserId: string, subscriptionId: string, invoiceId: string, reason: string): Promise<void>;
     updateSubscriptionAfterPayment(merchantUserId: string, subscriptionId: string, success: boolean): Promise<void>;
-    /**
-     *  Idempotent by design: the invoice is looked up by paymentIntentId
-     *  (unique on SubscriptionInvoice) and only touched while it's still
-     *  PENDING. A duplicate Kafka delivery, or a race with some other path
-     *  that already resolved this invoice, is a safe no-op — it will NOT
-     *  double-advance nextBillingDate or double-count a failure. */
     handlePaymentIntentFinalized(event: {
         paymentIntentId: string;
         subscriptionId: string | null;

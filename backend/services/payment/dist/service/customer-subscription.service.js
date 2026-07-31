@@ -16,24 +16,55 @@ class CustomerSubscriptionService {
     }
     async resolveMerchantUserId(merchantId) {
         const merchantUserId = await this.cacheService.getMerchantUserId(merchantId);
-        if (!merchantUserId)
+        if (!merchantUserId) {
             throw new Error(`Merchant not found: ${merchantId}`);
+        }
         return merchantUserId;
     }
-    // ================= SUBSCRIBE =================
-    async subscribeToPlan(input) {
+    async prepareSubscription(input) {
         const { planId, merchantUserId, paymentMethod, paymentDetails, environment, } = input;
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const plan = await db.subscriptionPlan.findFirst({
                 where: {
                     id: planId,
                     environment,
+                    status: prisma_1.SubscriptionPlanStatus.ACTIVE,
                 },
             });
             if (!plan)
                 throw new Error("Plan not found");
-            if (plan.status !== prisma_1.SubscriptionPlanStatus.ACTIVE)
-                throw new Error("Plan is not active");
+            const planMerchant = await db.merchant.findUnique({
+                where: {
+                    id: plan.merchantId,
+                },
+                select: {
+                    userId: true,
+                },
+            });
+            if (!planMerchant || planMerchant.userId !== merchantUserId) {
+                throw new Error("You are not authorized to subscribe to this plan");
+            }
+            if (input.customerRef) {
+                const existingSubscription = await db.customerSubscription.findFirst({
+                    where: {
+                        merchantId: plan.merchantId,
+                        planId: plan.id,
+                        environment,
+                        customerRef: input.customerRef,
+                        status: {
+                            in: [
+                                prisma_1.SubscriptionStatus.TRIALING,
+                                prisma_1.SubscriptionStatus.ACTIVE,
+                                prisma_1.SubscriptionStatus.INCOMPLETE,
+                                prisma_1.SubscriptionStatus.PAST_DUE,
+                            ],
+                        },
+                    },
+                });
+                if (existingSubscription) {
+                    throw new Error("Customer already has an active subscription to this plan");
+                }
+            }
             if (environment === prisma_1.Environment.LIVE &&
                 paymentMethod === prisma_1.PaymentMethod.CARD &&
                 !paymentDetails.stripePaymentMethodId) {
@@ -51,9 +82,13 @@ class CustomerSubscriptionService {
                 paymentActorId = actor.id;
             }
             const now = new Date();
-            const startDate = input.startDate || now;
-            const trialEndDate = plan.trialPeriodDays
-                ? new Date(startDate.getTime() + plan.trialPeriodDays * 24 * 60 * 60 * 1000)
+            const startDate = input.startDate ?? now;
+            if (startDate < now)
+                throw new Error("Subscription startDate cannot be in the past");
+            const trialDays = plan.trialPeriodDays ?? 0;
+            const isTrial = trialDays > 0;
+            const trialEndDate = isTrial
+                ? new Date(startDate.getTime() + trialDays * 24 * 60 * 60 * 1000)
                 : null;
             const subscription = await db.customerSubscription.create({
                 data: {
@@ -65,12 +100,13 @@ class CustomerSubscriptionService {
                     currency: plan.currency,
                     interval: plan.interval,
                     environment,
-                    status: plan.trialPeriodDays
+                    status: isTrial
                         ? prisma_1.SubscriptionStatus.TRIALING
                         : prisma_1.SubscriptionStatus.INCOMPLETE,
                     billingAnchor: startDate,
-                    nextBillingDate: trialEndDate || startDate,
-                    trialStartDate: plan.trialPeriodDays ? startDate : null,
+                    nextBillingDate: trialEndDate ??
+                        this.calculateNextBillingDate(startDate, plan.interval),
+                    trialStartDate: isTrial ? startDate : null,
                     trialEndDate,
                     maxRetries: 3,
                     stripePaymentMethodId: environment === prisma_1.Environment.LIVE
@@ -79,29 +115,60 @@ class CustomerSubscriptionService {
                     metadata: {
                         planName: plan.name,
                         subscribedAt: now.toISOString(),
+                        paymentMethod,
                     },
                 },
             });
             const invoice = await this.createInvoice(db, {
                 merchantId: plan.merchantId,
                 subscriptionId: subscription.id,
-                amount: Number(plan.amount),
+                amount: isTrial ? 0 : Number(plan.amount),
                 currency: plan.currency,
-                periodStart: now,
-                periodEnd: trialEndDate || this.calculateNextBillingDate(now, plan.interval),
-                dueDate: now,
+                periodStart: startDate,
+                periodEnd: trialEndDate ??
+                    this.calculateNextBillingDate(startDate, plan.interval),
+                dueDate: startDate,
                 lineItems: [
                     {
                         description: plan.description || plan.name,
-                        amount: Number(plan.amount),
+                        amount: isTrial ? 0 : Number(plan.amount),
                         quantity: 1,
-                        isTrial: !!plan.trialPeriodDays,
+                        isTrial,
                     },
                 ],
             });
+            if (isTrial) {
+                await db.subscriptionInvoice.update({
+                    where: {
+                        id: invoice.id,
+                    },
+                    data: {
+                        status: prisma_1.InvoiceStatus.PAID,
+                        paidAt: now,
+                    },
+                });
+                logger_1.Logger.info("Subscription started with trial", {
+                    subscriptionId: subscription.id,
+                    invoiceId: invoice.id,
+                    planId: plan.id,
+                    trialEndDate,
+                });
+                return {
+                    subscription,
+                    invoice: {
+                        ...invoice,
+                        status: prisma_1.InvoiceStatus.PAID,
+                        paidAt: now,
+                    },
+                    paymentIntent: null,
+                    requiresPayment: false,
+                    trial: true,
+                    trialEndDate,
+                };
+            }
             const paymentIntent = await this.paymentService.createPaymentIntentScoped(db, {
                 merchantId: plan.merchantId,
-                amount: plan.trialPeriodDays ? 0 : Number(plan.amount),
+                amount: Number(plan.amount),
                 currency: plan.currency,
                 description: `Initial subscription: ${plan.name}`,
                 paymentType: prisma_1.PaymentType.RECURRING,
@@ -113,7 +180,8 @@ class CustomerSubscriptionService {
                 metadata: {
                     planId: plan.id,
                     planName: plan.name,
-                    isTrial: !!plan.trialPeriodDays,
+                    isTrial: false,
+                    invoiceId: invoice.id,
                 },
             }, environment, merchantUserId);
             await db.subscriptionInvoice.update({
@@ -124,21 +192,29 @@ class CustomerSubscriptionService {
                     paymentIntentId: paymentIntent.id,
                 },
             });
-            let firstPaymentResult = null;
-            if (!plan.trialPeriodDays) {
-                firstPaymentResult = await this.processSubscriptionPayment(subscription.id, merchantUserId, invoice.id, paymentIntent.id, environment, paymentMethod, paymentDetails);
-            }
+            logger_1.Logger.info("Subscription checkout prepared", {
+                subscriptionId: subscription.id,
+                invoiceId: invoice.id,
+                paymentIntentId: paymentIntent.id,
+                planId: plan.id,
+                amount: Number(plan.amount),
+                environment,
+            });
             return {
                 subscription,
                 invoice,
                 paymentIntent,
-                requiresPayment: !plan.trialPeriodDays,
-                firstPaymentResult,
+                requiresPayment: true,
+                trial: false,
+                trialEndDate: null,
             };
         });
     }
     async createInvoice(db, input) {
-        const invoiceNumber = `INV-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+        const invoiceNumber = `INV-${Date.now()}-${Math.random()
+            .toString(36)
+            .substring(2, 8)
+            .toUpperCase()}`;
         return db.subscriptionInvoice.create({
             data: {
                 merchantId: input.merchantId,
@@ -150,42 +226,12 @@ class CustomerSubscriptionService {
                 periodEnd: input.periodEnd,
                 dueDate: input.dueDate,
                 status: prisma_1.InvoiceStatus.PENDING,
-                metadata: { lineItems: input.lineItems || [] },
+                metadata: {
+                    lineItems: input.lineItems || [],
+                },
             },
         });
     }
-    /** Customer-present charge — used only for the very first payment on a
-     *  subscription, where paymentDetails comes fresh from the checkout form. */
-    async processSubscriptionPayment(subscriptionId, merchantUserId, invoiceId, paymentIntentId, environment, paymentMethod, paymentDetails) {
-        const pathEnvironment = environment === "LIVE" ? "live" : "test";
-        try {
-            const result = await this.paymentService.processPayment({
-                paymentIntentId,
-                paymentMethod,
-                cardToken: paymentDetails.cardToken,
-                cardLast4: paymentDetails.cardLast4,
-                cardBrand: paymentDetails.cardBrand,
-                stripePaymentMethodId: paymentDetails.stripePaymentMethodId,
-            }, pathEnvironment);
-            if (result.status === "SUCCEEDED") {
-                await this.markInvoicePaid(merchantUserId, invoiceId, paymentIntentId);
-                await this.updateSubscriptionAfterPayment(merchantUserId, subscriptionId, true);
-            }
-            else if (result.status !== "requires_action") {
-                await this.handlePaymentFailure(merchantUserId, subscriptionId, invoiceId, result.failureReason || "Payment failed");
-            }
-            // "requires_action" (3DS pending) is left as-is — the customer needs
-            // to complete the challenge, then Stripe's webhook finalizes it and
-            // handlePaymentIntentFinalized() below picks up the rest.
-            return result;
-        }
-        catch (error) {
-            await this.handlePaymentFailure(merchantUserId, subscriptionId, invoiceId, error.message);
-            throw error;
-        }
-    }
-    /** Unattended charge — used for scheduled renewals and retries, against
-     *  the stripePaymentMethodId captured at subscribe time. */
     async processSavedPaymentMethod(subscription, merchantUserId, invoiceId, paymentIntentId, pathEnvironment) {
         try {
             let result;
@@ -201,7 +247,10 @@ class CustomerSubscriptionService {
                 }, "live");
             }
             else {
-                result = await this.paymentService.processPayment({ paymentIntentId, paymentMethod: prisma_1.PaymentMethod.CARD }, "test");
+                result = await this.paymentService.processPayment({
+                    paymentIntentId,
+                    paymentMethod: prisma_1.PaymentMethod.CARD,
+                }, "test");
             }
             if (result.status === "SUCCEEDED") {
                 await this.markInvoicePaid(merchantUserId, invoiceId, paymentIntentId);
@@ -230,8 +279,10 @@ class CustomerSubscriptionService {
     }
     async markInvoicePaid(merchantUserId, invoiceId, paymentIntentId) {
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
-            await db.subscriptionInvoice.update({
-                where: { id: invoiceId },
+            return db.subscriptionInvoice.update({
+                where: {
+                    id: invoiceId,
+                },
                 data: {
                     status: prisma_1.InvoiceStatus.PAID,
                     paidAt: new Date(),
@@ -243,18 +294,20 @@ class CustomerSubscriptionService {
     async handlePaymentFailure(merchantUserId, subscriptionId, invoiceId, reason) {
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const subscription = await db.customerSubscription.findUnique({
-                where: { id: subscriptionId },
+                where: {
+                    id: subscriptionId,
+                },
             });
             if (!subscription)
                 throw new Error("Subscription not found");
             const newFailedCount = (subscription.failedPaymentCount || 0) + 1;
             const exhausted = newFailedCount >= subscription.maxRetries;
             await db.customerSubscription.update({
-                where: { id: subscriptionId },
+                where: {
+                    id: subscriptionId,
+                },
                 data: {
                     failedPaymentCount: newFailedCount,
-                    // PAST_DUE on the first failure (not ACTIVE — a subscription with
-                    // a failed charge isn't healthy), CANCELLED once retries run out.
                     status: exhausted
                         ? prisma_1.SubscriptionStatus.CANCELLED
                         : prisma_1.SubscriptionStatus.PAST_DUE,
@@ -266,10 +319,15 @@ class CustomerSubscriptionService {
                 },
             });
             await db.subscriptionInvoice.update({
-                where: { id: invoiceId },
+                where: {
+                    id: invoiceId,
+                },
                 data: {
                     status: prisma_1.InvoiceStatus.FAILED,
-                    metadata: { failureReason: reason, failureCount: newFailedCount },
+                    metadata: {
+                        failureReason: reason,
+                        failureCount: newFailedCount,
+                    },
                 },
             });
         });
@@ -277,36 +335,33 @@ class CustomerSubscriptionService {
     async updateSubscriptionAfterPayment(merchantUserId, subscriptionId, success) {
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const subscription = await db.customerSubscription.findUnique({
-                where: { id: subscriptionId },
+                where: {
+                    id: subscriptionId,
+                },
             });
             if (!subscription)
                 throw new Error("Subscription not found");
-            if (success) {
-                const nextBillingDate = this.calculateNextBillingDate(subscription.nextBillingDate, subscription.interval);
-                await db.customerSubscription.update({
-                    where: { id: subscriptionId },
-                    data: {
-                        status: prisma_1.SubscriptionStatus.ACTIVE,
-                        failedPaymentCount: 0,
-                        nextBillingDate,
-                        nextRetryAt: null,
-                    },
-                });
-            }
+            if (!success)
+                return;
+            const nextBillingDate = this.calculateNextBillingDate(subscription.nextBillingDate, subscription.interval);
+            await db.customerSubscription.update({
+                where: {
+                    id: subscriptionId,
+                },
+                data: {
+                    status: prisma_1.SubscriptionStatus.ACTIVE,
+                    failedPaymentCount: 0,
+                    nextBillingDate,
+                    nextRetryAt: null,
+                },
+            });
         });
     }
-    // ================= ASYNC 3DS FINALIZATION (Kafka consumer entry point) =================
-    /**
-     *  Idempotent by design: the invoice is looked up by paymentIntentId
-     *  (unique on SubscriptionInvoice) and only touched while it's still
-     *  PENDING. A duplicate Kafka delivery, or a race with some other path
-     *  that already resolved this invoice, is a safe no-op — it will NOT
-     *  double-advance nextBillingDate or double-count a failure. */
     async handlePaymentIntentFinalized(event) {
         if (!event.subscriptionId)
             return;
         const invoice = await this.shardRouter.executeScoped(event.merchantUserId, async (db) => {
-            return db.subscriptionInvoice.findUnique({
+            return db.subscriptionInvoice.findFirst({
                 where: {
                     paymentIntentId: event.paymentIntentId,
                     merchantId: event.merchantId,
@@ -321,7 +376,10 @@ class CustomerSubscriptionService {
             return;
         }
         if (invoice.status !== prisma_1.InvoiceStatus.PENDING) {
-            logger_1.Logger.info("payment.intent.finalized already applied — skipping duplicate delivery", { invoiceId: invoice.id, paymentIntentId: event.paymentIntentId });
+            logger_1.Logger.info("payment.intent.finalized already applied — skipping duplicate delivery", {
+                invoiceId: invoice.id,
+                paymentIntentId: event.paymentIntentId,
+            });
             return;
         }
         if (event.succeeded) {
@@ -338,20 +396,27 @@ class CustomerSubscriptionService {
             succeeded: event.succeeded,
         });
     }
-    // ================= SCHEDULER =================
     async processDueSubscriptions() {
         const now = new Date();
         const dueSubscriptions = (await this.shardRouter.executeGlobal(async (db) => {
             return db.customerSubscription.findMany({
                 where: {
                     status: {
-                        in: [prisma_1.SubscriptionStatus.ACTIVE, prisma_1.SubscriptionStatus.PAST_DUE],
+                        in: [
+                            prisma_1.SubscriptionStatus.TRIALING,
+                            prisma_1.SubscriptionStatus.ACTIVE,
+                            prisma_1.SubscriptionStatus.PAST_DUE,
+                        ],
                     },
-                    nextBillingDate: { lte: now },
+                    nextBillingDate: {
+                        lte: now,
+                    },
                     cancelAtPeriodEnd: false,
                     endedAt: null,
                 },
-                include: { plan: true },
+                include: {
+                    plan: true,
+                },
             });
         })) ?? [];
         logger_1.Logger.info("Processing due subscriptions", {
@@ -360,7 +425,7 @@ class CustomerSubscriptionService {
         for (const subscription of dueSubscriptions) {
             try {
                 const merchantUserId = await this.resolveMerchantUserId(subscription.merchantId);
-                const pathEnvironment = subscription.environment === "LIVE" ? "live" : "test";
+                const pathEnvironment = subscription.environment === prisma_1.Environment.LIVE ? "live" : "test";
                 const existingInvoice = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
                     return db.subscriptionInvoice.findFirst({
                         where: {
@@ -371,21 +436,27 @@ class CustomerSubscriptionService {
                     });
                 });
                 if (existingInvoice)
-                    continue; // already generated this cycle
+                    continue;
+                const isTrialEnding = subscription.status === prisma_1.SubscriptionStatus.TRIALING &&
+                    subscription.trialEndDate !== null &&
+                    subscription.nextBillingDate >= subscription.trialEndDate;
                 await this.shardRouter.executeScoped(merchantUserId, async (db) => {
+                    const periodStart = subscription.nextBillingDate;
+                    const periodEnd = this.calculateNextBillingDate(periodStart, subscription.interval);
                     const invoice = await this.createInvoice(db, {
                         merchantId: subscription.merchantId,
                         subscriptionId: subscription.id,
                         amount: Number(subscription.amount),
                         currency: subscription.currency,
-                        periodStart: subscription.nextBillingDate,
-                        periodEnd: this.calculateNextBillingDate(subscription.nextBillingDate, subscription.interval),
+                        periodStart,
+                        periodEnd,
                         dueDate: now,
                         lineItems: [
                             {
                                 description: `${subscription.plan.name} — ${subscription.interval.toLowerCase()} charge`,
                                 amount: Number(subscription.amount),
                                 quantity: 1,
+                                isTrialEnding,
                             },
                         ],
                     });
@@ -401,12 +472,27 @@ class CustomerSubscriptionService {
                             invoiceId: invoice.id,
                             planName: subscription.plan.name,
                             isRecurring: true,
+                            isTrialEnding,
                         },
                     }, subscription.environment);
                     await db.subscriptionInvoice.update({
-                        where: { id: invoice.id },
-                        data: { paymentIntentId: paymentIntent.id },
+                        where: {
+                            id: invoice.id,
+                        },
+                        data: {
+                            paymentIntentId: paymentIntent.id,
+                        },
                     });
+                    if (isTrialEnding) {
+                        await db.customerSubscription.update({
+                            where: {
+                                id: subscription.id,
+                            },
+                            data: {
+                                status: prisma_1.SubscriptionStatus.INCOMPLETE,
+                            },
+                        });
+                    }
                     await this.processSavedPaymentMethod(subscription, merchantUserId, invoice.id, paymentIntent.id, pathEnvironment);
                 });
             }
@@ -424,14 +510,22 @@ class CustomerSubscriptionService {
             return db.customerSubscription.findMany({
                 where: {
                     status: prisma_1.SubscriptionStatus.PAST_DUE,
-                    nextRetryAt: { lte: now },
-                    failedPaymentCount: { lt: 3 },
+                    nextRetryAt: {
+                        lte: now,
+                    },
+                    failedPaymentCount: {
+                        lt: 3,
+                    },
                 },
                 include: {
                     plan: true,
                     invoices: {
-                        where: { status: prisma_1.InvoiceStatus.FAILED },
-                        orderBy: { createdAt: "desc" },
+                        where: {
+                            status: prisma_1.InvoiceStatus.FAILED,
+                        },
+                        orderBy: {
+                            createdAt: "desc",
+                        },
                         take: 1,
                     },
                 },
@@ -443,7 +537,7 @@ class CustomerSubscriptionService {
                 continue;
             try {
                 const merchantUserId = await this.resolveMerchantUserId(subscription.merchantId);
-                const pathEnvironment = subscription.environment === "LIVE" ? "live" : "test";
+                const pathEnvironment = subscription.environment === prisma_1.Environment.LIVE ? "live" : "test";
                 const paymentIntent = await this.paymentService.createPaymentIntent({
                     merchantId: subscription.merchantId,
                     amount: Number(subscription.amount),
@@ -458,12 +552,11 @@ class CustomerSubscriptionService {
                         retryCount: subscription.failedPaymentCount + 1,
                     },
                 }, subscription.environment);
-                // Re-link the failed invoice to the new attempt and reopen it —
-                // the previous version created a new payment intent but never
-                // updated the invoice, so it stayed pointed at the dead one.
                 await this.shardRouter.executeScoped(merchantUserId, async (db) => {
                     await db.subscriptionInvoice.update({
-                        where: { id: failedInvoice.id },
+                        where: {
+                            id: failedInvoice.id,
+                        },
                         data: {
                             paymentIntentId: paymentIntent.id,
                             status: prisma_1.InvoiceStatus.PENDING,
@@ -498,46 +591,64 @@ class CustomerSubscriptionService {
         }
         return date;
     }
-    // ================= LIFECYCLE =================
     async cancelSubscription(subscriptionId, merchantId, environment, cancelAtPeriodEnd = true) {
         const merchantUserId = await this.resolveMerchantUserId(merchantId);
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const subscription = await db.customerSubscription.findFirst({
-                where: { id: subscriptionId, merchantId, environment },
+                where: {
+                    id: subscriptionId,
+                    merchantId,
+                    environment,
+                },
             });
             if (!subscription)
                 throw new Error("Subscription not found");
             if (cancelAtPeriodEnd) {
                 await db.customerSubscription.update({
-                    where: { id: subscriptionId },
-                    data: { cancelAtPeriodEnd: true },
+                    where: {
+                        id: subscriptionId,
+                    },
+                    data: {
+                        cancelAtPeriodEnd: true,
+                    },
                 });
-                return { message: "Subscription will cancel at period end" };
+                return {
+                    message: "Subscription will cancel at period end",
+                };
             }
             await db.customerSubscription.update({
-                where: { id: subscriptionId },
+                where: {
+                    id: subscriptionId,
+                },
                 data: {
                     status: prisma_1.SubscriptionStatus.CANCELLED,
                     canceledAt: new Date(),
                     endedAt: new Date(),
                 },
             });
-            return { message: "Subscription cancelled immediately" };
+            return {
+                message: "Subscription cancelled immediately",
+            };
         });
     }
     async pauseSubscription(subscriptionId, merchantId, environment, reason, resumeAt) {
         const merchantUserId = await this.resolveMerchantUserId(merchantId);
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const subscription = await db.customerSubscription.findFirst({
-                where: { id: subscriptionId, merchantId, environment },
+                where: {
+                    id: subscriptionId,
+                    merchantId,
+                    environment,
+                },
             });
             if (!subscription)
                 throw new Error("Subscription not found");
-            if (subscription.status !== prisma_1.SubscriptionStatus.ACTIVE) {
+            if (subscription.status !== prisma_1.SubscriptionStatus.ACTIVE)
                 throw new Error("Cannot pause subscription in current status");
-            }
             await db.customerSubscription.update({
-                where: { id: subscriptionId },
+                where: {
+                    id: subscriptionId,
+                },
                 data: {
                     status: prisma_1.SubscriptionStatus.PAUSED,
                     pausedAt: new Date(),
@@ -545,23 +656,30 @@ class CustomerSubscriptionService {
                     pauseResumesAt: resumeAt,
                 },
             });
-            return { message: "Subscription paused" };
+            return {
+                message: "Subscription paused",
+            };
         });
     }
     async resumeSubscription(subscriptionId, merchantId, environment) {
         const merchantUserId = await this.resolveMerchantUserId(merchantId);
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const subscription = await db.customerSubscription.findFirst({
-                where: { id: subscriptionId, merchantId, environment },
+                where: {
+                    id: subscriptionId,
+                    merchantId,
+                    environment,
+                },
             });
             if (!subscription)
                 throw new Error("Subscription not found");
-            if (subscription.status !== prisma_1.SubscriptionStatus.PAUSED) {
+            if (subscription.status !== prisma_1.SubscriptionStatus.PAUSED)
                 throw new Error("Cannot resume subscription in current status");
-            }
             const nextBillingDate = this.calculateNextBillingDate(new Date(), subscription.interval);
             await db.customerSubscription.update({
-                where: { id: subscriptionId },
+                where: {
+                    id: subscriptionId,
+                },
                 data: {
                     status: prisma_1.SubscriptionStatus.ACTIVE,
                     nextBillingDate,
@@ -570,7 +688,9 @@ class CustomerSubscriptionService {
                     pauseResumesAt: null,
                 },
             });
-            return { message: "Subscription resumed" };
+            return {
+                message: "Subscription resumed",
+            };
         });
     }
     async getPlanLocator(planId) {

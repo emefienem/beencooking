@@ -4,6 +4,7 @@ import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import React, { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
+import SubscriptionCheckout from "./pages/payments/SubscriptionCheckout";
 
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout"),
@@ -42,6 +43,11 @@ export default function AppRoutes() {
       <Route path="/docs" element={<DocsPage />} />
       <Route path="/loginttoebinum" element={<LoginPage />} />
       <Route path="/pay/:env/:paymentIntentId" element={<PaymentCheckout />} />
+      <Route
+        path="/subscribe/:env/:planId"
+        element={<SubscriptionCheckout />}
+      />
+
       <Route path="/report-dispute" element={<ReportDisputePage />} />
 
       <Route

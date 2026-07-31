@@ -4,3 +4,10 @@
 {"error":{"entityId":"04947c98-e2dd-441e-85a3-04c397a8157a","error":{"clientVersion":"6.19.1","code":"P2024","meta":{"connection_limit":5,"modelName":"Merchant","timeout":10},"name":"PrismaClientKnownRequestError"},"shardingEnabled":false},"level":"error","message":"Database operation failed","timestamp":"2026-07-30T10:08:07.780Z"}
 {"error":{"error":"\nInvalid `db.merchant.findUnique()` invocation in\n/Users/mac/intelligent-payment/backend/shared/src/middleware/auth.middleware.ts:89:17\n\n  86 // helpers\n  87 async function getMerchant(userId: string) {\n  88   return shardRouter.executeScoped(userId, (db) =>\n→ 89     db.merchant.findUnique(\nTimed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T10:08:07.788Z"}
 {"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T10:31:59.426Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-07-30T13:18:27.684Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T13:42:27.738Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T14:29:18.405Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T14:46:10.472Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T15:10:03.540Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T15:32:32.909Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-30T17:42:34.818Z"}

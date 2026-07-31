@@ -15,14 +15,6 @@ import {
   BookOpen,
 } from "lucide-react";
 
-/* ============================================================================
-   ENVIRONMENT CONTEXT
-   The whole point of EBINUM's auth model is that environment is inferred
-   from the key prefix (sk_test_ / sk_live_), not a separate config flag.
-   The docs mirror that: one Test/Live switch in the sidebar re-writes every
-   code sample and base URL on the page, the same way it works in the API.
-============================================================================ */
-
 type Env = "test" | "live";
 const EnvContext = createContext<{ env: Env; setEnv: (e: Env) => void }>({
   env: "test",
@@ -40,10 +32,6 @@ function useEnvValues() {
     base: `${API_ROOT}/v1/${env}`,
   };
 }
-
-/* ============================================================================
-   PRIMITIVES
-============================================================================ */
 
 function CodeBlock({
   code,
@@ -199,10 +187,6 @@ function Table({
   );
 }
 
-/* ============================================================================
-   NAV STRUCTURE
-============================================================================ */
-
 const NAV = [
   {
     group: "Get started",
@@ -219,12 +203,27 @@ const NAV = [
     ],
   },
   {
-    group: "Core API",
+    group: "Core concepts",
+    items: [{ id: "payment-types", label: "Payment Types" }],
+  },
+  {
+    group: "One-time payments",
     items: [
       { id: "create-payment-intent", label: "Create Payment Intent" },
       { id: "confirm-payment", label: "Confirm Payment" },
       { id: "process-payment", label: "Process Payment" },
       { id: "refunds", label: "Refunds" },
+    ],
+  },
+  {
+    group: "Recurring payments",
+    items: [
+      { id: "subscription-plans", label: "Subscription Plans" },
+      { id: "subscription-lifecycle", label: "Subscription Lifecycle" },
+      { id: "subscriptions", label: "Subscriptions" },
+      { id: "invoices", label: "Invoices" },
+      { id: "renewals-retries", label: "Renewals & Retries" },
+      { id: "subscription-management", label: "Manage Subscription" },
     ],
   },
   {
@@ -250,10 +249,6 @@ const NAV = [
   },
 ];
 const FLAT_IDS = NAV.flatMap((g) => g.items.map((i) => i.id));
-
-/* ============================================================================
-   PAGE
-============================================================================ */
 
 export default function DocsPage() {
   const [env, setEnv] = useState<Env>("test");
@@ -352,15 +347,32 @@ export default function DocsPage() {
             <QuickStartSection />
             <AuthenticationSection />
             <ApiKeysSection />
+
+            {/* PAYMENT MODELS */}
+            <PaymentTypesSection />
+
+            {/* ONE-TIME PAYMENTS */}
             <CreateIntentSection />
             <ConfirmSection />
             <ProcessSection />
             <RefundsSection />
+
+            {/* RECURRING PAYMENTS */}
+            <SubscriptionPlansSection />
+            <SubscriptionLifecycleSection />
+            <SubscriptionsSection />
+            <InvoicesSection />
+            <RenewalsRetriesSection />
+            <SubscriptionManagementSection />
+
+            {/* PLATFORM */}
             <WebhooksSection />
             <RiskSection />
             <ErrorsSection />
             <SdksSection />
             <RateLimitsSection />
+
+            {/* SHIP IT */}
             <TestingSection />
             <GoingLiveSection />
           </main>
@@ -370,35 +382,124 @@ export default function DocsPage() {
   );
 }
 
-/* ============================================================================
-   SECTIONS
-============================================================================ */
-
 function IntroductionSection() {
   return (
     <Section id="introduction" title="Introduction" eyebrow="Overview">
       <p>
-        EBINUM is a payment API built around one idea: every payment carries a
-        risk score, not just a status. You create a payment intent, confirm it,
-        then process it — three explicit steps instead of one opaque "charge"
-        call — and every response comes back with the intelligence behind the
-        decision, not just the outcome.
+        EBINUM is a payment API built around a simple idea: every payment
+        carries intelligence.
       </p>
+
       <p>
-        This reference covers the full integration: authentication, the payment
-        lifecycle, webhooks, and what to expect from the risk engine. Every code
-        sample on this page is live and reflects whichever environment you have
-        selected in the switch above.
+        The platform supports two payment models:{" "}
+        <strong>one-time payments</strong> and{" "}
+        <strong>recurring payments</strong>. Both ultimately use the same
+        payment processing infrastructure, risk engine, transaction
+        intelligence, gateway integrations, and financial consistency controls.
       </p>
+
+      <div className="grid sm:grid-cols-2 gap-4 mt-6">
+        <div className="rounded-xl border border-slate-200 p-5">
+          <div className="text-xs font-semibold uppercase tracking-wide text-blue-600 mb-2">
+            One-time
+          </div>
+
+          <div className="font-semibold text-slate-900 mb-2">ONE_TIME</div>
+
+          <p className="text-sm text-slate-600 mb-4">
+            Designed for individual purchases where the customer makes a single
+            payment.
+          </p>
+
+          <code className="text-xs text-slate-500">
+            PaymentIntent → Transaction
+          </code>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 p-5">
+          <div className="text-xs font-semibold uppercase tracking-wide text-purple-600 mb-2">
+            Recurring
+          </div>
+
+          <div className="font-semibold text-slate-900 mb-2">RECURRING</div>
+
+          <p className="text-sm text-slate-600 mb-4">
+            Designed for ongoing billing relationships where a customer is
+            charged repeatedly according to a subscription plan.
+          </p>
+
+          <code className="text-xs text-slate-500">
+            Plan → Subscription → Invoice → PaymentIntent → Transaction
+          </code>
+        </div>
+      </div>
+
+      <h3 className="text-xl font-semibold text-slate-900 pt-6">
+        One payment infrastructure
+      </h3>
+
+      <p>
+        Recurring billing does not create a second payment engine. Each billing
+        cycle eventually produces a PaymentIntent that enters the same payment
+        processing pipeline used by one-time payments.
+      </p>
+
+      <CodeBlock
+        code={`ONE_TIME
+
+Merchant
+   │
+   ▼
+PaymentIntent
+   │
+   ▼
+Risk Engine
+   │
+   ▼
+Payment Gateway
+   │
+   ▼
+Transaction
+
+
+RECURRING
+
+Subscription Plan
+   │
+   ▼
+Subscription
+   │
+   ▼
+Invoice
+   │
+   ▼
+PaymentIntent
+   │
+   ▼
+Risk Engine
+   │
+   ▼
+Payment Gateway
+   │
+   ▼
+Transaction`}
+        lang="text"
+        filename="Payment models"
+      />
+
       <div className="grid sm:grid-cols-2 gap-4 mt-6">
         <div className="rounded-xl border border-slate-200 p-4">
           <div className="font-semibold text-slate-900 mb-1">Base URL</div>
+
           <code className="text-sm text-slate-600 break-all">{API_ROOT}</code>
         </div>
+
         <div className="rounded-xl border border-slate-200 p-4">
           <div className="font-semibold text-slate-900 mb-1">Environment</div>
+
           <p className="text-sm text-slate-600">
-            Inferred from your API key prefix. No separate config flag.
+            Test and live environments are isolated. The environment is
+            represented by both the API path and API key.
           </p>
         </div>
       </div>
@@ -433,20 +534,71 @@ const { data: payment } = await ebinum.post(
 );
 
 console.log(payment.data.status); // "SUCCEEDED"`;
+
+  const recurringCode = `// Recurring billing follows the subscription lifecycle:
+//
+// Subscription Plan
+//       ↓
+// Subscription
+//       ↓
+// Invoice
+//       ↓
+// PaymentIntent
+//       ↓
+// Payment Processing
+//
+// Future payment attempts are generated by the recurring billing system.`;
+
   return (
     <Section id="quick-start" title="Quick Start" eyebrow="5 minutes">
       <p>
-        Every EBINUM payment is three calls: <strong>create</strong> an intent,{" "}
-        <strong>confirm</strong> it, then <strong>process</strong> it. Create
-        and process are merchant-authenticated and require an{" "}
+        EBINUM supports two payment flows. For a{" "}
+        <strong>one-time payment</strong>, create a PaymentIntent, confirm it,
+        and process the payment. For a <strong>recurring payment</strong>,
+        create a subscription plan, create the customer's subscription, and let
+        EBINUM generate and process future billing cycles.
+      </p>
+
+      <h3 className="text-lg font-semibold text-slate-900 pt-4">
+        One-time payment
+      </h3>
+
+      <p>
+        Create and process are merchant-authenticated and require an{" "}
         <code>Idempotency-Key</code>. Confirm is customer-facing and
         deliberately doesn't require your API key, since it's typically called
         from the checkout page, not your backend.
       </p>
-      <CodeBlock code={code} lang="typescript" filename="checkout.ts" />
+
+      <CodeBlock code={code} lang="typescript" filename="one-time-payment.ts" />
+
+      <h3 className="text-lg font-semibold text-slate-900 pt-4">
+        Recurring payment
+      </h3>
+
+      <p>
+        Recurring billing is not a single API call. It's a lifecycle: define a{" "}
+        <a href="#subscription-plans" className="underline font-medium">
+          subscription plan
+        </a>
+        , subscribe a customer to it, and let EBINUM generate invoices and
+        payment intents as each billing period comes due. See{" "}
+        <a href="#subscription-lifecycle" className="underline font-medium">
+          Subscription Lifecycle
+        </a>{" "}
+        for the full flow.
+      </p>
+
+      <CodeBlock
+        code={recurringCode}
+        lang="typescript"
+        filename="recurring-payment.ts"
+      />
+
       <Callout>
-        In test mode, step 3 accepts a <code>simulation</code> object so you can
-        force a specific outcome without touching a real card network. See{" "}
+        In test mode, step 3 of a one-time payment accepts a{" "}
+        <code>simulation</code> object so you can force a specific outcome
+        without touching a real card network. See{" "}
         <a href="#testing" className="underline font-medium">
           Testing
         </a>
@@ -522,6 +674,536 @@ function ApiKeysSection() {
         Treat live keys like production database credentials. Never ship one in
         client-side code — only test keys used purely for read endpoints should
         ever reach the browser.
+      </Callout>
+    </Section>
+  );
+}
+
+function PaymentTypesSection() {
+  return (
+    <Section id="payment-types" title="Payment Types" eyebrow="Core concepts">
+      <p>
+        EBINUM supports both one-time and recurring payments. The distinction is
+        important because the business lifecycle is different even though the
+        final payment execution path is shared.
+      </p>
+
+      <Table
+        head={["Type", "Use case", "Primary lifecycle"]}
+        rows={[
+          [
+            "ONE_TIME",
+            "Single customer purchase",
+            "PaymentIntent → Transaction",
+          ],
+          [
+            "RECURRING",
+            "Subscription billing",
+            "Plan → Subscription → Invoice → PaymentIntent → Transaction",
+          ],
+        ]}
+      />
+
+      <h3 className="text-xl font-semibold text-slate-900 mt-8">ONE_TIME</h3>
+
+      <p>
+        A one-time payment represents an individual purchase. The merchant
+        creates a PaymentIntent, confirms it, and processes the payment.
+      </p>
+
+      <CodeBlock
+        code={`{
+  "amount": 5000,
+  "currency": "EUR",
+  "paymentType": "ONE_TIME",
+  "description": "Order #1042"
+}`}
+        lang="json"
+        filename="One-time payment"
+      />
+
+      <h3 className="text-xl font-semibold text-slate-900 mt-8">RECURRING</h3>
+
+      <p>
+        A recurring payment represents an ongoing billing relationship. The
+        merchant first defines a subscription plan. A customer then subscribes
+        to that plan. Each billing cycle produces an invoice, which is settled
+        through a PaymentIntent.
+      </p>
+
+      <CodeBlock
+        code={`{
+  "paymentType": "RECURRING",
+  "subscriptionId": "sub_8Kp...",
+  "metadata": {
+    "invoiceId": "inv_...",
+    "isRecurring": true
+  }
+}`}
+        lang="json"
+        filename="Recurring payment"
+      />
+
+      <h3 className="text-xl font-semibold text-slate-900 mt-8">
+        Shared payment execution
+      </h3>
+
+      <p>
+        Once a recurring invoice produces a PaymentIntent, the payment follows
+        the same processing path as a one-time payment. This means recurring
+        payments benefit from the same idempotency, risk evaluation, gateway
+        integration, transaction intelligence, and payment finalization
+        mechanisms.
+      </p>
+
+      <Callout>
+        <strong>Important:</strong> recurring billing is a higher-level billing
+        lifecycle built on top of EBINUM's existing payment infrastructure. It
+        does not require a separate payment processor.
+      </Callout>
+    </Section>
+  );
+}
+
+function SubscriptionPlansSection() {
+  const { base } = useEnvValues();
+
+  const create = `POST ${base}/subscription/plans
+Authorization: Bearer sk_test_...
+Content-Type: application/json
+
+{
+  "name": "Pro",
+  "description": "Professional plan",
+  "amount": 2900,
+  "currency": "EUR",
+  "interval": "MONTHLY",
+  "trialPeriodDays": 14,
+  "setupFee": 0,
+  "features": [
+    "Unlimited projects",
+    "Priority support"
+  ]
+}`;
+
+  const response = `{
+  "success": true,
+  "data": {
+    "id": "plan_8Kp...",
+    "name": "Pro",
+    "amount": 2900,
+    "currency": "EUR",
+    "interval": "MONTHLY",
+    "trialPeriodDays": 14,
+    "setupFee": 0,
+    "status": "ACTIVE",
+    "environment": "TEST"
+  }
+}`;
+
+  return (
+    <Section
+      id="subscription-plans"
+      title="Subscription Plans"
+      eyebrow="Recurring payments"
+    >
+      <p>
+        A subscription plan defines the commercial terms used by recurring
+        billing. Plans belong to a merchant and an environment.
+      </p>
+
+      <Table
+        head={["Field", "Description"]}
+        rows={[
+          ["name", "Customer-facing plan name"],
+          ["description", "Optional description"],
+          ["amount", "Amount charged for each billing period"],
+          ["currency", "Currency used for the recurring charge"],
+          ["interval", "Billing interval"],
+          ["trialPeriodDays", "Optional free-trial period"],
+          ["setupFee", "Optional one-time setup fee"],
+          ["features", "List of plan features"],
+          ["metadata", "Additional merchant-defined metadata"],
+          ["status", "ACTIVE or another supported plan status"],
+          ["environment", "TEST or LIVE"],
+        ]}
+      />
+
+      <CodeBlock code={create} lang="http" filename="Create plan" />
+      <CodeBlock code={response} lang="json" filename="Response · 201" />
+
+      <h3 className="text-lg font-semibold text-slate-900 pt-4">
+        Listing plans
+      </h3>
+
+      <p>
+        Plans are scoped to the merchant and environment. By default, inactive
+        plans are excluded from the result.
+      </p>
+
+      <CodeBlock
+        code={`GET ${base}/subscription/plans
+Authorization: Bearer sk_test_...`}
+        lang="http"
+        filename="List plans"
+      />
+
+      <h3 className="text-lg font-semibold text-slate-900 pt-4">
+        Updating a plan
+      </h3>
+
+      <p>
+        Existing plans can be updated for supported commercial fields such as
+        name, description, amount, interval, trial period, setup fee, status,
+        and features.
+      </p>
+
+      <Callout>
+        Plan operations are merchant-scoped and environment-scoped. A test plan
+        cannot accidentally be read or modified through the live environment.
+      </Callout>
+    </Section>
+  );
+}
+
+function SubscriptionLifecycleSection() {
+  return (
+    <Section
+      id="subscription-lifecycle"
+      title="Subscription Lifecycle"
+      eyebrow="Recurring payments"
+    >
+      <p>
+        A subscription represents an ongoing billing relationship between a
+        merchant and a customer. The subscription references a plan and drives
+        the creation of invoices for future billing periods.
+      </p>
+
+      <CodeBlock
+        code={`Subscription Plan
+       │
+       ▼
+   Subscription
+       │
+       ├──────────────┐
+       │              │
+       ▼              ▼
+   Billing Due     Trial Period
+       │              │
+       ▼              │
+     Invoice ◄────────┘
+       │
+       ▼
+ PaymentIntent
+       │
+       ▼
+ Payment Processing
+       │
+       ├───────────────┐
+       │               │
+       ▼               ▼
+   Succeeded         Failed
+       │               │
+       ▼               ▼
+ Transaction      Retry / Action
+       │
+       ▼
+payment.intent.finalized
+       │
+       ▼
+Subscription + Invoice State`}
+        lang="text"
+        filename="Subscription lifecycle"
+      />
+
+      <h3 className="text-lg font-semibold text-slate-900 pt-4">
+        Why PaymentIntent remains central
+      </h3>
+
+      <p>
+        The subscription service does not need to implement a second payment
+        execution mechanism. When a billing cycle becomes payable, the resulting
+        invoice is connected to a PaymentIntent. That PaymentIntent enters the
+        normal payment pipeline.
+      </p>
+
+      <Callout>
+        The subscription lifecycle and payment lifecycle are intentionally
+        separated. Payment execution can complete asynchronously while the
+        subscription service consumes the resulting payment-finalization event
+        and updates billing state.
+      </Callout>
+    </Section>
+  );
+}
+
+function SubscriptionsSection() {
+  return (
+    <Section
+      id="subscriptions"
+      title="Subscriptions"
+      eyebrow="Recurring payments"
+    >
+      <p>
+        A subscription connects a customer to a subscription plan. The plan
+        defines the commercial terms while the subscription represents the
+        customer's active billing relationship.
+      </p>
+
+      <Table
+        head={["Concept", "Responsibility"]}
+        rows={[
+          ["Plan", "Defines price, interval, trial, setup fee, and features"],
+          ["Subscription", "Represents the customer's billing relationship"],
+          ["Invoice", "Represents a billing-period amount due"],
+          ["PaymentIntent", "Represents the payment attempt for the invoice"],
+          ["Transaction", "Records the resulting financial transaction"],
+        ]}
+      />
+
+      <CodeBlock
+        code={`Plan
+  │
+  └── Subscription
+        │
+        ├── Invoice #1
+        │      └── PaymentIntent
+        │             └── Transaction
+        │
+        ├── Invoice #2
+        │      └── PaymentIntent
+        │             └── Transaction
+        │
+        └── Invoice #3
+               └── PaymentIntent
+                      └── Transaction`}
+        lang="text"
+        filename="Subscription relationship"
+      />
+
+      <p>
+        Each billing period is independently represented. This allows EBINUM to
+        retain payment-level intelligence and transaction history instead of
+        treating the entire subscription as one transaction.
+      </p>
+
+      <Callout type="warn">
+        Do not model a subscription itself as a transaction. The subscription is
+        the billing relationship; individual invoices and payment attempts
+        represent the financial activity.
+      </Callout>
+    </Section>
+  );
+}
+
+function InvoicesSection() {
+  return (
+    <Section id="invoices" title="Invoices" eyebrow="Recurring payments">
+      <p>
+        An invoice represents an amount due for a specific subscription billing
+        period. It acts as the bridge between the subscription lifecycle and the
+        payment lifecycle.
+      </p>
+
+      <CodeBlock
+        code={`Subscription
+     │
+     ▼
+   Invoice
+     │
+     ├── amount
+     ├── currency
+     ├── billing period
+     ├── due date
+     └── status
+          │
+          ▼
+    PaymentIntent
+          │
+          ▼
+      Transaction`}
+        lang="text"
+        filename="Invoice architecture"
+      />
+
+      <Table
+        head={["Object", "Purpose"]}
+        rows={[
+          ["Subscription", "Determines why the customer is being billed"],
+          ["Invoice", "Determines what is currently owed"],
+          ["PaymentIntent", "Attempts to collect the invoice amount"],
+          ["Transaction", "Records successful financial movement"],
+        ]}
+      />
+
+      <p>
+        A failed payment does not mean the invoice disappears. The invoice
+        remains part of the subscription billing history and can be associated
+        with subsequent retry attempts.
+      </p>
+
+      <Callout>
+        Payment finalization is asynchronous. The subscription system should
+        treat the payment-finalization event as the authoritative signal for
+        transitioning invoice and subscription billing state.
+      </Callout>
+    </Section>
+  );
+}
+
+function RenewalsRetriesSection() {
+  return (
+    <Section
+      id="renewals-retries"
+      title="Renewals & Retries"
+      eyebrow="Recurring payments"
+    >
+      <p>
+        Recurring billing is asynchronous. A renewal creates or attempts to
+        settle the invoice through a PaymentIntent. The subscription service
+        does not need to remain inside the payment request itself to learn the
+        final result.
+      </p>
+
+      <CodeBlock
+        code={`Billing Scheduler
+       │
+       ▼
+     Invoice
+       │
+       ▼
+ PaymentIntent
+       │
+       ▼
+ Payment Service
+       │
+       ├───────────────┐
+       │               │
+       ▼               ▼
+  Succeeded          Failed
+       │               │
+       └───────┬───────┘
+               ▼
+     payment.intent.finalized
+               │
+               ▼
+       Kafka: payments.events
+               │
+               ▼
+ Subscription Event Consumer
+               │
+               ▼
+CustomerSubscriptionService
+               │
+               ▼
+Invoice / Subscription State`}
+        lang="text"
+        filename="Renewal event flow"
+      />
+
+      <h3 className="text-lg font-semibold text-slate-900 pt-4">
+        Payment finalization event
+      </h3>
+
+      <p>
+        The subscription consumer listens to the <code>payments.events</code>{" "}
+        Kafka topic and handles the <code>payment.intent.finalized</code> event.
+      </p>
+
+      <CodeBlock
+        code={`{
+  "type": "payment.intent.finalized",
+  "data": {
+    "paymentIntentId": "pi_...",
+    "subscriptionId": "sub_...",
+    "merchantId": "mer_...",
+    "merchantUserId": "usr_...",
+    "succeeded": true
+  }
+}`}
+        lang="json"
+        filename="Payment finalization event"
+      />
+
+      <p>
+        This separation prevents the payment service from having to directly
+        manage subscription state while a payment is being executed.
+      </p>
+
+      <Callout>
+        Failed renewal attempts can be handled by the subscription lifecycle
+        independently of the payment execution path. This gives the billing
+        system room to implement retry and recovery policies without coupling
+        them to the payment gateway request.
+      </Callout>
+    </Section>
+  );
+}
+
+function SubscriptionManagementSection() {
+  return (
+    <Section
+      id="subscription-management"
+      title="Manage Subscription"
+      eyebrow="Recurring payments"
+    >
+      <p>
+        Subscription management covers changes to an existing billing
+        relationship rather than the creation of individual payment
+        transactions.
+      </p>
+
+      <Table
+        head={["Operation", "Effect"]}
+        rows={[
+          [
+            "Change plan",
+            "Changes the commercial plan used for future billing",
+          ],
+          ["Pause", "Temporarily stops future billing according to policy"],
+          ["Resume", "Restores billing for a paused subscription"],
+          [
+            "Cancel",
+            "Stops future billing while preserving historical records",
+          ],
+          [
+            "Update customer",
+            "Changes the customer information associated with billing",
+          ],
+        ]}
+      />
+
+      <h3 className="text-lg font-semibold text-slate-900 pt-4">
+        Historical integrity
+      </h3>
+
+      <p>
+        Managing a subscription should not rewrite historical transactions.
+        Previous invoices and PaymentIntents represent events that already
+        occurred and should remain immutable from a financial-history
+        perspective.
+      </p>
+
+      <CodeBlock
+        code={`Subscription
+   │
+   ├── Historical Invoice
+   │      └── Historical PaymentIntent
+   │
+   ├── Historical Invoice
+   │      └── Historical PaymentIntent
+   │
+   └── Current Subscription State
+          │
+          └── Future billing behavior`}
+        lang="text"
+        filename="Subscription history"
+      />
+
+      <Callout type="warn">
+        Changing a subscription should affect future billing behavior. It should
+        not mutate already-settled transactions or retroactively change the
+        financial history of previous billing periods.
       </Callout>
     </Section>
   );
@@ -763,17 +1445,26 @@ const isValid = verifyEbinumWebhook(rawBody, timestamp, signature, YOUR_WEBHOOK_
       <Table
         head={["Event", "Fires when"]}
         rows={[
-          ["payment.intent.created", "A new intent is created"],
+          ["payment.intent.created", "A new payment intent is created"],
           ["payment.succeeded", "A payment settles successfully"],
           ["payment.failed", "A payment fails or is blocked"],
           ["payment.cancelled", "An intent is cancelled before processing"],
-          ["payment.refunded", "A refund is created"],
+          ["payment.refunded", "A refund is created or finalized"],
           [
             "dispute.opened / dispute.won / dispute.lost",
-            "Dispute lifecycle changes",
+            "A dispute changes lifecycle state",
           ],
         ]}
       />
+      <Callout>
+        Recurring billing also uses internal payment-finalization events. These
+        are not automatically merchant-facing webhooks. For example, the payment
+        service publishes <code>payment.intent.finalized</code> internally so
+        the subscription service can reconcile invoice and subscription state
+        through Kafka. Merchant-facing <code>subscription.*</code> and{" "}
+        <code>invoice.*</code> webhook events are planned but not yet published
+        — don't build against event names that aren't listed above.
+      </Callout>
       <h3 className="text-lg font-semibold text-slate-900 pt-2">
         Verifying signatures
       </h3>

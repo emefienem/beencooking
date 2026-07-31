@@ -58,6 +58,11 @@ export class PaymentController {
       authenticate,
       this.getSubscriptionPlans.bind(this),
     );
+    this.router.get(
+      "/v1/test/plan",
+      environmentRouteMiddleware,
+      this.getPlan.bind(this),
+    );
 
     this.router.patch(
       "/v1/test/plans/:id",
@@ -68,7 +73,7 @@ export class PaymentController {
     this.router.post(
       "/v1/test/plans/:planId/subscribe",
       environmentRouteMiddleware,
-      this.subscribeToPlan.bind(this), // No auth - customer
+      this.prepareSubscription.bind(this), // No auth - customer
     );
     this.router.post(
       "/v1/test/subscriptions/:id/cancel",
@@ -163,6 +168,11 @@ export class PaymentController {
       authenticate,
       this.getSubscriptionPlans.bind(this),
     );
+    this.router.get(
+      "/v1/live/plan",
+      environmentRouteMiddleware,
+      this.getPlan.bind(this),
+    );
 
     this.router.patch(
       "/v1/live/plans/:id",
@@ -175,7 +185,7 @@ export class PaymentController {
     this.router.post(
       "/v1/live/plans/:planId/subscribe",
       environmentRouteMiddleware,
-      this.subscribeToPlan.bind(this), // No auth - customer
+      this.prepareSubscription.bind(this), // No auth - customer
     );
     this.router.post(
       "/v1/live/subscriptions/:id/cancel",
@@ -435,6 +445,42 @@ export class PaymentController {
     }
   }
 
+  private async getPlan(req: Request, res: Response) {
+    const pathEnv = req.pathEnvironment;
+
+    const environment: Environment =
+      pathEnv === "live" ? Environment.LIVE : Environment.TEST;
+
+    const { planId } = req.query;
+
+    if (typeof planId !== "string" || !planId) {
+      return res.status(400).json({
+        success: false,
+        environment: pathEnv,
+        error: "Plan ID is required",
+      });
+    }
+
+    try {
+      const plan = await this.subscriptionPlanService.getPlan(
+        planId,
+        environment,
+      );
+
+      return res.json({
+        success: true,
+        environment: pathEnv,
+        data: plan,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        success: false,
+        environment: pathEnv,
+        error: error.message,
+      });
+    }
+  }
+
   private async updateSubscriptionPlan(req: Request, res: Response) {
     if (!req.merchant) {
       return res.status(403).json({
@@ -471,7 +517,7 @@ export class PaymentController {
     }
   }
 
-  private async subscribeToPlan(req: Request, res: Response) {
+  private async prepareSubscription(req: Request, res: Response) {
     const { planId } = req.params;
 
     const { paymentMethod, customerRef, paymentDetails } = req.body;
@@ -535,7 +581,7 @@ export class PaymentController {
         req.body,
 
         () =>
-          this.customerSubscriptionService.subscribeToPlan({
+          this.customerSubscriptionService.prepareSubscription({
             planId,
 
             merchantUserId: planLocator.merchantUserId,

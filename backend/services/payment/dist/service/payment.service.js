@@ -1411,13 +1411,18 @@ class PaymentService {
             }));
         }
     }
+    // ==================== HELPERS ====================
     // async getPublicPaymentIntent(
     //   id: string,
     //   pathEnvironment: "test" | "live",
     // ): Promise<PublicPaymentIntentDTO | null> {
     //   const intent = await this.shardRouter.executeGlobal(async (db) => {
     //     return db.paymentIntent.findFirst({
-    //       where: { id },
+    //       where: {
+    //         id,
+    //         environment:
+    //           pathEnvironment === "live" ? Environment.LIVE : Environment.TEST,
+    //       },
     //       select: {
     //         id: true,
     //         amount: true,
@@ -1426,18 +1431,42 @@ class PaymentService {
     //         description: true,
     //         expiresAt: true,
     //         environment: true,
-    //         merchant: { select: { businessName: true } },
-    //         riskScore: true,
+    //         paymentType: true,
+    //         isInitialSubscriptionPayment: true,
+    //         merchant: {
+    //           select: {
+    //             businessName: true,
+    //           },
+    //         },
+    //         riskScore: {
+    //           select: {
+    //             score: true,
+    //             level: true,
+    //           },
+    //         },
     //         subscription: {
     //           select: {
+    //             id: true,
+    //             amount: true,
+    //             currency: true,
+    //             interval: true,
+    //             status: true,
+    //             nextBillingDate: true,
+    //             trialStartDate: true,
+    //             trialEndDate: true,
     //             plan: {
     //               select: {
+    //                 id: true,
     //                 name: true,
+    //                 description: true,
+    //                 amount: true,
+    //                 currency: true,
     //                 interval: true,
+    //                 setupFee: true,
     //                 trialPeriodDays: true,
+    //                 features: true,
     //               },
     //             },
-    //             nextBillingDate: true,
     //           },
     //         },
     //       },
@@ -1455,18 +1484,53 @@ class PaymentService {
     //     status: intent.status,
     //     description: intent.description,
     //     expiresAt: intent.expiresAt,
+    //     paymentType: intent.paymentType,
+    //     isInitialSubscriptionPayment: intent.isInitialSubscriptionPayment,
     //     merchant: intent.merchant,
     //     riskAnalysis: {
     //       score: intent.riskScore?.score,
     //       level: intent.riskScore?.level,
     //     },
+    //     subscription:
+    //       intent.paymentType === "RECURRING" && intent.subscription
+    //         ? {
+    //             id: intent.subscription.id,
+    //             amount: Number(intent.subscription.amount),
+    //             currency: intent.subscription.currency,
+    //             interval: intent.subscription.interval,
+    //             status: intent.subscription.status,
+    //             nextBillingDate: intent.subscription.nextBillingDate,
+    //             trialStartDate: intent.subscription.trialStartDate,
+    //             trialEndDate: intent.subscription.trialEndDate,
+    //             plan: intent.subscription.plan
+    //               ? {
+    //                   id: intent.subscription.plan.id,
+    //                   name: intent.subscription.plan.name,
+    //                   description: intent.subscription.plan.description,
+    //                   amount: Number(intent.subscription.plan.amount),
+    //                   currency: intent.subscription.plan.currency,
+    //                   interval: intent.subscription.plan.interval,
+    //                   setupFee: intent.subscription.plan.setupFee
+    //                     ? Number(intent.subscription.plan.setupFee)
+    //                     : null,
+    //                   trialPeriodDays: intent.subscription.plan.trialPeriodDays,
+    //                   features: intent.subscription.plan.features,
+    //                 }
+    //               : null,
+    //           }
+    //         : null,
     //   };
     // }
-    // ==================== HELPERS ====================
     async getPublicPaymentIntent(id, pathEnvironment) {
-        const intent = await this.shardRouter.executeGlobal(async (db) => {
+        const merchantUserId = await this.redis.get(`payment:intent:${id}`);
+        if (!merchantUserId) {
+            return null;
+        }
+        const intent = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
             return db.paymentIntent.findFirst({
-                where: { id },
+                where: {
+                    id,
+                },
                 select: {
                     id: true,
                     amount: true,
@@ -1516,8 +1580,9 @@ class PaymentService {
                 },
             });
         });
-        if (!intent)
+        if (!intent) {
             return null;
+        }
         const intentEnv = intent.environment === "LIVE" ? "live" : "test";
         if (intentEnv !== pathEnvironment) {
             throw new Error("Environment mismatch");

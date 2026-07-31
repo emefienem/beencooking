@@ -3,6 +3,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { CacheService } from "@shared/database/cache-service";
 import { PaymentService } from "./payment.service";
 import { PaymentActorService } from "./payment.actor.service";
+
 import {
   BillingInterval,
   Currency,
@@ -13,6 +14,7 @@ import {
   SubscriptionPlanStatus,
   SubscriptionStatus,
 } from "@shared/generated/prisma";
+
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { Logger } from "@shared/logger/logger";
 
@@ -28,22 +30,24 @@ export class CustomerSubscriptionService {
     this.cacheService = new CacheService(redis, shardRouter);
     this.actorService = new PaymentActorService(shardRouter, redis);
   }
+
   private async resolveMerchantUserId(merchantId: string): Promise<string> {
     const merchantUserId =
       await this.cacheService.getMerchantUserId(merchantId);
-    if (!merchantUserId) throw new Error(`Merchant not found: ${merchantId}`);
+
+    if (!merchantUserId) {
+      throw new Error(`Merchant not found: ${merchantId}`);
+    }
+
     return merchantUserId;
   }
 
-  // ================= SUBSCRIBE =================
-  async subscribeToPlan(input: {
+  async prepareSubscription(input: {
     planId: string;
     merchantUserId: string;
     paymentActorId?: string;
     customerRef?: string;
-
     paymentMethod: PaymentMethod;
-
     paymentDetails: {
       cardToken?: string;
       cardLast4?: string;
@@ -51,9 +55,7 @@ export class CustomerSubscriptionService {
       bankAccountHash?: string;
       stripePaymentMethodId?: string;
     };
-
     environment: Environment;
-
     ipAddress?: string;
     userAgent?: string;
     deviceFingerprint?: string;
@@ -72,13 +74,49 @@ export class CustomerSubscriptionService {
         where: {
           id: planId,
           environment,
+          status: SubscriptionPlanStatus.ACTIVE,
         },
       });
 
       if (!plan) throw new Error("Plan not found");
 
-      if (plan.status !== SubscriptionPlanStatus.ACTIVE)
-        throw new Error("Plan is not active");
+      const planMerchant = await db.merchant.findUnique({
+        where: {
+          id: plan.merchantId,
+        },
+        select: {
+          userId: true,
+        },
+      });
+
+      if (!planMerchant || planMerchant.userId !== merchantUserId) {
+        throw new Error("You are not authorized to subscribe to this plan");
+      }
+
+      if (input.customerRef) {
+        const existingSubscription = await db.customerSubscription.findFirst({
+          where: {
+            merchantId: plan.merchantId,
+            planId: plan.id,
+            environment,
+            customerRef: input.customerRef,
+            status: {
+              in: [
+                SubscriptionStatus.TRIALING,
+                SubscriptionStatus.ACTIVE,
+                SubscriptionStatus.INCOMPLETE,
+                SubscriptionStatus.PAST_DUE,
+              ],
+            },
+          },
+        });
+
+        if (existingSubscription) {
+          throw new Error(
+            "Customer already has an active subscription to this plan",
+          );
+        }
+      }
 
       if (
         environment === Environment.LIVE &&
@@ -106,15 +144,16 @@ export class CustomerSubscriptionService {
 
         paymentActorId = actor.id;
       }
-
       const now = new Date();
+      const startDate = input.startDate ?? now;
 
-      const startDate = input.startDate || now;
+      if (startDate < now)
+        throw new Error("Subscription startDate cannot be in the past");
 
-      const trialEndDate = plan.trialPeriodDays
-        ? new Date(
-            startDate.getTime() + plan.trialPeriodDays * 24 * 60 * 60 * 1000,
-          )
+      const trialDays = plan.trialPeriodDays ?? 0;
+      const isTrial = trialDays > 0;
+      const trialEndDate = isTrial
+        ? new Date(startDate.getTime() + trialDays * 24 * 60 * 60 * 1000)
         : null;
 
       const subscription = await db.customerSubscription.create({
@@ -127,12 +166,14 @@ export class CustomerSubscriptionService {
           currency: plan.currency,
           interval: plan.interval,
           environment,
-          status: plan.trialPeriodDays
+          status: isTrial
             ? SubscriptionStatus.TRIALING
             : SubscriptionStatus.INCOMPLETE,
           billingAnchor: startDate,
-          nextBillingDate: trialEndDate || startDate,
-          trialStartDate: plan.trialPeriodDays ? startDate : null,
+          nextBillingDate:
+            trialEndDate ??
+            this.calculateNextBillingDate(startDate, plan.interval),
+          trialStartDate: isTrial ? startDate : null,
           trialEndDate,
           maxRetries: 3,
           stripePaymentMethodId:
@@ -142,6 +183,7 @@ export class CustomerSubscriptionService {
           metadata: {
             planName: plan.name,
             subscribedAt: now.toISOString(),
+            paymentMethod,
           },
         },
       });
@@ -149,30 +191,65 @@ export class CustomerSubscriptionService {
       const invoice = await this.createInvoice(db, {
         merchantId: plan.merchantId,
         subscriptionId: subscription.id,
-        amount: Number(plan.amount),
+        amount: isTrial ? 0 : Number(plan.amount),
         currency: plan.currency,
-        periodStart: now,
+        periodStart: startDate,
         periodEnd:
-          trialEndDate || this.calculateNextBillingDate(now, plan.interval),
-        dueDate: now,
+          trialEndDate ??
+          this.calculateNextBillingDate(startDate, plan.interval),
+        dueDate: startDate,
         lineItems: [
           {
             description: plan.description || plan.name,
-            amount: Number(plan.amount),
+            amount: isTrial ? 0 : Number(plan.amount),
             quantity: 1,
-            isTrial: !!plan.trialPeriodDays,
+            isTrial,
           },
         ],
       });
+
+      if (isTrial) {
+        await db.subscriptionInvoice.update({
+          where: {
+            id: invoice.id,
+          },
+          data: {
+            status: InvoiceStatus.PAID,
+            paidAt: now,
+          },
+        });
+
+        Logger.info("Subscription started with trial", {
+          subscriptionId: subscription.id,
+          invoiceId: invoice.id,
+          planId: plan.id,
+          trialEndDate,
+        });
+
+        return {
+          subscription,
+          invoice: {
+            ...invoice,
+            status: InvoiceStatus.PAID,
+            paidAt: now,
+          },
+          paymentIntent: null,
+          requiresPayment: false,
+          trial: true,
+          trialEndDate,
+        };
+      }
+
       const paymentIntent = await this.paymentService.createPaymentIntentScoped(
         db,
         {
           merchantId: plan.merchantId,
-          amount: plan.trialPeriodDays ? 0 : Number(plan.amount),
+          amount: Number(plan.amount),
           currency: plan.currency,
           description: `Initial subscription: ${plan.name}`,
           paymentType: PaymentType.RECURRING,
           subscriptionId: subscription.id,
+
           isInitialSubscriptionPayment: true,
           ipAddress: input.ipAddress,
           deviceFingerprint: input.deviceFingerprint,
@@ -180,12 +257,14 @@ export class CustomerSubscriptionService {
           metadata: {
             planId: plan.id,
             planName: plan.name,
-            isTrial: !!plan.trialPeriodDays,
+            isTrial: false,
+            invoiceId: invoice.id,
           },
         },
         environment,
         merchantUserId,
       );
+
       await db.subscriptionInvoice.update({
         where: {
           id: invoice.id,
@@ -196,26 +275,22 @@ export class CustomerSubscriptionService {
         },
       });
 
-      let firstPaymentResult = null;
-
-      if (!plan.trialPeriodDays) {
-        firstPaymentResult = await this.processSubscriptionPayment(
-          subscription.id,
-          merchantUserId,
-          invoice.id,
-          paymentIntent.id,
-          environment,
-          paymentMethod,
-          paymentDetails,
-        );
-      }
+      Logger.info("Subscription checkout prepared", {
+        subscriptionId: subscription.id,
+        invoiceId: invoice.id,
+        paymentIntentId: paymentIntent.id,
+        planId: plan.id,
+        amount: Number(plan.amount),
+        environment,
+      });
 
       return {
         subscription,
         invoice,
         paymentIntent,
-        requiresPayment: !plan.trialPeriodDays,
-        firstPaymentResult,
+        requiresPayment: true,
+        trial: false,
+        trialEndDate: null,
       };
     });
   }
@@ -233,7 +308,10 @@ export class CustomerSubscriptionService {
       lineItems?: any[];
     },
   ) {
-    const invoiceNumber = `INV-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+    const invoiceNumber = `INV-${Date.now()}-${Math.random()
+      .toString(36)
+      .substring(2, 8)
+      .toUpperCase()}`;
 
     return db.subscriptionInvoice.create({
       data: {
@@ -246,79 +324,19 @@ export class CustomerSubscriptionService {
         periodEnd: input.periodEnd,
         dueDate: input.dueDate,
         status: InvoiceStatus.PENDING,
-        metadata: { lineItems: input.lineItems || [] },
+        metadata: {
+          lineItems: input.lineItems || [],
+        },
       },
     });
   }
 
-  /** Customer-present charge — used only for the very first payment on a
-   *  subscription, where paymentDetails comes fresh from the checkout form. */
-  async processSubscriptionPayment(
-    subscriptionId: string,
-    merchantUserId: string,
-    invoiceId: string,
-    paymentIntentId: string,
-    environment: Environment,
-    paymentMethod: PaymentMethod,
-    paymentDetails: {
-      cardToken?: string;
-      cardLast4?: string;
-      cardBrand?: string;
-      stripePaymentMethodId?: string;
-    },
-  ) {
-    const pathEnvironment = environment === "LIVE" ? "live" : "test";
-
-    try {
-      const result = await this.paymentService.processPayment(
-        {
-          paymentIntentId,
-          paymentMethod,
-          cardToken: paymentDetails.cardToken,
-          cardLast4: paymentDetails.cardLast4,
-          cardBrand: paymentDetails.cardBrand,
-          stripePaymentMethodId: paymentDetails.stripePaymentMethodId,
-        },
-        pathEnvironment,
-      );
-
-      if (result.status === "SUCCEEDED") {
-        await this.markInvoicePaid(merchantUserId, invoiceId, paymentIntentId);
-        await this.updateSubscriptionAfterPayment(
-          merchantUserId,
-          subscriptionId,
-          true,
-        );
-      } else if (result.status !== "requires_action") {
-        await this.handlePaymentFailure(
-          merchantUserId,
-          subscriptionId,
-          invoiceId,
-          result.failureReason || "Payment failed",
-        );
-      }
-      // "requires_action" (3DS pending) is left as-is — the customer needs
-      // to complete the challenge, then Stripe's webhook finalizes it and
-      // handlePaymentIntentFinalized() below picks up the rest.
-
-      return result;
-    } catch (error: any) {
-      await this.handlePaymentFailure(
-        merchantUserId,
-        subscriptionId,
-        invoiceId,
-        error.message,
-      );
-      throw error;
-    }
-  }
-
-  /** Unattended charge — used for scheduled renewals and retries, against
-   *  the stripePaymentMethodId captured at subscribe time. */
   private async processSavedPaymentMethod(
     subscription: {
       id: string;
-      plan: { name: string };
+      plan: {
+        name: string;
+      };
       stripePaymentMethodId: string | null;
     },
     merchantUserId: string,
@@ -335,6 +353,7 @@ export class CustomerSubscriptionService {
             "No saved payment method on file for this subscription",
           );
         }
+
         result = await this.paymentService.processPayment(
           {
             paymentIntentId,
@@ -346,13 +365,17 @@ export class CustomerSubscriptionService {
         );
       } else {
         result = await this.paymentService.processPayment(
-          { paymentIntentId, paymentMethod: PaymentMethod.CARD },
+          {
+            paymentIntentId,
+            paymentMethod: PaymentMethod.CARD,
+          },
           "test",
         );
       }
 
       if (result.status === "SUCCEEDED") {
         await this.markInvoicePaid(merchantUserId, invoiceId, paymentIntentId);
+
         await this.updateSubscriptionAfterPayment(
           merchantUserId,
           subscription.id,
@@ -382,11 +405,13 @@ export class CustomerSubscriptionService {
         invoiceId,
         error.message,
       );
+
       Logger.error("Failed to charge saved payment method", {
         subscriptionId: subscription.id,
         invoiceId,
         error: error.message,
       });
+
       return null;
     }
   }
@@ -397,8 +422,10 @@ export class CustomerSubscriptionService {
     paymentIntentId: string,
   ) {
     return this.shardRouter.executeScoped(merchantUserId, async (db) => {
-      await db.subscriptionInvoice.update({
-        where: { id: invoiceId },
+      return db.subscriptionInvoice.update({
+        where: {
+          id: invoiceId,
+        },
         data: {
           status: InvoiceStatus.PAID,
           paidAt: new Date(),
@@ -416,7 +443,9 @@ export class CustomerSubscriptionService {
   ) {
     return this.shardRouter.executeScoped(merchantUserId, async (db) => {
       const subscription = await db.customerSubscription.findUnique({
-        where: { id: subscriptionId },
+        where: {
+          id: subscriptionId,
+        },
       });
       if (!subscription) throw new Error("Subscription not found");
 
@@ -424,11 +453,12 @@ export class CustomerSubscriptionService {
       const exhausted = newFailedCount >= subscription.maxRetries;
 
       await db.customerSubscription.update({
-        where: { id: subscriptionId },
+        where: {
+          id: subscriptionId,
+        },
+
         data: {
           failedPaymentCount: newFailedCount,
-          // PAST_DUE on the first failure (not ACTIVE — a subscription with
-          // a failed charge isn't healthy), CANCELLED once retries run out.
           status: exhausted
             ? SubscriptionStatus.CANCELLED
             : SubscriptionStatus.PAST_DUE,
@@ -441,10 +471,15 @@ export class CustomerSubscriptionService {
       });
 
       await db.subscriptionInvoice.update({
-        where: { id: invoiceId },
+        where: {
+          id: invoiceId,
+        },
         data: {
           status: InvoiceStatus.FAILED,
-          metadata: { failureReason: reason, failureCount: newFailedCount },
+          metadata: {
+            failureReason: reason,
+            failureCount: newFailedCount,
+          },
         },
       });
     });
@@ -457,35 +492,32 @@ export class CustomerSubscriptionService {
   ) {
     return this.shardRouter.executeScoped(merchantUserId, async (db) => {
       const subscription = await db.customerSubscription.findUnique({
-        where: { id: subscriptionId },
+        where: {
+          id: subscriptionId,
+        },
       });
       if (!subscription) throw new Error("Subscription not found");
+      if (!success) return;
 
-      if (success) {
-        const nextBillingDate = this.calculateNextBillingDate(
-          subscription.nextBillingDate,
-          subscription.interval,
-        );
-        await db.customerSubscription.update({
-          where: { id: subscriptionId },
-          data: {
-            status: SubscriptionStatus.ACTIVE,
-            failedPaymentCount: 0,
-            nextBillingDate,
-            nextRetryAt: null,
-          },
-        });
-      }
+      const nextBillingDate = this.calculateNextBillingDate(
+        subscription.nextBillingDate,
+        subscription.interval,
+      );
+
+      await db.customerSubscription.update({
+        where: {
+          id: subscriptionId,
+        },
+        data: {
+          status: SubscriptionStatus.ACTIVE,
+          failedPaymentCount: 0,
+          nextBillingDate,
+          nextRetryAt: null,
+        },
+      });
     });
   }
 
-  // ================= ASYNC 3DS FINALIZATION (Kafka consumer entry point) =================
-  /**
-   *  Idempotent by design: the invoice is looked up by paymentIntentId
-   *  (unique on SubscriptionInvoice) and only touched while it's still
-   *  PENDING. A duplicate Kafka delivery, or a race with some other path
-   *  that already resolved this invoice, is a safe no-op — it will NOT
-   *  double-advance nextBillingDate or double-count a failure. */
   async handlePaymentIntentFinalized(event: {
     paymentIntentId: string;
     subscriptionId: string | null;
@@ -498,7 +530,7 @@ export class CustomerSubscriptionService {
     const invoice = await this.shardRouter.executeScoped(
       event.merchantUserId,
       async (db) => {
-        return db.subscriptionInvoice.findUnique({
+        return db.subscriptionInvoice.findFirst({
           where: {
             paymentIntentId: event.paymentIntentId,
             merchantId: event.merchantId,
@@ -518,7 +550,10 @@ export class CustomerSubscriptionService {
     if (invoice.status !== InvoiceStatus.PENDING) {
       Logger.info(
         "payment.intent.finalized already applied — skipping duplicate delivery",
-        { invoiceId: invoice.id, paymentIntentId: event.paymentIntentId },
+        {
+          invoiceId: invoice.id,
+          paymentIntentId: event.paymentIntentId,
+        },
       );
       return;
     }
@@ -554,7 +589,6 @@ export class CustomerSubscriptionService {
     );
   }
 
-  // ================= SCHEDULER =================
   async processDueSubscriptions(): Promise<void> {
     const now = new Date();
 
@@ -563,13 +597,21 @@ export class CustomerSubscriptionService {
         return db.customerSubscription.findMany({
           where: {
             status: {
-              in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE],
+              in: [
+                SubscriptionStatus.TRIALING,
+                SubscriptionStatus.ACTIVE,
+                SubscriptionStatus.PAST_DUE,
+              ],
             },
-            nextBillingDate: { lte: now },
+            nextBillingDate: {
+              lte: now,
+            },
             cancelAtPeriodEnd: false,
             endedAt: null,
           },
-          include: { plan: true },
+          include: {
+            plan: true,
+          },
         });
       })) ?? [];
 
@@ -582,8 +624,9 @@ export class CustomerSubscriptionService {
         const merchantUserId = await this.resolveMerchantUserId(
           subscription.merchantId,
         );
+
         const pathEnvironment =
-          subscription.environment === "LIVE" ? "live" : "test";
+          subscription.environment === Environment.LIVE ? "live" : "test";
 
         const existingInvoice = await this.shardRouter.executeScoped(
           merchantUserId,
@@ -598,25 +641,34 @@ export class CustomerSubscriptionService {
           },
         );
 
-        if (existingInvoice) continue; // already generated this cycle
+        if (existingInvoice) continue;
+
+        const isTrialEnding =
+          subscription.status === SubscriptionStatus.TRIALING &&
+          subscription.trialEndDate !== null &&
+          subscription.nextBillingDate >= subscription.trialEndDate;
 
         await this.shardRouter.executeScoped(merchantUserId, async (db) => {
+          const periodStart = subscription.nextBillingDate;
+          const periodEnd = this.calculateNextBillingDate(
+            periodStart,
+            subscription.interval,
+          );
+
           const invoice = await this.createInvoice(db, {
             merchantId: subscription.merchantId,
             subscriptionId: subscription.id,
             amount: Number(subscription.amount),
             currency: subscription.currency,
-            periodStart: subscription.nextBillingDate,
-            periodEnd: this.calculateNextBillingDate(
-              subscription.nextBillingDate,
-              subscription.interval,
-            ),
+            periodStart,
+            periodEnd,
             dueDate: now,
             lineItems: [
               {
                 description: `${subscription.plan.name} — ${subscription.interval.toLowerCase()} charge`,
                 amount: Number(subscription.amount),
                 quantity: 1,
+                isTrialEnding,
               },
             ],
           });
@@ -634,15 +686,32 @@ export class CustomerSubscriptionService {
                 invoiceId: invoice.id,
                 planName: subscription.plan.name,
                 isRecurring: true,
+                isTrialEnding,
               },
             },
-            subscription.environment, // never hardcoded "LIVE"
+
+            subscription.environment,
           );
 
           await db.subscriptionInvoice.update({
-            where: { id: invoice.id },
-            data: { paymentIntentId: paymentIntent.id },
+            where: {
+              id: invoice.id,
+            },
+            data: {
+              paymentIntentId: paymentIntent.id,
+            },
           });
+
+          if (isTrialEnding) {
+            await db.customerSubscription.update({
+              where: {
+                id: subscription.id,
+              },
+              data: {
+                status: SubscriptionStatus.INCOMPLETE,
+              },
+            });
+          }
 
           await this.processSavedPaymentMethod(
             subscription,
@@ -669,14 +738,23 @@ export class CustomerSubscriptionService {
         return db.customerSubscription.findMany({
           where: {
             status: SubscriptionStatus.PAST_DUE,
-            nextRetryAt: { lte: now },
-            failedPaymentCount: { lt: 3 },
+            nextRetryAt: {
+              lte: now,
+            },
+            failedPaymentCount: {
+              lt: 3,
+            },
           },
           include: {
             plan: true,
             invoices: {
-              where: { status: InvoiceStatus.FAILED },
-              orderBy: { createdAt: "desc" },
+              where: {
+                status: InvoiceStatus.FAILED,
+              },
+
+              orderBy: {
+                createdAt: "desc",
+              },
               take: 1,
             },
           },
@@ -685,14 +763,16 @@ export class CustomerSubscriptionService {
 
     for (const subscription of retrySubscriptions) {
       const failedInvoice = subscription.invoices[0];
+
       if (!failedInvoice) continue;
 
       try {
         const merchantUserId = await this.resolveMerchantUserId(
           subscription.merchantId,
         );
+
         const pathEnvironment =
-          subscription.environment === "LIVE" ? "live" : "test";
+          subscription.environment === Environment.LIVE ? "live" : "test";
 
         const paymentIntent = await this.paymentService.createPaymentIntent(
           {
@@ -712,12 +792,11 @@ export class CustomerSubscriptionService {
           subscription.environment,
         );
 
-        // Re-link the failed invoice to the new attempt and reopen it —
-        // the previous version created a new payment intent but never
-        // updated the invoice, so it stayed pointed at the dead one.
         await this.shardRouter.executeScoped(merchantUserId, async (db) => {
           await db.subscriptionInvoice.update({
-            where: { id: failedInvoice.id },
+            where: {
+              id: failedInvoice.id,
+            },
             data: {
               paymentIntentId: paymentIntent.id,
               status: InvoiceStatus.PENDING,
@@ -746,16 +825,20 @@ export class CustomerSubscriptionService {
     interval: BillingInterval,
   ): Date {
     const date = new Date(fromDate);
+
     switch (interval) {
       case BillingInterval.DAILY:
         date.setDate(date.getDate() + 1);
         break;
+
       case BillingInterval.WEEKLY:
         date.setDate(date.getDate() + 7);
         break;
+
       case BillingInterval.MONTHLY:
         date.setMonth(date.getMonth() + 1);
         break;
+
       case BillingInterval.YEARLY:
         date.setFullYear(date.getFullYear() + 1);
         break;
@@ -763,7 +846,6 @@ export class CustomerSubscriptionService {
     return date;
   }
 
-  // ================= LIFECYCLE =================
   async cancelSubscription(
     subscriptionId: string,
     merchantId: string,
@@ -771,29 +853,47 @@ export class CustomerSubscriptionService {
     cancelAtPeriodEnd: boolean = true,
   ) {
     const merchantUserId = await this.resolveMerchantUserId(merchantId);
+
     return this.shardRouter.executeScoped(merchantUserId, async (db) => {
       const subscription = await db.customerSubscription.findFirst({
-        where: { id: subscriptionId, merchantId, environment },
+        where: {
+          id: subscriptionId,
+          merchantId,
+          environment,
+        },
       });
+
       if (!subscription) throw new Error("Subscription not found");
 
       if (cancelAtPeriodEnd) {
         await db.customerSubscription.update({
-          where: { id: subscriptionId },
-          data: { cancelAtPeriodEnd: true },
+          where: {
+            id: subscriptionId,
+          },
+          data: {
+            cancelAtPeriodEnd: true,
+          },
         });
-        return { message: "Subscription will cancel at period end" };
+
+        return {
+          message: "Subscription will cancel at period end",
+        };
       }
 
       await db.customerSubscription.update({
-        where: { id: subscriptionId },
+        where: {
+          id: subscriptionId,
+        },
         data: {
           status: SubscriptionStatus.CANCELLED,
           canceledAt: new Date(),
           endedAt: new Date(),
         },
       });
-      return { message: "Subscription cancelled immediately" };
+
+      return {
+        message: "Subscription cancelled immediately",
+      };
     });
   }
 
@@ -805,17 +905,24 @@ export class CustomerSubscriptionService {
     resumeAt?: Date,
   ) {
     const merchantUserId = await this.resolveMerchantUserId(merchantId);
+
     return this.shardRouter.executeScoped(merchantUserId, async (db) => {
       const subscription = await db.customerSubscription.findFirst({
-        where: { id: subscriptionId, merchantId, environment },
+        where: {
+          id: subscriptionId,
+          merchantId,
+          environment,
+        },
       });
+
       if (!subscription) throw new Error("Subscription not found");
-      if (subscription.status !== SubscriptionStatus.ACTIVE) {
+      if (subscription.status !== SubscriptionStatus.ACTIVE)
         throw new Error("Cannot pause subscription in current status");
-      }
 
       await db.customerSubscription.update({
-        where: { id: subscriptionId },
+        where: {
+          id: subscriptionId,
+        },
         data: {
           status: SubscriptionStatus.PAUSED,
           pausedAt: new Date(),
@@ -823,7 +930,10 @@ export class CustomerSubscriptionService {
           pauseResumesAt: resumeAt,
         },
       });
-      return { message: "Subscription paused" };
+
+      return {
+        message: "Subscription paused",
+      };
     });
   }
 
@@ -833,14 +943,19 @@ export class CustomerSubscriptionService {
     environment: Environment,
   ) {
     const merchantUserId = await this.resolveMerchantUserId(merchantId);
+
     return this.shardRouter.executeScoped(merchantUserId, async (db) => {
       const subscription = await db.customerSubscription.findFirst({
-        where: { id: subscriptionId, merchantId, environment },
+        where: {
+          id: subscriptionId,
+          merchantId,
+          environment,
+        },
       });
+
       if (!subscription) throw new Error("Subscription not found");
-      if (subscription.status !== SubscriptionStatus.PAUSED) {
+      if (subscription.status !== SubscriptionStatus.PAUSED)
         throw new Error("Cannot resume subscription in current status");
-      }
 
       const nextBillingDate = this.calculateNextBillingDate(
         new Date(),
@@ -848,7 +963,9 @@ export class CustomerSubscriptionService {
       );
 
       await db.customerSubscription.update({
-        where: { id: subscriptionId },
+        where: {
+          id: subscriptionId,
+        },
         data: {
           status: SubscriptionStatus.ACTIVE,
           nextBillingDate,
@@ -857,7 +974,10 @@ export class CustomerSubscriptionService {
           pauseResumesAt: null,
         },
       });
-      return { message: "Subscription resumed" };
+
+      return {
+        message: "Subscription resumed",
+      };
     });
   }
 

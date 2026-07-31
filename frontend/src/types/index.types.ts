@@ -311,46 +311,160 @@ export interface SavingsDashboardProps {
   timeRange?: number;
 }
 
-export type SubscriptionPlanStatus = "ACTIVE" | "INACTIVE";
+export type SubscriptionPlanStatus = "ACTIVE" | "INACTIVE" | "ARCHIVED";
 
 export type BillingInterval = "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+
+export type PaymentMethod = "CARD" | "BANK_TRANSFER" | "BANK_ACCOUNT";
 
 export type SubscriptionPlan = {
   id: string;
   merchantId: string;
+
   name: string;
   description?: string | null;
-  amount: number | string;
+
+  amount: number;
   currency: string;
+
   interval: BillingInterval;
+
   trialPeriodDays?: number | null;
-  setupFee?: number | string | null;
+
+  setupFee?: number;
+
   features: string[];
-  metadata?: Record<string, any>;
+
+  metadata?: Record<string, any> | null;
+
   status: SubscriptionPlanStatus;
+
+  environment?: Environment;
+
   createdAt: string;
   updatedAt: string;
+
   _count?: {
     subscriptions: number;
   };
 };
 
+export type CustomerSubscriptionStatus =
+  | "TRIALING"
+  | "INCOMPLETE"
+  | "ACTIVE"
+  | "PAUSED"
+  | "PAST_DUE"
+  | "CANCELLED";
+
 export type CustomerSubscription = {
   id: string;
   planId: string;
   merchantId: string;
+  paymentActorId?: string | null;
   customerRef?: string | null;
   amount: number | string;
   currency: string;
   interval: BillingInterval;
-  environment: "TEST" | "LIVE";
-  status: "TRIALING" | "INCOMPLETE" | "ACTIVE" | "PAUSED" | "CANCELLED";
+  environment: Environment;
+  status: CustomerSubscriptionStatus;
+  billingAnchor?: string | null;
   nextBillingDate: string;
   trialStartDate?: string | null;
   trialEndDate?: string | null;
   cancelAtPeriodEnd: boolean;
   canceledAt?: string | null;
+  endedAt?: string | null;
   pausedAt?: string | null;
   pausedReason?: string | null;
   pauseResumesAt?: string | null;
+  failedPaymentCount?: number;
+  maxRetries?: number;
+  nextRetryAt?: string | null;
+  lastRetryAt?: string | null;
+};
+
+export type SubscriptionInvoiceStatus =
+  | "PENDING"
+  | "PAID"
+  | "FAILED"
+  | "VOID"
+  | "CANCELLED";
+
+export type SubscriptionInvoice = {
+  id: string;
+  merchantId: string;
+  subscriptionId: string;
+  invoiceNumber: string;
+  amount: number | string;
+  currency: string;
+  periodStart: string;
+  periodEnd: string;
+  dueDate: string;
+  status: SubscriptionInvoiceStatus;
+  paidAt?: string | null;
+  paymentIntentId?: string | null;
+  metadata?: Record<string, any> | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SubscriptionPaymentIntent = {
+  id: string;
+  merchantId: string;
+  amount: number | string;
+  currency: string;
+  status: string;
+  paymentType: string;
+  subscriptionId?: string | null;
+  isInitialSubscriptionPayment?: boolean;
+  metadata?: Record<string, any> | null;
+  clientSecret?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type PrepareSubscriptionResponse = {
+  subscription: CustomerSubscription;
+  invoice: SubscriptionInvoice;
+  paymentIntent: SubscriptionPaymentIntent | null;
+  requiresPayment: boolean;
+  trial: boolean;
+  trialEndDate: string | null;
+};
+
+export type CreateSubscriptionPlanData = {
+  name: string;
+  description?: string;
+  amount: number;
+  currency: string;
+  interval: BillingInterval;
+  trialPeriodDays?: number;
+  setupFee?: number;
+  features?: string[];
+  metadata?: Record<string, any>;
+};
+
+export type UpdateSubscriptionPlanData = {
+  name?: string;
+  description?: string;
+  amount?: number;
+  interval?: BillingInterval;
+  trialPeriodDays?: number;
+  status?: SubscriptionPlanStatus;
+  features?: string[];
+};
+
+export type PrepareSubscriptionData = {
+  paymentMethod: PaymentMethod;
+  paymentDetails: {
+    cardToken?: string;
+    cardLast4?: string;
+    cardBrand?: string;
+    bankAccountHash?: string;
+    stripePaymentMethodId?: string;
+  };
+  ipAddress?: string;
+  userAgent?: string;
+  deviceFingerprint?: string;
 };

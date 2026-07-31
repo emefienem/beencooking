@@ -18,6 +18,12 @@ class SubscriptionPlanService {
         return merchantUserId;
     }
     async createPlan(input) {
+        if (input.amount < 0)
+            throw new Error("Plan amount cannot be negative");
+        if (input.setupFee !== undefined && input.setupFee < 0)
+            throw new Error("Setup fee cannot be negative");
+        if (input.trialPeriodDays !== undefined && input.trialPeriodDays < 0)
+            throw new Error("Trial period cannot be negative");
         const merchantUserId = await this.resolveMerchantUserId(input.merchantId);
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const plan = await db.subscriptionPlan.create({
@@ -29,7 +35,7 @@ class SubscriptionPlanService {
                     currency: input.currency,
                     interval: input.interval,
                     trialPeriodDays: input.trialPeriodDays,
-                    setupFee: input.setupFee ? new library_1.Decimal(input.setupFee) : null,
+                    setupFee: input.setupFee !== undefined ? new library_1.Decimal(input.setupFee) : null,
                     features: input.features || [],
                     metadata: input.metadata || {},
                     status: prisma_1.SubscriptionPlanStatus.ACTIVE,
@@ -41,6 +47,7 @@ class SubscriptionPlanService {
                 merchantId: input.merchantId,
                 amount: input.amount,
                 interval: input.interval,
+                environment: input.environment,
             });
             return plan;
         });
@@ -55,27 +62,88 @@ class SubscriptionPlanService {
                     status: includeInactive ? undefined : prisma_1.SubscriptionPlanStatus.ACTIVE,
                 },
                 include: {
-                    _count: { select: { subscriptions: true } },
+                    _count: {
+                        select: {
+                            subscriptions: true,
+                        },
+                    },
+                },
+                orderBy: {
+                    createdAt: "desc",
                 },
             });
         });
     }
+    async getPlan(planId, environment) {
+        const planLocator = await this.shardRouter.executeGlobal(async (db) => {
+            return db.subscriptionPlan.findUnique({
+                where: {
+                    id: planId,
+                },
+                select: {
+                    merchantId: true,
+                    environment: true,
+                    merchant: {
+                        select: {
+                            userId: true,
+                        },
+                    },
+                },
+            });
+        });
+        if (!planLocator)
+            throw new Error("Subscription plan not found");
+        if (planLocator.environment !== environment)
+            throw new Error("Subscription plan not found");
+        const merchantUserId = planLocator.merchant.userId;
+        return this.shardRouter.executeScoped(merchantUserId, async (db) => {
+            const plan = await db.subscriptionPlan.findFirst({
+                where: {
+                    id: planId,
+                    merchantId: planLocator.merchantId,
+                    environment,
+                    status: prisma_1.SubscriptionPlanStatus.ACTIVE,
+                },
+            });
+            if (!plan)
+                throw new Error("Subscription plan not found");
+            return plan;
+        });
+    }
     async updatePlan(planId, merchantId, environment, input) {
+        if (input.amount !== undefined && input.amount < 0) {
+            throw new Error("Plan amount cannot be negative");
+        }
+        if (input.setupFee !== undefined && input.setupFee < 0) {
+            throw new Error("Setup fee cannot be negative");
+        }
+        if (input.trialPeriodDays !== undefined && input.trialPeriodDays < 0) {
+            throw new Error("Trial period cannot be negative");
+        }
         const merchantUserId = await this.resolveMerchantUserId(merchantId);
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
             const plan = await db.subscriptionPlan.findFirst({
-                where: { id: planId, merchantId, environment },
+                where: {
+                    id: planId,
+                    merchantId,
+                    environment,
+                },
             });
             if (!plan)
                 throw new Error("Plan not found");
             return db.subscriptionPlan.update({
-                where: { id: planId },
+                where: {
+                    id: planId,
+                },
                 data: {
                     name: input.name,
                     description: input.description,
                     amount: input.amount !== undefined ? new library_1.Decimal(input.amount) : undefined,
                     interval: input.interval,
                     trialPeriodDays: input.trialPeriodDays,
+                    setupFee: input.setupFee !== undefined
+                        ? new library_1.Decimal(input.setupFee)
+                        : undefined,
                     status: input.status,
                     features: input.features,
                 },
