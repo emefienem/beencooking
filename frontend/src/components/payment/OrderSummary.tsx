@@ -1,6 +1,5 @@
 import { Lock } from "lucide-react";
 import type { PaymentIntent } from "@/types/index.types";
-import { formatMoney } from "@/utils/helper";
 import CountdownTimer from "../../components/CountdownTimer";
 
 interface OrderSummaryProps {
