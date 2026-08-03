@@ -144,13 +144,13 @@ enum MerchantTier {
   RESTRICTED
 }
 
-
 enum RiskLevel {
   LOW
   MEDIUM
   HIGH
   BLOCKED
 }
+
 enum RiskPhase {
   INTENT
   TRANSACTION
@@ -192,6 +192,69 @@ enum SubscriptionPlanStatus {
   ACTIVE
   INACTIVE
   ARCHIVED
+}
+
+enum PaymentEventType {
+  INTENT_CREATED
+  INTENT_CONFIRMED
+  RISK_STARTED
+  RISK_COMPLETED
+  PROVIDER_REQUEST
+  PROVIDER_RESPONSE
+  PAYMENT_SUCCEEDED
+  PAYMENT_FAILED
+  WEBHOOK_RECEIVED      // inbound: Stripe -> EBINUM
+  WEBHOOK_PROCESSED     // inbound: Stripe -> EBINUM
+  REFUND_CREATED                       
+  REFUND_SUCCEEDED                           
+  REFUND_FAILED         
+  DISPUTE_OPENED
+  DISPUTE_RESOLVED
+  // (distinct from WEBHOOK_RECEIVED/PROCESSED, which are inbound from Stripe)
+  MERCHANT_WEBHOOK_QUEUED
+  MERCHANT_WEBHOOK_DELIVERED
+  MERCHANT_WEBHOOK_FAILED
+  BALANCE_UPDATED
+}
+
+enum PaymentEventSource {
+  API
+  RISK_ENGINE
+  GATEWAY
+  WEBHOOK
+  SYSTEM
+}
+
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+  RETRYING
+}
+
+enum EmailCategory {
+  TRANSACTIONAL   
+  SECURITY        
+  ACCOUNT         
+}
+
+enum EmailRecipientType {
+  MERCHANT
+  CUSTOMER
+  ADMIN
+}
+
+
+enum RevenueLedgerEntryType {
+  PAYMENT_FEE
+  ADJUSTMENT
+}
+
+enum RevenueLedgerStatus {
+  PENDING
+  POSTED
+  REVERSED
 }
 
 model EarlyAccessRequest {
@@ -934,6 +997,38 @@ model Transaction {
   @@map("transactions")
 }
 
+model PaymentEvent {
+  id                String   @id @default(cuid())
+
+  paymentIntentId   String?  @map("payment_intent_id")
+  transactionId     String?  @map("transaction_id")
+  merchantId        String   @map("merchant_id")
+
+  correlationId     String?  @map("correlation_id")
+  requestId         String?  @map("request_id")
+
+  type              PaymentEventType
+  source            PaymentEventSource
+
+  status            String?
+  message           String?
+
+  provider          String?
+  providerRequestId String?  @map("provider_request_id")
+  providerEventId   String?  @map("provider_event_id")
+
+  metadata          Json?    @db.JsonB
+
+  occurredAt        DateTime @map("occurred_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([paymentIntentId, occurredAt])
+  @@index([transactionId, occurredAt])
+  @@index([correlationId, occurredAt])
+  @@index([merchantId, occurredAt])
+  @@map("payment_events")
+}
+
 model MpesaPaymentContext {
   id                String   @id @default(uuid())
   checkoutRequestId String   @unique
@@ -955,7 +1050,6 @@ model MpesaPaymentContext {
   @@unique([checkoutRequestId, merchantId])
   @@index([paymentActorId])
 }
-
 
 // ==================== REFUNDS ====================
 
@@ -1014,7 +1108,7 @@ model RiskScore {
   paymentIntentId String   @unique @map("payment_intent_id")
   paymentActorId   String?  @map("payment_actor_id")
   
-    phase           RiskPhase // INTENT | TRANSACTION | REFUND
+  phase           RiskPhase // INTENT | TRANSACTION | REFUND
   context         Json?  
   score           Int      
   level           RiskLevel
@@ -1201,6 +1295,38 @@ model SystemSetting {
   @@map("system_settings")
 }
 
+model EmailLog {
+  id                String   @id @default(cuid())
+  recipientEmail    String   @map("recipient_email")
+  recipientType     EmailRecipientType @map("recipient_type")
+  merchantId        String?  @map("merchant_id")
+  userId            String?  @map("user_id") 
+  template          String   
+  category          EmailCategory
+  subject           String
+  status            EmailStatus @default(PENDING)
+  attempts          Int      @default(0)
+  maxAttempts       Int      @default(3) @map("max_attempts")
+  providerMessageId String?  @map("provider_message_id")
+  errorMessage      String?  @map("error_message")
+  lastAttemptAt     DateTime? @map("last_attempt_at")
+  nextRetryAt       DateTime? @map("next_retry_at")
+  sentAt            DateTime? @map("sent_at")
+  htmlContent String? @db.Text
+  textContent String? @db.Text
+  
+  idempotencyKey    String   @unique @map("idempotency_key")
+  metadata          Json?    @db.JsonB
+
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([merchantId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, nextRetryAt])
+  @@index([recipientEmail])
+  @@map("email_logs")
+}
+
 model ApiMetric {
   id                String   @id @default(cuid())
   errorRate5xx      Float    @default(0)
@@ -1240,4 +1366,37 @@ model AuditLog {
   @@index([merchantId, environment, createdAt])
 @@index([userId, environment, createdAt])
   @@map("audit_logs")
+}
+
+model RevenueLedgerEntry {
+  id              String   @id @default(cuid())
+
+  merchantId      String   @map("merchant_id")
+  transactionId   String   @map("transaction_id")
+  paymentIntentId String?  @map("payment_intent_id")
+
+  environment     Environment
+  currency        Currency
+
+  grossAmount     Decimal  @map("gross_amount") @db.Decimal(18, 2)
+  feeAmount       Decimal  @map("fee_amount") @db.Decimal(18, 2)
+  netAmount       Decimal  @map("net_amount") @db.Decimal(18, 2)
+
+  entryType       RevenueLedgerEntryType @map("entry_type")
+  status          RevenueLedgerStatus    @default(POSTED)
+
+  // e.g. `payment-fee:${transactionId}` or `refund-reversal:${refundId}`
+  // guarantees the same finalization can never double-post revenue
+  idempotencyKey  String   @unique @map("idempotency_key")
+
+  createdAt       DateTime @default(now()) @map("created_at")
+  finalizedAt     DateTime? @map("finalized_at")
+
+  metadata        Json?    @db.JsonB
+
+  @@index([merchantId, createdAt])
+  @@index([transactionId])
+  @@index([paymentIntentId])
+  @@index([environment, createdAt])
+  @@map("revenue_ledger_entries")
 }

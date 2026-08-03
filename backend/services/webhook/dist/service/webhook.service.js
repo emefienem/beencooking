@@ -1,26 +1,45 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WebhookService = void 0;
-// backend/shared/src/domain/webhook/webhook.service.ts
+// backend/services/webhook/src/service/webhook.service.ts
 const logger_1 = require("@shared/logger/logger");
 const encryption_service_1 = require("@shared/utils/encryption.service");
 const webhook_signer_1 = require("./webhook.signer");
 const prisma_1 = require("@shared/generated/prisma");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
+const payment_event_service_1 = require("@shared/domain/payments/payment.event.service");
 class WebhookService {
     constructor(shardRouter, redis) {
         this.shardRouter = shardRouter;
         this.redis = redis;
+        // static initialize(shardRouter: ShardRouter, redis?: RedisClient) {
+        //   this.shardRouter = shardRouter;
+        //   if (redis) {
+        //     this.redis = redis;
+        //   }
+        //   Logger.info("WebhookService initialized with ShardRouter");
+        // }
+        this.MAX_ATTEMPTS = 5;
+        this.RETRY_DELAYS = [
+            1 * 60 * 1000, // 1 MIN
+            5 * 60 * 1000, // 5 MIN
+            15 * 60 * 1000, // 15 MIN
+            60 * 60 * 1000, // 1 HR
+            24 * 60 * 60 * 1000, // 24 HRS
+        ];
+        this.EVENTS = {
+            PAYMENT_INTENT_CREATED: "payment.intent.created",
+            PAYMENT_SUCCEEDED: "payment.succeeded",
+            PAYMENT_FAILED: "payment.failed",
+            PAYMENT_CANCELLED: "payment.cancelled",
+            DISPUTED_OPEN: "dispute.opened",
+            DISPUTED_WON: "dispute.won",
+            DISPUTED_LOST: "dispute.lost",
+            REFUND_CREATED: "payment.refunded",
+        };
+        this.eventService = new payment_event_service_1.PaymentEventService(shardRouter);
     }
-    static initialize(shardRouter, redis) {
-        this.shardRouter = shardRouter;
-        if (redis) {
-            this.redis = redis;
-            system_flag_guard_1.SystemFlagGuard.initialize(redis);
-        }
-        logger_1.Logger.info("WebhookService initialized with ShardRouter");
-    }
-    static async sendWebhook(event, environment) {
+    async sendWebhook(event, environment) {
         try {
             if (this.redis) {
                 const webhooksEnabled = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
@@ -120,6 +139,16 @@ class WebhookService {
                 environment,
                 event: event.event,
             });
+            this.eventService
+                .record(merchant.userId, {
+                transactionId: event.transactionId,
+                merchantId: event.merchantId,
+                type: prisma_1.PaymentEventType.MERCHANT_WEBHOOK_QUEUED,
+                source: prisma_1.PaymentEventSource.SYSTEM,
+                status: event.event,
+                metadata: { webhookId: webhook.id },
+            })
+                .catch(() => { });
             // send immediately
             await this.deliverWebhook(webhook.id, merchant.userId);
         }
@@ -132,9 +161,9 @@ class WebhookService {
             });
         }
     }
-    static async deliverWebhook(webhookId, userId) {
+    async deliverWebhook(webhookId, userId) {
         if (this.redis) {
-            const webhooksEnabled = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
+            const webhooksEnabled = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
             if (!webhooksEnabled) {
                 logger_1.Logger.info("Webhook delivery skipped: Webhooks disabled", {
                     webhookId,
@@ -239,6 +268,20 @@ class WebhookService {
                     attempts: webhook.attempts + 1,
                     environment: webhook.environment,
                 });
+                this.eventService
+                    .record(userId, {
+                    transactionId: webhook.transactionId ?? undefined,
+                    merchantId: webhook.merchantId,
+                    type: prisma_1.PaymentEventType.MERCHANT_WEBHOOK_DELIVERED,
+                    source: prisma_1.PaymentEventSource.SYSTEM,
+                    status: String(response.status),
+                    metadata: {
+                        webhookId,
+                        event: webhook.event,
+                        attempts: webhook.attempts + 1,
+                    },
+                })
+                    .catch(() => { });
             }
             else {
                 throw new Error(`HTTP ${response.status}: ${responseBody}`);
@@ -275,11 +318,28 @@ class WebhookService {
                 nextRetryAt: updateData.nextRetryAt,
                 error: errMsg,
             });
+            if (!shouldRetry) {
+                this.eventService
+                    .record(userId, {
+                    transactionId: webhook.transactionId ?? undefined,
+                    merchantId: webhook.merchantId,
+                    type: prisma_1.PaymentEventType.MERCHANT_WEBHOOK_FAILED,
+                    source: prisma_1.PaymentEventSource.SYSTEM,
+                    status: "FAILED",
+                    metadata: {
+                        webhookId,
+                        event: webhook.event,
+                        attempts: newAttempts,
+                        error: errMsg,
+                    },
+                })
+                    .catch(() => { });
+            }
         }
     }
-    static async processRetries() {
+    async processRetries() {
         if (this.redis) {
-            const webhooksEnabled = await system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
+            const webhooksEnabled = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
             if (!webhooksEnabled) {
                 logger_1.Logger.info("Webhook retry processing skipped: Webhooks disabled");
                 return;
@@ -350,7 +410,7 @@ class WebhookService {
         }
         logger_1.Logger.info(`Processed ${totalProcessed} webhook retries across all shards`);
     }
-    static async getWebhookStatus(webhookId, userId) {
+    async getWebhookStatus(webhookId, userId) {
         if (!this.shardRouter) {
             throw new Error("ShardRouter not initialized");
         }
@@ -360,7 +420,7 @@ class WebhookService {
             });
         });
     }
-    static async getMerchantWebhooks(merchantId, userId, limit = 50) {
+    async getMerchantWebhooks(merchantId, userId, limit = 50) {
         if (!this.shardRouter) {
             throw new Error("ShardRouter not initialized");
         }
@@ -372,7 +432,7 @@ class WebhookService {
             });
         });
     }
-    static async retryWebhook(webhookId, userId) {
+    async retryWebhook(webhookId, userId) {
         await this.shardRouter.executeScoped(userId, async (db) => {
             await db.webhook.update({
                 where: { id: webhookId },
@@ -393,7 +453,7 @@ class WebhookService {
         });
         await this.deliverWebhook(webhook.id, userId);
     }
-    static async sendPaymentSucceeded(transactionId, environment) {
+    async sendPaymentSucceeded(transactionId, environment) {
         if (!this.shardRouter) {
             throw new Error("ShardRouter not initialized");
         }
@@ -440,7 +500,7 @@ class WebhookService {
             });
         }
     }
-    static async sendPaymentFailed(transactionId, environment) {
+    async sendPaymentFailed(transactionId, environment) {
         if (!this.shardRouter) {
             throw new Error("ShardRouter not initialized");
         }
@@ -484,7 +544,7 @@ class WebhookService {
             });
         }
     }
-    static async sendRefundCreated(refundId, environment) {
+    async sendRefundCreated(refundId, environment) {
         if (!this.shardRouter) {
             throw new Error("ShardRouter not initialized");
         }
@@ -524,7 +584,7 @@ class WebhookService {
             });
         }
     }
-    static async handleInboundWebhook({ headers, body, rawBody, }) {
+    async handleInboundWebhook({ headers, body, rawBody, }) {
         const signature = headers["x-webhook-signature"];
         const timestamp = Number(headers["x-webhook-timestamp"]);
         if (!signature || !timestamp)
@@ -605,21 +665,3 @@ class WebhookService {
     }
 }
 exports.WebhookService = WebhookService;
-WebhookService.MAX_ATTEMPTS = 5;
-WebhookService.RETRY_DELAYS = [
-    1 * 60 * 1000, // 1 MIN
-    5 * 60 * 1000, // 5 MIN
-    15 * 60 * 1000, // 15 MIN
-    60 * 60 * 1000, // 1 HR
-    24 * 60 * 60 * 1000, // 24 HRS
-];
-WebhookService.EVENTS = {
-    PAYMENT_INTENT_CREATED: "payment.intent.created",
-    PAYMENT_SUCCEEDED: "payment.succeeded",
-    PAYMENT_FAILED: "payment.failed",
-    PAYMENT_CANCELLED: "payment.cancelled",
-    DISPUTED_OPEN: "dispute.opened",
-    DISPUTED_WON: "dispute.won",
-    DISPUTED_LOST: "dispute.lost",
-    REFUND_CREATED: "payment.refunded",
-};

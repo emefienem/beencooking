@@ -10,7 +10,10 @@ import { WebhookService } from "../service/webhook.service";
 export class WebhookIngressController {
   public router: Router;
 
-  constructor(private readonly shardRouter: ShardRouter) {
+  constructor(
+    private readonly shardRouter: ShardRouter,
+    private webhookService: WebhookService,
+  ) {
     this.router = Router();
     this.initializeRoutes();
   }
@@ -151,7 +154,7 @@ export class WebhookIngressController {
   // }
   private async handleWebhook(req: Request, res: Response) {
     try {
-      await WebhookService.handleInboundWebhook({
+      await this.webhookService.handleInboundWebhook({
         headers: req.headers,
         body: req.body,
         rawBody: (req as any).rawBody,

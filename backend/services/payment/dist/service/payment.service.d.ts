@@ -6,17 +6,19 @@ import { CreatePaymentIntentInput, PaymentFailureCode, PublicPaymentIntentDTO } 
 import { SupportedCountry } from "@shared/domain/country/country.config";
 import { StripeService } from "src/gateway/stripe.service";
 import { Stripe } from "stripe/cjs/stripe.core";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 export declare class PaymentService {
     private shardRouter;
     private redis;
     private kafka;
     private stripeService;
+    private eventService;
     private static readonly FEE_PERCENTAGE;
     private static readonly FEE_FIXED;
     private static readonly INTENT_EXPIRY_MINUTES;
     private cacheService;
     private actorService;
-    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService);
+    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService, eventService: PaymentEventService);
     private getMerchantCurrency;
     /** get balance for specific environment */
     private getBalanceField;
@@ -86,14 +88,7 @@ export declare class PaymentService {
         offSession?: boolean;
     }, pathEnvironment: "test" | "live"): Promise<any>;
     private publishPaymentEventAsync;
-    /** Finalizes a payment intent that has a definitive gateway outcome —
-     *  called synchronously for the no-3DS-challenge path, and from the
-     *  Stripe webhook for the async 3DS-completed path. Safe to call twice:
-     *  the conditional updateMany means a second call is a no-op. */
     private finalizePaymentOutcome;
-    /** Called from PaymentController's webhook route on payment_intent.succeeded
-     *  / payment_intent.payment_failed. Handles the case where a 3DS challenge
-     *  completed after processPayment already returned requires_action. */
     handleStripeWebhookEvent(event: Stripe.Event): Promise<void>;
     getPublicPaymentIntent(id: string, pathEnvironment: "test" | "live"): Promise<PublicPaymentIntentDTO | null>;
     protected static simulatePaymentGateway(amount: number, method: PaymentMethod, options?: {

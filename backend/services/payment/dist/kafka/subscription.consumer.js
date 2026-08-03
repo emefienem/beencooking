@@ -4,6 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SubscriptionEventConsumer = void 0;
 const kafkajs_1 = require("kafkajs");
 const logger_1 = require("@shared/logger/logger");
+const kafka_config_1 = require("@shared/kafka/kafka.config");
 class SubscriptionEventConsumer {
     constructor(subscriptionService, brokers = ["localhost:9092"]) {
         this.subscriptionService = subscriptionService;
@@ -11,7 +12,7 @@ class SubscriptionEventConsumer {
         this.connected = false;
         this.kafka = new kafkajs_1.Kafka({
             clientId: "subscription-service",
-            brokers: this.brokers,
+            ...(0, kafka_config_1.getKafkaConfig)(),
         });
         this.consumer = this.kafka.consumer({
             groupId: "subscription-service-group",

@@ -4,28 +4,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PerformanceLogger = exports.AuditLogger = exports.SecurityLogger = exports.PaymentLogger = exports.Logger = exports.logger = void 0;
-exports.getShardRouter = getShardRouter;
-exports.getAuditService = getAuditService;
+exports.configureAuditLogger = configureAuditLogger;
 exports.requestLogger = requestLogger;
 exports.errorLogger = errorLogger;
 // backend/shared/src/logger/logger.ts
 const winston_1 = __importDefault(require("winston"));
 const winston_daily_rotate_file_1 = __importDefault(require("winston-daily-rotate-file"));
 const security_middleware_1 = require("../middleware/security.middleware");
-const audit_1 = require("./audit");
-const shard_router_1 = require("../database/shard-router");
 /* ==================== LOGGER CONFIGURATION ==================== */
-let _shardRouter = null;
-let _auditService = null;
-function getShardRouter() {
-    if (!_shardRouter)
-        _shardRouter = new shard_router_1.ShardRouter();
-    return _shardRouter;
-}
-function getAuditService() {
-    if (!_auditService)
-        _auditService = new audit_1.AuditService(getShardRouter());
-    return _auditService;
+let auditService;
+function configureAuditLogger(service) {
+    auditService = service;
 }
 // define custom log levels
 const logLevels = {
@@ -45,7 +34,23 @@ const logColors = {
 };
 winston_1.default.addColors(logColors);
 // custom format for development
-const devFormat = winston_1.default.format.combine(winston_1.default.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }), winston_1.default.format.colorize({ all: true }), winston_1.default.format.printf((info) => `${info.timestamp} [${info.level}]: ${info.message}`));
+// const devFormat = winston.format.combine(
+//   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
+//   winston.format.colorize({ all: true }),
+//   winston.format.printf(
+//     (info) => `${info.timestamp} [${info.level}]: ${info.message}`,
+//   ),
+// );
+const devFormat = winston_1.default.format.combine(winston_1.default.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }), winston_1.default.format.colorize({ all: true }), winston_1.default.format.printf((info) => {
+    const { timestamp, level, message, ...meta } = info;
+    // strip winston's internal symbols/fields, keep only what we actually passed
+    const cleanMeta = Object.keys(meta).filter((k) => !k.startsWith("Symbol("));
+    const metaStr = cleanMeta.length
+        ? " " +
+            JSON.stringify(cleanMeta.reduce((acc, k) => ({ ...acc, [k]: meta[k] }), {}))
+        : "";
+    return `${timestamp} [${level}]: ${message}${metaStr}`;
+}));
 // custom format for production (JSON)
 const prodFormat = winston_1.default.format.combine(winston_1.default.format.timestamp(), winston_1.default.format.errors({ stack: true }), winston_1.default.format.json());
 // determine log level based on environment
@@ -167,7 +172,7 @@ function requestLogger(req, res, next) {
         url: req.url,
         ip: req.ip,
         userAgent: req.get("user-agent"),
-        requestId: req.headers["x-request-id"],
+        requestId: req.requestId,
     });
     // capture response
     res.on("finish", () => {
@@ -179,7 +184,7 @@ function requestLogger(req, res, next) {
             statusCode: res.statusCode,
             duration: `${duration}ms`,
             ip: req.ip,
-            requestId: req.headers["x-request-id"],
+            requestId: req.requestId,
         });
     });
     next();
@@ -285,8 +290,11 @@ exports.SecurityLogger = {
 /** ==================== AUDIT LOGGING HELPERS ==================== */
 exports.AuditLogger = {
     audit(action, meta) {
+        if (!auditService) {
+            throw new Error("AuditLogger not configured");
+        }
         const { actor, actorType, merchantId, userId, environment, resource, resourceId, ipAddress, userAgent, ...metadata } = meta;
-        getAuditService()
+        auditService
             .log({
             action,
             actor,

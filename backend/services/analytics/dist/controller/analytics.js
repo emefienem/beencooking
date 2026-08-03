@@ -37,27 +37,29 @@ class AnalyticsController {
     initializeRoutes() {
         // ==================== TEST ENVIRONMENT ROUTES ====================
         this.router.get("/v1/test/merchant/analytic", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, (0, validate_1.validate)(analytics_schema_1.analyticsQuerySchema), this.getMerchantAnalytics.bind(this));
-        this.router.get("/v1/test/merchant/transaction", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, (0, validate_1.validate)(analytics_schema_1.transactionQuerySchema), this.getMerchantTransactionsHandler.bind(this));
+        this.router.get("/v1/test/merchant/transaction", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, (0, validate_1.validate)(analytics_schema_1.transactionQuerySchema), this.getMerchantTransactions.bind(this));
+        this.router.get("/v1/test/merchant/transaction/:transactionId/events", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getTransactionEvents.bind(this));
         this.router.get("/v1/test/merchant/transaction-volume", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getTransactionVolume.bind(this));
         this.router.get("/v1/test/merchant/revenue", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getRevenueBreakdown.bind(this));
         this.router.get("/v1/test/merchant/risk", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getRiskAnalytics.bind(this));
         this.router.get("/v1/test/merchant/savings", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getSavingsStats.bind(this));
         // ==================== LIVE ENVIRONMENT ROUTES ====================
         this.router.get("/v1/live/merchant/analytic", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, (0, validate_1.validate)(analytics_schema_1.analyticsQuerySchema), this.getMerchantAnalytics.bind(this));
-        this.router.get("/v1/live/merchant/transaction", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, (0, validate_1.validate)(analytics_schema_1.transactionQuerySchema), this.getMerchantTransactionsHandler.bind(this));
+        this.router.get("/v1/live/merchant/transaction", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, (0, validate_1.validate)(analytics_schema_1.transactionQuerySchema), this.getMerchantTransactions.bind(this));
+        this.router.get("/v1/live/merchant/transaction/:transactionId/events", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getTransactionEvents.bind(this));
         this.router.get("/v1/live/merchant/transaction-volume", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getTransactionVolume.bind(this));
         this.router.get("/v1/live/merchant/revenue", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getRevenueBreakdown.bind(this));
         this.router.get("/v1/live/merchant/risk", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getRiskAnalytics.bind(this));
         this.router.get("/v1/live/merchant/savings", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getSavingsStats.bind(this));
     }
-    async getMerchantTransactionsHandler(req, res) {
+    async getMerchantTransactions(req, res) {
         try {
             const userId = req.user?.userId;
             const merchantId = req.merchant?.id;
             const pathEnv = req.pathEnvironment;
             const environment = pathEnv === "live" ? "LIVE" : "TEST";
             const { limit, offset, status, startDate, endDate } = req.query;
-            const result = await this.getMerchantTransactions(merchantId, userId, environment, {
+            const result = await this.getMerchantTransactionsHandler(merchantId, userId, environment, {
                 limit: limit ? Number(limit) : undefined,
                 offset: offset ? Number(offset) : undefined,
                 status: status,
@@ -70,7 +72,7 @@ class AnalyticsController {
             res.status(400).json({ error: error.message });
         }
     }
-    async getMerchantTransactions(merchantId, userId, environment, options = {}) {
+    async getMerchantTransactionsHandler(merchantId, userId, environment, options = {}) {
         const { limit = 50, offset = 0, status, startDate, endDate } = options;
         return this.shardRouter.executeScoped(userId, async (db) => {
             const transactions = await db.transaction.findMany({
@@ -158,6 +160,58 @@ class AnalyticsController {
                 },
             });
             return { transactions: transformedTransactions, total, limit, offset };
+        });
+    }
+    async getTransactionEvents(req, res) {
+        try {
+            const userId = req.user?.userId;
+            const merchantId = req.merchant?.id;
+            const { transactionId } = req.params;
+            const events = await this.getTransactionEventsHandler(merchantId, userId, transactionId);
+            res.json({ transactionId, events });
+        }
+        catch (error) {
+            res.status(400).json({ error: error.message });
+        }
+    }
+    async getTransactionEventsHandler(merchantId, userId, transactionId) {
+        return this.shardRouter.executeScoped(userId, async (db) => {
+            const owns = await db.transaction.findFirst({
+                where: { id: transactionId, merchantId },
+                select: { paymentIntentId: true },
+            });
+            if (!owns)
+                throw new Error("Transaction not found");
+            const events = await db.paymentEvent.findMany({
+                where: {
+                    merchantId,
+                    OR: [{ transactionId }, { paymentIntentId: owns.paymentIntentId }],
+                },
+                orderBy: { occurredAt: "asc" },
+                select: {
+                    id: true,
+                    type: true,
+                    source: true,
+                    status: true,
+                    message: true,
+                    provider: true,
+                    providerRequestId: true,
+                    metadata: true,
+                    occurredAt: true,
+                    // deliberately NOT selecting correlationId/requestId by default
+                    // add them back in if support wants merchants to be able to quote
+                    // a correlation ID back when filing a ticket.
+                },
+            });
+            if (events.length === 0) {
+                const owns = await db.transaction.findFirst({
+                    where: { id: transactionId, merchantId },
+                    select: { id: true },
+                });
+                if (!owns)
+                    throw new Error("Transaction not found");
+            }
+            return events;
         });
     }
     async getMerchantAnalytics(req, res) {

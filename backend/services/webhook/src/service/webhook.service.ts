@@ -1,32 +1,38 @@
-// backend/shared/src/domain/webhook/webhook.service.ts
+// backend/services/webhook/src/service/webhook.service.ts
 import { AuditLogger, Logger } from "@shared/logger/logger";
 import { ShardRouter } from "@shared/database/shard-router";
 import { WebhookEvent, WebhookUpdateData } from "../types";
 import { EncryptionService } from "@shared/utils/encryption.service";
 import { WebhookSigner } from "./webhook.signer";
-import { Environment, WebhookStatus } from "@shared/generated/prisma";
+import {
+  Environment,
+  PaymentEventSource,
+  PaymentEventType,
+  WebhookStatus,
+} from "@shared/generated/prisma";
 import { RedisClient } from "@shared/database/redis";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 
 export class WebhookService {
-  private static shardRouter: ShardRouter;
-  private static redis: RedisClient;
-
+  private eventService: PaymentEventService;
   constructor(
     private shardRouter: ShardRouter,
     private redis: RedisClient,
-  ) {}
-
-  static initialize(shardRouter: ShardRouter, redis?: RedisClient) {
-    this.shardRouter = shardRouter;
-    if (redis) {
-      this.redis = redis;
-    }
-    Logger.info("WebhookService initialized with ShardRouter");
+  ) {
+    this.eventService = new PaymentEventService(shardRouter);
   }
 
-  private static readonly MAX_ATTEMPTS = 5;
-  private static RETRY_DELAYS = [
+  // static initialize(shardRouter: ShardRouter, redis?: RedisClient) {
+  //   this.shardRouter = shardRouter;
+  //   if (redis) {
+  //     this.redis = redis;
+  //   }
+  //   Logger.info("WebhookService initialized with ShardRouter");
+  // }
+
+  private readonly MAX_ATTEMPTS = 5;
+  private RETRY_DELAYS = [
     1 * 60 * 1000, // 1 MIN
     5 * 60 * 1000, // 5 MIN
     15 * 60 * 1000, // 15 MIN
@@ -34,7 +40,7 @@ export class WebhookService {
     24 * 60 * 60 * 1000, // 24 HRS
   ];
 
-  public static readonly EVENTS = {
+  public readonly EVENTS = {
     PAYMENT_INTENT_CREATED: "payment.intent.created",
     PAYMENT_SUCCEEDED: "payment.succeeded",
     PAYMENT_FAILED: "payment.failed",
@@ -45,7 +51,7 @@ export class WebhookService {
     REFUND_CREATED: "payment.refunded",
   };
 
-  static async sendWebhook(
+  async sendWebhook(
     event: WebhookEvent,
     environment: Environment,
   ): Promise<void> {
@@ -166,6 +172,17 @@ export class WebhookService {
         event: event.event,
       });
 
+      this.eventService
+        .record(merchant.userId, {
+          transactionId: event.transactionId,
+          merchantId: event.merchantId,
+          type: PaymentEventType.MERCHANT_WEBHOOK_QUEUED,
+          source: PaymentEventSource.SYSTEM,
+          status: event.event,
+          metadata: { webhookId: webhook.id },
+        })
+        .catch(() => {});
+
       // send immediately
       await this.deliverWebhook(webhook.id, merchant.userId);
     } catch (error: any) {
@@ -178,12 +195,12 @@ export class WebhookService {
     }
   }
 
-  private static async deliverWebhook(
+  private async deliverWebhook(
     webhookId: string,
     userId: string,
   ): Promise<void> {
     if (this.redis) {
-      const webhooksEnabled = await SystemFlagGuard.isWebhooksEnabled();
+      const webhooksEnabled = SystemFlagGuard.isWebhooksEnabled();
 
       if (!webhooksEnabled) {
         Logger.info("Webhook delivery skipped: Webhooks disabled", {
@@ -304,6 +321,20 @@ export class WebhookService {
           attempts: webhook.attempts + 1,
           environment: webhook.environment,
         });
+        this.eventService
+          .record(userId, {
+            transactionId: webhook.transactionId ?? undefined,
+            merchantId: webhook.merchantId,
+            type: PaymentEventType.MERCHANT_WEBHOOK_DELIVERED,
+            source: PaymentEventSource.SYSTEM,
+            status: String(response.status),
+            metadata: {
+              webhookId,
+              event: webhook.event,
+              attempts: webhook.attempts + 1,
+            },
+          })
+          .catch(() => {});
       } else {
         throw new Error(`HTTP ${response.status}: ${responseBody}`);
       }
@@ -349,12 +380,29 @@ export class WebhookService {
           error: errMsg,
         },
       );
+      if (!shouldRetry) {
+        this.eventService
+          .record(userId, {
+            transactionId: webhook.transactionId ?? undefined,
+            merchantId: webhook.merchantId,
+            type: PaymentEventType.MERCHANT_WEBHOOK_FAILED,
+            source: PaymentEventSource.SYSTEM,
+            status: "FAILED",
+            metadata: {
+              webhookId,
+              event: webhook.event,
+              attempts: newAttempts,
+              error: errMsg,
+            },
+          })
+          .catch(() => {});
+      }
     }
   }
 
-  static async processRetries(): Promise<void> {
+  async processRetries(): Promise<void> {
     if (this.redis) {
-      const webhooksEnabled = await SystemFlagGuard.isWebhooksEnabled();
+      const webhooksEnabled = SystemFlagGuard.isWebhooksEnabled();
 
       if (!webhooksEnabled) {
         Logger.info("Webhook retry processing skipped: Webhooks disabled");
@@ -441,7 +489,7 @@ export class WebhookService {
     );
   }
 
-  static async getWebhookStatus(webhookId: string, userId: string) {
+  async getWebhookStatus(webhookId: string, userId: string) {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
     }
@@ -453,11 +501,7 @@ export class WebhookService {
     });
   }
 
-  static async getMerchantWebhooks(
-    merchantId: string,
-    userId: string,
-    limit = 50,
-  ) {
+  async getMerchantWebhooks(merchantId: string, userId: string, limit = 50) {
     if (!this.shardRouter) {
       throw new Error("ShardRouter not initialized");
     }
@@ -471,7 +515,7 @@ export class WebhookService {
     });
   }
 
-  static async retryWebhook(webhookId: string, userId: string) {
+  async retryWebhook(webhookId: string, userId: string) {
     await this.shardRouter.executeScoped(userId, async (db) => {
       await db.webhook.update({
         where: { id: webhookId },
@@ -495,7 +539,7 @@ export class WebhookService {
     await this.deliverWebhook(webhook.id, userId);
   }
 
-  static async sendPaymentSucceeded(
+  async sendPaymentSucceeded(
     transactionId: string,
     environment: Environment,
   ): Promise<void> {
@@ -552,7 +596,7 @@ export class WebhookService {
     }
   }
 
-  static async sendPaymentFailed(
+  async sendPaymentFailed(
     transactionId: string,
     environment: Environment,
   ): Promise<void> {
@@ -606,7 +650,7 @@ export class WebhookService {
     }
   }
 
-  static async sendRefundCreated(
+  async sendRefundCreated(
     refundId: string,
     environment: Environment,
   ): Promise<void> {
@@ -655,7 +699,7 @@ export class WebhookService {
     }
   }
 
-  static async handleInboundWebhook({
+  async handleInboundWebhook({
     headers,
     body,
     rawBody,

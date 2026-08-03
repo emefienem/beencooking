@@ -6,6 +6,7 @@ import { Logger } from "@shared/logger/logger";
 
 import { Environment } from "@shared/generated/prisma";
 import { WebhookService } from "../service/webhook.service";
+import { getKafkaConfig } from "@shared/kafka/kafka.config";
 
 export class WebhookEventConsumer {
   private kafka: Kafka;
@@ -15,11 +16,11 @@ export class WebhookEventConsumer {
   constructor(
     private shardRouter: ShardRouter,
     private redisClient: RedisClient,
-    private brokers: string[] = ["localhost:9092"],
+    private webhookService: WebhookService,
   ) {
     this.kafka = new Kafka({
       clientId: "webhook-service",
-      brokers: this.brokers,
+      ...getKafkaConfig(),
       retry: {
         retries: 0,
       },
@@ -32,16 +33,19 @@ export class WebhookEventConsumer {
     });
   }
 
-  async connect(): Promise<void> {
+  async connect(): Promise<boolean> {
     try {
       await this.consumer.connect();
       this.connected = true;
       Logger.info("Webhook Kafka consumer connected");
+      return true;
     } catch (error) {
+      this.connected = false;
       Logger.warn(
         "Kafka not available - webhook service running in degraded mode",
+        { error },
       );
-      // Don't throw - allow service to run without Kafka
+      return false;
     }
   }
 
@@ -158,9 +162,9 @@ export class WebhookEventConsumer {
       merchantId: data.merchantId,
     });
 
-    await WebhookService.sendWebhook(
+    await this.webhookService.sendWebhook(
       {
-        event: WebhookService.EVENTS.PAYMENT_INTENT_CREATED,
+        event: this.webhookService.EVENTS.PAYMENT_INTENT_CREATED,
         merchantId: data.merchantId,
         transactionId: data.paymentIntentId,
         data: {
@@ -187,7 +191,10 @@ export class WebhookEventConsumer {
       merchantId: data.merchantId,
     });
 
-    await WebhookService.sendPaymentSucceeded(data.transactionId, environment);
+    await this.webhookService.sendPaymentSucceeded(
+      data.transactionId,
+      environment,
+    );
   }
 
   private async handlePaymentFailed(
@@ -200,7 +207,7 @@ export class WebhookEventConsumer {
       reason: data.reason,
     });
 
-    await WebhookService.sendPaymentFailed(
+    await this.webhookService.sendPaymentFailed(
       data.transactionId || data.paymentIntentId,
       environment,
     );
@@ -215,9 +222,9 @@ export class WebhookEventConsumer {
       merchantId: data.merchantId,
     });
 
-    await WebhookService.sendWebhook(
+    await this.webhookService.sendWebhook(
       {
-        event: WebhookService.EVENTS.PAYMENT_CANCELLED,
+        event: this.webhookService.EVENTS.PAYMENT_CANCELLED,
         merchantId: data.merchantId,
         transactionId: data.paymentIntentId,
         data: {
@@ -239,7 +246,7 @@ export class WebhookEventConsumer {
       merchantId: data.merchantId,
     });
 
-    await WebhookService.sendRefundCreated(data.refundId, environment);
+    await this.webhookService.sendRefundCreated(data.refundId, environment);
   }
 
   private async handleDisputeCreated(
@@ -251,9 +258,9 @@ export class WebhookEventConsumer {
       merchantId: data.merchantId,
     });
 
-    await WebhookService.sendWebhook(
+    await this.webhookService.sendWebhook(
       {
-        event: WebhookService.EVENTS.DISPUTED_OPEN,
+        event: this.webhookService.EVENTS.DISPUTED_OPEN,
         merchantId: data.merchantId,
         transactionId: data.transactionId,
         data: {
@@ -281,10 +288,10 @@ export class WebhookEventConsumer {
 
     const event =
       data.outcome === "WON"
-        ? WebhookService.EVENTS.DISPUTED_WON
-        : WebhookService.EVENTS.DISPUTED_LOST;
+        ? this.webhookService.EVENTS.DISPUTED_WON
+        : this.webhookService.EVENTS.DISPUTED_LOST;
 
-    await WebhookService.sendWebhook(
+    await this.webhookService.sendWebhook(
       {
         event,
         merchantId: data.merchantId,

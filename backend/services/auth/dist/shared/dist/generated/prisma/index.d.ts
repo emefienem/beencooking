@@ -149,6 +149,11 @@ export type SubscriptionPlan = $Result.DefaultSelection<Prisma.$SubscriptionPlan
  */
 export type Transaction = $Result.DefaultSelection<Prisma.$TransactionPayload>
 /**
+ * Model PaymentEvent
+ * 
+ */
+export type PaymentEvent = $Result.DefaultSelection<Prisma.$PaymentEventPayload>
+/**
  * Model MpesaPaymentContext
  * 
  */
@@ -204,6 +209,11 @@ export type BalanceLog = $Result.DefaultSelection<Prisma.$BalanceLogPayload>
  */
 export type SystemSetting = $Result.DefaultSelection<Prisma.$SystemSettingPayload>
 /**
+ * Model EmailLog
+ * 
+ */
+export type EmailLog = $Result.DefaultSelection<Prisma.$EmailLogPayload>
+/**
  * Model ApiMetric
  * 
  */
@@ -213,6 +223,11 @@ export type ApiMetric = $Result.DefaultSelection<Prisma.$ApiMetricPayload>
  * 
  */
 export type AuditLog = $Result.DefaultSelection<Prisma.$AuditLogPayload>
+/**
+ * Model RevenueLedgerEntry
+ * 
+ */
+export type RevenueLedgerEntry = $Result.DefaultSelection<Prisma.$RevenueLedgerEntryPayload>
 
 /**
  * Enums
@@ -448,6 +463,87 @@ export const SubscriptionPlanStatus: {
 
 export type SubscriptionPlanStatus = (typeof SubscriptionPlanStatus)[keyof typeof SubscriptionPlanStatus]
 
+
+export const PaymentEventType: {
+  INTENT_CREATED: 'INTENT_CREATED',
+  INTENT_CONFIRMED: 'INTENT_CONFIRMED',
+  RISK_STARTED: 'RISK_STARTED',
+  RISK_COMPLETED: 'RISK_COMPLETED',
+  PROVIDER_REQUEST: 'PROVIDER_REQUEST',
+  PROVIDER_RESPONSE: 'PROVIDER_RESPONSE',
+  PAYMENT_SUCCEEDED: 'PAYMENT_SUCCEEDED',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  WEBHOOK_RECEIVED: 'WEBHOOK_RECEIVED',
+  WEBHOOK_PROCESSED: 'WEBHOOK_PROCESSED',
+  REFUND_CREATED: 'REFUND_CREATED',
+  REFUND_SUCCEEDED: 'REFUND_SUCCEEDED',
+  REFUND_FAILED: 'REFUND_FAILED',
+  DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
+  MERCHANT_WEBHOOK_QUEUED: 'MERCHANT_WEBHOOK_QUEUED',
+  MERCHANT_WEBHOOK_DELIVERED: 'MERCHANT_WEBHOOK_DELIVERED',
+  MERCHANT_WEBHOOK_FAILED: 'MERCHANT_WEBHOOK_FAILED',
+  BALANCE_UPDATED: 'BALANCE_UPDATED'
+};
+
+export type PaymentEventType = (typeof PaymentEventType)[keyof typeof PaymentEventType]
+
+
+export const PaymentEventSource: {
+  API: 'API',
+  RISK_ENGINE: 'RISK_ENGINE',
+  GATEWAY: 'GATEWAY',
+  WEBHOOK: 'WEBHOOK',
+  SYSTEM: 'SYSTEM'
+};
+
+export type PaymentEventSource = (typeof PaymentEventSource)[keyof typeof PaymentEventSource]
+
+
+export const EmailStatus: {
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED',
+  RETRYING: 'RETRYING'
+};
+
+export type EmailStatus = (typeof EmailStatus)[keyof typeof EmailStatus]
+
+
+export const EmailCategory: {
+  TRANSACTIONAL: 'TRANSACTIONAL',
+  SECURITY: 'SECURITY',
+  ACCOUNT: 'ACCOUNT'
+};
+
+export type EmailCategory = (typeof EmailCategory)[keyof typeof EmailCategory]
+
+
+export const EmailRecipientType: {
+  MERCHANT: 'MERCHANT',
+  CUSTOMER: 'CUSTOMER',
+  ADMIN: 'ADMIN'
+};
+
+export type EmailRecipientType = (typeof EmailRecipientType)[keyof typeof EmailRecipientType]
+
+
+export const RevenueLedgerEntryType: {
+  PAYMENT_FEE: 'PAYMENT_FEE',
+  ADJUSTMENT: 'ADJUSTMENT'
+};
+
+export type RevenueLedgerEntryType = (typeof RevenueLedgerEntryType)[keyof typeof RevenueLedgerEntryType]
+
+
+export const RevenueLedgerStatus: {
+  PENDING: 'PENDING',
+  POSTED: 'POSTED',
+  REVERSED: 'REVERSED'
+};
+
+export type RevenueLedgerStatus = (typeof RevenueLedgerStatus)[keyof typeof RevenueLedgerStatus]
+
 }
 
 export type UserRole = $Enums.UserRole
@@ -537,6 +633,34 @@ export const InvoiceStatus: typeof $Enums.InvoiceStatus
 export type SubscriptionPlanStatus = $Enums.SubscriptionPlanStatus
 
 export const SubscriptionPlanStatus: typeof $Enums.SubscriptionPlanStatus
+
+export type PaymentEventType = $Enums.PaymentEventType
+
+export const PaymentEventType: typeof $Enums.PaymentEventType
+
+export type PaymentEventSource = $Enums.PaymentEventSource
+
+export const PaymentEventSource: typeof $Enums.PaymentEventSource
+
+export type EmailStatus = $Enums.EmailStatus
+
+export const EmailStatus: typeof $Enums.EmailStatus
+
+export type EmailCategory = $Enums.EmailCategory
+
+export const EmailCategory: typeof $Enums.EmailCategory
+
+export type EmailRecipientType = $Enums.EmailRecipientType
+
+export const EmailRecipientType: typeof $Enums.EmailRecipientType
+
+export type RevenueLedgerEntryType = $Enums.RevenueLedgerEntryType
+
+export const RevenueLedgerEntryType: typeof $Enums.RevenueLedgerEntryType
+
+export type RevenueLedgerStatus = $Enums.RevenueLedgerStatus
+
+export const RevenueLedgerStatus: typeof $Enums.RevenueLedgerStatus
 
 /**
  * ##  Prisma Client ʲˢ
@@ -927,6 +1051,16 @@ export class PrismaClient<
   get transaction(): Prisma.TransactionDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.paymentEvent`: Exposes CRUD operations for the **PaymentEvent** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PaymentEvents
+    * const paymentEvents = await prisma.paymentEvent.findMany()
+    * ```
+    */
+  get paymentEvent(): Prisma.PaymentEventDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.mpesaPaymentContext`: Exposes CRUD operations for the **MpesaPaymentContext** model.
     * Example usage:
     * ```ts
@@ -1037,6 +1171,16 @@ export class PrismaClient<
   get systemSetting(): Prisma.SystemSettingDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.emailLog`: Exposes CRUD operations for the **EmailLog** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EmailLogs
+    * const emailLogs = await prisma.emailLog.findMany()
+    * ```
+    */
+  get emailLog(): Prisma.EmailLogDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.apiMetric`: Exposes CRUD operations for the **ApiMetric** model.
     * Example usage:
     * ```ts
@@ -1055,6 +1199,16 @@ export class PrismaClient<
     * ```
     */
   get auditLog(): Prisma.AuditLogDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.revenueLedgerEntry`: Exposes CRUD operations for the **RevenueLedgerEntry** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more RevenueLedgerEntries
+    * const revenueLedgerEntries = await prisma.revenueLedgerEntry.findMany()
+    * ```
+    */
+  get revenueLedgerEntry(): Prisma.RevenueLedgerEntryDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -1523,6 +1677,7 @@ export namespace Prisma {
     SubscriptionInvoice: 'SubscriptionInvoice',
     SubscriptionPlan: 'SubscriptionPlan',
     Transaction: 'Transaction',
+    PaymentEvent: 'PaymentEvent',
     MpesaPaymentContext: 'MpesaPaymentContext',
     Refund: 'Refund',
     Dispute: 'Dispute',
@@ -1534,8 +1689,10 @@ export namespace Prisma {
     IdempotencyKey: 'IdempotencyKey',
     BalanceLog: 'BalanceLog',
     SystemSetting: 'SystemSetting',
+    EmailLog: 'EmailLog',
     ApiMetric: 'ApiMetric',
-    AuditLog: 'AuditLog'
+    AuditLog: 'AuditLog',
+    RevenueLedgerEntry: 'RevenueLedgerEntry'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1554,7 +1711,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "earlyAccessRequest" | "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "merchantDocument" | "paymentActor" | "customer" | "paymentIntent" | "customerSubscription" | "subscriptionInvoice" | "subscriptionPlan" | "transaction" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "apiMetric" | "auditLog"
+      modelProps: "earlyAccessRequest" | "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "merchantDocument" | "paymentActor" | "customer" | "paymentIntent" | "customerSubscription" | "subscriptionInvoice" | "subscriptionPlan" | "transaction" | "paymentEvent" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "emailLog" | "apiMetric" | "auditLog" | "revenueLedgerEntry"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -3556,6 +3713,80 @@ export namespace Prisma {
           }
         }
       }
+      PaymentEvent: {
+        payload: Prisma.$PaymentEventPayload<ExtArgs>
+        fields: Prisma.PaymentEventFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PaymentEventFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PaymentEventFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>
+          }
+          findFirst: {
+            args: Prisma.PaymentEventFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PaymentEventFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>
+          }
+          findMany: {
+            args: Prisma.PaymentEventFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>[]
+          }
+          create: {
+            args: Prisma.PaymentEventCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>
+          }
+          createMany: {
+            args: Prisma.PaymentEventCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PaymentEventCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>[]
+          }
+          delete: {
+            args: Prisma.PaymentEventDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>
+          }
+          update: {
+            args: Prisma.PaymentEventUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>
+          }
+          deleteMany: {
+            args: Prisma.PaymentEventDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PaymentEventUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PaymentEventUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>[]
+          }
+          upsert: {
+            args: Prisma.PaymentEventUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentEventPayload>
+          }
+          aggregate: {
+            args: Prisma.PaymentEventAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePaymentEvent>
+          }
+          groupBy: {
+            args: Prisma.PaymentEventGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PaymentEventGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PaymentEventCountArgs<ExtArgs>
+            result: $Utils.Optional<PaymentEventCountAggregateOutputType> | number
+          }
+        }
+      }
       MpesaPaymentContext: {
         payload: Prisma.$MpesaPaymentContextPayload<ExtArgs>
         fields: Prisma.MpesaPaymentContextFieldRefs
@@ -4370,6 +4601,80 @@ export namespace Prisma {
           }
         }
       }
+      EmailLog: {
+        payload: Prisma.$EmailLogPayload<ExtArgs>
+        fields: Prisma.EmailLogFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EmailLogFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EmailLogFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>
+          }
+          findFirst: {
+            args: Prisma.EmailLogFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EmailLogFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>
+          }
+          findMany: {
+            args: Prisma.EmailLogFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>[]
+          }
+          create: {
+            args: Prisma.EmailLogCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>
+          }
+          createMany: {
+            args: Prisma.EmailLogCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EmailLogCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>[]
+          }
+          delete: {
+            args: Prisma.EmailLogDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>
+          }
+          update: {
+            args: Prisma.EmailLogUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>
+          }
+          deleteMany: {
+            args: Prisma.EmailLogDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EmailLogUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EmailLogUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>[]
+          }
+          upsert: {
+            args: Prisma.EmailLogUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailLogPayload>
+          }
+          aggregate: {
+            args: Prisma.EmailLogAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEmailLog>
+          }
+          groupBy: {
+            args: Prisma.EmailLogGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EmailLogGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EmailLogCountArgs<ExtArgs>
+            result: $Utils.Optional<EmailLogCountAggregateOutputType> | number
+          }
+        }
+      }
       ApiMetric: {
         payload: Prisma.$ApiMetricPayload<ExtArgs>
         fields: Prisma.ApiMetricFieldRefs
@@ -4518,6 +4823,80 @@ export namespace Prisma {
           }
         }
       }
+      RevenueLedgerEntry: {
+        payload: Prisma.$RevenueLedgerEntryPayload<ExtArgs>
+        fields: Prisma.RevenueLedgerEntryFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.RevenueLedgerEntryFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.RevenueLedgerEntryFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>
+          }
+          findFirst: {
+            args: Prisma.RevenueLedgerEntryFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.RevenueLedgerEntryFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>
+          }
+          findMany: {
+            args: Prisma.RevenueLedgerEntryFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>[]
+          }
+          create: {
+            args: Prisma.RevenueLedgerEntryCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>
+          }
+          createMany: {
+            args: Prisma.RevenueLedgerEntryCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.RevenueLedgerEntryCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>[]
+          }
+          delete: {
+            args: Prisma.RevenueLedgerEntryDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>
+          }
+          update: {
+            args: Prisma.RevenueLedgerEntryUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>
+          }
+          deleteMany: {
+            args: Prisma.RevenueLedgerEntryDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.RevenueLedgerEntryUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.RevenueLedgerEntryUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>[]
+          }
+          upsert: {
+            args: Prisma.RevenueLedgerEntryUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RevenueLedgerEntryPayload>
+          }
+          aggregate: {
+            args: Prisma.RevenueLedgerEntryAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateRevenueLedgerEntry>
+          }
+          groupBy: {
+            args: Prisma.RevenueLedgerEntryGroupByArgs<ExtArgs>
+            result: $Utils.Optional<RevenueLedgerEntryGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.RevenueLedgerEntryCountArgs<ExtArgs>
+            result: $Utils.Optional<RevenueLedgerEntryCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -4641,6 +5020,7 @@ export namespace Prisma {
     subscriptionInvoice?: SubscriptionInvoiceOmit
     subscriptionPlan?: SubscriptionPlanOmit
     transaction?: TransactionOmit
+    paymentEvent?: PaymentEventOmit
     mpesaPaymentContext?: MpesaPaymentContextOmit
     refund?: RefundOmit
     dispute?: DisputeOmit
@@ -4652,8 +5032,10 @@ export namespace Prisma {
     idempotencyKey?: IdempotencyKeyOmit
     balanceLog?: BalanceLogOmit
     systemSetting?: SystemSettingOmit
+    emailLog?: EmailLogOmit
     apiMetric?: ApiMetricOmit
     auditLog?: AuditLogOmit
+    revenueLedgerEntry?: RevenueLedgerEntryOmit
   }
 
   /* Types for Logging */
@@ -37625,6 +38007,1140 @@ export namespace Prisma {
 
 
   /**
+   * Model PaymentEvent
+   */
+
+  export type AggregatePaymentEvent = {
+    _count: PaymentEventCountAggregateOutputType | null
+    _min: PaymentEventMinAggregateOutputType | null
+    _max: PaymentEventMaxAggregateOutputType | null
+  }
+
+  export type PaymentEventMinAggregateOutputType = {
+    id: string | null
+    paymentIntentId: string | null
+    transactionId: string | null
+    merchantId: string | null
+    correlationId: string | null
+    requestId: string | null
+    type: $Enums.PaymentEventType | null
+    source: $Enums.PaymentEventSource | null
+    status: string | null
+    message: string | null
+    provider: string | null
+    providerRequestId: string | null
+    providerEventId: string | null
+    occurredAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type PaymentEventMaxAggregateOutputType = {
+    id: string | null
+    paymentIntentId: string | null
+    transactionId: string | null
+    merchantId: string | null
+    correlationId: string | null
+    requestId: string | null
+    type: $Enums.PaymentEventType | null
+    source: $Enums.PaymentEventSource | null
+    status: string | null
+    message: string | null
+    provider: string | null
+    providerRequestId: string | null
+    providerEventId: string | null
+    occurredAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type PaymentEventCountAggregateOutputType = {
+    id: number
+    paymentIntentId: number
+    transactionId: number
+    merchantId: number
+    correlationId: number
+    requestId: number
+    type: number
+    source: number
+    status: number
+    message: number
+    provider: number
+    providerRequestId: number
+    providerEventId: number
+    metadata: number
+    occurredAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type PaymentEventMinAggregateInputType = {
+    id?: true
+    paymentIntentId?: true
+    transactionId?: true
+    merchantId?: true
+    correlationId?: true
+    requestId?: true
+    type?: true
+    source?: true
+    status?: true
+    message?: true
+    provider?: true
+    providerRequestId?: true
+    providerEventId?: true
+    occurredAt?: true
+    createdAt?: true
+  }
+
+  export type PaymentEventMaxAggregateInputType = {
+    id?: true
+    paymentIntentId?: true
+    transactionId?: true
+    merchantId?: true
+    correlationId?: true
+    requestId?: true
+    type?: true
+    source?: true
+    status?: true
+    message?: true
+    provider?: true
+    providerRequestId?: true
+    providerEventId?: true
+    occurredAt?: true
+    createdAt?: true
+  }
+
+  export type PaymentEventCountAggregateInputType = {
+    id?: true
+    paymentIntentId?: true
+    transactionId?: true
+    merchantId?: true
+    correlationId?: true
+    requestId?: true
+    type?: true
+    source?: true
+    status?: true
+    message?: true
+    provider?: true
+    providerRequestId?: true
+    providerEventId?: true
+    metadata?: true
+    occurredAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type PaymentEventAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PaymentEvent to aggregate.
+     */
+    where?: PaymentEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentEvents to fetch.
+     */
+    orderBy?: PaymentEventOrderByWithRelationInput | PaymentEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PaymentEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PaymentEvents
+    **/
+    _count?: true | PaymentEventCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PaymentEventMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PaymentEventMaxAggregateInputType
+  }
+
+  export type GetPaymentEventAggregateType<T extends PaymentEventAggregateArgs> = {
+        [P in keyof T & keyof AggregatePaymentEvent]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePaymentEvent[P]>
+      : GetScalarType<T[P], AggregatePaymentEvent[P]>
+  }
+
+
+
+
+  export type PaymentEventGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PaymentEventWhereInput
+    orderBy?: PaymentEventOrderByWithAggregationInput | PaymentEventOrderByWithAggregationInput[]
+    by: PaymentEventScalarFieldEnum[] | PaymentEventScalarFieldEnum
+    having?: PaymentEventScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PaymentEventCountAggregateInputType | true
+    _min?: PaymentEventMinAggregateInputType
+    _max?: PaymentEventMaxAggregateInputType
+  }
+
+  export type PaymentEventGroupByOutputType = {
+    id: string
+    paymentIntentId: string | null
+    transactionId: string | null
+    merchantId: string
+    correlationId: string | null
+    requestId: string | null
+    type: $Enums.PaymentEventType
+    source: $Enums.PaymentEventSource
+    status: string | null
+    message: string | null
+    provider: string | null
+    providerRequestId: string | null
+    providerEventId: string | null
+    metadata: JsonValue | null
+    occurredAt: Date
+    createdAt: Date
+    _count: PaymentEventCountAggregateOutputType | null
+    _min: PaymentEventMinAggregateOutputType | null
+    _max: PaymentEventMaxAggregateOutputType | null
+  }
+
+  type GetPaymentEventGroupByPayload<T extends PaymentEventGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PaymentEventGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PaymentEventGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PaymentEventGroupByOutputType[P]>
+            : GetScalarType<T[P], PaymentEventGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PaymentEventSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    paymentIntentId?: boolean
+    transactionId?: boolean
+    merchantId?: boolean
+    correlationId?: boolean
+    requestId?: boolean
+    type?: boolean
+    source?: boolean
+    status?: boolean
+    message?: boolean
+    provider?: boolean
+    providerRequestId?: boolean
+    providerEventId?: boolean
+    metadata?: boolean
+    occurredAt?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["paymentEvent"]>
+
+  export type PaymentEventSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    paymentIntentId?: boolean
+    transactionId?: boolean
+    merchantId?: boolean
+    correlationId?: boolean
+    requestId?: boolean
+    type?: boolean
+    source?: boolean
+    status?: boolean
+    message?: boolean
+    provider?: boolean
+    providerRequestId?: boolean
+    providerEventId?: boolean
+    metadata?: boolean
+    occurredAt?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["paymentEvent"]>
+
+  export type PaymentEventSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    paymentIntentId?: boolean
+    transactionId?: boolean
+    merchantId?: boolean
+    correlationId?: boolean
+    requestId?: boolean
+    type?: boolean
+    source?: boolean
+    status?: boolean
+    message?: boolean
+    provider?: boolean
+    providerRequestId?: boolean
+    providerEventId?: boolean
+    metadata?: boolean
+    occurredAt?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["paymentEvent"]>
+
+  export type PaymentEventSelectScalar = {
+    id?: boolean
+    paymentIntentId?: boolean
+    transactionId?: boolean
+    merchantId?: boolean
+    correlationId?: boolean
+    requestId?: boolean
+    type?: boolean
+    source?: boolean
+    status?: boolean
+    message?: boolean
+    provider?: boolean
+    providerRequestId?: boolean
+    providerEventId?: boolean
+    metadata?: boolean
+    occurredAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type PaymentEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "transactionId" | "merchantId" | "correlationId" | "requestId" | "type" | "source" | "status" | "message" | "provider" | "providerRequestId" | "providerEventId" | "metadata" | "occurredAt" | "createdAt", ExtArgs["result"]["paymentEvent"]>
+
+  export type $PaymentEventPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PaymentEvent"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      paymentIntentId: string | null
+      transactionId: string | null
+      merchantId: string
+      correlationId: string | null
+      requestId: string | null
+      type: $Enums.PaymentEventType
+      source: $Enums.PaymentEventSource
+      status: string | null
+      message: string | null
+      provider: string | null
+      providerRequestId: string | null
+      providerEventId: string | null
+      metadata: Prisma.JsonValue | null
+      occurredAt: Date
+      createdAt: Date
+    }, ExtArgs["result"]["paymentEvent"]>
+    composites: {}
+  }
+
+  type PaymentEventGetPayload<S extends boolean | null | undefined | PaymentEventDefaultArgs> = $Result.GetResult<Prisma.$PaymentEventPayload, S>
+
+  type PaymentEventCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PaymentEventFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PaymentEventCountAggregateInputType | true
+    }
+
+  export interface PaymentEventDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PaymentEvent'], meta: { name: 'PaymentEvent' } }
+    /**
+     * Find zero or one PaymentEvent that matches the filter.
+     * @param {PaymentEventFindUniqueArgs} args - Arguments to find a PaymentEvent
+     * @example
+     * // Get one PaymentEvent
+     * const paymentEvent = await prisma.paymentEvent.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PaymentEventFindUniqueArgs>(args: SelectSubset<T, PaymentEventFindUniqueArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PaymentEvent that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PaymentEventFindUniqueOrThrowArgs} args - Arguments to find a PaymentEvent
+     * @example
+     * // Get one PaymentEvent
+     * const paymentEvent = await prisma.paymentEvent.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PaymentEventFindUniqueOrThrowArgs>(args: SelectSubset<T, PaymentEventFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PaymentEvent that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentEventFindFirstArgs} args - Arguments to find a PaymentEvent
+     * @example
+     * // Get one PaymentEvent
+     * const paymentEvent = await prisma.paymentEvent.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PaymentEventFindFirstArgs>(args?: SelectSubset<T, PaymentEventFindFirstArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PaymentEvent that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentEventFindFirstOrThrowArgs} args - Arguments to find a PaymentEvent
+     * @example
+     * // Get one PaymentEvent
+     * const paymentEvent = await prisma.paymentEvent.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PaymentEventFindFirstOrThrowArgs>(args?: SelectSubset<T, PaymentEventFindFirstOrThrowArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PaymentEvents that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentEventFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PaymentEvents
+     * const paymentEvents = await prisma.paymentEvent.findMany()
+     * 
+     * // Get first 10 PaymentEvents
+     * const paymentEvents = await prisma.paymentEvent.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const paymentEventWithIdOnly = await prisma.paymentEvent.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PaymentEventFindManyArgs>(args?: SelectSubset<T, PaymentEventFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PaymentEvent.
+     * @param {PaymentEventCreateArgs} args - Arguments to create a PaymentEvent.
+     * @example
+     * // Create one PaymentEvent
+     * const PaymentEvent = await prisma.paymentEvent.create({
+     *   data: {
+     *     // ... data to create a PaymentEvent
+     *   }
+     * })
+     * 
+     */
+    create<T extends PaymentEventCreateArgs>(args: SelectSubset<T, PaymentEventCreateArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PaymentEvents.
+     * @param {PaymentEventCreateManyArgs} args - Arguments to create many PaymentEvents.
+     * @example
+     * // Create many PaymentEvents
+     * const paymentEvent = await prisma.paymentEvent.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PaymentEventCreateManyArgs>(args?: SelectSubset<T, PaymentEventCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PaymentEvents and returns the data saved in the database.
+     * @param {PaymentEventCreateManyAndReturnArgs} args - Arguments to create many PaymentEvents.
+     * @example
+     * // Create many PaymentEvents
+     * const paymentEvent = await prisma.paymentEvent.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PaymentEvents and only return the `id`
+     * const paymentEventWithIdOnly = await prisma.paymentEvent.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PaymentEventCreateManyAndReturnArgs>(args?: SelectSubset<T, PaymentEventCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PaymentEvent.
+     * @param {PaymentEventDeleteArgs} args - Arguments to delete one PaymentEvent.
+     * @example
+     * // Delete one PaymentEvent
+     * const PaymentEvent = await prisma.paymentEvent.delete({
+     *   where: {
+     *     // ... filter to delete one PaymentEvent
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PaymentEventDeleteArgs>(args: SelectSubset<T, PaymentEventDeleteArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PaymentEvent.
+     * @param {PaymentEventUpdateArgs} args - Arguments to update one PaymentEvent.
+     * @example
+     * // Update one PaymentEvent
+     * const paymentEvent = await prisma.paymentEvent.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PaymentEventUpdateArgs>(args: SelectSubset<T, PaymentEventUpdateArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PaymentEvents.
+     * @param {PaymentEventDeleteManyArgs} args - Arguments to filter PaymentEvents to delete.
+     * @example
+     * // Delete a few PaymentEvents
+     * const { count } = await prisma.paymentEvent.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PaymentEventDeleteManyArgs>(args?: SelectSubset<T, PaymentEventDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PaymentEvents.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentEventUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PaymentEvents
+     * const paymentEvent = await prisma.paymentEvent.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PaymentEventUpdateManyArgs>(args: SelectSubset<T, PaymentEventUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PaymentEvents and returns the data updated in the database.
+     * @param {PaymentEventUpdateManyAndReturnArgs} args - Arguments to update many PaymentEvents.
+     * @example
+     * // Update many PaymentEvents
+     * const paymentEvent = await prisma.paymentEvent.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PaymentEvents and only return the `id`
+     * const paymentEventWithIdOnly = await prisma.paymentEvent.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PaymentEventUpdateManyAndReturnArgs>(args: SelectSubset<T, PaymentEventUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PaymentEvent.
+     * @param {PaymentEventUpsertArgs} args - Arguments to update or create a PaymentEvent.
+     * @example
+     * // Update or create a PaymentEvent
+     * const paymentEvent = await prisma.paymentEvent.upsert({
+     *   create: {
+     *     // ... data to create a PaymentEvent
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PaymentEvent we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PaymentEventUpsertArgs>(args: SelectSubset<T, PaymentEventUpsertArgs<ExtArgs>>): Prisma__PaymentEventClient<$Result.GetResult<Prisma.$PaymentEventPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PaymentEvents.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentEventCountArgs} args - Arguments to filter PaymentEvents to count.
+     * @example
+     * // Count the number of PaymentEvents
+     * const count = await prisma.paymentEvent.count({
+     *   where: {
+     *     // ... the filter for the PaymentEvents we want to count
+     *   }
+     * })
+    **/
+    count<T extends PaymentEventCountArgs>(
+      args?: Subset<T, PaymentEventCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PaymentEventCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PaymentEvent.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentEventAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PaymentEventAggregateArgs>(args: Subset<T, PaymentEventAggregateArgs>): Prisma.PrismaPromise<GetPaymentEventAggregateType<T>>
+
+    /**
+     * Group by PaymentEvent.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentEventGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PaymentEventGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PaymentEventGroupByArgs['orderBy'] }
+        : { orderBy?: PaymentEventGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PaymentEventGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPaymentEventGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PaymentEvent model
+   */
+  readonly fields: PaymentEventFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PaymentEvent.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PaymentEventClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PaymentEvent model
+   */
+  interface PaymentEventFieldRefs {
+    readonly id: FieldRef<"PaymentEvent", 'String'>
+    readonly paymentIntentId: FieldRef<"PaymentEvent", 'String'>
+    readonly transactionId: FieldRef<"PaymentEvent", 'String'>
+    readonly merchantId: FieldRef<"PaymentEvent", 'String'>
+    readonly correlationId: FieldRef<"PaymentEvent", 'String'>
+    readonly requestId: FieldRef<"PaymentEvent", 'String'>
+    readonly type: FieldRef<"PaymentEvent", 'PaymentEventType'>
+    readonly source: FieldRef<"PaymentEvent", 'PaymentEventSource'>
+    readonly status: FieldRef<"PaymentEvent", 'String'>
+    readonly message: FieldRef<"PaymentEvent", 'String'>
+    readonly provider: FieldRef<"PaymentEvent", 'String'>
+    readonly providerRequestId: FieldRef<"PaymentEvent", 'String'>
+    readonly providerEventId: FieldRef<"PaymentEvent", 'String'>
+    readonly metadata: FieldRef<"PaymentEvent", 'Json'>
+    readonly occurredAt: FieldRef<"PaymentEvent", 'DateTime'>
+    readonly createdAt: FieldRef<"PaymentEvent", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PaymentEvent findUnique
+   */
+  export type PaymentEventFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * Filter, which PaymentEvent to fetch.
+     */
+    where: PaymentEventWhereUniqueInput
+  }
+
+  /**
+   * PaymentEvent findUniqueOrThrow
+   */
+  export type PaymentEventFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * Filter, which PaymentEvent to fetch.
+     */
+    where: PaymentEventWhereUniqueInput
+  }
+
+  /**
+   * PaymentEvent findFirst
+   */
+  export type PaymentEventFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * Filter, which PaymentEvent to fetch.
+     */
+    where?: PaymentEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentEvents to fetch.
+     */
+    orderBy?: PaymentEventOrderByWithRelationInput | PaymentEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PaymentEvents.
+     */
+    cursor?: PaymentEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PaymentEvents.
+     */
+    distinct?: PaymentEventScalarFieldEnum | PaymentEventScalarFieldEnum[]
+  }
+
+  /**
+   * PaymentEvent findFirstOrThrow
+   */
+  export type PaymentEventFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * Filter, which PaymentEvent to fetch.
+     */
+    where?: PaymentEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentEvents to fetch.
+     */
+    orderBy?: PaymentEventOrderByWithRelationInput | PaymentEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PaymentEvents.
+     */
+    cursor?: PaymentEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PaymentEvents.
+     */
+    distinct?: PaymentEventScalarFieldEnum | PaymentEventScalarFieldEnum[]
+  }
+
+  /**
+   * PaymentEvent findMany
+   */
+  export type PaymentEventFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * Filter, which PaymentEvents to fetch.
+     */
+    where?: PaymentEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentEvents to fetch.
+     */
+    orderBy?: PaymentEventOrderByWithRelationInput | PaymentEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PaymentEvents.
+     */
+    cursor?: PaymentEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentEvents.
+     */
+    skip?: number
+    distinct?: PaymentEventScalarFieldEnum | PaymentEventScalarFieldEnum[]
+  }
+
+  /**
+   * PaymentEvent create
+   */
+  export type PaymentEventCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * The data needed to create a PaymentEvent.
+     */
+    data: XOR<PaymentEventCreateInput, PaymentEventUncheckedCreateInput>
+  }
+
+  /**
+   * PaymentEvent createMany
+   */
+  export type PaymentEventCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PaymentEvents.
+     */
+    data: PaymentEventCreateManyInput | PaymentEventCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PaymentEvent createManyAndReturn
+   */
+  export type PaymentEventCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * The data used to create many PaymentEvents.
+     */
+    data: PaymentEventCreateManyInput | PaymentEventCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PaymentEvent update
+   */
+  export type PaymentEventUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * The data needed to update a PaymentEvent.
+     */
+    data: XOR<PaymentEventUpdateInput, PaymentEventUncheckedUpdateInput>
+    /**
+     * Choose, which PaymentEvent to update.
+     */
+    where: PaymentEventWhereUniqueInput
+  }
+
+  /**
+   * PaymentEvent updateMany
+   */
+  export type PaymentEventUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PaymentEvents.
+     */
+    data: XOR<PaymentEventUpdateManyMutationInput, PaymentEventUncheckedUpdateManyInput>
+    /**
+     * Filter which PaymentEvents to update
+     */
+    where?: PaymentEventWhereInput
+    /**
+     * Limit how many PaymentEvents to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PaymentEvent updateManyAndReturn
+   */
+  export type PaymentEventUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * The data used to update PaymentEvents.
+     */
+    data: XOR<PaymentEventUpdateManyMutationInput, PaymentEventUncheckedUpdateManyInput>
+    /**
+     * Filter which PaymentEvents to update
+     */
+    where?: PaymentEventWhereInput
+    /**
+     * Limit how many PaymentEvents to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PaymentEvent upsert
+   */
+  export type PaymentEventUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * The filter to search for the PaymentEvent to update in case it exists.
+     */
+    where: PaymentEventWhereUniqueInput
+    /**
+     * In case the PaymentEvent found by the `where` argument doesn't exist, create a new PaymentEvent with this data.
+     */
+    create: XOR<PaymentEventCreateInput, PaymentEventUncheckedCreateInput>
+    /**
+     * In case the PaymentEvent was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PaymentEventUpdateInput, PaymentEventUncheckedUpdateInput>
+  }
+
+  /**
+   * PaymentEvent delete
+   */
+  export type PaymentEventDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+    /**
+     * Filter which PaymentEvent to delete.
+     */
+    where: PaymentEventWhereUniqueInput
+  }
+
+  /**
+   * PaymentEvent deleteMany
+   */
+  export type PaymentEventDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PaymentEvents to delete
+     */
+    where?: PaymentEventWhereInput
+    /**
+     * Limit how many PaymentEvents to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PaymentEvent without action
+   */
+  export type PaymentEventDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentEvent
+     */
+    select?: PaymentEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentEvent
+     */
+    omit?: PaymentEventOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Model MpesaPaymentContext
    */
 
@@ -50276,6 +51792,1243 @@ export namespace Prisma {
 
 
   /**
+   * Model EmailLog
+   */
+
+  export type AggregateEmailLog = {
+    _count: EmailLogCountAggregateOutputType | null
+    _avg: EmailLogAvgAggregateOutputType | null
+    _sum: EmailLogSumAggregateOutputType | null
+    _min: EmailLogMinAggregateOutputType | null
+    _max: EmailLogMaxAggregateOutputType | null
+  }
+
+  export type EmailLogAvgAggregateOutputType = {
+    attempts: number | null
+    maxAttempts: number | null
+  }
+
+  export type EmailLogSumAggregateOutputType = {
+    attempts: number | null
+    maxAttempts: number | null
+  }
+
+  export type EmailLogMinAggregateOutputType = {
+    id: string | null
+    recipientEmail: string | null
+    recipientType: $Enums.EmailRecipientType | null
+    merchantId: string | null
+    userId: string | null
+    template: string | null
+    category: $Enums.EmailCategory | null
+    subject: string | null
+    status: $Enums.EmailStatus | null
+    attempts: number | null
+    maxAttempts: number | null
+    providerMessageId: string | null
+    errorMessage: string | null
+    lastAttemptAt: Date | null
+    nextRetryAt: Date | null
+    sentAt: Date | null
+    htmlContent: string | null
+    textContent: string | null
+    idempotencyKey: string | null
+    createdAt: Date | null
+  }
+
+  export type EmailLogMaxAggregateOutputType = {
+    id: string | null
+    recipientEmail: string | null
+    recipientType: $Enums.EmailRecipientType | null
+    merchantId: string | null
+    userId: string | null
+    template: string | null
+    category: $Enums.EmailCategory | null
+    subject: string | null
+    status: $Enums.EmailStatus | null
+    attempts: number | null
+    maxAttempts: number | null
+    providerMessageId: string | null
+    errorMessage: string | null
+    lastAttemptAt: Date | null
+    nextRetryAt: Date | null
+    sentAt: Date | null
+    htmlContent: string | null
+    textContent: string | null
+    idempotencyKey: string | null
+    createdAt: Date | null
+  }
+
+  export type EmailLogCountAggregateOutputType = {
+    id: number
+    recipientEmail: number
+    recipientType: number
+    merchantId: number
+    userId: number
+    template: number
+    category: number
+    subject: number
+    status: number
+    attempts: number
+    maxAttempts: number
+    providerMessageId: number
+    errorMessage: number
+    lastAttemptAt: number
+    nextRetryAt: number
+    sentAt: number
+    htmlContent: number
+    textContent: number
+    idempotencyKey: number
+    metadata: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type EmailLogAvgAggregateInputType = {
+    attempts?: true
+    maxAttempts?: true
+  }
+
+  export type EmailLogSumAggregateInputType = {
+    attempts?: true
+    maxAttempts?: true
+  }
+
+  export type EmailLogMinAggregateInputType = {
+    id?: true
+    recipientEmail?: true
+    recipientType?: true
+    merchantId?: true
+    userId?: true
+    template?: true
+    category?: true
+    subject?: true
+    status?: true
+    attempts?: true
+    maxAttempts?: true
+    providerMessageId?: true
+    errorMessage?: true
+    lastAttemptAt?: true
+    nextRetryAt?: true
+    sentAt?: true
+    htmlContent?: true
+    textContent?: true
+    idempotencyKey?: true
+    createdAt?: true
+  }
+
+  export type EmailLogMaxAggregateInputType = {
+    id?: true
+    recipientEmail?: true
+    recipientType?: true
+    merchantId?: true
+    userId?: true
+    template?: true
+    category?: true
+    subject?: true
+    status?: true
+    attempts?: true
+    maxAttempts?: true
+    providerMessageId?: true
+    errorMessage?: true
+    lastAttemptAt?: true
+    nextRetryAt?: true
+    sentAt?: true
+    htmlContent?: true
+    textContent?: true
+    idempotencyKey?: true
+    createdAt?: true
+  }
+
+  export type EmailLogCountAggregateInputType = {
+    id?: true
+    recipientEmail?: true
+    recipientType?: true
+    merchantId?: true
+    userId?: true
+    template?: true
+    category?: true
+    subject?: true
+    status?: true
+    attempts?: true
+    maxAttempts?: true
+    providerMessageId?: true
+    errorMessage?: true
+    lastAttemptAt?: true
+    nextRetryAt?: true
+    sentAt?: true
+    htmlContent?: true
+    textContent?: true
+    idempotencyKey?: true
+    metadata?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type EmailLogAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailLog to aggregate.
+     */
+    where?: EmailLogWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailLogs to fetch.
+     */
+    orderBy?: EmailLogOrderByWithRelationInput | EmailLogOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EmailLogWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailLogs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EmailLogs
+    **/
+    _count?: true | EmailLogCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: EmailLogAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: EmailLogSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EmailLogMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EmailLogMaxAggregateInputType
+  }
+
+  export type GetEmailLogAggregateType<T extends EmailLogAggregateArgs> = {
+        [P in keyof T & keyof AggregateEmailLog]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEmailLog[P]>
+      : GetScalarType<T[P], AggregateEmailLog[P]>
+  }
+
+
+
+
+  export type EmailLogGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailLogWhereInput
+    orderBy?: EmailLogOrderByWithAggregationInput | EmailLogOrderByWithAggregationInput[]
+    by: EmailLogScalarFieldEnum[] | EmailLogScalarFieldEnum
+    having?: EmailLogScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EmailLogCountAggregateInputType | true
+    _avg?: EmailLogAvgAggregateInputType
+    _sum?: EmailLogSumAggregateInputType
+    _min?: EmailLogMinAggregateInputType
+    _max?: EmailLogMaxAggregateInputType
+  }
+
+  export type EmailLogGroupByOutputType = {
+    id: string
+    recipientEmail: string
+    recipientType: $Enums.EmailRecipientType
+    merchantId: string | null
+    userId: string | null
+    template: string
+    category: $Enums.EmailCategory
+    subject: string
+    status: $Enums.EmailStatus
+    attempts: number
+    maxAttempts: number
+    providerMessageId: string | null
+    errorMessage: string | null
+    lastAttemptAt: Date | null
+    nextRetryAt: Date | null
+    sentAt: Date | null
+    htmlContent: string | null
+    textContent: string | null
+    idempotencyKey: string
+    metadata: JsonValue | null
+    createdAt: Date
+    _count: EmailLogCountAggregateOutputType | null
+    _avg: EmailLogAvgAggregateOutputType | null
+    _sum: EmailLogSumAggregateOutputType | null
+    _min: EmailLogMinAggregateOutputType | null
+    _max: EmailLogMaxAggregateOutputType | null
+  }
+
+  type GetEmailLogGroupByPayload<T extends EmailLogGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EmailLogGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EmailLogGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EmailLogGroupByOutputType[P]>
+            : GetScalarType<T[P], EmailLogGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EmailLogSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    recipientEmail?: boolean
+    recipientType?: boolean
+    merchantId?: boolean
+    userId?: boolean
+    template?: boolean
+    category?: boolean
+    subject?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    providerMessageId?: boolean
+    errorMessage?: boolean
+    lastAttemptAt?: boolean
+    nextRetryAt?: boolean
+    sentAt?: boolean
+    htmlContent?: boolean
+    textContent?: boolean
+    idempotencyKey?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["emailLog"]>
+
+  export type EmailLogSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    recipientEmail?: boolean
+    recipientType?: boolean
+    merchantId?: boolean
+    userId?: boolean
+    template?: boolean
+    category?: boolean
+    subject?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    providerMessageId?: boolean
+    errorMessage?: boolean
+    lastAttemptAt?: boolean
+    nextRetryAt?: boolean
+    sentAt?: boolean
+    htmlContent?: boolean
+    textContent?: boolean
+    idempotencyKey?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["emailLog"]>
+
+  export type EmailLogSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    recipientEmail?: boolean
+    recipientType?: boolean
+    merchantId?: boolean
+    userId?: boolean
+    template?: boolean
+    category?: boolean
+    subject?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    providerMessageId?: boolean
+    errorMessage?: boolean
+    lastAttemptAt?: boolean
+    nextRetryAt?: boolean
+    sentAt?: boolean
+    htmlContent?: boolean
+    textContent?: boolean
+    idempotencyKey?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["emailLog"]>
+
+  export type EmailLogSelectScalar = {
+    id?: boolean
+    recipientEmail?: boolean
+    recipientType?: boolean
+    merchantId?: boolean
+    userId?: boolean
+    template?: boolean
+    category?: boolean
+    subject?: boolean
+    status?: boolean
+    attempts?: boolean
+    maxAttempts?: boolean
+    providerMessageId?: boolean
+    errorMessage?: boolean
+    lastAttemptAt?: boolean
+    nextRetryAt?: boolean
+    sentAt?: boolean
+    htmlContent?: boolean
+    textContent?: boolean
+    idempotencyKey?: boolean
+    metadata?: boolean
+    createdAt?: boolean
+  }
+
+  export type EmailLogOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "recipientEmail" | "recipientType" | "merchantId" | "userId" | "template" | "category" | "subject" | "status" | "attempts" | "maxAttempts" | "providerMessageId" | "errorMessage" | "lastAttemptAt" | "nextRetryAt" | "sentAt" | "htmlContent" | "textContent" | "idempotencyKey" | "metadata" | "createdAt", ExtArgs["result"]["emailLog"]>
+
+  export type $EmailLogPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EmailLog"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      recipientEmail: string
+      recipientType: $Enums.EmailRecipientType
+      merchantId: string | null
+      userId: string | null
+      template: string
+      category: $Enums.EmailCategory
+      subject: string
+      status: $Enums.EmailStatus
+      attempts: number
+      maxAttempts: number
+      providerMessageId: string | null
+      errorMessage: string | null
+      lastAttemptAt: Date | null
+      nextRetryAt: Date | null
+      sentAt: Date | null
+      htmlContent: string | null
+      textContent: string | null
+      idempotencyKey: string
+      metadata: Prisma.JsonValue | null
+      createdAt: Date
+    }, ExtArgs["result"]["emailLog"]>
+    composites: {}
+  }
+
+  type EmailLogGetPayload<S extends boolean | null | undefined | EmailLogDefaultArgs> = $Result.GetResult<Prisma.$EmailLogPayload, S>
+
+  type EmailLogCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EmailLogFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EmailLogCountAggregateInputType | true
+    }
+
+  export interface EmailLogDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EmailLog'], meta: { name: 'EmailLog' } }
+    /**
+     * Find zero or one EmailLog that matches the filter.
+     * @param {EmailLogFindUniqueArgs} args - Arguments to find a EmailLog
+     * @example
+     * // Get one EmailLog
+     * const emailLog = await prisma.emailLog.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EmailLogFindUniqueArgs>(args: SelectSubset<T, EmailLogFindUniqueArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EmailLog that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EmailLogFindUniqueOrThrowArgs} args - Arguments to find a EmailLog
+     * @example
+     * // Get one EmailLog
+     * const emailLog = await prisma.emailLog.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EmailLogFindUniqueOrThrowArgs>(args: SelectSubset<T, EmailLogFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailLog that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailLogFindFirstArgs} args - Arguments to find a EmailLog
+     * @example
+     * // Get one EmailLog
+     * const emailLog = await prisma.emailLog.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EmailLogFindFirstArgs>(args?: SelectSubset<T, EmailLogFindFirstArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailLog that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailLogFindFirstOrThrowArgs} args - Arguments to find a EmailLog
+     * @example
+     * // Get one EmailLog
+     * const emailLog = await prisma.emailLog.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EmailLogFindFirstOrThrowArgs>(args?: SelectSubset<T, EmailLogFindFirstOrThrowArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EmailLogs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailLogFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EmailLogs
+     * const emailLogs = await prisma.emailLog.findMany()
+     * 
+     * // Get first 10 EmailLogs
+     * const emailLogs = await prisma.emailLog.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const emailLogWithIdOnly = await prisma.emailLog.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EmailLogFindManyArgs>(args?: SelectSubset<T, EmailLogFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EmailLog.
+     * @param {EmailLogCreateArgs} args - Arguments to create a EmailLog.
+     * @example
+     * // Create one EmailLog
+     * const EmailLog = await prisma.emailLog.create({
+     *   data: {
+     *     // ... data to create a EmailLog
+     *   }
+     * })
+     * 
+     */
+    create<T extends EmailLogCreateArgs>(args: SelectSubset<T, EmailLogCreateArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EmailLogs.
+     * @param {EmailLogCreateManyArgs} args - Arguments to create many EmailLogs.
+     * @example
+     * // Create many EmailLogs
+     * const emailLog = await prisma.emailLog.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EmailLogCreateManyArgs>(args?: SelectSubset<T, EmailLogCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EmailLogs and returns the data saved in the database.
+     * @param {EmailLogCreateManyAndReturnArgs} args - Arguments to create many EmailLogs.
+     * @example
+     * // Create many EmailLogs
+     * const emailLog = await prisma.emailLog.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EmailLogs and only return the `id`
+     * const emailLogWithIdOnly = await prisma.emailLog.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EmailLogCreateManyAndReturnArgs>(args?: SelectSubset<T, EmailLogCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EmailLog.
+     * @param {EmailLogDeleteArgs} args - Arguments to delete one EmailLog.
+     * @example
+     * // Delete one EmailLog
+     * const EmailLog = await prisma.emailLog.delete({
+     *   where: {
+     *     // ... filter to delete one EmailLog
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EmailLogDeleteArgs>(args: SelectSubset<T, EmailLogDeleteArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EmailLog.
+     * @param {EmailLogUpdateArgs} args - Arguments to update one EmailLog.
+     * @example
+     * // Update one EmailLog
+     * const emailLog = await prisma.emailLog.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EmailLogUpdateArgs>(args: SelectSubset<T, EmailLogUpdateArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EmailLogs.
+     * @param {EmailLogDeleteManyArgs} args - Arguments to filter EmailLogs to delete.
+     * @example
+     * // Delete a few EmailLogs
+     * const { count } = await prisma.emailLog.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EmailLogDeleteManyArgs>(args?: SelectSubset<T, EmailLogDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailLogs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailLogUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EmailLogs
+     * const emailLog = await prisma.emailLog.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EmailLogUpdateManyArgs>(args: SelectSubset<T, EmailLogUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailLogs and returns the data updated in the database.
+     * @param {EmailLogUpdateManyAndReturnArgs} args - Arguments to update many EmailLogs.
+     * @example
+     * // Update many EmailLogs
+     * const emailLog = await prisma.emailLog.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EmailLogs and only return the `id`
+     * const emailLogWithIdOnly = await prisma.emailLog.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EmailLogUpdateManyAndReturnArgs>(args: SelectSubset<T, EmailLogUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EmailLog.
+     * @param {EmailLogUpsertArgs} args - Arguments to update or create a EmailLog.
+     * @example
+     * // Update or create a EmailLog
+     * const emailLog = await prisma.emailLog.upsert({
+     *   create: {
+     *     // ... data to create a EmailLog
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EmailLog we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EmailLogUpsertArgs>(args: SelectSubset<T, EmailLogUpsertArgs<ExtArgs>>): Prisma__EmailLogClient<$Result.GetResult<Prisma.$EmailLogPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EmailLogs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailLogCountArgs} args - Arguments to filter EmailLogs to count.
+     * @example
+     * // Count the number of EmailLogs
+     * const count = await prisma.emailLog.count({
+     *   where: {
+     *     // ... the filter for the EmailLogs we want to count
+     *   }
+     * })
+    **/
+    count<T extends EmailLogCountArgs>(
+      args?: Subset<T, EmailLogCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EmailLogCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EmailLog.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailLogAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EmailLogAggregateArgs>(args: Subset<T, EmailLogAggregateArgs>): Prisma.PrismaPromise<GetEmailLogAggregateType<T>>
+
+    /**
+     * Group by EmailLog.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailLogGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EmailLogGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EmailLogGroupByArgs['orderBy'] }
+        : { orderBy?: EmailLogGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EmailLogGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEmailLogGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EmailLog model
+   */
+  readonly fields: EmailLogFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EmailLog.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EmailLogClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EmailLog model
+   */
+  interface EmailLogFieldRefs {
+    readonly id: FieldRef<"EmailLog", 'String'>
+    readonly recipientEmail: FieldRef<"EmailLog", 'String'>
+    readonly recipientType: FieldRef<"EmailLog", 'EmailRecipientType'>
+    readonly merchantId: FieldRef<"EmailLog", 'String'>
+    readonly userId: FieldRef<"EmailLog", 'String'>
+    readonly template: FieldRef<"EmailLog", 'String'>
+    readonly category: FieldRef<"EmailLog", 'EmailCategory'>
+    readonly subject: FieldRef<"EmailLog", 'String'>
+    readonly status: FieldRef<"EmailLog", 'EmailStatus'>
+    readonly attempts: FieldRef<"EmailLog", 'Int'>
+    readonly maxAttempts: FieldRef<"EmailLog", 'Int'>
+    readonly providerMessageId: FieldRef<"EmailLog", 'String'>
+    readonly errorMessage: FieldRef<"EmailLog", 'String'>
+    readonly lastAttemptAt: FieldRef<"EmailLog", 'DateTime'>
+    readonly nextRetryAt: FieldRef<"EmailLog", 'DateTime'>
+    readonly sentAt: FieldRef<"EmailLog", 'DateTime'>
+    readonly htmlContent: FieldRef<"EmailLog", 'String'>
+    readonly textContent: FieldRef<"EmailLog", 'String'>
+    readonly idempotencyKey: FieldRef<"EmailLog", 'String'>
+    readonly metadata: FieldRef<"EmailLog", 'Json'>
+    readonly createdAt: FieldRef<"EmailLog", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EmailLog findUnique
+   */
+  export type EmailLogFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * Filter, which EmailLog to fetch.
+     */
+    where: EmailLogWhereUniqueInput
+  }
+
+  /**
+   * EmailLog findUniqueOrThrow
+   */
+  export type EmailLogFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * Filter, which EmailLog to fetch.
+     */
+    where: EmailLogWhereUniqueInput
+  }
+
+  /**
+   * EmailLog findFirst
+   */
+  export type EmailLogFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * Filter, which EmailLog to fetch.
+     */
+    where?: EmailLogWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailLogs to fetch.
+     */
+    orderBy?: EmailLogOrderByWithRelationInput | EmailLogOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailLogs.
+     */
+    cursor?: EmailLogWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailLogs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailLogs.
+     */
+    distinct?: EmailLogScalarFieldEnum | EmailLogScalarFieldEnum[]
+  }
+
+  /**
+   * EmailLog findFirstOrThrow
+   */
+  export type EmailLogFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * Filter, which EmailLog to fetch.
+     */
+    where?: EmailLogWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailLogs to fetch.
+     */
+    orderBy?: EmailLogOrderByWithRelationInput | EmailLogOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailLogs.
+     */
+    cursor?: EmailLogWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailLogs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailLogs.
+     */
+    distinct?: EmailLogScalarFieldEnum | EmailLogScalarFieldEnum[]
+  }
+
+  /**
+   * EmailLog findMany
+   */
+  export type EmailLogFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * Filter, which EmailLogs to fetch.
+     */
+    where?: EmailLogWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailLogs to fetch.
+     */
+    orderBy?: EmailLogOrderByWithRelationInput | EmailLogOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EmailLogs.
+     */
+    cursor?: EmailLogWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailLogs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailLogs.
+     */
+    skip?: number
+    distinct?: EmailLogScalarFieldEnum | EmailLogScalarFieldEnum[]
+  }
+
+  /**
+   * EmailLog create
+   */
+  export type EmailLogCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * The data needed to create a EmailLog.
+     */
+    data: XOR<EmailLogCreateInput, EmailLogUncheckedCreateInput>
+  }
+
+  /**
+   * EmailLog createMany
+   */
+  export type EmailLogCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EmailLogs.
+     */
+    data: EmailLogCreateManyInput | EmailLogCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EmailLog createManyAndReturn
+   */
+  export type EmailLogCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * The data used to create many EmailLogs.
+     */
+    data: EmailLogCreateManyInput | EmailLogCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EmailLog update
+   */
+  export type EmailLogUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * The data needed to update a EmailLog.
+     */
+    data: XOR<EmailLogUpdateInput, EmailLogUncheckedUpdateInput>
+    /**
+     * Choose, which EmailLog to update.
+     */
+    where: EmailLogWhereUniqueInput
+  }
+
+  /**
+   * EmailLog updateMany
+   */
+  export type EmailLogUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EmailLogs.
+     */
+    data: XOR<EmailLogUpdateManyMutationInput, EmailLogUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailLogs to update
+     */
+    where?: EmailLogWhereInput
+    /**
+     * Limit how many EmailLogs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailLog updateManyAndReturn
+   */
+  export type EmailLogUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * The data used to update EmailLogs.
+     */
+    data: XOR<EmailLogUpdateManyMutationInput, EmailLogUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailLogs to update
+     */
+    where?: EmailLogWhereInput
+    /**
+     * Limit how many EmailLogs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailLog upsert
+   */
+  export type EmailLogUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * The filter to search for the EmailLog to update in case it exists.
+     */
+    where: EmailLogWhereUniqueInput
+    /**
+     * In case the EmailLog found by the `where` argument doesn't exist, create a new EmailLog with this data.
+     */
+    create: XOR<EmailLogCreateInput, EmailLogUncheckedCreateInput>
+    /**
+     * In case the EmailLog was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EmailLogUpdateInput, EmailLogUncheckedUpdateInput>
+  }
+
+  /**
+   * EmailLog delete
+   */
+  export type EmailLogDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+    /**
+     * Filter which EmailLog to delete.
+     */
+    where: EmailLogWhereUniqueInput
+  }
+
+  /**
+   * EmailLog deleteMany
+   */
+  export type EmailLogDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailLogs to delete
+     */
+    where?: EmailLogWhereInput
+    /**
+     * Limit how many EmailLogs to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailLog without action
+   */
+  export type EmailLogDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailLog
+     */
+    select?: EmailLogSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailLog
+     */
+    omit?: EmailLogOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Model ApiMetric
    */
 
@@ -52524,6 +55277,1169 @@ export namespace Prisma {
 
 
   /**
+   * Model RevenueLedgerEntry
+   */
+
+  export type AggregateRevenueLedgerEntry = {
+    _count: RevenueLedgerEntryCountAggregateOutputType | null
+    _avg: RevenueLedgerEntryAvgAggregateOutputType | null
+    _sum: RevenueLedgerEntrySumAggregateOutputType | null
+    _min: RevenueLedgerEntryMinAggregateOutputType | null
+    _max: RevenueLedgerEntryMaxAggregateOutputType | null
+  }
+
+  export type RevenueLedgerEntryAvgAggregateOutputType = {
+    grossAmount: Decimal | null
+    feeAmount: Decimal | null
+    netAmount: Decimal | null
+  }
+
+  export type RevenueLedgerEntrySumAggregateOutputType = {
+    grossAmount: Decimal | null
+    feeAmount: Decimal | null
+    netAmount: Decimal | null
+  }
+
+  export type RevenueLedgerEntryMinAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    transactionId: string | null
+    paymentIntentId: string | null
+    environment: $Enums.Environment | null
+    currency: $Enums.Currency | null
+    grossAmount: Decimal | null
+    feeAmount: Decimal | null
+    netAmount: Decimal | null
+    entryType: $Enums.RevenueLedgerEntryType | null
+    status: $Enums.RevenueLedgerStatus | null
+    idempotencyKey: string | null
+    createdAt: Date | null
+    finalizedAt: Date | null
+  }
+
+  export type RevenueLedgerEntryMaxAggregateOutputType = {
+    id: string | null
+    merchantId: string | null
+    transactionId: string | null
+    paymentIntentId: string | null
+    environment: $Enums.Environment | null
+    currency: $Enums.Currency | null
+    grossAmount: Decimal | null
+    feeAmount: Decimal | null
+    netAmount: Decimal | null
+    entryType: $Enums.RevenueLedgerEntryType | null
+    status: $Enums.RevenueLedgerStatus | null
+    idempotencyKey: string | null
+    createdAt: Date | null
+    finalizedAt: Date | null
+  }
+
+  export type RevenueLedgerEntryCountAggregateOutputType = {
+    id: number
+    merchantId: number
+    transactionId: number
+    paymentIntentId: number
+    environment: number
+    currency: number
+    grossAmount: number
+    feeAmount: number
+    netAmount: number
+    entryType: number
+    status: number
+    idempotencyKey: number
+    createdAt: number
+    finalizedAt: number
+    metadata: number
+    _all: number
+  }
+
+
+  export type RevenueLedgerEntryAvgAggregateInputType = {
+    grossAmount?: true
+    feeAmount?: true
+    netAmount?: true
+  }
+
+  export type RevenueLedgerEntrySumAggregateInputType = {
+    grossAmount?: true
+    feeAmount?: true
+    netAmount?: true
+  }
+
+  export type RevenueLedgerEntryMinAggregateInputType = {
+    id?: true
+    merchantId?: true
+    transactionId?: true
+    paymentIntentId?: true
+    environment?: true
+    currency?: true
+    grossAmount?: true
+    feeAmount?: true
+    netAmount?: true
+    entryType?: true
+    status?: true
+    idempotencyKey?: true
+    createdAt?: true
+    finalizedAt?: true
+  }
+
+  export type RevenueLedgerEntryMaxAggregateInputType = {
+    id?: true
+    merchantId?: true
+    transactionId?: true
+    paymentIntentId?: true
+    environment?: true
+    currency?: true
+    grossAmount?: true
+    feeAmount?: true
+    netAmount?: true
+    entryType?: true
+    status?: true
+    idempotencyKey?: true
+    createdAt?: true
+    finalizedAt?: true
+  }
+
+  export type RevenueLedgerEntryCountAggregateInputType = {
+    id?: true
+    merchantId?: true
+    transactionId?: true
+    paymentIntentId?: true
+    environment?: true
+    currency?: true
+    grossAmount?: true
+    feeAmount?: true
+    netAmount?: true
+    entryType?: true
+    status?: true
+    idempotencyKey?: true
+    createdAt?: true
+    finalizedAt?: true
+    metadata?: true
+    _all?: true
+  }
+
+  export type RevenueLedgerEntryAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RevenueLedgerEntry to aggregate.
+     */
+    where?: RevenueLedgerEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RevenueLedgerEntries to fetch.
+     */
+    orderBy?: RevenueLedgerEntryOrderByWithRelationInput | RevenueLedgerEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: RevenueLedgerEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RevenueLedgerEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RevenueLedgerEntries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned RevenueLedgerEntries
+    **/
+    _count?: true | RevenueLedgerEntryCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: RevenueLedgerEntryAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: RevenueLedgerEntrySumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: RevenueLedgerEntryMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: RevenueLedgerEntryMaxAggregateInputType
+  }
+
+  export type GetRevenueLedgerEntryAggregateType<T extends RevenueLedgerEntryAggregateArgs> = {
+        [P in keyof T & keyof AggregateRevenueLedgerEntry]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateRevenueLedgerEntry[P]>
+      : GetScalarType<T[P], AggregateRevenueLedgerEntry[P]>
+  }
+
+
+
+
+  export type RevenueLedgerEntryGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RevenueLedgerEntryWhereInput
+    orderBy?: RevenueLedgerEntryOrderByWithAggregationInput | RevenueLedgerEntryOrderByWithAggregationInput[]
+    by: RevenueLedgerEntryScalarFieldEnum[] | RevenueLedgerEntryScalarFieldEnum
+    having?: RevenueLedgerEntryScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: RevenueLedgerEntryCountAggregateInputType | true
+    _avg?: RevenueLedgerEntryAvgAggregateInputType
+    _sum?: RevenueLedgerEntrySumAggregateInputType
+    _min?: RevenueLedgerEntryMinAggregateInputType
+    _max?: RevenueLedgerEntryMaxAggregateInputType
+  }
+
+  export type RevenueLedgerEntryGroupByOutputType = {
+    id: string
+    merchantId: string
+    transactionId: string
+    paymentIntentId: string | null
+    environment: $Enums.Environment
+    currency: $Enums.Currency
+    grossAmount: Decimal
+    feeAmount: Decimal
+    netAmount: Decimal
+    entryType: $Enums.RevenueLedgerEntryType
+    status: $Enums.RevenueLedgerStatus
+    idempotencyKey: string
+    createdAt: Date
+    finalizedAt: Date | null
+    metadata: JsonValue | null
+    _count: RevenueLedgerEntryCountAggregateOutputType | null
+    _avg: RevenueLedgerEntryAvgAggregateOutputType | null
+    _sum: RevenueLedgerEntrySumAggregateOutputType | null
+    _min: RevenueLedgerEntryMinAggregateOutputType | null
+    _max: RevenueLedgerEntryMaxAggregateOutputType | null
+  }
+
+  type GetRevenueLedgerEntryGroupByPayload<T extends RevenueLedgerEntryGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<RevenueLedgerEntryGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof RevenueLedgerEntryGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], RevenueLedgerEntryGroupByOutputType[P]>
+            : GetScalarType<T[P], RevenueLedgerEntryGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type RevenueLedgerEntrySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    transactionId?: boolean
+    paymentIntentId?: boolean
+    environment?: boolean
+    currency?: boolean
+    grossAmount?: boolean
+    feeAmount?: boolean
+    netAmount?: boolean
+    entryType?: boolean
+    status?: boolean
+    idempotencyKey?: boolean
+    createdAt?: boolean
+    finalizedAt?: boolean
+    metadata?: boolean
+  }, ExtArgs["result"]["revenueLedgerEntry"]>
+
+  export type RevenueLedgerEntrySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    transactionId?: boolean
+    paymentIntentId?: boolean
+    environment?: boolean
+    currency?: boolean
+    grossAmount?: boolean
+    feeAmount?: boolean
+    netAmount?: boolean
+    entryType?: boolean
+    status?: boolean
+    idempotencyKey?: boolean
+    createdAt?: boolean
+    finalizedAt?: boolean
+    metadata?: boolean
+  }, ExtArgs["result"]["revenueLedgerEntry"]>
+
+  export type RevenueLedgerEntrySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    merchantId?: boolean
+    transactionId?: boolean
+    paymentIntentId?: boolean
+    environment?: boolean
+    currency?: boolean
+    grossAmount?: boolean
+    feeAmount?: boolean
+    netAmount?: boolean
+    entryType?: boolean
+    status?: boolean
+    idempotencyKey?: boolean
+    createdAt?: boolean
+    finalizedAt?: boolean
+    metadata?: boolean
+  }, ExtArgs["result"]["revenueLedgerEntry"]>
+
+  export type RevenueLedgerEntrySelectScalar = {
+    id?: boolean
+    merchantId?: boolean
+    transactionId?: boolean
+    paymentIntentId?: boolean
+    environment?: boolean
+    currency?: boolean
+    grossAmount?: boolean
+    feeAmount?: boolean
+    netAmount?: boolean
+    entryType?: boolean
+    status?: boolean
+    idempotencyKey?: boolean
+    createdAt?: boolean
+    finalizedAt?: boolean
+    metadata?: boolean
+  }
+
+  export type RevenueLedgerEntryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "transactionId" | "paymentIntentId" | "environment" | "currency" | "grossAmount" | "feeAmount" | "netAmount" | "entryType" | "status" | "idempotencyKey" | "createdAt" | "finalizedAt" | "metadata", ExtArgs["result"]["revenueLedgerEntry"]>
+
+  export type $RevenueLedgerEntryPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "RevenueLedgerEntry"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      merchantId: string
+      transactionId: string
+      paymentIntentId: string | null
+      environment: $Enums.Environment
+      currency: $Enums.Currency
+      grossAmount: Prisma.Decimal
+      feeAmount: Prisma.Decimal
+      netAmount: Prisma.Decimal
+      entryType: $Enums.RevenueLedgerEntryType
+      status: $Enums.RevenueLedgerStatus
+      idempotencyKey: string
+      createdAt: Date
+      finalizedAt: Date | null
+      metadata: Prisma.JsonValue | null
+    }, ExtArgs["result"]["revenueLedgerEntry"]>
+    composites: {}
+  }
+
+  type RevenueLedgerEntryGetPayload<S extends boolean | null | undefined | RevenueLedgerEntryDefaultArgs> = $Result.GetResult<Prisma.$RevenueLedgerEntryPayload, S>
+
+  type RevenueLedgerEntryCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<RevenueLedgerEntryFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: RevenueLedgerEntryCountAggregateInputType | true
+    }
+
+  export interface RevenueLedgerEntryDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['RevenueLedgerEntry'], meta: { name: 'RevenueLedgerEntry' } }
+    /**
+     * Find zero or one RevenueLedgerEntry that matches the filter.
+     * @param {RevenueLedgerEntryFindUniqueArgs} args - Arguments to find a RevenueLedgerEntry
+     * @example
+     * // Get one RevenueLedgerEntry
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends RevenueLedgerEntryFindUniqueArgs>(args: SelectSubset<T, RevenueLedgerEntryFindUniqueArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one RevenueLedgerEntry that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {RevenueLedgerEntryFindUniqueOrThrowArgs} args - Arguments to find a RevenueLedgerEntry
+     * @example
+     * // Get one RevenueLedgerEntry
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends RevenueLedgerEntryFindUniqueOrThrowArgs>(args: SelectSubset<T, RevenueLedgerEntryFindUniqueOrThrowArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first RevenueLedgerEntry that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RevenueLedgerEntryFindFirstArgs} args - Arguments to find a RevenueLedgerEntry
+     * @example
+     * // Get one RevenueLedgerEntry
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends RevenueLedgerEntryFindFirstArgs>(args?: SelectSubset<T, RevenueLedgerEntryFindFirstArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first RevenueLedgerEntry that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RevenueLedgerEntryFindFirstOrThrowArgs} args - Arguments to find a RevenueLedgerEntry
+     * @example
+     * // Get one RevenueLedgerEntry
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends RevenueLedgerEntryFindFirstOrThrowArgs>(args?: SelectSubset<T, RevenueLedgerEntryFindFirstOrThrowArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more RevenueLedgerEntries that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RevenueLedgerEntryFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all RevenueLedgerEntries
+     * const revenueLedgerEntries = await prisma.revenueLedgerEntry.findMany()
+     * 
+     * // Get first 10 RevenueLedgerEntries
+     * const revenueLedgerEntries = await prisma.revenueLedgerEntry.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const revenueLedgerEntryWithIdOnly = await prisma.revenueLedgerEntry.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends RevenueLedgerEntryFindManyArgs>(args?: SelectSubset<T, RevenueLedgerEntryFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a RevenueLedgerEntry.
+     * @param {RevenueLedgerEntryCreateArgs} args - Arguments to create a RevenueLedgerEntry.
+     * @example
+     * // Create one RevenueLedgerEntry
+     * const RevenueLedgerEntry = await prisma.revenueLedgerEntry.create({
+     *   data: {
+     *     // ... data to create a RevenueLedgerEntry
+     *   }
+     * })
+     * 
+     */
+    create<T extends RevenueLedgerEntryCreateArgs>(args: SelectSubset<T, RevenueLedgerEntryCreateArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many RevenueLedgerEntries.
+     * @param {RevenueLedgerEntryCreateManyArgs} args - Arguments to create many RevenueLedgerEntries.
+     * @example
+     * // Create many RevenueLedgerEntries
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends RevenueLedgerEntryCreateManyArgs>(args?: SelectSubset<T, RevenueLedgerEntryCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many RevenueLedgerEntries and returns the data saved in the database.
+     * @param {RevenueLedgerEntryCreateManyAndReturnArgs} args - Arguments to create many RevenueLedgerEntries.
+     * @example
+     * // Create many RevenueLedgerEntries
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many RevenueLedgerEntries and only return the `id`
+     * const revenueLedgerEntryWithIdOnly = await prisma.revenueLedgerEntry.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends RevenueLedgerEntryCreateManyAndReturnArgs>(args?: SelectSubset<T, RevenueLedgerEntryCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a RevenueLedgerEntry.
+     * @param {RevenueLedgerEntryDeleteArgs} args - Arguments to delete one RevenueLedgerEntry.
+     * @example
+     * // Delete one RevenueLedgerEntry
+     * const RevenueLedgerEntry = await prisma.revenueLedgerEntry.delete({
+     *   where: {
+     *     // ... filter to delete one RevenueLedgerEntry
+     *   }
+     * })
+     * 
+     */
+    delete<T extends RevenueLedgerEntryDeleteArgs>(args: SelectSubset<T, RevenueLedgerEntryDeleteArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one RevenueLedgerEntry.
+     * @param {RevenueLedgerEntryUpdateArgs} args - Arguments to update one RevenueLedgerEntry.
+     * @example
+     * // Update one RevenueLedgerEntry
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends RevenueLedgerEntryUpdateArgs>(args: SelectSubset<T, RevenueLedgerEntryUpdateArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more RevenueLedgerEntries.
+     * @param {RevenueLedgerEntryDeleteManyArgs} args - Arguments to filter RevenueLedgerEntries to delete.
+     * @example
+     * // Delete a few RevenueLedgerEntries
+     * const { count } = await prisma.revenueLedgerEntry.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends RevenueLedgerEntryDeleteManyArgs>(args?: SelectSubset<T, RevenueLedgerEntryDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RevenueLedgerEntries.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RevenueLedgerEntryUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many RevenueLedgerEntries
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends RevenueLedgerEntryUpdateManyArgs>(args: SelectSubset<T, RevenueLedgerEntryUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RevenueLedgerEntries and returns the data updated in the database.
+     * @param {RevenueLedgerEntryUpdateManyAndReturnArgs} args - Arguments to update many RevenueLedgerEntries.
+     * @example
+     * // Update many RevenueLedgerEntries
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more RevenueLedgerEntries and only return the `id`
+     * const revenueLedgerEntryWithIdOnly = await prisma.revenueLedgerEntry.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends RevenueLedgerEntryUpdateManyAndReturnArgs>(args: SelectSubset<T, RevenueLedgerEntryUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one RevenueLedgerEntry.
+     * @param {RevenueLedgerEntryUpsertArgs} args - Arguments to update or create a RevenueLedgerEntry.
+     * @example
+     * // Update or create a RevenueLedgerEntry
+     * const revenueLedgerEntry = await prisma.revenueLedgerEntry.upsert({
+     *   create: {
+     *     // ... data to create a RevenueLedgerEntry
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the RevenueLedgerEntry we want to update
+     *   }
+     * })
+     */
+    upsert<T extends RevenueLedgerEntryUpsertArgs>(args: SelectSubset<T, RevenueLedgerEntryUpsertArgs<ExtArgs>>): Prisma__RevenueLedgerEntryClient<$Result.GetResult<Prisma.$RevenueLedgerEntryPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of RevenueLedgerEntries.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RevenueLedgerEntryCountArgs} args - Arguments to filter RevenueLedgerEntries to count.
+     * @example
+     * // Count the number of RevenueLedgerEntries
+     * const count = await prisma.revenueLedgerEntry.count({
+     *   where: {
+     *     // ... the filter for the RevenueLedgerEntries we want to count
+     *   }
+     * })
+    **/
+    count<T extends RevenueLedgerEntryCountArgs>(
+      args?: Subset<T, RevenueLedgerEntryCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], RevenueLedgerEntryCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a RevenueLedgerEntry.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RevenueLedgerEntryAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends RevenueLedgerEntryAggregateArgs>(args: Subset<T, RevenueLedgerEntryAggregateArgs>): Prisma.PrismaPromise<GetRevenueLedgerEntryAggregateType<T>>
+
+    /**
+     * Group by RevenueLedgerEntry.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RevenueLedgerEntryGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends RevenueLedgerEntryGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: RevenueLedgerEntryGroupByArgs['orderBy'] }
+        : { orderBy?: RevenueLedgerEntryGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, RevenueLedgerEntryGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetRevenueLedgerEntryGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the RevenueLedgerEntry model
+   */
+  readonly fields: RevenueLedgerEntryFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for RevenueLedgerEntry.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__RevenueLedgerEntryClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the RevenueLedgerEntry model
+   */
+  interface RevenueLedgerEntryFieldRefs {
+    readonly id: FieldRef<"RevenueLedgerEntry", 'String'>
+    readonly merchantId: FieldRef<"RevenueLedgerEntry", 'String'>
+    readonly transactionId: FieldRef<"RevenueLedgerEntry", 'String'>
+    readonly paymentIntentId: FieldRef<"RevenueLedgerEntry", 'String'>
+    readonly environment: FieldRef<"RevenueLedgerEntry", 'Environment'>
+    readonly currency: FieldRef<"RevenueLedgerEntry", 'Currency'>
+    readonly grossAmount: FieldRef<"RevenueLedgerEntry", 'Decimal'>
+    readonly feeAmount: FieldRef<"RevenueLedgerEntry", 'Decimal'>
+    readonly netAmount: FieldRef<"RevenueLedgerEntry", 'Decimal'>
+    readonly entryType: FieldRef<"RevenueLedgerEntry", 'RevenueLedgerEntryType'>
+    readonly status: FieldRef<"RevenueLedgerEntry", 'RevenueLedgerStatus'>
+    readonly idempotencyKey: FieldRef<"RevenueLedgerEntry", 'String'>
+    readonly createdAt: FieldRef<"RevenueLedgerEntry", 'DateTime'>
+    readonly finalizedAt: FieldRef<"RevenueLedgerEntry", 'DateTime'>
+    readonly metadata: FieldRef<"RevenueLedgerEntry", 'Json'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * RevenueLedgerEntry findUnique
+   */
+  export type RevenueLedgerEntryFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * Filter, which RevenueLedgerEntry to fetch.
+     */
+    where: RevenueLedgerEntryWhereUniqueInput
+  }
+
+  /**
+   * RevenueLedgerEntry findUniqueOrThrow
+   */
+  export type RevenueLedgerEntryFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * Filter, which RevenueLedgerEntry to fetch.
+     */
+    where: RevenueLedgerEntryWhereUniqueInput
+  }
+
+  /**
+   * RevenueLedgerEntry findFirst
+   */
+  export type RevenueLedgerEntryFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * Filter, which RevenueLedgerEntry to fetch.
+     */
+    where?: RevenueLedgerEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RevenueLedgerEntries to fetch.
+     */
+    orderBy?: RevenueLedgerEntryOrderByWithRelationInput | RevenueLedgerEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RevenueLedgerEntries.
+     */
+    cursor?: RevenueLedgerEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RevenueLedgerEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RevenueLedgerEntries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RevenueLedgerEntries.
+     */
+    distinct?: RevenueLedgerEntryScalarFieldEnum | RevenueLedgerEntryScalarFieldEnum[]
+  }
+
+  /**
+   * RevenueLedgerEntry findFirstOrThrow
+   */
+  export type RevenueLedgerEntryFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * Filter, which RevenueLedgerEntry to fetch.
+     */
+    where?: RevenueLedgerEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RevenueLedgerEntries to fetch.
+     */
+    orderBy?: RevenueLedgerEntryOrderByWithRelationInput | RevenueLedgerEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RevenueLedgerEntries.
+     */
+    cursor?: RevenueLedgerEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RevenueLedgerEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RevenueLedgerEntries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RevenueLedgerEntries.
+     */
+    distinct?: RevenueLedgerEntryScalarFieldEnum | RevenueLedgerEntryScalarFieldEnum[]
+  }
+
+  /**
+   * RevenueLedgerEntry findMany
+   */
+  export type RevenueLedgerEntryFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * Filter, which RevenueLedgerEntries to fetch.
+     */
+    where?: RevenueLedgerEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RevenueLedgerEntries to fetch.
+     */
+    orderBy?: RevenueLedgerEntryOrderByWithRelationInput | RevenueLedgerEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing RevenueLedgerEntries.
+     */
+    cursor?: RevenueLedgerEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RevenueLedgerEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RevenueLedgerEntries.
+     */
+    skip?: number
+    distinct?: RevenueLedgerEntryScalarFieldEnum | RevenueLedgerEntryScalarFieldEnum[]
+  }
+
+  /**
+   * RevenueLedgerEntry create
+   */
+  export type RevenueLedgerEntryCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * The data needed to create a RevenueLedgerEntry.
+     */
+    data: XOR<RevenueLedgerEntryCreateInput, RevenueLedgerEntryUncheckedCreateInput>
+  }
+
+  /**
+   * RevenueLedgerEntry createMany
+   */
+  export type RevenueLedgerEntryCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many RevenueLedgerEntries.
+     */
+    data: RevenueLedgerEntryCreateManyInput | RevenueLedgerEntryCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * RevenueLedgerEntry createManyAndReturn
+   */
+  export type RevenueLedgerEntryCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * The data used to create many RevenueLedgerEntries.
+     */
+    data: RevenueLedgerEntryCreateManyInput | RevenueLedgerEntryCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * RevenueLedgerEntry update
+   */
+  export type RevenueLedgerEntryUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * The data needed to update a RevenueLedgerEntry.
+     */
+    data: XOR<RevenueLedgerEntryUpdateInput, RevenueLedgerEntryUncheckedUpdateInput>
+    /**
+     * Choose, which RevenueLedgerEntry to update.
+     */
+    where: RevenueLedgerEntryWhereUniqueInput
+  }
+
+  /**
+   * RevenueLedgerEntry updateMany
+   */
+  export type RevenueLedgerEntryUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update RevenueLedgerEntries.
+     */
+    data: XOR<RevenueLedgerEntryUpdateManyMutationInput, RevenueLedgerEntryUncheckedUpdateManyInput>
+    /**
+     * Filter which RevenueLedgerEntries to update
+     */
+    where?: RevenueLedgerEntryWhereInput
+    /**
+     * Limit how many RevenueLedgerEntries to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * RevenueLedgerEntry updateManyAndReturn
+   */
+  export type RevenueLedgerEntryUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * The data used to update RevenueLedgerEntries.
+     */
+    data: XOR<RevenueLedgerEntryUpdateManyMutationInput, RevenueLedgerEntryUncheckedUpdateManyInput>
+    /**
+     * Filter which RevenueLedgerEntries to update
+     */
+    where?: RevenueLedgerEntryWhereInput
+    /**
+     * Limit how many RevenueLedgerEntries to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * RevenueLedgerEntry upsert
+   */
+  export type RevenueLedgerEntryUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * The filter to search for the RevenueLedgerEntry to update in case it exists.
+     */
+    where: RevenueLedgerEntryWhereUniqueInput
+    /**
+     * In case the RevenueLedgerEntry found by the `where` argument doesn't exist, create a new RevenueLedgerEntry with this data.
+     */
+    create: XOR<RevenueLedgerEntryCreateInput, RevenueLedgerEntryUncheckedCreateInput>
+    /**
+     * In case the RevenueLedgerEntry was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<RevenueLedgerEntryUpdateInput, RevenueLedgerEntryUncheckedUpdateInput>
+  }
+
+  /**
+   * RevenueLedgerEntry delete
+   */
+  export type RevenueLedgerEntryDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+    /**
+     * Filter which RevenueLedgerEntry to delete.
+     */
+    where: RevenueLedgerEntryWhereUniqueInput
+  }
+
+  /**
+   * RevenueLedgerEntry deleteMany
+   */
+  export type RevenueLedgerEntryDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RevenueLedgerEntries to delete
+     */
+    where?: RevenueLedgerEntryWhereInput
+    /**
+     * Limit how many RevenueLedgerEntries to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * RevenueLedgerEntry without action
+   */
+  export type RevenueLedgerEntryDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RevenueLedgerEntry
+     */
+    select?: RevenueLedgerEntrySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RevenueLedgerEntry
+     */
+    omit?: RevenueLedgerEntryOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -53039,6 +56955,28 @@ export namespace Prisma {
   export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
 
 
+  export const PaymentEventScalarFieldEnum: {
+    id: 'id',
+    paymentIntentId: 'paymentIntentId',
+    transactionId: 'transactionId',
+    merchantId: 'merchantId',
+    correlationId: 'correlationId',
+    requestId: 'requestId',
+    type: 'type',
+    source: 'source',
+    status: 'status',
+    message: 'message',
+    provider: 'provider',
+    providerRequestId: 'providerRequestId',
+    providerEventId: 'providerEventId',
+    metadata: 'metadata',
+    occurredAt: 'occurredAt',
+    createdAt: 'createdAt'
+  };
+
+  export type PaymentEventScalarFieldEnum = (typeof PaymentEventScalarFieldEnum)[keyof typeof PaymentEventScalarFieldEnum]
+
+
   export const MpesaPaymentContextScalarFieldEnum: {
     id: 'id',
     checkoutRequestId: 'checkoutRequestId',
@@ -53234,6 +57172,33 @@ export namespace Prisma {
   export type SystemSettingScalarFieldEnum = (typeof SystemSettingScalarFieldEnum)[keyof typeof SystemSettingScalarFieldEnum]
 
 
+  export const EmailLogScalarFieldEnum: {
+    id: 'id',
+    recipientEmail: 'recipientEmail',
+    recipientType: 'recipientType',
+    merchantId: 'merchantId',
+    userId: 'userId',
+    template: 'template',
+    category: 'category',
+    subject: 'subject',
+    status: 'status',
+    attempts: 'attempts',
+    maxAttempts: 'maxAttempts',
+    providerMessageId: 'providerMessageId',
+    errorMessage: 'errorMessage',
+    lastAttemptAt: 'lastAttemptAt',
+    nextRetryAt: 'nextRetryAt',
+    sentAt: 'sentAt',
+    htmlContent: 'htmlContent',
+    textContent: 'textContent',
+    idempotencyKey: 'idempotencyKey',
+    metadata: 'metadata',
+    createdAt: 'createdAt'
+  };
+
+  export type EmailLogScalarFieldEnum = (typeof EmailLogScalarFieldEnum)[keyof typeof EmailLogScalarFieldEnum]
+
+
   export const ApiMetricScalarFieldEnum: {
     id: 'id',
     errorRate5xx: 'errorRate5xx',
@@ -53264,6 +57229,27 @@ export namespace Prisma {
   };
 
   export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+  export const RevenueLedgerEntryScalarFieldEnum: {
+    id: 'id',
+    merchantId: 'merchantId',
+    transactionId: 'transactionId',
+    paymentIntentId: 'paymentIntentId',
+    environment: 'environment',
+    currency: 'currency',
+    grossAmount: 'grossAmount',
+    feeAmount: 'feeAmount',
+    netAmount: 'netAmount',
+    entryType: 'entryType',
+    status: 'status',
+    idempotencyKey: 'idempotencyKey',
+    createdAt: 'createdAt',
+    finalizedAt: 'finalizedAt',
+    metadata: 'metadata'
+  };
+
+  export type RevenueLedgerEntryScalarFieldEnum = (typeof RevenueLedgerEntryScalarFieldEnum)[keyof typeof RevenueLedgerEntryScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -53649,6 +57635,34 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'PaymentEventType'
+   */
+  export type EnumPaymentEventTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentEventType'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentEventType[]'
+   */
+  export type ListEnumPaymentEventTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentEventType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentEventSource'
+   */
+  export type EnumPaymentEventSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentEventSource'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentEventSource[]'
+   */
+  export type ListEnumPaymentEventSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentEventSource[]'>
+    
+
+
+  /**
    * Reference to a field of type 'RefundStatus'
    */
   export type EnumRefundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RefundStatus'>
@@ -53715,6 +57729,76 @@ export namespace Prisma {
    * Reference to a field of type 'ApiKeyEnvironment[]'
    */
   export type ListEnumApiKeyEnvironmentFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ApiKeyEnvironment[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailRecipientType'
+   */
+  export type EnumEmailRecipientTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailRecipientType'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailRecipientType[]'
+   */
+  export type ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailRecipientType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailCategory'
+   */
+  export type EnumEmailCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailCategory'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailCategory[]'
+   */
+  export type ListEnumEmailCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailCategory[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailStatus'
+   */
+  export type EnumEmailStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailStatus[]'
+   */
+  export type ListEnumEmailStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'RevenueLedgerEntryType'
+   */
+  export type EnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RevenueLedgerEntryType'>
+    
+
+
+  /**
+   * Reference to a field of type 'RevenueLedgerEntryType[]'
+   */
+  export type ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RevenueLedgerEntryType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'RevenueLedgerStatus'
+   */
+  export type EnumRevenueLedgerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RevenueLedgerStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'RevenueLedgerStatus[]'
+   */
+  export type ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RevenueLedgerStatus[]'>
     
   /**
    * Deep Input Types
@@ -56365,6 +60449,113 @@ export namespace Prisma {
     stripeChargeId?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
   }
 
+  export type PaymentEventWhereInput = {
+    AND?: PaymentEventWhereInput | PaymentEventWhereInput[]
+    OR?: PaymentEventWhereInput[]
+    NOT?: PaymentEventWhereInput | PaymentEventWhereInput[]
+    id?: StringFilter<"PaymentEvent"> | string
+    paymentIntentId?: StringNullableFilter<"PaymentEvent"> | string | null
+    transactionId?: StringNullableFilter<"PaymentEvent"> | string | null
+    merchantId?: StringFilter<"PaymentEvent"> | string
+    correlationId?: StringNullableFilter<"PaymentEvent"> | string | null
+    requestId?: StringNullableFilter<"PaymentEvent"> | string | null
+    type?: EnumPaymentEventTypeFilter<"PaymentEvent"> | $Enums.PaymentEventType
+    source?: EnumPaymentEventSourceFilter<"PaymentEvent"> | $Enums.PaymentEventSource
+    status?: StringNullableFilter<"PaymentEvent"> | string | null
+    message?: StringNullableFilter<"PaymentEvent"> | string | null
+    provider?: StringNullableFilter<"PaymentEvent"> | string | null
+    providerRequestId?: StringNullableFilter<"PaymentEvent"> | string | null
+    providerEventId?: StringNullableFilter<"PaymentEvent"> | string | null
+    metadata?: JsonNullableFilter<"PaymentEvent">
+    occurredAt?: DateTimeFilter<"PaymentEvent"> | Date | string
+    createdAt?: DateTimeFilter<"PaymentEvent"> | Date | string
+  }
+
+  export type PaymentEventOrderByWithRelationInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    transactionId?: SortOrderInput | SortOrder
+    merchantId?: SortOrder
+    correlationId?: SortOrderInput | SortOrder
+    requestId?: SortOrderInput | SortOrder
+    type?: SortOrder
+    source?: SortOrder
+    status?: SortOrderInput | SortOrder
+    message?: SortOrderInput | SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerRequestId?: SortOrderInput | SortOrder
+    providerEventId?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+    occurredAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PaymentEventWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: PaymentEventWhereInput | PaymentEventWhereInput[]
+    OR?: PaymentEventWhereInput[]
+    NOT?: PaymentEventWhereInput | PaymentEventWhereInput[]
+    paymentIntentId?: StringNullableFilter<"PaymentEvent"> | string | null
+    transactionId?: StringNullableFilter<"PaymentEvent"> | string | null
+    merchantId?: StringFilter<"PaymentEvent"> | string
+    correlationId?: StringNullableFilter<"PaymentEvent"> | string | null
+    requestId?: StringNullableFilter<"PaymentEvent"> | string | null
+    type?: EnumPaymentEventTypeFilter<"PaymentEvent"> | $Enums.PaymentEventType
+    source?: EnumPaymentEventSourceFilter<"PaymentEvent"> | $Enums.PaymentEventSource
+    status?: StringNullableFilter<"PaymentEvent"> | string | null
+    message?: StringNullableFilter<"PaymentEvent"> | string | null
+    provider?: StringNullableFilter<"PaymentEvent"> | string | null
+    providerRequestId?: StringNullableFilter<"PaymentEvent"> | string | null
+    providerEventId?: StringNullableFilter<"PaymentEvent"> | string | null
+    metadata?: JsonNullableFilter<"PaymentEvent">
+    occurredAt?: DateTimeFilter<"PaymentEvent"> | Date | string
+    createdAt?: DateTimeFilter<"PaymentEvent"> | Date | string
+  }, "id">
+
+  export type PaymentEventOrderByWithAggregationInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    transactionId?: SortOrderInput | SortOrder
+    merchantId?: SortOrder
+    correlationId?: SortOrderInput | SortOrder
+    requestId?: SortOrderInput | SortOrder
+    type?: SortOrder
+    source?: SortOrder
+    status?: SortOrderInput | SortOrder
+    message?: SortOrderInput | SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerRequestId?: SortOrderInput | SortOrder
+    providerEventId?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+    occurredAt?: SortOrder
+    createdAt?: SortOrder
+    _count?: PaymentEventCountOrderByAggregateInput
+    _max?: PaymentEventMaxOrderByAggregateInput
+    _min?: PaymentEventMinOrderByAggregateInput
+  }
+
+  export type PaymentEventScalarWhereWithAggregatesInput = {
+    AND?: PaymentEventScalarWhereWithAggregatesInput | PaymentEventScalarWhereWithAggregatesInput[]
+    OR?: PaymentEventScalarWhereWithAggregatesInput[]
+    NOT?: PaymentEventScalarWhereWithAggregatesInput | PaymentEventScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"PaymentEvent"> | string
+    paymentIntentId?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    transactionId?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    merchantId?: StringWithAggregatesFilter<"PaymentEvent"> | string
+    correlationId?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    requestId?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    type?: EnumPaymentEventTypeWithAggregatesFilter<"PaymentEvent"> | $Enums.PaymentEventType
+    source?: EnumPaymentEventSourceWithAggregatesFilter<"PaymentEvent"> | $Enums.PaymentEventSource
+    status?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    message?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    provider?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    providerRequestId?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    providerEventId?: StringNullableWithAggregatesFilter<"PaymentEvent"> | string | null
+    metadata?: JsonNullableWithAggregatesFilter<"PaymentEvent">
+    occurredAt?: DateTimeWithAggregatesFilter<"PaymentEvent"> | Date | string
+    createdAt?: DateTimeWithAggregatesFilter<"PaymentEvent"> | Date | string
+  }
+
   export type MpesaPaymentContextWhereInput = {
     AND?: MpesaPaymentContextWhereInput | MpesaPaymentContextWhereInput[]
     OR?: MpesaPaymentContextWhereInput[]
@@ -57355,6 +61546,140 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"SystemSetting"> | Date | string
   }
 
+  export type EmailLogWhereInput = {
+    AND?: EmailLogWhereInput | EmailLogWhereInput[]
+    OR?: EmailLogWhereInput[]
+    NOT?: EmailLogWhereInput | EmailLogWhereInput[]
+    id?: StringFilter<"EmailLog"> | string
+    recipientEmail?: StringFilter<"EmailLog"> | string
+    recipientType?: EnumEmailRecipientTypeFilter<"EmailLog"> | $Enums.EmailRecipientType
+    merchantId?: StringNullableFilter<"EmailLog"> | string | null
+    userId?: StringNullableFilter<"EmailLog"> | string | null
+    template?: StringFilter<"EmailLog"> | string
+    category?: EnumEmailCategoryFilter<"EmailLog"> | $Enums.EmailCategory
+    subject?: StringFilter<"EmailLog"> | string
+    status?: EnumEmailStatusFilter<"EmailLog"> | $Enums.EmailStatus
+    attempts?: IntFilter<"EmailLog"> | number
+    maxAttempts?: IntFilter<"EmailLog"> | number
+    providerMessageId?: StringNullableFilter<"EmailLog"> | string | null
+    errorMessage?: StringNullableFilter<"EmailLog"> | string | null
+    lastAttemptAt?: DateTimeNullableFilter<"EmailLog"> | Date | string | null
+    nextRetryAt?: DateTimeNullableFilter<"EmailLog"> | Date | string | null
+    sentAt?: DateTimeNullableFilter<"EmailLog"> | Date | string | null
+    htmlContent?: StringNullableFilter<"EmailLog"> | string | null
+    textContent?: StringNullableFilter<"EmailLog"> | string | null
+    idempotencyKey?: StringFilter<"EmailLog"> | string
+    metadata?: JsonNullableFilter<"EmailLog">
+    createdAt?: DateTimeFilter<"EmailLog"> | Date | string
+  }
+
+  export type EmailLogOrderByWithRelationInput = {
+    id?: SortOrder
+    recipientEmail?: SortOrder
+    recipientType?: SortOrder
+    merchantId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    template?: SortOrder
+    category?: SortOrder
+    subject?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    providerMessageId?: SortOrderInput | SortOrder
+    errorMessage?: SortOrderInput | SortOrder
+    lastAttemptAt?: SortOrderInput | SortOrder
+    nextRetryAt?: SortOrderInput | SortOrder
+    sentAt?: SortOrderInput | SortOrder
+    htmlContent?: SortOrderInput | SortOrder
+    textContent?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrder
+    metadata?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EmailLogWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    idempotencyKey?: string
+    AND?: EmailLogWhereInput | EmailLogWhereInput[]
+    OR?: EmailLogWhereInput[]
+    NOT?: EmailLogWhereInput | EmailLogWhereInput[]
+    recipientEmail?: StringFilter<"EmailLog"> | string
+    recipientType?: EnumEmailRecipientTypeFilter<"EmailLog"> | $Enums.EmailRecipientType
+    merchantId?: StringNullableFilter<"EmailLog"> | string | null
+    userId?: StringNullableFilter<"EmailLog"> | string | null
+    template?: StringFilter<"EmailLog"> | string
+    category?: EnumEmailCategoryFilter<"EmailLog"> | $Enums.EmailCategory
+    subject?: StringFilter<"EmailLog"> | string
+    status?: EnumEmailStatusFilter<"EmailLog"> | $Enums.EmailStatus
+    attempts?: IntFilter<"EmailLog"> | number
+    maxAttempts?: IntFilter<"EmailLog"> | number
+    providerMessageId?: StringNullableFilter<"EmailLog"> | string | null
+    errorMessage?: StringNullableFilter<"EmailLog"> | string | null
+    lastAttemptAt?: DateTimeNullableFilter<"EmailLog"> | Date | string | null
+    nextRetryAt?: DateTimeNullableFilter<"EmailLog"> | Date | string | null
+    sentAt?: DateTimeNullableFilter<"EmailLog"> | Date | string | null
+    htmlContent?: StringNullableFilter<"EmailLog"> | string | null
+    textContent?: StringNullableFilter<"EmailLog"> | string | null
+    metadata?: JsonNullableFilter<"EmailLog">
+    createdAt?: DateTimeFilter<"EmailLog"> | Date | string
+  }, "id" | "idempotencyKey">
+
+  export type EmailLogOrderByWithAggregationInput = {
+    id?: SortOrder
+    recipientEmail?: SortOrder
+    recipientType?: SortOrder
+    merchantId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    template?: SortOrder
+    category?: SortOrder
+    subject?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    providerMessageId?: SortOrderInput | SortOrder
+    errorMessage?: SortOrderInput | SortOrder
+    lastAttemptAt?: SortOrderInput | SortOrder
+    nextRetryAt?: SortOrderInput | SortOrder
+    sentAt?: SortOrderInput | SortOrder
+    htmlContent?: SortOrderInput | SortOrder
+    textContent?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrder
+    metadata?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: EmailLogCountOrderByAggregateInput
+    _avg?: EmailLogAvgOrderByAggregateInput
+    _max?: EmailLogMaxOrderByAggregateInput
+    _min?: EmailLogMinOrderByAggregateInput
+    _sum?: EmailLogSumOrderByAggregateInput
+  }
+
+  export type EmailLogScalarWhereWithAggregatesInput = {
+    AND?: EmailLogScalarWhereWithAggregatesInput | EmailLogScalarWhereWithAggregatesInput[]
+    OR?: EmailLogScalarWhereWithAggregatesInput[]
+    NOT?: EmailLogScalarWhereWithAggregatesInput | EmailLogScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EmailLog"> | string
+    recipientEmail?: StringWithAggregatesFilter<"EmailLog"> | string
+    recipientType?: EnumEmailRecipientTypeWithAggregatesFilter<"EmailLog"> | $Enums.EmailRecipientType
+    merchantId?: StringNullableWithAggregatesFilter<"EmailLog"> | string | null
+    userId?: StringNullableWithAggregatesFilter<"EmailLog"> | string | null
+    template?: StringWithAggregatesFilter<"EmailLog"> | string
+    category?: EnumEmailCategoryWithAggregatesFilter<"EmailLog"> | $Enums.EmailCategory
+    subject?: StringWithAggregatesFilter<"EmailLog"> | string
+    status?: EnumEmailStatusWithAggregatesFilter<"EmailLog"> | $Enums.EmailStatus
+    attempts?: IntWithAggregatesFilter<"EmailLog"> | number
+    maxAttempts?: IntWithAggregatesFilter<"EmailLog"> | number
+    providerMessageId?: StringNullableWithAggregatesFilter<"EmailLog"> | string | null
+    errorMessage?: StringNullableWithAggregatesFilter<"EmailLog"> | string | null
+    lastAttemptAt?: DateTimeNullableWithAggregatesFilter<"EmailLog"> | Date | string | null
+    nextRetryAt?: DateTimeNullableWithAggregatesFilter<"EmailLog"> | Date | string | null
+    sentAt?: DateTimeNullableWithAggregatesFilter<"EmailLog"> | Date | string | null
+    htmlContent?: StringNullableWithAggregatesFilter<"EmailLog"> | string | null
+    textContent?: StringNullableWithAggregatesFilter<"EmailLog"> | string | null
+    idempotencyKey?: StringWithAggregatesFilter<"EmailLog"> | string
+    metadata?: JsonNullableWithAggregatesFilter<"EmailLog">
+    createdAt?: DateTimeWithAggregatesFilter<"EmailLog"> | Date | string
+  }
+
   export type ApiMetricWhereInput = {
     AND?: ApiMetricWhereInput | ApiMetricWhereInput[]
     OR?: ApiMetricWhereInput[]
@@ -57512,6 +61837,110 @@ export namespace Prisma {
     userAgent?: StringNullableWithAggregatesFilter<"AuditLog"> | string | null
     metadata?: JsonNullableWithAggregatesFilter<"AuditLog">
     createdAt?: DateTimeWithAggregatesFilter<"AuditLog"> | Date | string
+  }
+
+  export type RevenueLedgerEntryWhereInput = {
+    AND?: RevenueLedgerEntryWhereInput | RevenueLedgerEntryWhereInput[]
+    OR?: RevenueLedgerEntryWhereInput[]
+    NOT?: RevenueLedgerEntryWhereInput | RevenueLedgerEntryWhereInput[]
+    id?: StringFilter<"RevenueLedgerEntry"> | string
+    merchantId?: StringFilter<"RevenueLedgerEntry"> | string
+    transactionId?: StringFilter<"RevenueLedgerEntry"> | string
+    paymentIntentId?: StringNullableFilter<"RevenueLedgerEntry"> | string | null
+    environment?: EnumEnvironmentFilter<"RevenueLedgerEntry"> | $Enums.Environment
+    currency?: EnumCurrencyFilter<"RevenueLedgerEntry"> | $Enums.Currency
+    grossAmount?: DecimalFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    feeAmount?: DecimalFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    netAmount?: DecimalFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    entryType?: EnumRevenueLedgerEntryTypeFilter<"RevenueLedgerEntry"> | $Enums.RevenueLedgerEntryType
+    status?: EnumRevenueLedgerStatusFilter<"RevenueLedgerEntry"> | $Enums.RevenueLedgerStatus
+    idempotencyKey?: StringFilter<"RevenueLedgerEntry"> | string
+    createdAt?: DateTimeFilter<"RevenueLedgerEntry"> | Date | string
+    finalizedAt?: DateTimeNullableFilter<"RevenueLedgerEntry"> | Date | string | null
+    metadata?: JsonNullableFilter<"RevenueLedgerEntry">
+  }
+
+  export type RevenueLedgerEntryOrderByWithRelationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    transactionId?: SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    environment?: SortOrder
+    currency?: SortOrder
+    grossAmount?: SortOrder
+    feeAmount?: SortOrder
+    netAmount?: SortOrder
+    entryType?: SortOrder
+    status?: SortOrder
+    idempotencyKey?: SortOrder
+    createdAt?: SortOrder
+    finalizedAt?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+  }
+
+  export type RevenueLedgerEntryWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    idempotencyKey?: string
+    AND?: RevenueLedgerEntryWhereInput | RevenueLedgerEntryWhereInput[]
+    OR?: RevenueLedgerEntryWhereInput[]
+    NOT?: RevenueLedgerEntryWhereInput | RevenueLedgerEntryWhereInput[]
+    merchantId?: StringFilter<"RevenueLedgerEntry"> | string
+    transactionId?: StringFilter<"RevenueLedgerEntry"> | string
+    paymentIntentId?: StringNullableFilter<"RevenueLedgerEntry"> | string | null
+    environment?: EnumEnvironmentFilter<"RevenueLedgerEntry"> | $Enums.Environment
+    currency?: EnumCurrencyFilter<"RevenueLedgerEntry"> | $Enums.Currency
+    grossAmount?: DecimalFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    feeAmount?: DecimalFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    netAmount?: DecimalFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    entryType?: EnumRevenueLedgerEntryTypeFilter<"RevenueLedgerEntry"> | $Enums.RevenueLedgerEntryType
+    status?: EnumRevenueLedgerStatusFilter<"RevenueLedgerEntry"> | $Enums.RevenueLedgerStatus
+    createdAt?: DateTimeFilter<"RevenueLedgerEntry"> | Date | string
+    finalizedAt?: DateTimeNullableFilter<"RevenueLedgerEntry"> | Date | string | null
+    metadata?: JsonNullableFilter<"RevenueLedgerEntry">
+  }, "id" | "idempotencyKey">
+
+  export type RevenueLedgerEntryOrderByWithAggregationInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    transactionId?: SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    environment?: SortOrder
+    currency?: SortOrder
+    grossAmount?: SortOrder
+    feeAmount?: SortOrder
+    netAmount?: SortOrder
+    entryType?: SortOrder
+    status?: SortOrder
+    idempotencyKey?: SortOrder
+    createdAt?: SortOrder
+    finalizedAt?: SortOrderInput | SortOrder
+    metadata?: SortOrderInput | SortOrder
+    _count?: RevenueLedgerEntryCountOrderByAggregateInput
+    _avg?: RevenueLedgerEntryAvgOrderByAggregateInput
+    _max?: RevenueLedgerEntryMaxOrderByAggregateInput
+    _min?: RevenueLedgerEntryMinOrderByAggregateInput
+    _sum?: RevenueLedgerEntrySumOrderByAggregateInput
+  }
+
+  export type RevenueLedgerEntryScalarWhereWithAggregatesInput = {
+    AND?: RevenueLedgerEntryScalarWhereWithAggregatesInput | RevenueLedgerEntryScalarWhereWithAggregatesInput[]
+    OR?: RevenueLedgerEntryScalarWhereWithAggregatesInput[]
+    NOT?: RevenueLedgerEntryScalarWhereWithAggregatesInput | RevenueLedgerEntryScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"RevenueLedgerEntry"> | string
+    merchantId?: StringWithAggregatesFilter<"RevenueLedgerEntry"> | string
+    transactionId?: StringWithAggregatesFilter<"RevenueLedgerEntry"> | string
+    paymentIntentId?: StringNullableWithAggregatesFilter<"RevenueLedgerEntry"> | string | null
+    environment?: EnumEnvironmentWithAggregatesFilter<"RevenueLedgerEntry"> | $Enums.Environment
+    currency?: EnumCurrencyWithAggregatesFilter<"RevenueLedgerEntry"> | $Enums.Currency
+    grossAmount?: DecimalWithAggregatesFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    feeAmount?: DecimalWithAggregatesFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    netAmount?: DecimalWithAggregatesFilter<"RevenueLedgerEntry"> | Decimal | DecimalJsLike | number | string
+    entryType?: EnumRevenueLedgerEntryTypeWithAggregatesFilter<"RevenueLedgerEntry"> | $Enums.RevenueLedgerEntryType
+    status?: EnumRevenueLedgerStatusWithAggregatesFilter<"RevenueLedgerEntry"> | $Enums.RevenueLedgerStatus
+    idempotencyKey?: StringWithAggregatesFilter<"RevenueLedgerEntry"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"RevenueLedgerEntry"> | Date | string
+    finalizedAt?: DateTimeNullableWithAggregatesFilter<"RevenueLedgerEntry"> | Date | string | null
+    metadata?: JsonNullableWithAggregatesFilter<"RevenueLedgerEntry">
   }
 
   export type EarlyAccessRequestCreateInput = {
@@ -60583,6 +65012,139 @@ export namespace Prisma {
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type PaymentEventCreateInput = {
+    id?: string
+    paymentIntentId?: string | null
+    transactionId?: string | null
+    merchantId: string
+    correlationId?: string | null
+    requestId?: string | null
+    type: $Enums.PaymentEventType
+    source: $Enums.PaymentEventSource
+    status?: string | null
+    message?: string | null
+    provider?: string | null
+    providerRequestId?: string | null
+    providerEventId?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    occurredAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type PaymentEventUncheckedCreateInput = {
+    id?: string
+    paymentIntentId?: string | null
+    transactionId?: string | null
+    merchantId: string
+    correlationId?: string | null
+    requestId?: string | null
+    type: $Enums.PaymentEventType
+    source: $Enums.PaymentEventSource
+    status?: string | null
+    message?: string | null
+    provider?: string | null
+    providerRequestId?: string | null
+    providerEventId?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    occurredAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type PaymentEventUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantId?: StringFieldUpdateOperationsInput | string
+    correlationId?: NullableStringFieldUpdateOperationsInput | string | null
+    requestId?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumPaymentEventTypeFieldUpdateOperationsInput | $Enums.PaymentEventType
+    source?: EnumPaymentEventSourceFieldUpdateOperationsInput | $Enums.PaymentEventSource
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    providerEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    occurredAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PaymentEventUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantId?: StringFieldUpdateOperationsInput | string
+    correlationId?: NullableStringFieldUpdateOperationsInput | string | null
+    requestId?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumPaymentEventTypeFieldUpdateOperationsInput | $Enums.PaymentEventType
+    source?: EnumPaymentEventSourceFieldUpdateOperationsInput | $Enums.PaymentEventSource
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    providerEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    occurredAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PaymentEventCreateManyInput = {
+    id?: string
+    paymentIntentId?: string | null
+    transactionId?: string | null
+    merchantId: string
+    correlationId?: string | null
+    requestId?: string | null
+    type: $Enums.PaymentEventType
+    source: $Enums.PaymentEventSource
+    status?: string | null
+    message?: string | null
+    provider?: string | null
+    providerRequestId?: string | null
+    providerEventId?: string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    occurredAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type PaymentEventUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantId?: StringFieldUpdateOperationsInput | string
+    correlationId?: NullableStringFieldUpdateOperationsInput | string | null
+    requestId?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumPaymentEventTypeFieldUpdateOperationsInput | $Enums.PaymentEventType
+    source?: EnumPaymentEventSourceFieldUpdateOperationsInput | $Enums.PaymentEventSource
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    providerEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    occurredAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PaymentEventUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantId?: StringFieldUpdateOperationsInput | string
+    correlationId?: NullableStringFieldUpdateOperationsInput | string | null
+    requestId?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumPaymentEventTypeFieldUpdateOperationsInput | $Enums.PaymentEventType
+    source?: EnumPaymentEventSourceFieldUpdateOperationsInput | $Enums.PaymentEventSource
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    message?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRequestId?: NullableStringFieldUpdateOperationsInput | string | null
+    providerEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    occurredAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type MpesaPaymentContextCreateInput = {
     id?: string
     checkoutRequestId: string
@@ -61707,6 +66269,174 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type EmailLogCreateInput = {
+    id?: string
+    recipientEmail: string
+    recipientType: $Enums.EmailRecipientType
+    merchantId?: string | null
+    userId?: string | null
+    template: string
+    category: $Enums.EmailCategory
+    subject: string
+    status?: $Enums.EmailStatus
+    attempts?: number
+    maxAttempts?: number
+    providerMessageId?: string | null
+    errorMessage?: string | null
+    lastAttemptAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    sentAt?: Date | string | null
+    htmlContent?: string | null
+    textContent?: string | null
+    idempotencyKey: string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type EmailLogUncheckedCreateInput = {
+    id?: string
+    recipientEmail: string
+    recipientType: $Enums.EmailRecipientType
+    merchantId?: string | null
+    userId?: string | null
+    template: string
+    category: $Enums.EmailCategory
+    subject: string
+    status?: $Enums.EmailStatus
+    attempts?: number
+    maxAttempts?: number
+    providerMessageId?: string | null
+    errorMessage?: string | null
+    lastAttemptAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    sentAt?: Date | string | null
+    htmlContent?: string | null
+    textContent?: string | null
+    idempotencyKey: string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type EmailLogUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    recipientEmail?: StringFieldUpdateOperationsInput | string
+    recipientType?: EnumEmailRecipientTypeFieldUpdateOperationsInput | $Enums.EmailRecipientType
+    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    template?: StringFieldUpdateOperationsInput | string
+    category?: EnumEmailCategoryFieldUpdateOperationsInput | $Enums.EmailCategory
+    subject?: StringFieldUpdateOperationsInput | string
+    status?: EnumEmailStatusFieldUpdateOperationsInput | $Enums.EmailStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    providerMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    lastAttemptAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    htmlContent?: NullableStringFieldUpdateOperationsInput | string | null
+    textContent?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailLogUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    recipientEmail?: StringFieldUpdateOperationsInput | string
+    recipientType?: EnumEmailRecipientTypeFieldUpdateOperationsInput | $Enums.EmailRecipientType
+    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    template?: StringFieldUpdateOperationsInput | string
+    category?: EnumEmailCategoryFieldUpdateOperationsInput | $Enums.EmailCategory
+    subject?: StringFieldUpdateOperationsInput | string
+    status?: EnumEmailStatusFieldUpdateOperationsInput | $Enums.EmailStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    providerMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    lastAttemptAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    htmlContent?: NullableStringFieldUpdateOperationsInput | string | null
+    textContent?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailLogCreateManyInput = {
+    id?: string
+    recipientEmail: string
+    recipientType: $Enums.EmailRecipientType
+    merchantId?: string | null
+    userId?: string | null
+    template: string
+    category: $Enums.EmailCategory
+    subject: string
+    status?: $Enums.EmailStatus
+    attempts?: number
+    maxAttempts?: number
+    providerMessageId?: string | null
+    errorMessage?: string | null
+    lastAttemptAt?: Date | string | null
+    nextRetryAt?: Date | string | null
+    sentAt?: Date | string | null
+    htmlContent?: string | null
+    textContent?: string | null
+    idempotencyKey: string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+  }
+
+  export type EmailLogUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    recipientEmail?: StringFieldUpdateOperationsInput | string
+    recipientType?: EnumEmailRecipientTypeFieldUpdateOperationsInput | $Enums.EmailRecipientType
+    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    template?: StringFieldUpdateOperationsInput | string
+    category?: EnumEmailCategoryFieldUpdateOperationsInput | $Enums.EmailCategory
+    subject?: StringFieldUpdateOperationsInput | string
+    status?: EnumEmailStatusFieldUpdateOperationsInput | $Enums.EmailStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    providerMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    lastAttemptAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    htmlContent?: NullableStringFieldUpdateOperationsInput | string | null
+    textContent?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailLogUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    recipientEmail?: StringFieldUpdateOperationsInput | string
+    recipientType?: EnumEmailRecipientTypeFieldUpdateOperationsInput | $Enums.EmailRecipientType
+    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    template?: StringFieldUpdateOperationsInput | string
+    category?: EnumEmailCategoryFieldUpdateOperationsInput | $Enums.EmailCategory
+    subject?: StringFieldUpdateOperationsInput | string
+    status?: EnumEmailStatusFieldUpdateOperationsInput | $Enums.EmailStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    maxAttempts?: IntFieldUpdateOperationsInput | number
+    providerMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    errorMessage?: NullableStringFieldUpdateOperationsInput | string | null
+    lastAttemptAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRetryAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    htmlContent?: NullableStringFieldUpdateOperationsInput | string | null
+    textContent?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ApiMetricCreateInput = {
     id?: string
     errorRate5xx?: number
@@ -61886,6 +66616,132 @@ export namespace Prisma {
     userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     metadata?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RevenueLedgerEntryCreateInput = {
+    id?: string
+    merchantId: string
+    transactionId: string
+    paymentIntentId?: string | null
+    environment: $Enums.Environment
+    currency: $Enums.Currency
+    grossAmount: Decimal | DecimalJsLike | number | string
+    feeAmount: Decimal | DecimalJsLike | number | string
+    netAmount: Decimal | DecimalJsLike | number | string
+    entryType: $Enums.RevenueLedgerEntryType
+    status?: $Enums.RevenueLedgerStatus
+    idempotencyKey: string
+    createdAt?: Date | string
+    finalizedAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type RevenueLedgerEntryUncheckedCreateInput = {
+    id?: string
+    merchantId: string
+    transactionId: string
+    paymentIntentId?: string | null
+    environment: $Enums.Environment
+    currency: $Enums.Currency
+    grossAmount: Decimal | DecimalJsLike | number | string
+    feeAmount: Decimal | DecimalJsLike | number | string
+    netAmount: Decimal | DecimalJsLike | number | string
+    entryType: $Enums.RevenueLedgerEntryType
+    status?: $Enums.RevenueLedgerStatus
+    idempotencyKey: string
+    createdAt?: Date | string
+    finalizedAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type RevenueLedgerEntryUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    transactionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    grossAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    feeAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    entryType?: EnumRevenueLedgerEntryTypeFieldUpdateOperationsInput | $Enums.RevenueLedgerEntryType
+    status?: EnumRevenueLedgerStatusFieldUpdateOperationsInput | $Enums.RevenueLedgerStatus
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finalizedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type RevenueLedgerEntryUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    transactionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    grossAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    feeAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    entryType?: EnumRevenueLedgerEntryTypeFieldUpdateOperationsInput | $Enums.RevenueLedgerEntryType
+    status?: EnumRevenueLedgerStatusFieldUpdateOperationsInput | $Enums.RevenueLedgerStatus
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finalizedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type RevenueLedgerEntryCreateManyInput = {
+    id?: string
+    merchantId: string
+    transactionId: string
+    paymentIntentId?: string | null
+    environment: $Enums.Environment
+    currency: $Enums.Currency
+    grossAmount: Decimal | DecimalJsLike | number | string
+    feeAmount: Decimal | DecimalJsLike | number | string
+    netAmount: Decimal | DecimalJsLike | number | string
+    entryType: $Enums.RevenueLedgerEntryType
+    status?: $Enums.RevenueLedgerStatus
+    idempotencyKey: string
+    createdAt?: Date | string
+    finalizedAt?: Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type RevenueLedgerEntryUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    transactionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    grossAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    feeAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    entryType?: EnumRevenueLedgerEntryTypeFieldUpdateOperationsInput | $Enums.RevenueLedgerEntryType
+    status?: EnumRevenueLedgerStatusFieldUpdateOperationsInput | $Enums.RevenueLedgerStatus
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finalizedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type RevenueLedgerEntryUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    transactionId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    grossAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    feeAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    entryType?: EnumRevenueLedgerEntryTypeFieldUpdateOperationsInput | $Enums.RevenueLedgerEntryType
+    status?: EnumRevenueLedgerStatusFieldUpdateOperationsInput | $Enums.RevenueLedgerStatus
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finalizedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    metadata?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -64299,6 +69155,95 @@ export namespace Prisma {
     _max?: NestedEnumRiskLevelNullableFilter<$PrismaModel>
   }
 
+  export type EnumPaymentEventTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventType | EnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventTypeFilter<$PrismaModel> | $Enums.PaymentEventType
+  }
+
+  export type EnumPaymentEventSourceFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventSource | EnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventSourceFilter<$PrismaModel> | $Enums.PaymentEventSource
+  }
+
+  export type PaymentEventCountOrderByAggregateInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    transactionId?: SortOrder
+    merchantId?: SortOrder
+    correlationId?: SortOrder
+    requestId?: SortOrder
+    type?: SortOrder
+    source?: SortOrder
+    status?: SortOrder
+    message?: SortOrder
+    provider?: SortOrder
+    providerRequestId?: SortOrder
+    providerEventId?: SortOrder
+    metadata?: SortOrder
+    occurredAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PaymentEventMaxOrderByAggregateInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    transactionId?: SortOrder
+    merchantId?: SortOrder
+    correlationId?: SortOrder
+    requestId?: SortOrder
+    type?: SortOrder
+    source?: SortOrder
+    status?: SortOrder
+    message?: SortOrder
+    provider?: SortOrder
+    providerRequestId?: SortOrder
+    providerEventId?: SortOrder
+    occurredAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PaymentEventMinOrderByAggregateInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    transactionId?: SortOrder
+    merchantId?: SortOrder
+    correlationId?: SortOrder
+    requestId?: SortOrder
+    type?: SortOrder
+    source?: SortOrder
+    status?: SortOrder
+    message?: SortOrder
+    provider?: SortOrder
+    providerRequestId?: SortOrder
+    providerEventId?: SortOrder
+    occurredAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EnumPaymentEventTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventType | EnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventTypeWithAggregatesFilter<$PrismaModel> | $Enums.PaymentEventType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentEventTypeFilter<$PrismaModel>
+    _max?: NestedEnumPaymentEventTypeFilter<$PrismaModel>
+  }
+
+  export type EnumPaymentEventSourceWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventSource | EnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventSourceWithAggregatesFilter<$PrismaModel> | $Enums.PaymentEventSource
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentEventSourceFilter<$PrismaModel>
+    _max?: NestedEnumPaymentEventSourceFilter<$PrismaModel>
+  }
+
   export type MpesaPaymentContextCheckoutRequestIdMerchantIdCompoundUniqueInput = {
     checkoutRequestId: string
     merchantId: string
@@ -65010,6 +69955,137 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
+  export type EnumEmailRecipientTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailRecipientType | EnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailRecipientTypeFilter<$PrismaModel> | $Enums.EmailRecipientType
+  }
+
+  export type EnumEmailCategoryFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailCategory | EnumEmailCategoryFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailCategoryFilter<$PrismaModel> | $Enums.EmailCategory
+  }
+
+  export type EnumEmailStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailStatus | EnumEmailStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailStatusFilter<$PrismaModel> | $Enums.EmailStatus
+  }
+
+  export type EmailLogCountOrderByAggregateInput = {
+    id?: SortOrder
+    recipientEmail?: SortOrder
+    recipientType?: SortOrder
+    merchantId?: SortOrder
+    userId?: SortOrder
+    template?: SortOrder
+    category?: SortOrder
+    subject?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    providerMessageId?: SortOrder
+    errorMessage?: SortOrder
+    lastAttemptAt?: SortOrder
+    nextRetryAt?: SortOrder
+    sentAt?: SortOrder
+    htmlContent?: SortOrder
+    textContent?: SortOrder
+    idempotencyKey?: SortOrder
+    metadata?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EmailLogAvgOrderByAggregateInput = {
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+  }
+
+  export type EmailLogMaxOrderByAggregateInput = {
+    id?: SortOrder
+    recipientEmail?: SortOrder
+    recipientType?: SortOrder
+    merchantId?: SortOrder
+    userId?: SortOrder
+    template?: SortOrder
+    category?: SortOrder
+    subject?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    providerMessageId?: SortOrder
+    errorMessage?: SortOrder
+    lastAttemptAt?: SortOrder
+    nextRetryAt?: SortOrder
+    sentAt?: SortOrder
+    htmlContent?: SortOrder
+    textContent?: SortOrder
+    idempotencyKey?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EmailLogMinOrderByAggregateInput = {
+    id?: SortOrder
+    recipientEmail?: SortOrder
+    recipientType?: SortOrder
+    merchantId?: SortOrder
+    userId?: SortOrder
+    template?: SortOrder
+    category?: SortOrder
+    subject?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+    providerMessageId?: SortOrder
+    errorMessage?: SortOrder
+    lastAttemptAt?: SortOrder
+    nextRetryAt?: SortOrder
+    sentAt?: SortOrder
+    htmlContent?: SortOrder
+    textContent?: SortOrder
+    idempotencyKey?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EmailLogSumOrderByAggregateInput = {
+    attempts?: SortOrder
+    maxAttempts?: SortOrder
+  }
+
+  export type EnumEmailRecipientTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailRecipientType | EnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailRecipientTypeWithAggregatesFilter<$PrismaModel> | $Enums.EmailRecipientType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailRecipientTypeFilter<$PrismaModel>
+    _max?: NestedEnumEmailRecipientTypeFilter<$PrismaModel>
+  }
+
+  export type EnumEmailCategoryWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailCategory | EnumEmailCategoryFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailCategoryWithAggregatesFilter<$PrismaModel> | $Enums.EmailCategory
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailCategoryFilter<$PrismaModel>
+    _max?: NestedEnumEmailCategoryFilter<$PrismaModel>
+  }
+
+  export type EnumEmailStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailStatus | EnumEmailStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailStatusWithAggregatesFilter<$PrismaModel> | $Enums.EmailStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailStatusFilter<$PrismaModel>
+    _max?: NestedEnumEmailStatusFilter<$PrismaModel>
+  }
+
   export type ApiMetricCountOrderByAggregateInput = {
     id?: SortOrder
     errorRate5xx?: SortOrder
@@ -65122,6 +70198,104 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedEnumEnvironmentNullableFilter<$PrismaModel>
     _max?: NestedEnumEnvironmentNullableFilter<$PrismaModel>
+  }
+
+  export type EnumRevenueLedgerEntryTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerEntryType | EnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerEntryTypeFilter<$PrismaModel> | $Enums.RevenueLedgerEntryType
+  }
+
+  export type EnumRevenueLedgerStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerStatus | EnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerStatusFilter<$PrismaModel> | $Enums.RevenueLedgerStatus
+  }
+
+  export type RevenueLedgerEntryCountOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    transactionId?: SortOrder
+    paymentIntentId?: SortOrder
+    environment?: SortOrder
+    currency?: SortOrder
+    grossAmount?: SortOrder
+    feeAmount?: SortOrder
+    netAmount?: SortOrder
+    entryType?: SortOrder
+    status?: SortOrder
+    idempotencyKey?: SortOrder
+    createdAt?: SortOrder
+    finalizedAt?: SortOrder
+    metadata?: SortOrder
+  }
+
+  export type RevenueLedgerEntryAvgOrderByAggregateInput = {
+    grossAmount?: SortOrder
+    feeAmount?: SortOrder
+    netAmount?: SortOrder
+  }
+
+  export type RevenueLedgerEntryMaxOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    transactionId?: SortOrder
+    paymentIntentId?: SortOrder
+    environment?: SortOrder
+    currency?: SortOrder
+    grossAmount?: SortOrder
+    feeAmount?: SortOrder
+    netAmount?: SortOrder
+    entryType?: SortOrder
+    status?: SortOrder
+    idempotencyKey?: SortOrder
+    createdAt?: SortOrder
+    finalizedAt?: SortOrder
+  }
+
+  export type RevenueLedgerEntryMinOrderByAggregateInput = {
+    id?: SortOrder
+    merchantId?: SortOrder
+    transactionId?: SortOrder
+    paymentIntentId?: SortOrder
+    environment?: SortOrder
+    currency?: SortOrder
+    grossAmount?: SortOrder
+    feeAmount?: SortOrder
+    netAmount?: SortOrder
+    entryType?: SortOrder
+    status?: SortOrder
+    idempotencyKey?: SortOrder
+    createdAt?: SortOrder
+    finalizedAt?: SortOrder
+  }
+
+  export type RevenueLedgerEntrySumOrderByAggregateInput = {
+    grossAmount?: SortOrder
+    feeAmount?: SortOrder
+    netAmount?: SortOrder
+  }
+
+  export type EnumRevenueLedgerEntryTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerEntryType | EnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerEntryTypeWithAggregatesFilter<$PrismaModel> | $Enums.RevenueLedgerEntryType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRevenueLedgerEntryTypeFilter<$PrismaModel>
+    _max?: NestedEnumRevenueLedgerEntryTypeFilter<$PrismaModel>
+  }
+
+  export type EnumRevenueLedgerStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerStatus | EnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerStatusWithAggregatesFilter<$PrismaModel> | $Enums.RevenueLedgerStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRevenueLedgerStatusFilter<$PrismaModel>
+    _max?: NestedEnumRevenueLedgerStatusFilter<$PrismaModel>
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -67165,6 +72339,14 @@ export namespace Prisma {
     deleteMany?: DisputeScalarWhereInput | DisputeScalarWhereInput[]
   }
 
+  export type EnumPaymentEventTypeFieldUpdateOperationsInput = {
+    set?: $Enums.PaymentEventType
+  }
+
+  export type EnumPaymentEventSourceFieldUpdateOperationsInput = {
+    set?: $Enums.PaymentEventSource
+  }
+
   export type TransactionCreateNestedOneWithoutRefundsInput = {
     create?: XOR<TransactionCreateWithoutRefundsInput, TransactionUncheckedCreateWithoutRefundsInput>
     connectOrCreate?: TransactionCreateOrConnectWithoutRefundsInput
@@ -67347,6 +72529,18 @@ export namespace Prisma {
     update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutBalanceLogsInput, MerchantUpdateWithoutBalanceLogsInput>, MerchantUncheckedUpdateWithoutBalanceLogsInput>
   }
 
+  export type EnumEmailRecipientTypeFieldUpdateOperationsInput = {
+    set?: $Enums.EmailRecipientType
+  }
+
+  export type EnumEmailCategoryFieldUpdateOperationsInput = {
+    set?: $Enums.EmailCategory
+  }
+
+  export type EnumEmailStatusFieldUpdateOperationsInput = {
+    set?: $Enums.EmailStatus
+  }
+
   export type UserCreateNestedOneWithoutAuditLogsInput = {
     create?: XOR<UserCreateWithoutAuditLogsInput, UserUncheckedCreateWithoutAuditLogsInput>
     connectOrCreate?: UserCreateOrConnectWithoutAuditLogsInput
@@ -67365,6 +72559,14 @@ export namespace Prisma {
     delete?: UserWhereInput | boolean
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutAuditLogsInput, UserUpdateWithoutAuditLogsInput>, UserUncheckedUpdateWithoutAuditLogsInput>
+  }
+
+  export type EnumRevenueLedgerEntryTypeFieldUpdateOperationsInput = {
+    set?: $Enums.RevenueLedgerEntryType
+  }
+
+  export type EnumRevenueLedgerStatusFieldUpdateOperationsInput = {
+    set?: $Enums.RevenueLedgerStatus
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -68047,6 +73249,40 @@ export namespace Prisma {
     _max?: NestedEnumRiskLevelNullableFilter<$PrismaModel>
   }
 
+  export type NestedEnumPaymentEventTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventType | EnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventTypeFilter<$PrismaModel> | $Enums.PaymentEventType
+  }
+
+  export type NestedEnumPaymentEventSourceFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventSource | EnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventSourceFilter<$PrismaModel> | $Enums.PaymentEventSource
+  }
+
+  export type NestedEnumPaymentEventTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventType | EnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventType[] | ListEnumPaymentEventTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventTypeWithAggregatesFilter<$PrismaModel> | $Enums.PaymentEventType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentEventTypeFilter<$PrismaModel>
+    _max?: NestedEnumPaymentEventTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumPaymentEventSourceWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentEventSource | EnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    in?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PaymentEventSource[] | ListEnumPaymentEventSourceFieldRefInput<$PrismaModel>
+    not?: NestedEnumPaymentEventSourceWithAggregatesFilter<$PrismaModel> | $Enums.PaymentEventSource
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPaymentEventSourceFilter<$PrismaModel>
+    _max?: NestedEnumPaymentEventSourceFilter<$PrismaModel>
+  }
+
   export type NestedEnumRefundStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.RefundStatus | EnumRefundStatusFieldRefInput<$PrismaModel>
     in?: $Enums.RefundStatus[] | ListEnumRefundStatusFieldRefInput<$PrismaModel>
@@ -68155,6 +73391,57 @@ export namespace Prisma {
     _max?: NestedEnumApiKeyEnvironmentFilter<$PrismaModel>
   }
 
+  export type NestedEnumEmailRecipientTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailRecipientType | EnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailRecipientTypeFilter<$PrismaModel> | $Enums.EmailRecipientType
+  }
+
+  export type NestedEnumEmailCategoryFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailCategory | EnumEmailCategoryFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailCategoryFilter<$PrismaModel> | $Enums.EmailCategory
+  }
+
+  export type NestedEnumEmailStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailStatus | EnumEmailStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailStatusFilter<$PrismaModel> | $Enums.EmailStatus
+  }
+
+  export type NestedEnumEmailRecipientTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailRecipientType | EnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailRecipientType[] | ListEnumEmailRecipientTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailRecipientTypeWithAggregatesFilter<$PrismaModel> | $Enums.EmailRecipientType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailRecipientTypeFilter<$PrismaModel>
+    _max?: NestedEnumEmailRecipientTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumEmailCategoryWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailCategory | EnumEmailCategoryFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailCategory[] | ListEnumEmailCategoryFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailCategoryWithAggregatesFilter<$PrismaModel> | $Enums.EmailCategory
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailCategoryFilter<$PrismaModel>
+    _max?: NestedEnumEmailCategoryFilter<$PrismaModel>
+  }
+
+  export type NestedEnumEmailStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailStatus | EnumEmailStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailStatus[] | ListEnumEmailStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailStatusWithAggregatesFilter<$PrismaModel> | $Enums.EmailStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailStatusFilter<$PrismaModel>
+    _max?: NestedEnumEmailStatusFilter<$PrismaModel>
+  }
+
   export type NestedEnumEnvironmentNullableFilter<$PrismaModel = never> = {
     equals?: $Enums.Environment | EnumEnvironmentFieldRefInput<$PrismaModel> | null
     in?: $Enums.Environment[] | ListEnumEnvironmentFieldRefInput<$PrismaModel> | null
@@ -68170,6 +73457,40 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedEnumEnvironmentNullableFilter<$PrismaModel>
     _max?: NestedEnumEnvironmentNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumRevenueLedgerEntryTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerEntryType | EnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerEntryTypeFilter<$PrismaModel> | $Enums.RevenueLedgerEntryType
+  }
+
+  export type NestedEnumRevenueLedgerStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerStatus | EnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerStatusFilter<$PrismaModel> | $Enums.RevenueLedgerStatus
+  }
+
+  export type NestedEnumRevenueLedgerEntryTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerEntryType | EnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerEntryType[] | ListEnumRevenueLedgerEntryTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerEntryTypeWithAggregatesFilter<$PrismaModel> | $Enums.RevenueLedgerEntryType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRevenueLedgerEntryTypeFilter<$PrismaModel>
+    _max?: NestedEnumRevenueLedgerEntryTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumRevenueLedgerStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RevenueLedgerStatus | EnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RevenueLedgerStatus[] | ListEnumRevenueLedgerStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumRevenueLedgerStatusWithAggregatesFilter<$PrismaModel> | $Enums.RevenueLedgerStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRevenueLedgerStatusFilter<$PrismaModel>
+    _max?: NestedEnumRevenueLedgerStatusFilter<$PrismaModel>
   }
 
   export type AdminProfileCreateWithoutUserInput = {

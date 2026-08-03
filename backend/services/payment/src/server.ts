@@ -34,6 +34,7 @@ import { SubscriptionPlanService } from "./service/subscription-plan.service";
 import { CustomerSubscriptionService } from "./service/customer-subscription.service";
 import { SubscriptionEventConsumer } from "./kafka/subscription.consumer";
 
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 // load environment variables
 dotenv.config();
 
@@ -64,23 +65,26 @@ async function initializeService() {
       Logger.warn("Redis unavailable — service starting without Redis");
     }
     const stripeService = new StripeService(process.env.STRIPE_SECRET_KEY!);
-
+    const eventService = new PaymentEventService(shardRouter);
     const paymentService = new PaymentService(
       shardRouter,
       redisClient,
       kafkaProducer,
       stripeService,
+      eventService,
     );
     const refundService = new RefundService(
       shardRouter,
       redisClient,
       kafkaProducer,
       stripeService,
+      eventService,
     );
     const disputeService = new DisputeService(
       shardRouter,
       redisClient,
       kafkaProducer,
+      eventService,
     );
 
     const customerSubscriptionService = new CustomerSubscriptionService(
@@ -124,15 +128,14 @@ async function initializeService() {
       subscriptionConsumer = new SubscriptionEventConsumer(
         customerSubscriptionService,
       );
-      try {
-        await kafkaConsumer.connect();
-        // await kafkaConsumer.subscribe(["risk.scores", "merchant.tier.updated"]);
+
+      const kafkaConnected = await kafkaConsumer.connect();
+
+      if (kafkaConnected) {
         Logger.info("Kafka consumer connected");
-      } catch (err) {
-        console.warn("Kafka not available — running in degraded mode");
+      } else {
+        Logger.warn("Kafka unavailable — running in degraded mode");
       }
-    } else {
-      console.warn("Kafka disabled — running in degraded mode");
     }
     const stripeWebhookController = new StripeWebhookController(
       stripeService,

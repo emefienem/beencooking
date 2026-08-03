@@ -22,17 +22,17 @@ export declare class SubscriptionPlanService {
         metadata?: Record<string, any>;
     }): Promise<{
         merchantId: string;
-        id: string;
         amount: Decimal;
         currency: import("@shared/generated/prisma").$Enums.Currency;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        id: string;
         description: string | null;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.SubscriptionPlanStatus;
         createdAt: Date;
         name: string;
-        webhookEvents: string[];
         updatedAt: Date;
+        webhookEvents: string[];
         interval: import("@shared/generated/prisma").$Enums.BillingInterval;
         setupFee: Decimal | null;
         trialPeriodDays: number | null;
@@ -47,17 +47,17 @@ export declare class SubscriptionPlanService {
         };
     } & {
         merchantId: string;
-        id: string;
         amount: Decimal;
         currency: import("@shared/generated/prisma").$Enums.Currency;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        id: string;
         description: string | null;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.SubscriptionPlanStatus;
         createdAt: Date;
         name: string;
-        webhookEvents: string[];
         updatedAt: Date;
+        webhookEvents: string[];
         interval: import("@shared/generated/prisma").$Enums.BillingInterval;
         setupFee: Decimal | null;
         trialPeriodDays: number | null;
@@ -68,17 +68,17 @@ export declare class SubscriptionPlanService {
     })[]>;
     getPlan(planId: string, environment: Environment): Promise<{
         merchantId: string;
-        id: string;
         amount: Decimal;
         currency: import("@shared/generated/prisma").$Enums.Currency;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        id: string;
         description: string | null;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.SubscriptionPlanStatus;
         createdAt: Date;
         name: string;
-        webhookEvents: string[];
         updatedAt: Date;
+        webhookEvents: string[];
         interval: import("@shared/generated/prisma").$Enums.BillingInterval;
         setupFee: Decimal | null;
         trialPeriodDays: number | null;
@@ -98,17 +98,17 @@ export declare class SubscriptionPlanService {
         features: string[];
     }>): Promise<{
         merchantId: string;
-        id: string;
         amount: Decimal;
         currency: import("@shared/generated/prisma").$Enums.Currency;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        id: string;
         description: string | null;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.SubscriptionPlanStatus;
         createdAt: Date;
         name: string;
-        webhookEvents: string[];
         updatedAt: Date;
+        webhookEvents: string[];
         interval: import("@shared/generated/prisma").$Enums.BillingInterval;
         setupFee: Decimal | null;
         trialPeriodDays: number | null;

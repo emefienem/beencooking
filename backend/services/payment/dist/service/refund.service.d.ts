@@ -5,30 +5,32 @@ import { KafkaProducer } from "../kafka/producer";
 import { RefundPaymentInput } from "../types/payment.types";
 import { StripeService } from "../gateway/stripe.service";
 import Stripe from "stripe";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 export declare class RefundService {
     private shardRouter;
     private redis;
     private kafka;
     private stripeService;
+    private eventService;
     private cacheService;
     private readonly liveGateway;
     private readonly testGateway;
-    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService);
+    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService, eventService: PaymentEventService);
     private getBalanceField;
     private getGateway;
     createRefund(input: RefundPaymentInput, pathEnvironment: "test" | "live"): Promise<{
         refund: {
-            id: string;
             merchantId: string;
             amount: Decimal;
+            transactionId: string;
+            processedAt: Date | null;
+            reason: string;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            id: string;
             status: import("@shared/generated/prisma").$Enums.RefundStatus;
             createdAt: Date;
-            processedAt: Date | null;
-            transactionId: string;
-            reason: string;
-            notes: string | null;
             stripeRefundId: string | null;
+            notes: string | null;
         };
         refundAmount: number;
         status: "SUCCEEDED" | "PENDING";

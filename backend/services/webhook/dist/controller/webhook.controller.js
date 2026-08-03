@@ -5,21 +5,20 @@ exports.WebhookController = void 0;
 const express_1 = require("express");
 const middleware_1 = require("../http/middleware");
 const environment_middleware_1 = require("@shared/middleware/environment.middleware");
-const webhook_service_1 = require("../service/webhook.service");
 class WebhookController {
-    constructor(webhookConfigService, shardRouter, redisClient) {
+    constructor(webhookConfigService, shardRouter, redisClient, webhookService) {
         this.webhookConfigService = webhookConfigService;
         this.shardRouter = shardRouter;
         this.redisClient = redisClient;
+        this.webhookService = webhookService;
         this.router = (0, express_1.Router)();
         this.initializeRoutes();
-        this.webhookService = new webhook_service_1.WebhookService(shardRouter, redisClient);
-        webhook_service_1.WebhookService.initialize(shardRouter);
     }
     initializeRoutes() {
         // ==================== TEST ENVIRONMENT ROUTES ====================
         this.router.post("/v1/test/configure", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.configureWebhook.bind(this));
         this.router.post("/v1/test/verify", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.verifyWebhook.bind(this));
+        this.router.get("/v1/test/config", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getConfig.bind(this));
         this.router.post("/v1/test/rotate-secret", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.rotateSecret.bind(this));
         this.router.get("/v1/test/deliveries", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.listWebhooks.bind(this));
         this.router.get("/v1/test/deliveries/:id", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getWebhook.bind(this));
@@ -27,11 +26,11 @@ class WebhookController {
         // ==================== LIVE ENVIRONMENT ROUTES ====================
         this.router.post("/v1/live/configure", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.configureWebhook.bind(this));
         this.router.post("/v1/live/verify", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.verifyWebhook.bind(this));
+        this.router.get("/v1/live/config", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getConfig.bind(this));
         this.router.post("/v1/live/rotate-secret", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.rotateSecret.bind(this));
         this.router.get("/v1/live/deliveries", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.listWebhooks.bind(this));
         this.router.get("/v1/live/deliveries/:id", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getWebhook.bind(this));
         this.router.post("/v1/live/deliveries/:id/retry", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.retryWebhook.bind(this));
-        // this.router.post("/events", authenticate, this.handleWebhook.bind(this));
     }
     async configureWebhook(req, res) {
         if (!req.merchant || !req.user) {
@@ -63,6 +62,20 @@ class WebhookController {
             data: result,
         });
     }
+    async getConfig(req, res) {
+        if (!req.merchant || !req.user) {
+            return res.status(403).json({ error: "Merchant access required" });
+        }
+        const pathEnv = req.pathEnvironment;
+        const environment = pathEnv.toUpperCase() === "LIVE" ? "LIVE" : "TEST";
+        try {
+            const result = await this.webhookConfigService.getConfig(req.merchant.id, req.user.userId, environment);
+            res.json({ success: true, environment: pathEnv, data: result });
+        }
+        catch (error) {
+            res.status(404).json({ error: error.message });
+        }
+    }
     async verifyWebhook(req, res) {
         if (!req.merchant || !req.user) {
             return res.status(403).json({ error: "Merchant access required" });
@@ -86,7 +99,7 @@ class WebhookController {
         }
         const limit = Number(req.query.limit || 50);
         const pathEnv = req.pathEnvironment;
-        const webhooks = await webhook_service_1.WebhookService.getMerchantWebhooks(req.merchant.id, req.user.userId, limit);
+        const webhooks = await this.webhookService.getMerchantWebhooks(req.merchant.id, req.user.userId, limit);
         res.json({
             success: true,
             environment: pathEnv,
@@ -98,7 +111,7 @@ class WebhookController {
             return res.status(403).json({ error: "Unauthorized" });
         }
         const pathEnv = req.pathEnvironment;
-        const webhook = await webhook_service_1.WebhookService.getWebhookStatus(req.params.id, req.user.userId);
+        const webhook = await this.webhookService.getWebhookStatus(req.params.id, req.user.userId);
         if (!webhook) {
             return res.status(404).json({ error: "Webhook not found" });
         }
@@ -113,7 +126,7 @@ class WebhookController {
             return res.status(403).json({ error: "Unauthorized" });
         }
         const pathEnv = req.pathEnvironment;
-        await webhook_service_1.WebhookService.retryWebhook(req.params.id, req.user.userId);
+        await this.webhookService.retryWebhook(req.params.id, req.user.userId);
         res.json({
             success: true,
             environment: pathEnv,

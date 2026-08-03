@@ -20,6 +20,8 @@ import {
 import { cn } from "@/lib/utils";
 import api from "@/api/client";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { hardLogout } from "@/api/hardLogout";
 
 type NavItem = {
   id: string;
@@ -38,7 +40,6 @@ const groups: { label: string; items: NavItem[] }[] = [
         id: "transactions",
         name: "Transactions",
         icon: Receipt,
-        badge: "12",
         path: "transactions",
       },
       {
@@ -69,7 +70,6 @@ const groups: { label: string; items: NavItem[] }[] = [
         id: "dispute",
         name: "Disputes",
         icon: Scale,
-        badge: "2",
         path: "dispute",
       },
       { id: "savings", name: "Savings", icon: DollarSign, path: "savings" },
@@ -98,7 +98,6 @@ const groups: { label: string; items: NavItem[] }[] = [
         icon: Activity,
         path: "audit-logs",
       },
-      { id: "settings", name: "Settings", icon: Shield, path: "settings" },
     ],
   },
 ];
@@ -114,6 +113,13 @@ export function DashboardSidebar({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+
+  const { data: openDisputeCount } = useQuery({
+    queryKey: ["open-dispute-count", merchant?.id, environment],
+    queryFn: () => api.getOpenDisputeCount(),
+    enabled: !!merchant?.id,
+    refetchInterval: 30_000,
+  });
 
   useEffect(() => {
     loadMerchant();
@@ -191,6 +197,7 @@ export function DashboardSidebar({
       {/* Env switcher */}
       <div className="px-3">
         <div
+          data-tour="env-switcher"
           className={cn(
             "rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-1",
             collapsed && "p-0.5",
@@ -315,9 +322,13 @@ export function DashboardSidebar({
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.id === active;
+                const badge =
+                  item.id === "dispute" ? openDisputeCount : item.badge;
+
                 return (
                   <li key={item.id}>
                     <button
+                      data-tour={`nav-${item.id}`}
                       onClick={() => navigate(`/dashboard/${item.path}`)}
                       title={collapsed ? item.name : undefined}
                       className={cn(
@@ -330,15 +341,17 @@ export function DashboardSidebar({
                       {isActive && (
                         <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r bg-gold" />
                       )}
-                      <Icon className="h-[4.5 w-4.5 shrink-0" />
+                      <Icon className="h-4.5 w-4.5 shrink-0" />
                       {!collapsed && (
                         <>
                           <span className="flex-1 text-left">{item.name}</span>
-                          {item.badge && (
-                            <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
-                              {item.badge}
-                            </span>
-                          )}
+                          {badge !== undefined &&
+                            badge !== null &&
+                            Number(badge) > 0 && (
+                              <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+                                {badge}
+                              </span>
+                            )}
                         </>
                       )}
                     </button>
@@ -381,6 +394,7 @@ export function DashboardSidebar({
           )}
           {!collapsed && (
             <button
+              onClick={() => navigate("/dashboard/settings")}
               className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               aria-label="Settings"
             >
@@ -389,6 +403,7 @@ export function DashboardSidebar({
           )}
         </div>
         <button
+          onClick={hardLogout}
           className={cn(
             "mt-1 flex w-full items-center gap-3 rounded-md px-2 py-2 text-[12px] font-medium text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground",
           )}

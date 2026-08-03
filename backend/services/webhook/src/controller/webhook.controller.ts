@@ -9,17 +9,14 @@ import { WebhookService } from "../service/webhook.service";
 
 export class WebhookController {
   public router: Router;
-  private webhookService: WebhookService;
-
   constructor(
     private readonly webhookConfigService: WebhookConfigService,
     private shardRouter: ShardRouter,
     private redisClient: RedisClient,
+    private webhookService: WebhookService,
   ) {
     this.router = Router();
     this.initializeRoutes();
-    this.webhookService = new WebhookService(shardRouter, redisClient);
-    WebhookService.initialize(shardRouter);
   }
 
   private initializeRoutes() {
@@ -36,6 +33,13 @@ export class WebhookController {
       authenticate,
       environmentRouteMiddleware,
       this.verifyWebhook.bind(this),
+    );
+
+    this.router.get(
+      "/v1/test/config",
+      authenticate,
+      environmentRouteMiddleware,
+      this.getConfig.bind(this),
     );
 
     this.router.post(
@@ -79,6 +83,13 @@ export class WebhookController {
       authenticate,
       environmentRouteMiddleware,
       this.verifyWebhook.bind(this),
+    );
+
+    this.router.get(
+      "/v1/live/config",
+      authenticate,
+      environmentRouteMiddleware,
+      this.getConfig.bind(this),
     );
 
     this.router.post(
@@ -159,6 +170,26 @@ export class WebhookController {
     });
   }
 
+  private async getConfig(req: Request, res: Response) {
+    if (!req.merchant || !req.user) {
+      return res.status(403).json({ error: "Merchant access required" });
+    }
+
+    const pathEnv = req.pathEnvironment;
+    const environment = pathEnv.toUpperCase() === "LIVE" ? "LIVE" : "TEST";
+
+    try {
+      const result = await this.webhookConfigService.getConfig(
+        req.merchant.id,
+        req.user.userId,
+        environment,
+      );
+      res.json({ success: true, environment: pathEnv, data: result });
+    } catch (error: any) {
+      res.status(404).json({ error: error.message });
+    }
+  }
+
   private async verifyWebhook(req: Request, res: Response) {
     if (!req.merchant || !req.user) {
       return res.status(403).json({ error: "Merchant access required" });
@@ -190,7 +221,7 @@ export class WebhookController {
     const limit = Number(req.query.limit || 50);
     const pathEnv = req.pathEnvironment;
 
-    const webhooks = await WebhookService.getMerchantWebhooks(
+    const webhooks = await this.webhookService.getMerchantWebhooks(
       req.merchant.id,
       req.user.userId,
       limit,
@@ -209,7 +240,7 @@ export class WebhookController {
     }
     const pathEnv = req.pathEnvironment;
 
-    const webhook = await WebhookService.getWebhookStatus(
+    const webhook = await this.webhookService.getWebhookStatus(
       req.params.id,
       req.user.userId,
     );
@@ -232,7 +263,7 @@ export class WebhookController {
 
     const pathEnv = req.pathEnvironment;
 
-    await WebhookService.retryWebhook(req.params.id, req.user.userId);
+    await this.webhookService.retryWebhook(req.params.id, req.user.userId);
 
     res.json({
       success: true,

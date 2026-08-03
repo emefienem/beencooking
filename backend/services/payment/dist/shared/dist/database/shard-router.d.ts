@@ -13,6 +13,11 @@ export declare class ShardRouter {
     execute<T>(operation: ShardOperation<T>, entityId?: string): Promise<T>;
     executeScoped<T>(entityId: string, operation: ShardOperation<T>): Promise<T>;
     executeGlobal<T>(operation: ShardOperation<T | null>): Promise<T | null>;
+    executeAcrossShards<T>(operation: ShardOperation<T>): Promise<T[]>;
+    executeAcrossShardsSettled<T>(operation: ShardOperation<T>): Promise<{
+        results: T[];
+        failedShards: number;
+    }>;
     getShardCount(): number;
     getShardClient(index: number): PrismaClient | null;
     getAllShardClients(): PrismaClient[];

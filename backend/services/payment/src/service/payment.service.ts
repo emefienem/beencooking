@@ -3,10 +3,14 @@ import {
   Currency,
   Environment,
   MerchantTier,
+  PaymentEventSource,
+  PaymentEventType,
   PaymentIntentStatus,
   PaymentMethod,
   PaymentType,
   Prisma,
+  RevenueLedgerEntryType,
+  RevenueLedgerStatus,
   RiskLevel,
 } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
@@ -22,7 +26,6 @@ import {
 import { RiskScoringService } from "../risk/risk.service";
 // import { WebhookService } from "@shared/domain/webhook/webhook.service";
 import { velocityCheckService } from "@shared/database/velocity-check";
-import ipinfo from "ipinfo";
 import { CacheService } from "@shared/database/cache-service";
 import { PaymentActorService } from "./payment.actor.service";
 import {
@@ -38,9 +41,9 @@ import { LimitedModeGuard } from "@shared/domain/environment/limited.mode.guard"
 import { SupportedCountry } from "@shared/domain/country/country.config";
 import { inferDeviceType } from "@shared/utils/helper";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
-import { IPReputationService } from "../risk/ipreputation";
 import { StripeService } from "src/gateway/stripe.service";
 import { Stripe } from "stripe/cjs/stripe.core";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 
 export class PaymentService {
   private static readonly FEE_PERCENTAGE = 0.029;
@@ -54,6 +57,7 @@ export class PaymentService {
     private redis: RedisClient,
     private kafka: KafkaProducer,
     private stripeService: StripeService,
+    private eventService: PaymentEventService,
   ) {
     this.cacheService = new CacheService(redis, shardRouter);
     this.actorService = new PaymentActorService(shardRouter, redis);
@@ -392,6 +396,19 @@ export class PaymentService {
         }),
       );
 
+    this.eventService
+      .record(merchantUserId, {
+        paymentIntentId: paymentIntent.id,
+        merchantId,
+        // correlationId,
+        // requestId,
+        type: PaymentEventType.INTENT_CREATED,
+        source: PaymentEventSource.API,
+        status: paymentIntent.status,
+        metadata: { amount, currency: paymentIntent.currency, environment },
+      })
+      .catch(() => {}); // already logs internally on failure
+
     const flags = {
       risk: SystemFlagGuard.isRiskEngineEnabled(),
       webhooks: SystemFlagGuard.isWebhooksEnabled(),
@@ -433,6 +450,7 @@ export class PaymentService {
       expiresAt: paymentIntent.expiresAt,
     };
   }
+
   async createPaymentIntentScoped(
     db: any,
     input: CreatePaymentIntentInput,
@@ -459,22 +477,8 @@ export class PaymentService {
 
     await SystemFlagGuard.checkFlags(["maintenance", "payments"]);
 
-    /*
-     * IMPORTANT:
-     *
-     * merchantUserId is already the canonical shard key.
-     *
-     * We do NOT:
-     *   - resolve merchantUserId again
-     *   - call executeScoped() again
-     *   - open another shard scope
-     */
-
     const customerCountry = await this.getCachedCountryFromIP(ipAddress);
 
-    /*
-     * Create/find actor on the SAME shard.
-     */
     const { id: paymentActorId } =
       await this.actorService.findOrCreatePaymentActor(
         {
@@ -504,27 +508,14 @@ export class PaymentService {
 
     const quickRisk = this.quickRiskEstimate(amount, customerCountry);
 
-    /*
-     * Merchant lookup.
-     *
-     * This is only a cache lookup. If your cache misses and
-     * getMerchant() internally calls executeScoped(), that
-     * would re-enter the shard. For this scoped version,
-     * prefer reading the merchant directly from `db`.
-     */
     const merchant = await db.merchant.findUnique({
       where: {
         id: merchantId,
       },
     });
 
-    if (!merchant) {
-      throw new Error(`Merchant not found: ${merchantId}`);
-    }
+    if (!merchant) throw new Error(`Merchant not found: ${merchantId}`);
 
-    /*
-     * Merchant validation.
-     */
     Logger.info("Merchant loaded", {
       tier: merchant.tier,
       isVerified: merchant.isVerified,
@@ -549,12 +540,6 @@ export class PaymentService {
       }
     }
 
-    /*
-     * Currency.
-     *
-     * If getMerchantCurrency() only needs merchant data,
-     * this is safe to call directly.
-     */
     const currency = this.getMerchantCurrency(
       merchant,
       environment,
@@ -579,10 +564,6 @@ export class PaymentService {
         `Amount ${amount} exceeds tier limit ${tierLimit.maxAmount}`,
       );
     }
-
-    /*
-     * Velocity check uses the SAME db client.
-     */
     const stats = await this.cacheService.getCachedVelocityStats(
       merchantId,
       environment,
@@ -604,33 +585,20 @@ export class PaymentService {
       Date.now() + PaymentService.INTENT_EXPIRY_MINUTES * 60000,
     );
 
-    /*
-     * Create the payment intent on the CURRENT shard.
-     */
     const paymentIntent = await db.paymentIntent.create({
       data: {
         merchantId,
         paymentActorId,
         merchantCustomerRef,
-
         amount: new Decimal(amount),
-
         currency,
-
         description: description || "",
-
         metadata: metadata ?? {},
-
         status: PaymentIntentStatus.REQUIRES_CONFIRMATION,
-
         environment,
-
         expiresAt,
-
         paymentType: paymentType ?? PaymentType.ONE_TIME,
-
         subscriptionId: subscriptionId ?? null,
-
         isInitialSubscriptionPayment: isInitialSubscriptionPayment ?? false,
       },
     });
@@ -645,12 +613,6 @@ export class PaymentService {
       expiresAt,
     });
 
-    /*
-     * Cache the payment-intent locator.
-     *
-     * The value is still merchantUserId because that is
-     * the canonical shard key.
-     */
     this.redis
       .set(`payment:intent:${paymentIntent.id}`, merchantUserId, 86400)
       .catch((err) =>
@@ -660,10 +622,19 @@ export class PaymentService {
         }),
       );
 
-    /*
-     * Background work can happen after the DB operation.
-     * It receives merchantUserId directly.
-     */
+    this.eventService
+      .record(merchantUserId, {
+        paymentIntentId: paymentIntent.id,
+        merchantId,
+        // correlationId,
+        // requestId,
+        type: PaymentEventType.INTENT_CREATED,
+        source: PaymentEventSource.API,
+        status: paymentIntent.status,
+        metadata: { amount, currency: paymentIntent.currency, environment },
+      })
+      .catch(() => {}); // already logs internally on failure
+
     const flags = {
       risk: SystemFlagGuard.isRiskEngineEnabled(),
 
@@ -838,13 +809,11 @@ export class PaymentService {
             processingStartedAt: now,
           },
         });
-        // must return null on a miss (see executeGlobal note above), not {count: 0}
         return result.count > 0 ? result : null;
       });
       mark("conditionalUpdate");
 
       if (updateResult && updateResult.count > 0) {
-        // we already know exactly what we wrote — no re-fetch needed.
         const updated = {
           id: paymentIntentId,
           status: PaymentIntentStatus.PROCESSING,
@@ -868,6 +837,20 @@ export class PaymentService {
               merchantId: row?.merchantId,
               environment: expectedEnv,
             });
+            if (row?.merchantId) {
+              this.eventService
+                .record(row.merchantId, {
+                  // note: merchantId, not merchantUserId — see caveat below
+                  paymentIntentId,
+                  merchantId: row.merchantId,
+                  // correlationId,
+                  // requestId,
+                  type: PaymentEventType.INTENT_CONFIRMED,
+                  source: PaymentEventSource.API,
+                  status: "PROCESSING",
+                })
+                .catch(() => {});
+            }
           })
           .catch((err) =>
             Logger.warn("Failed to audit-log payment.intent.confirmed", {
@@ -1178,8 +1161,6 @@ export class PaymentService {
       }
 
       if (!paymentIntent) {
-        // Fallback: cache miss or stale locator — authoritative scan, then
-        // re-cache so subsequent requests for this intent hit the fast path.
         paymentIntent = await this.shardRouter.executeGlobal(async (db) => {
           const found = await db.paymentIntent.findUnique({
             where: { id: paymentIntentId },
@@ -1219,7 +1200,7 @@ export class PaymentService {
       if (!merchantAllowed) throw new Error("Merchant rate limit exceeded");
 
       const merchantUserId = paymentIntent.merchantUserId;
-
+      const merchantId = paymentIntent.merchantId;
       const intentEnv = paymentIntent.environment === "LIVE" ? "live" : "test";
 
       if (intentEnv !== pathEnvironment) {
@@ -1259,6 +1240,24 @@ export class PaymentService {
           previousLevel: paymentIntent.riskScore?.level,
           isUpdate: !!paymentIntent.riskScore?.id,
         });
+
+        this.eventService
+          .record(merchantUserId, {
+            paymentIntentId,
+            merchantId,
+            // correlationId,
+            // requestId,
+            type: PaymentEventType.RISK_COMPLETED,
+            source: PaymentEventSource.RISK_ENGINE,
+            status: finalRisk.level,
+            metadata: {
+              score: finalRisk.score,
+              recommendation: finalRisk.recommendation,
+              signals: finalRisk.signals,
+              rulesTriggered: finalRisk.rulesTriggered,
+            },
+          })
+          .catch(() => {});
 
         AuditLogger.audit("phase2.risk.scoring.completed", {
           actor: "system",
@@ -1302,7 +1301,6 @@ export class PaymentService {
       const amount = Number(paymentIntent.amount);
       const currency = paymentIntent.currency;
       const environment = paymentIntent.environment;
-      const merchantId = paymentIntent.merchantId;
       const merchant = paymentIntent.merchant;
       const paymentActorId = paymentIntent.paymentActorId;
       const riskScore = finalRisk.score ?? 0;
@@ -1365,11 +1363,6 @@ export class PaymentService {
           undefined,
           riskScore,
         );
-        // } else {
-        //   // REAL rails for LIVE environment
-        //   gateway = {
-        //     success: true, // Placeholder
-        //   };
       } else if (
         environment === "LIVE" &&
         paymentMethod === PaymentMethod.CARD
@@ -1379,6 +1372,19 @@ export class PaymentService {
             "stripePaymentMethodId is required for live card payments",
           );
         }
+
+        this.eventService
+          .record(merchantUserId, {
+            paymentIntentId,
+            merchantId,
+            // correlationId,
+            // requestId,
+            type: PaymentEventType.PROVIDER_REQUEST,
+            source: PaymentEventSource.GATEWAY,
+            provider: "STRIPE",
+            metadata: { amount, currency },
+          })
+          .catch(() => {});
 
         const stripeResult =
           await this.stripeService.createAndConfirmPaymentIntent({
@@ -1401,10 +1407,24 @@ export class PaymentService {
             finalRisk.rulesTriggered as unknown as Prisma.JsonArray,
         };
 
+        this.eventService
+          .record(merchantUserId, {
+            paymentIntentId,
+            merchantId,
+            // correlationId,
+            // requestId,
+            type: PaymentEventType.PROVIDER_RESPONSE,
+            source: PaymentEventSource.GATEWAY,
+            provider: "STRIPE",
+            providerRequestId: stripeResult.stripePaymentIntentId,
+            status: stripeResult.status,
+            metadata: {
+              failureCode: stripeResult.failureCode,
+              failureReason: stripeResult.failureReason,
+            },
+          })
+          .catch(() => {});
         if (stripeResult.status === "requires_action") {
-          // Persist the Stripe PI so the webhook can find this record later,
-          // and hand the client secret back so the frontend can run
-          // stripe.confirmCardPayment(clientSecret) to complete the 3DS challenge.
           await this.shardRouter.executeScoped(merchantUserId, (db) =>
             db.paymentIntent.update({
               where: { id: paymentIntentId },
@@ -1416,9 +1436,6 @@ export class PaymentService {
             }),
           );
 
-          // Leave PaymentIntent in PROCESSING (already set by confirmPaymentIntent) —
-          // do NOT write a Transaction row yet. Finalization happens in
-          // handleStripeWebhookEvent once Stripe reports the real outcome.
           return {
             status: "requires_action" as const,
             clientSecret: stripeResult.clientSecret,
@@ -1461,9 +1478,6 @@ export class PaymentService {
           : PaymentIntentStatus.FAILED;
       const now = new Date();
 
-      // Check blocked BEFORE opening the DB transaction — no point starting
-      // a transaction just to immediately throw inside it. Still needs the
-      // same conditional guard (only transition from a processable state).
       if (blocked) {
         SecurityLogger.suspiciousActivity(
           "Payment blocked by Phase 2 risk scoring",
@@ -1609,7 +1623,50 @@ export class PaymentService {
                 Logger.info("tx.balanceLog.create", {
                   ms: performance.now() - tLog0,
                 });
+
+                await tx.revenueLedgerEntry.create({
+                  data: {
+                    merchantId,
+                    transactionId,
+                    paymentIntentId,
+                    environment,
+                    currency,
+                    grossAmount: amount,
+                    feeAmount: fee,
+                    netAmount,
+                    entryType: RevenueLedgerEntryType.PAYMENT_FEE,
+                    status: RevenueLedgerStatus.POSTED,
+                    idempotencyKey: `payment-fee:${transactionId}`,
+                    finalizedAt: now,
+                    createdAt: now,
+                  },
+                });
+
+                await this.eventService.recordInTx(tx, {
+                  paymentIntentId,
+                  transactionId,
+                  merchantId,
+                  type: PaymentEventType.BALANCE_UPDATED,
+                  source: PaymentEventSource.SYSTEM,
+                  metadata: { netAmount, balanceAfter },
+                });
               }
+              await this.eventService.recordInTx(tx, {
+                paymentIntentId,
+                transactionId,
+                merchantId,
+                type: gatewaySucceeded
+                  ? PaymentEventType.PAYMENT_SUCCEEDED
+                  : PaymentEventType.PAYMENT_FAILED,
+                source: PaymentEventSource.SYSTEM,
+                status: finalStatus,
+                metadata: gatewaySucceeded
+                  ? undefined
+                  : {
+                      failureReason: gateway.failureReason,
+                      failureCode: gateway.failureCode,
+                    },
+              });
 
               return {
                 transactionId,
@@ -1817,10 +1874,6 @@ export class PaymentService {
     }
   }
 
-  /** Finalizes a payment intent that has a definitive gateway outcome —
-   *  called synchronously for the no-3DS-challenge path, and from the
-   *  Stripe webhook for the async 3DS-completed path. Safe to call twice:
-   *  the conditional updateMany means a second call is a no-op. */
   private async finalizePaymentOutcome(params: {
     paymentIntentId: string;
     merchantUserId: string;
@@ -1934,7 +1987,46 @@ export class PaymentService {
               createdAt: now,
             },
           });
+          await tx.revenueLedgerEntry.create({
+            data: {
+              merchantId,
+              transactionId,
+              paymentIntentId,
+              environment,
+              currency,
+              grossAmount: amount,
+              feeAmount: fee,
+              netAmount,
+              entryType: RevenueLedgerEntryType.PAYMENT_FEE,
+              status: RevenueLedgerStatus.POSTED,
+              idempotencyKey: `payment-fee:${transactionId}`,
+              finalizedAt: now,
+              createdAt: now,
+            },
+          });
+          await this.eventService.recordInTx(tx, {
+            paymentIntentId,
+            transactionId,
+            merchantId,
+            type: PaymentEventType.BALANCE_UPDATED,
+            source: PaymentEventSource.SYSTEM,
+            metadata: { netAmount, balanceAfter },
+          });
         }
+
+        await this.eventService.recordInTx(tx, {
+          paymentIntentId,
+          transactionId,
+          merchantId,
+          type: gatewaySucceeded
+            ? PaymentEventType.PAYMENT_SUCCEEDED
+            : PaymentEventType.PAYMENT_FAILED,
+          source: PaymentEventSource.SYSTEM,
+          status: finalStatus,
+          metadata: gatewaySucceeded
+            ? undefined
+            : { failureReason, failureCode },
+        });
 
         return {
           alreadyFinalized: false as const,
@@ -1945,9 +2037,6 @@ export class PaymentService {
     );
   }
 
-  /** Called from PaymentController's webhook route on payment_intent.succeeded
-   *  / payment_intent.payment_failed. Handles the case where a 3DS challenge
-   *  completed after processPayment already returned requires_action. */
   async handleStripeWebhookEvent(event: Stripe.Event) {
     if (
       event.type !== "payment_intent.succeeded" &&
@@ -1978,6 +2067,18 @@ export class PaymentService {
       });
       return;
     }
+
+    this.eventService
+      .record(intent.merchant.userId, {
+        paymentIntentId: intent.id,
+        merchantId: intent.merchant.id,
+        type: PaymentEventType.WEBHOOK_RECEIVED,
+        source: PaymentEventSource.WEBHOOK,
+        provider: "STRIPE",
+        providerEventId: event.id,
+        status: event.type,
+      })
+      .catch(() => {});
 
     const succeeded = event.type === "payment_intent.succeeded";
     const charge = pi.latest_charge;
@@ -2053,129 +2154,6 @@ export class PaymentService {
   }
 
   // ==================== HELPERS ====================
-
-  // async getPublicPaymentIntent(
-  //   id: string,
-  //   pathEnvironment: "test" | "live",
-  // ): Promise<PublicPaymentIntentDTO | null> {
-  //   const intent = await this.shardRouter.executeGlobal(async (db) => {
-  //     return db.paymentIntent.findFirst({
-  //       where: {
-  //         id,
-  //         environment:
-  //           pathEnvironment === "live" ? Environment.LIVE : Environment.TEST,
-  //       },
-  //       select: {
-  //         id: true,
-  //         amount: true,
-  //         currency: true,
-  //         status: true,
-  //         description: true,
-  //         expiresAt: true,
-  //         environment: true,
-  //         paymentType: true,
-  //         isInitialSubscriptionPayment: true,
-
-  //         merchant: {
-  //           select: {
-  //             businessName: true,
-  //           },
-  //         },
-
-  //         riskScore: {
-  //           select: {
-  //             score: true,
-  //             level: true,
-  //           },
-  //         },
-
-  //         subscription: {
-  //           select: {
-  //             id: true,
-  //             amount: true,
-  //             currency: true,
-  //             interval: true,
-  //             status: true,
-  //             nextBillingDate: true,
-  //             trialStartDate: true,
-  //             trialEndDate: true,
-
-  //             plan: {
-  //               select: {
-  //                 id: true,
-  //                 name: true,
-  //                 description: true,
-  //                 amount: true,
-  //                 currency: true,
-  //                 interval: true,
-  //                 setupFee: true,
-  //                 trialPeriodDays: true,
-  //                 features: true,
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //     });
-  //   });
-
-  //   if (!intent) return null;
-
-  //   const intentEnv = intent.environment === "LIVE" ? "live" : "test";
-
-  //   if (intentEnv !== pathEnvironment) {
-  //     throw new Error("Environment mismatch");
-  //   }
-
-  //   return {
-  //     id: intent.id,
-  //     amount: Number(intent.amount),
-  //     currency: intent.currency,
-  //     status: intent.status,
-  //     description: intent.description,
-  //     expiresAt: intent.expiresAt,
-  //     paymentType: intent.paymentType,
-  //     isInitialSubscriptionPayment: intent.isInitialSubscriptionPayment,
-
-  //     merchant: intent.merchant,
-
-  //     riskAnalysis: {
-  //       score: intent.riskScore?.score,
-  //       level: intent.riskScore?.level,
-  //     },
-
-  //     subscription:
-  //       intent.paymentType === "RECURRING" && intent.subscription
-  //         ? {
-  //             id: intent.subscription.id,
-  //             amount: Number(intent.subscription.amount),
-  //             currency: intent.subscription.currency,
-  //             interval: intent.subscription.interval,
-  //             status: intent.subscription.status,
-  //             nextBillingDate: intent.subscription.nextBillingDate,
-
-  //             trialStartDate: intent.subscription.trialStartDate,
-  //             trialEndDate: intent.subscription.trialEndDate,
-
-  //             plan: intent.subscription.plan
-  //               ? {
-  //                   id: intent.subscription.plan.id,
-  //                   name: intent.subscription.plan.name,
-  //                   description: intent.subscription.plan.description,
-  //                   amount: Number(intent.subscription.plan.amount),
-  //                   currency: intent.subscription.plan.currency,
-  //                   interval: intent.subscription.plan.interval,
-  //                   setupFee: intent.subscription.plan.setupFee
-  //                     ? Number(intent.subscription.plan.setupFee)
-  //                     : null,
-  //                   trialPeriodDays: intent.subscription.plan.trialPeriodDays,
-  //                   features: intent.subscription.plan.features,
-  //                 }
-  //               : null,
-  //           }
-  //         : null,
-  //   };
-  // }
   async getPublicPaymentIntent(
     id: string,
     pathEnvironment: "test" | "live",

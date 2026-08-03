@@ -6,9 +6,6 @@ export declare class MerchantService {
     private cacheService;
     constructor(shardRouter: ShardRouter, cacheService: CacheService);
     updateMerchant(userId: string, merchantId: string, data: any): Promise<{
-        kycStatus: import("@shared/generated/prisma").$Enums.KYCStatus;
-        isVerified: boolean;
-        verifiedAt: Date | null;
         id: string;
         userId: string;
         businessName: string;
@@ -39,6 +36,8 @@ export declare class MerchantService {
         heldBalance: Decimal;
         liveCurrency: import("@shared/generated/prisma").$Enums.Currency;
         testCurrency: import("@shared/generated/prisma").$Enums.Currency;
+        kycStatus: import("@shared/generated/prisma").$Enums.KYCStatus;
+        verifiedAt: Date | null;
         tier: import("@shared/generated/prisma").$Enums.MerchantTier;
         previousTier: import("@shared/generated/prisma").$Enums.MerchantTier | null;
         flaggedReason: string | null;
@@ -48,6 +47,7 @@ export declare class MerchantService {
         payoutsHeldAt: Date | null;
         payoutsHeldBy: string | null;
         payoutsHeldReason: string | null;
+        isVerified: boolean;
         autoWithdraw: boolean;
         withdrawThreshold: Decimal | null;
         createdAt: Date;

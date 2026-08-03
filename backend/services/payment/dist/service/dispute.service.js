@@ -1,19 +1,4 @@
 "use strict";
-// import {
-//   DisputeStatus,
-//   Environment,
-//   TransactionStatus,
-// } from "@shared/generated/prisma";
-// import { Decimal } from "@shared/generated/prisma/runtime/library";
-// import { ShardRouter } from "@shared/database/shard-router";
-// import { RedisClient } from "@shared/database/redis";
-// import { KafkaProducer } from "../kafka/producer";
-// import { AuditLogger, Logger } from "@shared/logger/logger";
-// // import { WebhookService } from "@shared/domain/webhook/webhook.service";
-// import { CacheService } from "@shared/database/cache-service";
-// import { CreateDisputeInput } from "../types/payment.types";
-// import { BalanceHelper } from "../utils/balanceHelper";
-// import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DisputeService = void 0;
 const prisma_1 = require("@shared/generated/prisma");
@@ -23,10 +8,11 @@ const cache_service_1 = require("@shared/database/cache-service");
 const balanceHelper_1 = require("../utils/balanceHelper");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
 class DisputeService {
-    constructor(shardRouter, redis, kafka) {
+    constructor(shardRouter, redis, kafka, eventService) {
         this.shardRouter = shardRouter;
         this.redis = redis;
         this.kafka = kafka;
+        this.eventService = eventService;
         this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
     }
     getBalanceField(environment) {
@@ -131,6 +117,22 @@ class DisputeService {
                         reason: "DISPUTE_HOLD",
                         metadata: { disputeId: newDispute.id },
                     });
+                    await this.eventService.recordInTx(tx, {
+                        transactionId,
+                        merchantId: transaction.merchantId,
+                        type: prisma_1.PaymentEventType.DISPUTE_OPENED,
+                        source: source.actorType === "SYSTEM"
+                            ? prisma_1.PaymentEventSource.WEBHOOK
+                            : prisma_1.PaymentEventSource.API,
+                        provider: source.stripeDisputeId ? "STRIPE" : undefined,
+                        providerEventId: source.stripeDisputeId,
+                        status: "OPEN",
+                        metadata: {
+                            disputeId: newDispute.id,
+                            amount: disputeAmount,
+                            reason,
+                        },
+                    });
                     return newDispute;
                 });
             });
@@ -225,6 +227,19 @@ class DisputeService {
                     const updatedDispute = await tx.dispute.update({
                         where: { id: dispute.id },
                         data: { status: outcome, resolvedAt: new Date() },
+                    });
+                    await this.eventService.recordInTx(tx, {
+                        transactionId: dispute.transactionId,
+                        merchantId: dispute.merchantId,
+                        type: prisma_1.PaymentEventType.DISPUTE_RESOLVED,
+                        source: actorType === "SYSTEM"
+                            ? prisma_1.PaymentEventSource.WEBHOOK
+                            : prisma_1.PaymentEventSource.API,
+                        status: outcome,
+                        metadata: {
+                            disputeId: dispute.id,
+                            amount: Number(dispute.amount),
+                        },
                     });
                     const txnId = dispute.transactionId;
                     if (outcome === "CUSTOMER_WON") {

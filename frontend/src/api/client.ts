@@ -16,6 +16,7 @@ import type {
   CreateSubscriptionPlanData,
   PrepareSubscriptionData,
   PrepareSubscriptionResponse,
+  PaymentEvent,
 } from "../types/index.types";
 import { hardLogout } from "./hardLogout";
 import type { KYCStatusResponse, SubmitKYCInput } from "@/types/kyc";
@@ -241,6 +242,36 @@ class ApiClient {
     window.location.href = "/login";
   };
 
+  requestPasswordReset = async (email: string) => {
+    return this.axiosInstance.post(`${AUTH_URL}/password-reset`, {
+      email,
+    });
+  };
+
+  confirmPasswordReset = async (token: string, newPassword: string) => {
+    return this.axiosInstance.post(`${AUTH_URL}/password-reset/confirm`, {
+      token,
+      newPassword,
+    });
+  };
+
+  // ==================== TWO-FACTOR AUTHENTICATION ====================
+  setup2FA = async () => {
+    return this.axiosInstance.post(`${AUTH_URL}/2fa/setup`);
+  };
+
+  enable2FA = async (code: string) => {
+    return this.axiosInstance.post(`${AUTH_URL}/2fa/enable`, {
+      code,
+    });
+  };
+
+  disable2FA = async (code: string) => {
+    return this.axiosInstance.post(`${AUTH_URL}/2fa/disable`, {
+      code,
+    });
+  };
+
   getActiveCountries = async () => {
     const response = await this.axiosInstance.get<{ countries: any[] }>(
       `${MERCHANT_URL}/countries`,
@@ -427,6 +458,7 @@ class ApiClient {
       { headers },
     );
   };
+
   cancelSubscription = async (
     subscriptionId: string,
     cancelAtPeriodEnd = true,
@@ -583,6 +615,11 @@ class ApiClient {
     return response.data.data;
   };
 
+  getOpenDisputeCount = async (): Promise<number> => {
+    const disputes = await this.getDisputes("OPEN");
+    return disputes.length;
+  };
+
   // ================= ANALYTICS =================
   getMerchantAnalytics = async (days = 30): Promise<Analytics> => {
     const response = await this.axiosInstance.get<{ data: Analytics }>(
@@ -606,6 +643,15 @@ class ApiClient {
     const response = await this.axiosInstance.get(
       `${ANALYTICS_URL}${this.getEnvPrefix()}/merchant/transaction`,
       { params },
+    );
+    return response.data;
+  };
+
+  getTransactionEvents = async (
+    transactionId: string,
+  ): Promise<{ transactionId: string; events: PaymentEvent[] }> => {
+    const response = await this.axiosInstance.get(
+      `${ANALYTICS_URL}${this.getEnvPrefix()}/merchant/transaction/${transactionId}/events`,
     );
     return response.data;
   };
@@ -642,6 +688,17 @@ class ApiClient {
   };
 
   // ================= WEBHOOKS =================
+  getWebhookConfig = async (): Promise<{
+    url: string | null;
+    verified: boolean;
+    events: string[];
+  }> => {
+    const response = await this.axiosInstance.get(
+      `${WEBHOOK_URL}${this.getEnvPrefix()}/config`,
+    );
+    return response.data.data;
+  };
+
   configureWebhook = async (url: string, events: string[]) => {
     return this.axiosInstance.post(
       `${WEBHOOK_URL}${this.getEnvPrefix()}/configure`,
@@ -684,25 +741,6 @@ class ApiClient {
       `${WEBHOOK_URL}${this.getEnvPrefix()}/deliveries/${id}/retry`,
     );
   };
-
-  // ================= HELPER METHODS =================
-  /** get environment display name */
-  // getEnvironmentDisplay(): string {
-  //   return this.currentEnvironment === "live" ? "Live Mode" : "Test Mode";
-  // }
-
-  /** get environment badge color */
-  // getEnvironmentColor(): "green" | "blue" {
-  //   return this.currentEnvironment === "live" ? "green" : "blue";
-  // }
-
-  // /** get balance for current environment */
-  // getCurrentBalance(): number {
-  //   if (!this.merchant) return 0;
-  //   return this.currentEnvironment === "live"
-  //     ? Number(this.merchant.liveBalance)
-  //     : Number(this.merchant.testBalance);
-  // }
 }
 
 const api = new ApiClient();

@@ -61,7 +61,14 @@ export class AnalyticsController {
       authenticate,
       environmentRouteMiddleware,
       validate(transactionQuerySchema),
-      this.getMerchantTransactionsHandler.bind(this),
+      this.getMerchantTransactions.bind(this),
+    );
+
+    this.router.get(
+      "/v1/test/merchant/transaction/:transactionId/events",
+      authenticate,
+      environmentRouteMiddleware,
+      this.getTransactionEvents.bind(this),
     );
 
     this.router.get(
@@ -106,7 +113,14 @@ export class AnalyticsController {
       authenticate,
       environmentRouteMiddleware,
       validate(transactionQuerySchema),
-      this.getMerchantTransactionsHandler.bind(this),
+      this.getMerchantTransactions.bind(this),
+    );
+
+    this.router.get(
+      "/v1/live/merchant/transaction/:transactionId/events",
+      authenticate,
+      environmentRouteMiddleware,
+      this.getTransactionEvents.bind(this),
     );
 
     this.router.get(
@@ -138,7 +152,7 @@ export class AnalyticsController {
     );
   }
 
-  private async getMerchantTransactionsHandler(req: Request, res: Response) {
+  private async getMerchantTransactions(req: Request, res: Response) {
     try {
       const userId = req.user?.userId!;
       const merchantId = req.merchant?.id!;
@@ -146,7 +160,7 @@ export class AnalyticsController {
       const environment: Environment = pathEnv === "live" ? "LIVE" : "TEST";
       const { limit, offset, status, startDate, endDate } = req.query;
 
-      const result = await this.getMerchantTransactions(
+      const result = await this.getMerchantTransactionsHandler(
         merchantId,
         userId,
         environment,
@@ -165,7 +179,7 @@ export class AnalyticsController {
     }
   }
 
-  private async getMerchantTransactions(
+  private async getMerchantTransactionsHandler(
     merchantId: string,
     userId: string,
     environment: Environment,
@@ -269,6 +283,71 @@ export class AnalyticsController {
       });
 
       return { transactions: transformedTransactions, total, limit, offset };
+    });
+  }
+
+  private async getTransactionEvents(req: Request, res: Response) {
+    try {
+      const userId = req.user?.userId!;
+      const merchantId = req.merchant?.id!;
+      const { transactionId } = req.params;
+
+      const events = await this.getTransactionEventsHandler(
+        merchantId,
+        userId,
+        transactionId,
+      );
+
+      res.json({ transactionId, events });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  }
+
+  private async getTransactionEventsHandler(
+    merchantId: string,
+    userId: string,
+    transactionId: string,
+  ) {
+    return this.shardRouter.executeScoped(userId, async (db) => {
+      const owns = await db.transaction.findFirst({
+        where: { id: transactionId, merchantId },
+        select: { paymentIntentId: true },
+      });
+
+      if (!owns) throw new Error("Transaction not found");
+
+      const events = await db.paymentEvent.findMany({
+        where: {
+          merchantId,
+          OR: [{ transactionId }, { paymentIntentId: owns.paymentIntentId }],
+        },
+        orderBy: { occurredAt: "asc" },
+        select: {
+          id: true,
+          type: true,
+          source: true,
+          status: true,
+          message: true,
+          provider: true,
+          providerRequestId: true,
+          metadata: true,
+          occurredAt: true,
+          // deliberately NOT selecting correlationId/requestId by default
+          // add them back in if support wants merchants to be able to quote
+          // a correlation ID back when filing a ticket.
+        },
+      });
+
+      if (events.length === 0) {
+        const owns = await db.transaction.findFirst({
+          where: { id: transactionId, merchantId },
+          select: { id: true },
+        });
+        if (!owns) throw new Error("Transaction not found");
+      }
+
+      return events;
     });
   }
 

@@ -16,6 +16,10 @@ const webhook_controller_1 = require("./controller/webhook.controller");
 const webhook_ingress_1 = require("./controller/webhook.ingress");
 const redis_1 = require("@shared/database/redis");
 const webhook_consumer_1 = require("./consumer/webhook.consumer");
+const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
+const webhook_service_1 = require("./service/webhook.service");
+const audit_1 = require("@shared/logger/audit");
+const scheduler_1 = require("./jobs/scheduler");
 const prisma = new prisma_1.PrismaClient();
 // load environment variables
 dotenv_1.default.config();
@@ -38,40 +42,28 @@ async function initializeService() {
         else {
             logger_1.Logger.warn("Redis unavailable — service starting without Redis");
         }
+        const webhookService = new webhook_service_1.WebhookService(shardRouter, redisClient);
+        const webhookConfigService = new webhook_config_service_1.WebhookConfigService(shardRouter);
+        const merchantWebhookController = new webhook_controller_1.WebhookController(webhookConfigService, shardRouter, redisClient, webhookService);
         const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
         if (ENABLE_KAFKA) {
-            eventConsumer = new webhook_consumer_1.WebhookEventConsumer(shardRouter, redisClient, process.env.KAFKA_BROKERS?.split(",") || ["localhost:9092"]);
-            try {
-                await eventConsumer.connect();
+            eventConsumer = new webhook_consumer_1.WebhookEventConsumer(shardRouter, redisClient, webhookService);
+            const kafkaConnected = await eventConsumer.connect();
+            if (kafkaConnected) {
                 await eventConsumer.subscribeToEvents();
                 logger_1.Logger.info("Kafka consumer connected and subscribed to events");
             }
-            catch (error) {
-                logger_1.Logger.warn("Kafka not available — webhook service running in degraded mode");
-                // Allow service to run without Kafka
+            else {
+                logger_1.Logger.warn("Kafka unavailable — webhook service running in degraded mode");
             }
-        }
-        else {
-            logger_1.Logger.info("Kafka disabled — webhook service running without event consumption");
-            logger_1.Logger.info("⚠️  Webhooks will only work via direct API calls");
         }
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
-        // request ID tracking
-        app.use(security_middleware_1.requestIdMiddleware);
         // CORS - Whitelist origins
         app.use((0, cors_1.default)(security_middleware_1.corsOptions));
         // body parsing with size limits (prevent DOS)
         app.use(express_1.default.json({ limit: "10kb" }));
-        // app.use(
-        //   express.json({
-        //     limit: "10kb",
-        //     verify: (req: any, _res, buf) => {
-        //       req.rawBody = buf.toString("utf8");
-        //     },
-        //   })
-        // );
         app.use(security_middleware_1.requestTracing);
         app.use(express_1.default.urlencoded({ extended: true, limit: "10kb" }));
         // request logging
@@ -84,26 +76,17 @@ async function initializeService() {
                 uptime: process.uptime(),
             });
         });
-        const webhookConfigService = new webhook_config_service_1.WebhookConfigService(shardRouter);
-        const merchantWebhookController = new webhook_controller_1.WebhookController(webhookConfigService, shardRouter, redisClient);
+        await system_flag_guard_1.SystemFlagGuard.initialize();
+        const auditService = new audit_1.AuditService(shardRouter);
+        (0, logger_1.configureAuditLogger)(auditService);
         app.use("/api/webhook", merchantWebhookController.router);
-        const webhookIngressController = new webhook_ingress_1.WebhookIngressController(shardRouter);
+        const webhookIngressController = new webhook_ingress_1.WebhookIngressController(shardRouter, webhookService);
         app.use("/webhooks", webhookIngressController.router);
-        // Error handling
-        // app.use(errorHandler);
         // ==================== ERROR HANDLER ====================
         app.use(logger_1.errorLogger);
         // ==================== START CRON JOB FOR RETRIES ====================
-        // Run retry processor every minute
-        setInterval(async () => {
-            try {
-                // This will be handled by the consumer
-                logger_1.Logger.debug("Webhook retry processor running");
-            }
-            catch (error) {
-                logger_1.Logger.error("Webhook retry processor failed", error);
-            }
-        }, 60000);
+        const webhookJobScheduler = new scheduler_1.WebhookJobScheduler(shardRouter, webhookService);
+        webhookJobScheduler.start();
         // Start server
         app.listen(PORT, () => {
             logger_1.Logger.info(`Webhook Service running on port ${PORT}`);
@@ -121,6 +104,8 @@ process.on("SIGTERM", async () => {
     logger_1.Logger.info("SIGTERM received, shutting down gracefully");
     if (prisma)
         await prisma.$disconnect();
+    if (eventConsumer)
+        await eventConsumer.disconnect();
     process.exit(0);
 });
 initializeService();

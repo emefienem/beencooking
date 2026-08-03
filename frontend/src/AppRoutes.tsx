@@ -1,10 +1,12 @@
 import { Routes, Route } from "react-router-dom";
 import PrivateRoute from "./components/PrivateRoute";
 import LandingPage from "./pages/LandingPage";
-import LoginPage from "./pages/LoginPage";
+import LoginPage from "./pages/auth/LoginPage";
 import React, { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
 import SubscriptionCheckout from "./pages/payments/SubscriptionCheckout";
+import NotFoundPage from "./pages/NotFoundPage";
+import ForgotPasswordPage from "./pages/auth/ForgotPassword";
 
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout"),
@@ -29,19 +31,21 @@ const ReportDisputePage = React.lazy(
 const DisputesPage = React.lazy(() => import("./pages/disputes/DisputePage"));
 const ApiKeysPage = React.lazy(() => import("./pages/ApiKeyPage"));
 const WebhookManagement = React.lazy(() => import("./pages/WebhookPage"));
-const KYCPage = React.lazy(() => import("./pages/KycPage"));
+const KYCPage = React.lazy(() => import("./pages/settings/KycPage"));
 const AuditLogsPage = React.lazy(() => import("./pages/AuditLogPage"));
-const ProfilePage = React.lazy(() => import("./pages/ProfilePage"));
+const ProfilePage = React.lazy(() => import("./pages/settings/ProfilePage"));
 const DocsPage = React.lazy(() => import("./pages/DocsPage"));
 const SubscriptionsPage = React.lazy(() => import("./pages/SubscriptionPage"));
-const SettingsPage = React.lazy(() => import("./pages/SettingsPage"));
-
+const SettingsPage = React.lazy(() => import("./pages/settings/SettingsPage"));
+const SecurityPage = React.lazy(() => import("./pages/settings/SecurityPage"));
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/docs" element={<DocsPage />} />
       <Route path="/loginttoebinum" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/forgot-password" element={<SecurityPage />} />
       <Route path="/pay/:env/:paymentIntentId" element={<PaymentCheckout />} />
       <Route
         path="/subscribe/:env/:planId"
@@ -81,7 +85,9 @@ export default function AppRoutes() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/profile" element={<ProfilePage />} />
         <Route path="settings/kyc" element={<KYCPage />} />
+        <Route path="settings/security" element={<SecurityPage />} />
       </Route>
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

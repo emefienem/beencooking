@@ -33,6 +33,9 @@ export class KafkaProducer {
       transactionTimeout: 30000,
       idempotent: true,
       maxInFlightRequests: 5,
+      retry: {
+        retries: 5,
+      },
     });
   }
 

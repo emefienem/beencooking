@@ -5,16 +5,16 @@ exports.WebhookEventConsumer = void 0;
 const kafkajs_1 = require("kafkajs");
 const logger_1 = require("@shared/logger/logger");
 const prisma_1 = require("@shared/generated/prisma");
-const webhook_service_1 = require("../service/webhook.service");
+const kafka_config_1 = require("@shared/kafka/kafka.config");
 class WebhookEventConsumer {
-    constructor(shardRouter, redisClient, brokers = ["localhost:9092"]) {
+    constructor(shardRouter, redisClient, webhookService) {
         this.shardRouter = shardRouter;
         this.redisClient = redisClient;
-        this.brokers = brokers;
+        this.webhookService = webhookService;
         this.connected = false;
         this.kafka = new kafkajs_1.Kafka({
             clientId: "webhook-service",
-            brokers: this.brokers,
+            ...(0, kafka_config_1.getKafkaConfig)(),
             retry: {
                 retries: 0,
             },
@@ -24,18 +24,18 @@ class WebhookEventConsumer {
             sessionTimeout: 30000,
             heartbeatInterval: 3000,
         });
-        // Initialize WebhookService with shardRouter
-        webhook_service_1.WebhookService.initialize(shardRouter, redisClient);
     }
     async connect() {
         try {
             await this.consumer.connect();
             this.connected = true;
             logger_1.Logger.info("Webhook Kafka consumer connected");
+            return true;
         }
         catch (error) {
-            logger_1.Logger.warn("Kafka not available - webhook service running in degraded mode");
-            // Don't throw - allow service to run without Kafka
+            this.connected = false;
+            logger_1.Logger.warn("Kafka not available - webhook service running in degraded mode", { error });
+            return false;
         }
     }
     async disconnect() {
@@ -103,7 +103,7 @@ class WebhookEventConsumer {
             case "payment.cancelled":
                 await this.handlePaymentCancelled(data, environment);
                 break;
-            case "payment.refund.created":
+            case "payment.refund":
                 await this.handleRefundCreated(data, environment);
                 break;
             case "dispute.created":
@@ -127,8 +127,8 @@ class WebhookEventConsumer {
             paymentIntentId: data.paymentIntentId,
             merchantId: data.merchantId,
         });
-        await webhook_service_1.WebhookService.sendWebhook({
-            event: webhook_service_1.WebhookService.EVENTS.PAYMENT_INTENT_CREATED,
+        await this.webhookService.sendWebhook({
+            event: this.webhookService.EVENTS.PAYMENT_INTENT_CREATED,
             merchantId: data.merchantId,
             transactionId: data.paymentIntentId,
             data: {
@@ -148,21 +148,7 @@ class WebhookEventConsumer {
             transactionId: data.transactionId,
             merchantId: data.merchantId,
         });
-        await webhook_service_1.WebhookService.sendWebhook({
-            event: webhook_service_1.WebhookService.EVENTS.PAYMENT_SUCCEEDED,
-            merchantId: data.merchantId,
-            transactionId: data.transactionId,
-            data: {
-                id: data.transactionId,
-                paymentIntentId: data.paymentIntentId,
-                amount: data.amount,
-                currency: data.currency,
-                status: "SUCCEEDED",
-                paymentMethod: data.paymentMethod,
-                merchantCustomerRef: data.merchantCustomerRef,
-                processedAt: data.processedAt || new Date().toISOString(),
-            },
-        }, environment);
+        await this.webhookService.sendPaymentSucceeded(data.transactionId, environment);
     }
     async handlePaymentFailed(data, environment) {
         logger_1.Logger.info("Processing payment failed webhook", {
@@ -170,28 +156,15 @@ class WebhookEventConsumer {
             merchantId: data.merchantId,
             reason: data.reason,
         });
-        await webhook_service_1.WebhookService.sendWebhook({
-            event: webhook_service_1.WebhookService.EVENTS.PAYMENT_FAILED,
-            merchantId: data.merchantId,
-            transactionId: data.transactionId || data.paymentIntentId,
-            data: {
-                id: data.transactionId || data.paymentIntentId,
-                paymentIntentId: data.paymentIntentId,
-                amount: data.amount,
-                currency: data.currency,
-                status: "FAILED",
-                failureReason: data.reason,
-                failureCode: data.failureCode,
-            },
-        }, environment);
+        await this.webhookService.sendPaymentFailed(data.transactionId || data.paymentIntentId, environment);
     }
     async handlePaymentCancelled(data, environment) {
         logger_1.Logger.info("Processing payment cancelled webhook", {
             paymentIntentId: data.paymentIntentId,
             merchantId: data.merchantId,
         });
-        await webhook_service_1.WebhookService.sendWebhook({
-            event: webhook_service_1.WebhookService.EVENTS.PAYMENT_CANCELLED,
+        await this.webhookService.sendWebhook({
+            event: this.webhookService.EVENTS.PAYMENT_CANCELLED,
             merchantId: data.merchantId,
             transactionId: data.paymentIntentId,
             data: {
@@ -206,27 +179,15 @@ class WebhookEventConsumer {
             refundId: data.refundId,
             merchantId: data.merchantId,
         });
-        await webhook_service_1.WebhookService.sendWebhook({
-            event: webhook_service_1.WebhookService.EVENTS.REFUND_CREATED,
-            merchantId: data.merchantId,
-            transactionId: data.transactionId,
-            data: {
-                id: data.refundId,
-                transactionId: data.transactionId,
-                amount: data.amount,
-                currency: data.currency,
-                reason: data.reason,
-                status: "SUCCEEDED",
-            },
-        }, environment);
+        await this.webhookService.sendRefundCreated(data.refundId, environment);
     }
     async handleDisputeCreated(data, environment) {
         logger_1.Logger.info("Processing dispute created webhook", {
             disputeId: data.disputeId,
             merchantId: data.merchantId,
         });
-        await webhook_service_1.WebhookService.sendWebhook({
-            event: webhook_service_1.WebhookService.EVENTS.DISPUTED_OPEN,
+        await this.webhookService.sendWebhook({
+            event: this.webhookService.EVENTS.DISPUTED_OPEN,
             merchantId: data.merchantId,
             transactionId: data.transactionId,
             data: {
@@ -246,9 +207,9 @@ class WebhookEventConsumer {
             outcome: data.outcome,
         });
         const event = data.outcome === "WON"
-            ? webhook_service_1.WebhookService.EVENTS.DISPUTED_WON
-            : webhook_service_1.WebhookService.EVENTS.DISPUTED_LOST;
-        await webhook_service_1.WebhookService.sendWebhook({
+            ? this.webhookService.EVENTS.DISPUTED_WON
+            : this.webhookService.EVENTS.DISPUTED_LOST;
+        await this.webhookService.sendWebhook({
             event,
             merchantId: data.merchantId,
             transactionId: data.transactionId,

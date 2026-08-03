@@ -1,15 +1,9 @@
 // services/webhook/src/http/middleware.ts
 import { createAuthMiddleware } from "@shared/middleware/auth.middleware";
 import { ApiKeyService } from "@shared/domain/api-keys/apikey.service";
-import { TokenVerifier } from "@shared/auth/auth-ports";
-
-const NoTokenVerifier: TokenVerifier = {
-  verifyAccessToken() {
-    throw new Error("JWT not supported for webhooks");
-  },
-};
+import { AuthTokenVerifier } from "../../../auth/dist/service/auth.verifier.js";
 
 export const authenticate = createAuthMiddleware(
   ApiKeyService,
-  NoTokenVerifier
+  AuthTokenVerifier,
 );

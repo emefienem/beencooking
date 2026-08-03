@@ -137,11 +137,14 @@ function preventCardLogging(req, res, next) {
 }
 // ==================== REQUEST ID TRACKING ====================
 function requestTracing(req, res, next) {
-    // preserve IDs from upstream (API Gateway, Load Balancer, etc.)
-    const correlationId = req.headers["x-correlation-id"] ?? crypto_1.default.randomUUID();
-    const requestId = req.headers["x-request-id"] ?? crypto_1.default.randomUUID();
-    req.headers["x-correlation-id"] = correlationId;
-    req.headers["x-request-id"] = requestId;
+    const correlationId = typeof req.headers["x-correlation-id"] === "string"
+        ? req.headers["x-correlation-id"]
+        : crypto_1.default.randomUUID();
+    const requestId = typeof req.headers["x-request-id"] === "string"
+        ? req.headers["x-request-id"]
+        : crypto_1.default.randomUUID();
+    req.correlationId = correlationId;
+    req.requestId = requestId;
     res.setHeader("X-Correlation-ID", correlationId);
     res.setHeader("X-Request-ID", requestId);
     const start = Date.now();

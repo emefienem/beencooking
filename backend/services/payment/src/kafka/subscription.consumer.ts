@@ -3,6 +3,7 @@
 import { Kafka, Consumer, EachMessagePayload } from "kafkajs";
 import { CustomerSubscriptionService } from "../service/customer-subscription.service";
 import { Logger } from "@shared/logger/logger";
+import { getKafkaConfig } from "@shared/kafka/kafka.config";
 
 export class SubscriptionEventConsumer {
   private kafka: Kafka;
@@ -15,7 +16,7 @@ export class SubscriptionEventConsumer {
   ) {
     this.kafka = new Kafka({
       clientId: "subscription-service",
-      brokers: this.brokers,
+      ...getKafkaConfig(),
     });
 
     this.consumer = this.kafka.consumer({

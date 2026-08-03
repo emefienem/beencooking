@@ -2,6 +2,7 @@ import { AuthContext } from "@/context/AuthContext";
 import { useAuthQuery } from "@/queries/useAuthQuery";
 import { hardLogout } from "@/api/hardLogout";
 import { Navigate } from "react-router-dom";
+import { useEffect } from "react";
 
 export default function PrivateRoute({
   children,
@@ -11,6 +12,12 @@ export default function PrivateRoute({
   const hasToken = !!localStorage.getItem("access_token");
   const { data: merchant, isLoading, isError } = useAuthQuery();
 
+  useEffect(() => {
+    if (hasToken && isError) {
+      hardLogout();
+    }
+  }, [hasToken, isError]);
+
   // If no token, redirect immediately without running query
   if (!hasToken) {
     return <Navigate to="/login" replace />;
@@ -19,13 +26,12 @@ export default function PrivateRoute({
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sidebar mx-auto mb-4"></div>
       </div>
     );
   }
 
   if (isError || !merchant) {
-    hardLogout();
     return <Navigate to="/login" replace />;
   }
 

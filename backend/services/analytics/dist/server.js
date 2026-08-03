@@ -99,7 +99,7 @@ async function aggregateMetrics() {
                 },
                 _count: true,
             });
-            // store aggregated metrics (you'd have a separate analytics table)
+            // store aggregated metrics (i'd have a separate analytics table)
             logger_1.Logger.debug("Daily metrics aggregated", {
                 merchantId: merchant.id,
                 revenue: dailyStats._sum.amount,

@@ -4,6 +4,7 @@ exports.KafkaConsumer = void 0;
 // backend/services/payment/src/kafka/consumer.ts
 const kafkajs_1 = require("kafkajs");
 const logger_1 = require("@shared/logger/logger");
+const kafka_config_1 = require("@shared/kafka/kafka.config");
 class KafkaConsumer {
     constructor(shardRouter, redisClient) {
         this.shardRouter = shardRouter;
@@ -11,7 +12,7 @@ class KafkaConsumer {
         this.connected = false;
         this.kafka = new kafkajs_1.Kafka({
             clientId: "payment-service",
-            brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(","),
+            ...(0, kafka_config_1.getKafkaConfig)(),
             retry: {
                 retries: 0,
             },
@@ -22,19 +23,31 @@ class KafkaConsumer {
             heartbeatInterval: 3000,
         });
     }
+    // async connect(): Promise<void> {
+    //   // await this.consumer.connect();
+    //   // this.connected = true;
+    //   // Logger.info("Kafka consumer connected");
+    //   try {
+    //     await this.consumer.connect();
+    //     this.connected = true;
+    //     Logger.info("Kafka consumer connected");
+    //   } catch (error) {
+    //     // Logger.error("Failed to connect Kafka producer", error);
+    //     console.warn("Kafka not available — running in degraded mode");
+    //     // throw error;
+    //   }
+    // }
     async connect() {
-        // await this.consumer.connect();
-        // this.connected = true;
-        // Logger.info("Kafka consumer connected");
         try {
             await this.consumer.connect();
             this.connected = true;
-            logger_1.Logger.info("Kafka consumer connected");
+            logger_1.Logger.info("Webhook Kafka consumer connected");
+            return true;
         }
         catch (error) {
-            // Logger.error("Failed to connect Kafka producer", error);
-            console.warn("Kafka not available — running in degraded mode");
-            // throw error;
+            this.connected = false;
+            logger_1.Logger.warn("Kafka not available - webhook service running in degraded mode", { error });
+            return false;
         }
     }
     async disconnect() {

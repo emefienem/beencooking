@@ -11,12 +11,12 @@ var MerchantTier;
 })(MerchantTier || (exports.MerchantTier = MerchantTier = {}));
 class MerchantTierResolver {
     static resolve(merchant) {
-        if (merchant.isSuspended)
+        if (merchant.tier === MerchantTier.RESTRICTED)
             return MerchantTier.RESTRICTED;
-        if (merchant.isVerified)
-            return MerchantTier.VERIFIED;
         if (merchant.tier === MerchantTier.ENTERPRISE)
             return MerchantTier.ENTERPRISE;
+        if (merchant.isVerified)
+            return MerchantTier.VERIFIED;
         return MerchantTier.NEW;
     }
 }

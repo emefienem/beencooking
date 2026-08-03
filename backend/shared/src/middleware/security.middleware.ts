@@ -153,15 +153,17 @@ export function requestTracing(
   res: Response,
   next: NextFunction,
 ): void {
-  // preserve IDs from upstream (API Gateway, Load Balancer, etc.)
   const correlationId =
-    (req.headers["x-correlation-id"] as string) ?? crypto.randomUUID();
+    typeof req.headers["x-correlation-id"] === "string"
+      ? req.headers["x-correlation-id"]
+      : crypto.randomUUID();
 
   const requestId =
-    (req.headers["x-request-id"] as string) ?? crypto.randomUUID();
-
-  req.headers["x-correlation-id"] = correlationId;
-  req.headers["x-request-id"] = requestId;
+    typeof req.headers["x-request-id"] === "string"
+      ? req.headers["x-request-id"]
+      : crypto.randomUUID();
+  req.correlationId = correlationId;
+  req.requestId = requestId;
 
   res.setHeader("X-Correlation-ID", correlationId);
   res.setHeader("X-Request-ID", requestId);

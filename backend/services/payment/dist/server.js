@@ -28,6 +28,7 @@ const audit_1 = require("@shared/logger/audit");
 const subscription_plan_service_1 = require("./service/subscription-plan.service");
 const customer_subscription_service_1 = require("./service/customer-subscription.service");
 const subscription_consumer_1 = require("./kafka/subscription.consumer");
+const payment_event_service_1 = require("@shared/domain/payments/payment.event.service");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -53,9 +54,10 @@ async function initializeService() {
             logger_1.Logger.warn("Redis unavailable — service starting without Redis");
         }
         const stripeService = new stripe_service_1.StripeService(process.env.STRIPE_SECRET_KEY);
-        const paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer, stripeService);
-        const refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer, stripeService);
-        const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, kafkaProducer);
+        const eventService = new payment_event_service_1.PaymentEventService(shardRouter);
+        const paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
+        const refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
+        const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, kafkaProducer, eventService);
         const customerSubscriptionService = new customer_subscription_service_1.CustomerSubscriptionService(shardRouter, redisClient, paymentService);
         const subscriptionPlanService = new subscription_plan_service_1.SubscriptionPlanService(shardRouter, redisClient);
         const paymentController = new payment_1.PaymentController(paymentService, refundService, disputeService, subscriptionPlanService, customerSubscriptionService, stripeService, kafkaProducer, redisClient, shardRouter);
@@ -77,17 +79,13 @@ async function initializeService() {
         if (ENABLE_KAFKA) {
             kafkaConsumer = new consumer_1.KafkaConsumer(shardRouter, redisClient);
             subscriptionConsumer = new subscription_consumer_1.SubscriptionEventConsumer(customerSubscriptionService);
-            try {
-                await kafkaConsumer.connect();
-                // await kafkaConsumer.subscribe(["risk.scores", "merchant.tier.updated"]);
+            const kafkaConnected = await kafkaConsumer.connect();
+            if (kafkaConnected) {
                 logger_1.Logger.info("Kafka consumer connected");
             }
-            catch (err) {
-                console.warn("Kafka not available — running in degraded mode");
+            else {
+                logger_1.Logger.warn("Kafka unavailable — running in degraded mode");
             }
-        }
-        else {
-            console.warn("Kafka disabled — running in degraded mode");
         }
         const stripeWebhookController = new stripe_webhook_controller_1.StripeWebhookController(stripeService, paymentService, refundService, disputeService, process.env.STRIPE_WEBHOOK_SECRET);
         const auditService = new audit_1.AuditService(shardRouter);

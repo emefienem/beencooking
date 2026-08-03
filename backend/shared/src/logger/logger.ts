@@ -211,7 +211,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
     url: req.url,
     ip: req.ip,
     userAgent: req.get("user-agent"),
-    requestId: req.headers["x-request-id"],
+    requestId: req.requestId,
   });
 
   // capture response
@@ -225,7 +225,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
       statusCode: res.statusCode,
       duration: `${duration}ms`,
       ip: req.ip,
-      requestId: req.headers["x-request-id"],
+      requestId: req.requestId,
     });
   });
 

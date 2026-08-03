@@ -3,10 +3,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.WebhookIngressController = void 0;
 // backend/services/webhook/src/controller/webhook.ingress.controller.ts
 const express_1 = require("express");
-const webhook_service_1 = require("../service/webhook.service");
 class WebhookIngressController {
-    constructor(shardRouter) {
+    constructor(shardRouter, webhookService) {
         this.shardRouter = shardRouter;
+        this.webhookService = webhookService;
         this.router = (0, express_1.Router)();
         this.initializeRoutes();
     }
@@ -126,7 +126,7 @@ class WebhookIngressController {
     // }
     async handleWebhook(req, res) {
         try {
-            await webhook_service_1.WebhookService.handleInboundWebhook({
+            await this.webhookService.handleInboundWebhook({
                 headers: req.headers,
                 body: req.body,
                 rawBody: req.rawBody,

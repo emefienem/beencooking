@@ -1,5 +1,9 @@
 import { Decimal } from "@prisma/client/runtime/library";
-import { Environment } from "@shared/generated/prisma";
+import {
+  Environment,
+  PaymentEventSource,
+  PaymentEventType,
+} from "@shared/generated/prisma";
 
 export interface VelocityLimit {
   maxDailyVolume: Decimal;
@@ -30,4 +34,23 @@ export interface TransactionDailyStats {
   total_amount: Decimal;
   net_amount: Decimal;
   avg_risk_score: number | null;
+}
+
+export interface PaymentEventInput {
+  paymentIntentId?: string;
+  transactionId?: string;
+  merchantId: string;
+  correlationId?: string;
+  requestId?: string;
+  type: PaymentEventType;
+  source: PaymentEventSource;
+  status?: string;
+  message?: string;
+  provider?: string;
+  providerRequestId?: string;
+  providerEventId?: string;
+
+  metadata?: Record<string, unknown>;
+
+  occurredAt?: Date; // defaults to now — pass explicitly if backfilling from a webhook timestamp
 }

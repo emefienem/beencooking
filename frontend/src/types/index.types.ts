@@ -160,6 +160,18 @@ export interface Analytics {
   }>;
 }
 
+export interface PaymentEvent {
+  id: string;
+  type: string;
+  source: string;
+  status: string | null;
+  message: string | null;
+  provider: string | null;
+  providerRequestId: string | null;
+  metadata: Record<string, any> | null;
+  occurredAt: string;
+}
+
 export type RefundStatus = "SUCCEEDED" | "PENDING" | "FAILED";
 
 export interface Refund {

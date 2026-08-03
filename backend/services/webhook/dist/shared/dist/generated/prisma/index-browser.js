@@ -124,8 +124,13 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 exports.Prisma.EarlyAccessRequestScalarFieldEnum = {
   id: 'id',
   email: 'email',
+  companyName: 'companyName',
   role: 'role',
+  industry: 'industry',
   country: 'country',
+  currentPaymentProvider: 'currentPaymentProvider',
+  biggestPaymentChallenge: 'biggestPaymentChallenge',
+  monthlyPaymentVolume: 'monthlyPaymentVolume',
   message: 'message',
   createdAt: 'createdAt'
 };
@@ -304,6 +309,14 @@ exports.Prisma.MerchantScalarFieldEnum = {
   kycStatus: 'kycStatus',
   verifiedAt: 'verifiedAt',
   tier: 'tier',
+  previousTier: 'previousTier',
+  flaggedReason: 'flaggedReason',
+  flaggedBy: 'flaggedBy',
+  flaggedAt: 'flaggedAt',
+  payoutsHeld: 'payoutsHeld',
+  payoutsHeldAt: 'payoutsHeldAt',
+  payoutsHeldBy: 'payoutsHeldBy',
+  payoutsHeldReason: 'payoutsHeldReason',
   isVerified: 'isVerified',
   autoWithdraw: 'autoWithdraw',
   withdrawThreshold: 'withdrawThreshold',
@@ -354,6 +367,14 @@ exports.Prisma.KYCSubmissionScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.MerchantDocumentScalarFieldEnum = {
+  id: 'id',
+  merchantId: 'merchantId',
+  url: 'url',
+  purpose: 'purpose',
+  uploadedAt: 'uploadedAt'
+};
+
 exports.Prisma.PaymentActorScalarFieldEnum = {
   id: 'id',
   deviceFingerprint: 'deviceFingerprint',
@@ -398,12 +419,90 @@ exports.Prisma.PaymentIntentScalarFieldEnum = {
   environment: 'environment',
   status: 'status',
   paymentMethod: 'paymentMethod',
+  paymentType: 'paymentType',
+  subscriptionId: 'subscriptionId',
+  stripePaymentIntentId: 'stripePaymentIntentId',
+  stripeClientSecret: 'stripeClientSecret',
+  riskSnapshot: 'riskSnapshot',
   expiresAt: 'expiresAt',
   confirmedAt: 'confirmedAt',
   processingStartedAt: 'processingStartedAt',
   capturedAt: 'capturedAt',
   createdAt: 'createdAt',
-  cancelledAt: 'cancelledAt'
+  cancelledAt: 'cancelledAt',
+  isInitialSubscriptionPayment: 'isInitialSubscriptionPayment'
+};
+
+exports.Prisma.CustomerSubscriptionScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  merchantId: 'merchantId',
+  paymentActorId: 'paymentActorId',
+  customerRef: 'customerRef',
+  amount: 'amount',
+  currency: 'currency',
+  interval: 'interval',
+  environment: 'environment',
+  stripeCustomerId: 'stripeCustomerId',
+  stripePaymentMethodId: 'stripePaymentMethodId',
+  status: 'status',
+  billingAnchor: 'billingAnchor',
+  nextBillingDate: 'nextBillingDate',
+  trialStartDate: 'trialStartDate',
+  trialEndDate: 'trialEndDate',
+  cancelAtPeriodEnd: 'cancelAtPeriodEnd',
+  canceledAt: 'canceledAt',
+  endedAt: 'endedAt',
+  failedPaymentCount: 'failedPaymentCount',
+  maxRetries: 'maxRetries',
+  lastRetryAt: 'lastRetryAt',
+  nextRetryAt: 'nextRetryAt',
+  metadata: 'metadata',
+  pausedAt: 'pausedAt',
+  pausedReason: 'pausedReason',
+  pauseResumesAt: 'pauseResumesAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.SubscriptionInvoiceScalarFieldEnum = {
+  id: 'id',
+  merchantId: 'merchantId',
+  subscriptionId: 'subscriptionId',
+  paymentIntentId: 'paymentIntentId',
+  amount: 'amount',
+  currency: 'currency',
+  dueDate: 'dueDate',
+  paidAt: 'paidAt',
+  status: 'status',
+  invoiceNumber: 'invoiceNumber',
+  periodStart: 'periodStart',
+  periodEnd: 'periodEnd',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.SubscriptionPlanScalarFieldEnum = {
+  id: 'id',
+  merchantId: 'merchantId',
+  name: 'name',
+  description: 'description',
+  amount: 'amount',
+  currency: 'currency',
+  interval: 'interval',
+  environment: 'environment',
+  setupFee: 'setupFee',
+  trialPeriodDays: 'trialPeriodDays',
+  features: 'features',
+  metadata: 'metadata',
+  status: 'status',
+  maxSubscribers: 'maxSubscribers',
+  maxAmount: 'maxAmount',
+  webhookUrl: 'webhookUrl',
+  webhookEvents: 'webhookEvents',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.TransactionScalarFieldEnum = {
@@ -422,6 +521,7 @@ exports.Prisma.TransactionScalarFieldEnum = {
   environment: 'environment',
   status: 'status',
   paymentMethod: 'paymentMethod',
+  paymentType: 'paymentType',
   cardLast4: 'cardLast4',
   cardBrand: 'cardBrand',
   cardToken: 'cardToken',
@@ -438,7 +538,27 @@ exports.Prisma.TransactionScalarFieldEnum = {
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
   createdAt: 'createdAt',
-  processedAt: 'processedAt'
+  processedAt: 'processedAt',
+  stripeChargeId: 'stripeChargeId'
+};
+
+exports.Prisma.PaymentEventScalarFieldEnum = {
+  id: 'id',
+  paymentIntentId: 'paymentIntentId',
+  transactionId: 'transactionId',
+  merchantId: 'merchantId',
+  correlationId: 'correlationId',
+  requestId: 'requestId',
+  type: 'type',
+  source: 'source',
+  status: 'status',
+  message: 'message',
+  provider: 'provider',
+  providerRequestId: 'providerRequestId',
+  providerEventId: 'providerEventId',
+  metadata: 'metadata',
+  occurredAt: 'occurredAt',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.MpesaPaymentContextScalarFieldEnum = {
@@ -465,6 +585,7 @@ exports.Prisma.RefundScalarFieldEnum = {
   notes: 'notes',
   environment: 'environment',
   status: 'status',
+  stripeRefundId: 'stripeRefundId',
   processedAt: 'processedAt',
   createdAt: 'createdAt'
 };
@@ -477,6 +598,7 @@ exports.Prisma.DisputeScalarFieldEnum = {
   reason: 'reason',
   environment: 'environment',
   status: 'status',
+  stripeDisputeId: 'stripeDisputeId',
   createdAt: 'createdAt',
   resolvedAt: 'resolvedAt'
 };
@@ -495,6 +617,7 @@ exports.Prisma.RiskScoreScalarFieldEnum = {
   ipScore: 'ipScore',
   locationScore: 'locationScore',
   actorHistoryScore: 'actorHistoryScore',
+  merchantScore: 'merchantScore',
   rulesTriggered: 'rulesTriggered',
   signals: 'signals',
   ipAddress: 'ipAddress',
@@ -518,6 +641,7 @@ exports.Prisma.RiskScoreHistoryScalarFieldEnum = {
   ipScore: 'ipScore',
   locationScore: 'locationScore',
   actorHistoryScore: 'actorHistoryScore',
+  merchantScore: 'merchantScore',
   rulesTriggered: 'rulesTriggered',
   signals: 'signals',
   ipAddress: 'ipAddress',
@@ -599,6 +723,30 @@ exports.Prisma.SystemSettingScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.EmailLogScalarFieldEnum = {
+  id: 'id',
+  recipientEmail: 'recipientEmail',
+  recipientType: 'recipientType',
+  merchantId: 'merchantId',
+  userId: 'userId',
+  template: 'template',
+  category: 'category',
+  subject: 'subject',
+  status: 'status',
+  attempts: 'attempts',
+  maxAttempts: 'maxAttempts',
+  providerMessageId: 'providerMessageId',
+  errorMessage: 'errorMessage',
+  lastAttemptAt: 'lastAttemptAt',
+  nextRetryAt: 'nextRetryAt',
+  sentAt: 'sentAt',
+  htmlContent: 'htmlContent',
+  textContent: 'textContent',
+  idempotencyKey: 'idempotencyKey',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.ApiMetricScalarFieldEnum = {
   id: 'id',
   errorRate5xx: 'errorRate5xx',
@@ -623,6 +771,24 @@ exports.Prisma.AuditLogScalarFieldEnum = {
   userAgent: 'userAgent',
   metadata: 'metadata',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.RevenueLedgerEntryScalarFieldEnum = {
+  id: 'id',
+  merchantId: 'merchantId',
+  transactionId: 'transactionId',
+  paymentIntentId: 'paymentIntentId',
+  environment: 'environment',
+  currency: 'currency',
+  grossAmount: 'grossAmount',
+  feeAmount: 'feeAmount',
+  netAmount: 'netAmount',
+  entryType: 'entryType',
+  status: 'status',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt',
+  finalizedAt: 'finalizedAt',
+  metadata: 'metadata'
 };
 
 exports.Prisma.SortOrder = {
@@ -696,7 +862,8 @@ exports.KYCStatus = exports.$Enums.KYCStatus = {
   NOT_STARTED: 'NOT_STARTED',
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
-  REJECTED: 'REJECTED'
+  REJECTED: 'REJECTED',
+  REVOKED: 'REVOKED'
 };
 
 exports.MerchantTier = exports.$Enums.MerchantTier = {
@@ -741,12 +908,80 @@ exports.PaymentMethod = exports.$Enums.PaymentMethod = {
   WALLET: 'WALLET'
 };
 
+exports.PaymentType = exports.$Enums.PaymentType = {
+  ONE_TIME: 'ONE_TIME',
+  RECURRING: 'RECURRING'
+};
+
+exports.BillingInterval = exports.$Enums.BillingInterval = {
+  DAILY: 'DAILY',
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+  YEARLY: 'YEARLY'
+};
+
+exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
+  TRIALING: 'TRIALING',
+  ACTIVE: 'ACTIVE',
+  PAUSED: 'PAUSED',
+  PAST_DUE: 'PAST_DUE',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED',
+  INCOMPLETE: 'INCOMPLETE'
+};
+
+exports.InvoiceStatus = exports.$Enums.InvoiceStatus = {
+  DRAFT: 'DRAFT',
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  FAILED: 'FAILED',
+  VOID: 'VOID',
+  REFUNDED: 'REFUNDED'
+};
+
+exports.SubscriptionPlanStatus = exports.$Enums.SubscriptionPlanStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+  ARCHIVED: 'ARCHIVED'
+};
+
 exports.TransactionStatus = exports.$Enums.TransactionStatus = {
   SUCCEEDED: 'SUCCEEDED',
   FAILED: 'FAILED',
-  DISPUTED: 'DISPUTED',
   REFUNDED: 'REFUNDED',
-  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED'
+  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
+  DISPUTE_OPEN: 'DISPUTE_OPEN',
+  CHARGEBACK: 'CHARGEBACK'
+};
+
+exports.PaymentEventType = exports.$Enums.PaymentEventType = {
+  INTENT_CREATED: 'INTENT_CREATED',
+  INTENT_CONFIRMED: 'INTENT_CONFIRMED',
+  RISK_STARTED: 'RISK_STARTED',
+  RISK_COMPLETED: 'RISK_COMPLETED',
+  PROVIDER_REQUEST: 'PROVIDER_REQUEST',
+  PROVIDER_RESPONSE: 'PROVIDER_RESPONSE',
+  PAYMENT_SUCCEEDED: 'PAYMENT_SUCCEEDED',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  WEBHOOK_RECEIVED: 'WEBHOOK_RECEIVED',
+  WEBHOOK_PROCESSED: 'WEBHOOK_PROCESSED',
+  REFUND_CREATED: 'REFUND_CREATED',
+  REFUND_SUCCEEDED: 'REFUND_SUCCEEDED',
+  REFUND_FAILED: 'REFUND_FAILED',
+  DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
+  MERCHANT_WEBHOOK_QUEUED: 'MERCHANT_WEBHOOK_QUEUED',
+  MERCHANT_WEBHOOK_DELIVERED: 'MERCHANT_WEBHOOK_DELIVERED',
+  MERCHANT_WEBHOOK_FAILED: 'MERCHANT_WEBHOOK_FAILED',
+  BALANCE_UPDATED: 'BALANCE_UPDATED'
+};
+
+exports.PaymentEventSource = exports.$Enums.PaymentEventSource = {
+  API: 'API',
+  RISK_ENGINE: 'RISK_ENGINE',
+  GATEWAY: 'GATEWAY',
+  WEBHOOK: 'WEBHOOK',
+  SYSTEM: 'SYSTEM'
 };
 
 exports.RefundStatus = exports.$Enums.RefundStatus = {
@@ -757,8 +992,8 @@ exports.RefundStatus = exports.$Enums.RefundStatus = {
 
 exports.DisputeStatus = exports.$Enums.DisputeStatus = {
   OPEN: 'OPEN',
-  WON: 'WON',
-  LOST: 'LOST'
+  MERCHANT_WON: 'MERCHANT_WON',
+  CUSTOMER_WON: 'CUSTOMER_WON'
 };
 
 exports.RiskPhase = exports.$Enums.RiskPhase = {
@@ -778,6 +1013,36 @@ exports.WebhookStatus = exports.$Enums.WebhookStatus = {
 exports.ApiKeyEnvironment = exports.$Enums.ApiKeyEnvironment = {
   TEST: 'TEST',
   LIVE: 'LIVE'
+};
+
+exports.EmailRecipientType = exports.$Enums.EmailRecipientType = {
+  MERCHANT: 'MERCHANT',
+  CUSTOMER: 'CUSTOMER',
+  ADMIN: 'ADMIN'
+};
+
+exports.EmailCategory = exports.$Enums.EmailCategory = {
+  TRANSACTIONAL: 'TRANSACTIONAL',
+  SECURITY: 'SECURITY',
+  ACCOUNT: 'ACCOUNT'
+};
+
+exports.EmailStatus = exports.$Enums.EmailStatus = {
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED',
+  RETRYING: 'RETRYING'
+};
+
+exports.RevenueLedgerEntryType = exports.$Enums.RevenueLedgerEntryType = {
+  PAYMENT_FEE: 'PAYMENT_FEE',
+  ADJUSTMENT: 'ADJUSTMENT'
+};
+
+exports.RevenueLedgerStatus = exports.$Enums.RevenueLedgerStatus = {
+  PENDING: 'PENDING',
+  POSTED: 'POSTED',
+  REVERSED: 'REVERSED'
 };
 
 exports.Prisma.ModelName = {
@@ -800,10 +1065,15 @@ exports.Prisma.ModelName = {
   MerchantLimit: 'MerchantLimit',
   MerchantVelocityLimit: 'MerchantVelocityLimit',
   KYCSubmission: 'KYCSubmission',
+  MerchantDocument: 'MerchantDocument',
   PaymentActor: 'PaymentActor',
   Customer: 'Customer',
   PaymentIntent: 'PaymentIntent',
+  CustomerSubscription: 'CustomerSubscription',
+  SubscriptionInvoice: 'SubscriptionInvoice',
+  SubscriptionPlan: 'SubscriptionPlan',
   Transaction: 'Transaction',
+  PaymentEvent: 'PaymentEvent',
   MpesaPaymentContext: 'MpesaPaymentContext',
   Refund: 'Refund',
   Dispute: 'Dispute',
@@ -815,8 +1085,10 @@ exports.Prisma.ModelName = {
   IdempotencyKey: 'IdempotencyKey',
   BalanceLog: 'BalanceLog',
   SystemSetting: 'SystemSetting',
+  EmailLog: 'EmailLog',
   ApiMetric: 'ApiMetric',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  RevenueLedgerEntry: 'RevenueLedgerEntry'
 };
 
 /**

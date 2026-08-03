@@ -8,7 +8,6 @@ exports.maskCardNumber = maskCardNumber;
 exports.validateCardNumber = validateCardNumber;
 exports.sanitizeCardData = sanitizeCardData;
 exports.preventCardLogging = preventCardLogging;
-exports.requestIdMiddleware = requestIdMiddleware;
 exports.requestTracing = requestTracing;
 const helmet_1 = __importDefault(require("helmet"));
 const crypto_1 = __importDefault(require("crypto"));
@@ -123,39 +122,38 @@ function sanitizeCardData(data) {
 }
 // middleware to prevent card data from being logged
 function preventCardLogging(req, res, next) {
-    // override req.body for logging purposes
+    if (Buffer.isBuffer(req.body)) {
+        return next();
+    }
     const originalBody = req.body;
     Object.defineProperty(req, "body", {
         get() {
             return sanitizeCardData(originalBody);
         },
-        enumerable: true,
         configurable: true,
+        enumerable: true,
     });
     next();
 }
 // ==================== REQUEST ID TRACKING ====================
-function requestIdMiddleware(req, res, next) {
-    const requestId = req.headers["x-request-id"] || crypto_1.default.randomUUID();
-    req.headers["x-request-id"] = requestId;
-    res.setHeader("X-Request-ID", requestId);
-    next();
-}
 function requestTracing(req, res, next) {
-    const correlationId = req.headers["x-correlation-id"] || crypto_1.default.randomUUID();
-    const requestId = crypto_1.default.randomUUID();
-    req.headers["x-correlation-id"] = correlationId;
-    req.headers["x-request-id"] = requestId;
+    const correlationId = typeof req.headers["x-correlation-id"] === "string"
+        ? req.headers["x-correlation-id"]
+        : crypto_1.default.randomUUID();
+    const requestId = typeof req.headers["x-request-id"] === "string"
+        ? req.headers["x-request-id"]
+        : crypto_1.default.randomUUID();
+    req.correlationId = correlationId;
+    req.requestId = requestId;
     res.setHeader("X-Correlation-ID", correlationId);
     res.setHeader("X-Request-ID", requestId);
     const start = Date.now();
     res.on("finish", () => {
-        const duration = Date.now() - start;
         logger_1.Logger.info("Request completed", {
             method: req.method,
-            url: req.url,
+            url: req.originalUrl,
             statusCode: res.statusCode,
-            duration: `${duration}ms`,
+            duration: `${Date.now() - start}ms`,
             correlationId,
             requestId,
         });

@@ -99,6 +99,38 @@ class ShardRouter {
         }
         return null;
     }
+    async executeAcrossShards(operation) {
+        if (!this.SHARDING_ENABLED) {
+            return [await operation(this.defaultClient)];
+        }
+        return Promise.all(Array.from(this.shards.values()).map((db) => operation(db)));
+    }
+    async executeAcrossShardsSettled(operation) {
+        if (!this.SHARDING_ENABLED) {
+            return {
+                results: [await operation(this.defaultClient)],
+                failedShards: 0,
+            };
+        }
+        const results = await Promise.allSettled(Array.from(this.shards.values()).map((db) => operation(db)));
+        const successful = [];
+        let failedShards = 0;
+        for (const result of results) {
+            if (result.status === "fulfilled") {
+                successful.push(result.value);
+            }
+            else {
+                failedShards++;
+                logger_1.Logger.error("Shard operation failed", {
+                    error: result.reason,
+                });
+            }
+        }
+        return {
+            results: successful,
+            failedShards,
+        };
+    }
     getShardCount() {
         if (!this.SHARDING_ENABLED) {
             return 1; // Single database mode

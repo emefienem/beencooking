@@ -18,6 +18,8 @@
   "description": "",
   "dependencies": {
     "@prisma/client": "^6.19.0",
+    "@react-email/components": "^1.0.12",
+    "@react-email/render": "^2.1.0",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",
     "dotenv": "^17.2.3",
@@ -26,6 +28,9 @@
     "helmet": "^8.1.0",
     "ioredis": "^5.8.2",
     "prisma": "^6.19.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "resend": "^6.18.1",
     "ua-parser-js": "^2.0.7",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0",
@@ -34,6 +39,8 @@
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
     "tsx": "^4.21.0"
   }
 }

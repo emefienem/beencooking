@@ -17,7 +17,7 @@ export class WebhookConfigService {
     userId: string,
     url: string,
     events: string[],
-    environment: Environment
+    environment: Environment,
   ) {
     const secret = this.generateSecret();
     const encryptedSecret = EncryptionService.encrypt(secret);
@@ -65,13 +65,13 @@ export class WebhookConfigService {
     merchantId: string,
     userId: string,
     token: string,
-    environment: Environment
+    environment: Environment,
   ) {
     const merchant = await this.shardRouter.executeScoped(
       userId,
       async (db) => {
         return db.merchant.findUnique({ where: { id: merchantId } });
-      }
+      },
     );
 
     if (!merchant) throw new Error("Merchant not found");
@@ -123,10 +123,51 @@ export class WebhookConfigService {
     };
   }
 
+  async getConfig(
+    merchantId: string,
+    userId: string,
+    environment: Environment,
+  ) {
+    const merchant = await this.shardRouter.executeScoped(userId, (db) =>
+      db.merchant.findUnique({
+        where: { id: merchantId },
+        select: {
+          webhookEvents: true,
+          webhookUrlTest: true,
+          webhookUrlLive: true,
+          webhookVerifiedTest: true,
+          webhookVerifiedLive: true,
+        },
+      }),
+    );
+
+    if (!merchant) throw new Error("Merchant not found");
+
+    const isLive = environment === "LIVE";
+
+    return {
+      url: isLive ? merchant.webhookUrlLive : merchant.webhookUrlTest,
+      verified: isLive
+        ? merchant.webhookVerifiedLive
+        : merchant.webhookVerifiedTest,
+      // NOTE: webhookEvents is a single shared field on Merchant, not split
+      // by environment — TEST and LIVE always show the same subscribed
+      // event list, even though they have different URLs/secrets. This
+      // isn't a bug I'm introducing here, it's how configureWebhook already
+      // writes `data.webhookEvents` unconditionally regardless of
+      // environment. Worth deciding if that's actually what you want
+      // long-term (a merchant might reasonably want different event
+      // subscriptions for their staging vs production webhook endpoint) —
+      // flagging it since the UI is about to make this shared-ness visible
+      // to merchants for the first time.
+      events: merchant.webhookEvents,
+    };
+  }
+
   async rotateSecret(
     merchantId: string,
     userId: string,
-    environment: Environment
+    environment: Environment,
   ) {
     const newSecret = this.generateSecret();
     const encryptedSecret = EncryptionService.encrypt(newSecret);

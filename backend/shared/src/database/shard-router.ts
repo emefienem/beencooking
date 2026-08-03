@@ -73,7 +73,7 @@ export class ShardRouter {
   async execute<T>(
     // operation: (db: PrismaClient) => Promise<T>,
     operation: ShardOperation<T>,
-    entityId?: string
+    entityId?: string,
   ): Promise<T> {
     const db = this.getClient(entityId);
 
@@ -92,7 +92,7 @@ export class ShardRouter {
   async executeScoped<T>(
     entityId: string,
     // operation: (db: PrismaClient) => Promise<T>
-    operation: ShardOperation<T>
+    operation: ShardOperation<T>,
   ): Promise<T> {
     return this.execute(operation, entityId);
   }
@@ -100,7 +100,7 @@ export class ShardRouter {
   // execute without routing (global lookup, admin ops)
   async executeGlobal<T>(
     // operation: (db: PrismaClient) => Promise<T | null>
-    operation: ShardOperation<T | null>
+    operation: ShardOperation<T | null>,
   ): Promise<T | null> {
     if (!this.SHARDING_ENABLED) {
       return operation(this.defaultClient);
@@ -116,6 +116,52 @@ export class ShardRouter {
     }
 
     return null;
+  }
+
+  async executeAcrossShards<T>(operation: ShardOperation<T>): Promise<T[]> {
+    if (!this.SHARDING_ENABLED) {
+      return [await operation(this.defaultClient)];
+    }
+
+    return Promise.all(
+      Array.from(this.shards.values()).map((db) => operation(db)),
+    );
+  }
+
+  async executeAcrossShardsSettled<T>(operation: ShardOperation<T>): Promise<{
+    results: T[];
+    failedShards: number;
+  }> {
+    if (!this.SHARDING_ENABLED) {
+      return {
+        results: [await operation(this.defaultClient)],
+        failedShards: 0,
+      };
+    }
+
+    const results = await Promise.allSettled(
+      Array.from(this.shards.values()).map((db) => operation(db)),
+    );
+
+    const successful: T[] = [];
+    let failedShards = 0;
+
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        successful.push(result.value);
+      } else {
+        failedShards++;
+
+        Logger.error("Shard operation failed", {
+          error: result.reason,
+        });
+      }
+    }
+
+    return {
+      results: successful,
+      failedShards,
+    };
   }
 
   public getShardCount(): number {

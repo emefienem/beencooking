@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { X, ExternalLink, Copy, CheckCircle } from "lucide-react";
 import { formatMoney } from "@/utils/helper";
 import CreateRefundModal from "./CreateRefundModal";
+import PaymentEventTimeline from "./PaymentEventTimeline";
 
 const TransactionDetailModal = ({ transaction, onClose, children }: any) => {
   const [copied, setCopied] = useState(false);
@@ -227,6 +228,13 @@ const TransactionDetailModal = ({ transaction, onClose, children }: any) => {
 
             {/* Risk Analysis - This is where the RiskIntelligenceDashboard would be injected */}
             {children}
+
+            <div className="bg-card rounded-2xl border border-border p-6">
+              <h3 className="font-display text-[15px] font-semibold text-foreground mb-4">
+                Payment event timeline
+              </h3>
+              <PaymentEventTimeline transactionId={transaction.id} />
+            </div>
 
             {/* Technical Details */}
             <div className="bg-surface rounded-2xl border border-border p-6">

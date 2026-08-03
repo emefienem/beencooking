@@ -172,7 +172,7 @@ function requestLogger(req, res, next) {
         url: req.url,
         ip: req.ip,
         userAgent: req.get("user-agent"),
-        requestId: req.headers["x-request-id"],
+        requestId: req.requestId,
     });
     // capture response
     res.on("finish", () => {
@@ -184,7 +184,7 @@ function requestLogger(req, res, next) {
             statusCode: res.statusCode,
             duration: `${duration}ms`,
             ip: req.ip,
-            requestId: req.headers["x-request-id"],
+            requestId: req.requestId,
         });
     });
     next();

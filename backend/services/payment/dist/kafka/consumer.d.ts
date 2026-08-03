@@ -7,7 +7,7 @@ export declare class KafkaConsumer {
     private consumer;
     private connected;
     constructor(shardRouter: ShardRouter, redisClient: RedisClient);
-    connect(): Promise<void>;
+    connect(): Promise<boolean>;
     disconnect(): Promise<void>;
     subscribe(topics: string[]): Promise<void>;
     private handleMessage;

@@ -1,14 +1,15 @@
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
+import { WebhookService } from "../service/webhook.service";
 export declare class WebhookEventConsumer {
     private shardRouter;
     private redisClient;
-    private brokers;
+    private webhookService;
     private kafka;
     private consumer;
     private connected;
-    constructor(shardRouter: ShardRouter, redisClient: RedisClient, brokers?: string[]);
-    connect(): Promise<void>;
+    constructor(shardRouter: ShardRouter, redisClient: RedisClient, webhookService: WebhookService);
+    connect(): Promise<boolean>;
     disconnect(): Promise<void>;
     subscribeToEvents(): Promise<void>;
     private handleMessage;

@@ -1,7 +1,16 @@
-import { RedisClient } from "../database/redis";
 export declare class SystemFlagGuard {
-    private static redis;
-    static initialize(redis: RedisClient): void;
+    private static cache;
+    private static initialized;
+    static initialize(): Promise<void>;
+    static refresh(): Promise<void>;
+    /**
+     * Get a system flag value with Redis cache + database fallback
+     * Follows the same pattern as AdminService.getSystemFlag()
+     */
+    private static getSystemFlagValue;
+    /**
+     * Non-blocking Redis cache update
+     */
     /**
      * Check if maintenance mode is active
      * @throws Error if maintenance mode is enabled
@@ -11,27 +20,27 @@ export declare class SystemFlagGuard {
      * Check if payments are enabled
      * @throws Error if payments are disabled
      */
-    static ensurePaymentsEnabled(): Promise<void>;
+    static ensurePaymentsEnabled(): void;
     /**
      * Check if webhooks are enabled
      * @throws Error if webhooks are disabled
      */
-    static ensureWebhooksEnabled(): Promise<void>;
+    static ensureWebhooksEnabled(): void;
     /**
      * Check if risk engine is enabled
      * @throws Error if risk engine is disabled
      */
-    static ensureRiskEngineEnabled(): Promise<void>;
+    static ensureRiskEngineEnabled(): void;
     /**
      * Check if risk engine is enabled (non-throwing version)
      * Returns false if disabled, allowing graceful degradation
      */
-    static isRiskEngineEnabled(): Promise<boolean>;
+    static isRiskEngineEnabled(): boolean;
     /**
      * Check if webhooks are enabled (non-throwing version)
      * Returns false if disabled, allowing graceful degradation
      */
-    static isWebhooksEnabled(): Promise<boolean>;
+    static isWebhooksEnabled(): boolean;
     /**
      * Batch check multiple flags
      */

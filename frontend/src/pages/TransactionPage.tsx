@@ -136,7 +136,7 @@ const TransactionsPage = () => {
                         statusColors[tx.status] ?? "bg-gray-100 text-gray-800"
                       }`}
                     >
-                      s{tx.status}
+                      {tx.status}
                     </span>
                   </td>
 

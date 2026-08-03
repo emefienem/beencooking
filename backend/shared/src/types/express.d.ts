@@ -35,6 +35,8 @@ declare global {
         // firstName: string;
         // lastName: string;
       };
+      correlationId?: string;
+      requestId?: string;
       validated?: RegisterInput | LoginInput | CreatePaymentIntentInput | any;
       pathEnvironment: "test" | "live";
       environment?: ApiKeyEnvironment;

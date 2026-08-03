@@ -73,53 +73,45 @@ export class AdminService {
     }
   }
 
-  // ==================== SYSTEM FLAG MANAGEMENT (DB-BACKED) ====================
+  // ==================== SYSTEM FLAG MANAGEMENT  ====================
   private async getSystemFlag(
     key: string,
     defaultValue = true,
   ): Promise<boolean> {
-    // Try Redis first for performance
     try {
       if (this.redis.isConnected()) {
         const value = await this.redis.get(key);
         if (value !== null) return value === "true";
       }
     } catch (err) {
-      // Silently fail to database
+      // silently fail to database
     }
 
-    // Fallback to database
+    // fallback to database
     const setting = await GlobalPrisma.systemSetting.findUnique({
       where: { key },
     });
 
     if (!setting) {
-      // Create default setting
       await GlobalPrisma.systemSetting.create({
         data: { key, value: defaultValue.toString() },
       });
-
-      // Cache it
       await this.tryRedisSet(key, defaultValue.toString());
-
       return defaultValue;
     }
 
-    // Cache for next time
     await this.tryRedisSet(key, setting.value);
 
     return setting.value === "true";
   }
 
   private async setSystemFlag(key: string, value: boolean): Promise<void> {
-    // Update database (source of truth)
     await GlobalPrisma.systemSetting.upsert({
       where: { key },
       update: { value: value.toString(), updatedAt: new Date() },
       create: { key, value: value.toString() },
     });
 
-    // Update cache (optional)
     await this.tryRedisSet(key, value.toString());
   }
 
@@ -128,71 +120,114 @@ export class AdminService {
     const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const last7d = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30d = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const shardMetrics = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const [
+          todayTxns,
+          last7dTxns,
+          last30dTxns,
+          last24hSuccess,
+          last24hTotal,
+          highRiskTxns,
+          blockedFraud,
+        ] = await Promise.all([
+          db.transaction.count({
+            where: {
+              createdAt: {
+                gte: last24h,
+              },
+            },
+          }),
+          db.transaction.count({
+            where: {
+              createdAt: {
+                gte: last7d,
+              },
+            },
+          }),
+          db.transaction.count({
+            where: {
+              createdAt: {
+                gte: last30d,
+              },
+            },
+          }),
+          db.transaction.count({
+            where: {
+              createdAt: {
+                gte: last24h,
+              },
+              status: TransactionStatus.SUCCEEDED,
+            },
+          }),
+          db.transaction.count({
+            where: {
+              createdAt: {
+                gte: last24h,
+              },
+            },
+          }),
+          db.transaction.count({
+            where: {
+              riskLevel: {
+                in: [RiskLevel.HIGH, RiskLevel.BLOCKED],
+              },
+              createdAt: {
+                gte: last24h,
+              },
+            },
+          }),
 
-    const metrics = await this.shardRouter.executeGlobal(async (db) => {
-      const [
-        todayTxns,
-        last7dTxns,
-        last30dTxns,
-        todaySuccess,
-        last24hSuccess,
-        last24hTotal,
-        highRiskTxns,
-        blockedFraud,
-      ] = await Promise.all([
-        db.transaction.count({
-          where: { createdAt: { gte: last24h } },
-        }),
-        db.transaction.count({
-          where: { createdAt: { gte: last7d } },
-        }),
-        db.transaction.count({
-          where: { createdAt: { gte: last30d } },
-        }),
-        db.transaction.count({
-          where: {
-            createdAt: { gte: last24h },
-            status: TransactionStatus.SUCCEEDED,
-          },
-        }),
-        db.transaction.count({
-          where: {
-            createdAt: { gte: last24h },
-            status: TransactionStatus.SUCCEEDED,
-          },
-        }),
-        db.transaction.count({
-          where: { createdAt: { gte: last24h } },
-        }),
-        db.transaction.count({
-          where: {
-            riskLevel: { in: [RiskLevel.HIGH, RiskLevel.BLOCKED] },
-            createdAt: { gte: last24h },
-          },
-        }),
-        db.transaction.aggregate({
-          where: {
-            riskLevel: RiskLevel.BLOCKED,
-            createdAt: { gte: last30d },
-          },
-          _sum: { amount: true },
-          _count: true,
-        }),
-      ]);
+          db.transaction.aggregate({
+            where: {
+              riskLevel: RiskLevel.BLOCKED,
+              createdAt: {
+                gte: last30d,
+              },
+            },
+            _sum: {
+              amount: true,
+            },
+            _count: true,
+          }),
+        ]);
 
-      return {
-        todayTxns,
-        last7dTxns,
-        last30dTxns,
-        todaySuccess,
-        last24hSuccess,
-        last24hTotal,
-        highRiskTxns,
-        blockedFraud,
-      };
-    });
+        return {
+          todayTxns,
+          last7dTxns,
+          last30dTxns,
+          last24hSuccess,
+          last24hTotal,
+          highRiskTxns,
 
-    // get system flags from database (with Redis cache)
+          blockedFraudCount: blockedFraud._count,
+          blockedFraudValue: Number(blockedFraud._sum.amount ?? 0),
+        };
+      },
+    );
+
+    const metrics = shardMetrics.reduce(
+      (total, shard) => ({
+        todayTxns: total.todayTxns + shard.todayTxns,
+        last7dTxns: total.last7dTxns + shard.last7dTxns,
+        last30dTxns: total.last30dTxns + shard.last30dTxns,
+        last24hSuccess: total.last24hSuccess + shard.last24hSuccess,
+        last24hTotal: total.last24hTotal + shard.last24hTotal,
+        highRiskTxns: total.highRiskTxns + shard.highRiskTxns,
+        blockedFraudCount: total.blockedFraudCount + shard.blockedFraudCount,
+        blockedFraudValue: total.blockedFraudValue + shard.blockedFraudValue,
+      }),
+      {
+        todayTxns: 0,
+        last7dTxns: 0,
+        last30dTxns: 0,
+        last24hSuccess: 0,
+        last24hTotal: 0,
+        highRiskTxns: 0,
+        blockedFraudCount: 0,
+        blockedFraudValue: 0,
+      },
+    );
     const [
       maintenanceMode,
       paymentsEnabled,
@@ -208,14 +243,10 @@ export class AdminService {
     const dbHealth = await this.checkDatabaseHealth();
     const queueHealth = await this.checkQueueHealth();
     const apiMetrics = await this.getApiMetrics();
-
-    if (!metrics) throw new Error("No metrics found");
-
     const overallSuccess =
       metrics.last30dTxns > 0
-        ? (metrics.todaySuccess / metrics.last30dTxns) * 100
+        ? (metrics.last24hSuccess / metrics.last30dTxns) * 100
         : 0;
-
     const last24hRate =
       metrics.last24hTotal > 0
         ? (metrics.last24hSuccess / metrics.last24hTotal) * 100
@@ -233,8 +264,8 @@ export class AdminService {
       },
       riskMetrics: {
         highRiskCount: metrics.highRiskTxns,
-        fraudBlocked: metrics.blockedFraud._count || 0,
-        fraudBlockedValue: Number(metrics.blockedFraud._sum.amount || 0),
+        fraudBlocked: metrics.blockedFraudCount,
+        fraudBlockedValue: metrics.blockedFraudValue,
       },
       apiMetrics,
       systemStatus: {
@@ -496,92 +527,170 @@ export class AdminService {
 
   // ==================== MERCHANT MANAGEMENT ====================
   async searchMerchants(filters: MerchantSearchFilters) {
-    const limit = filters.limit || 50;
-    const offset = filters.offset || 0;
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
 
-    return this.shardRouter.executeGlobal(async (db) => {
-      const where: any = {};
+    const where: any = {};
 
-      if (filters.merchantId) where.id = filters.merchantId;
-      if (filters.name) {
-        where.businessName = { contains: filters.name, mode: "insensitive" };
-      }
-      if (filters.tier) where.tier = filters.tier;
-      if (filters.kycStatus) where.kycStatus = filters.kycStatus;
-      if (filters.status === "suspended") where.isSuspended = true;
-      else if (filters.status === "active") where.isSuspended = false;
+    if (filters.merchantId) {
+      where.id = filters.merchantId;
+    }
 
-      let merchants;
-      if (filters.email) {
-        const globalUsers = await GlobalPrisma.globalUser.findMany({
-          where: {
-            email: { contains: filters.email, mode: "insensitive" },
-            role: "MERCHANT",
-          },
-          select: { id: true },
-        });
+    if (filters.name) {
+      where.businessName = {
+        contains: filters.name,
+        mode: "insensitive",
+      };
+    }
 
-        const userIds = globalUsers.map((u) => u.id);
+    if (filters.tier) {
+      where.tier = filters.tier;
+    }
 
-        merchants = await db.merchant.findMany({
-          where: { ...where, userId: { in: userIds } },
-          include: {
-            user: { select: { id: true } },
-            _count: {
-              select: {
-                transactions: true,
-                paymentIntents: true,
-              },
-            },
-          },
-          take: limit,
-          skip: offset,
-          orderBy: { createdAt: "desc" },
-        });
-      } else {
-        merchants = await db.merchant.findMany({
-          where,
-          include: {
-            user: { select: { id: true } },
-            _count: {
-              select: {
-                transactions: true,
-                paymentIntents: true,
-              },
-            },
-          },
-          take: limit,
-          skip: offset,
-          orderBy: { createdAt: "desc" },
-        });
-      }
+    if (filters.kycStatus) {
+      where.kycStatus = filters.kycStatus;
+    }
 
-      const userIds = merchants.map((m) => m.userId);
+    if (filters.status === "suspended") {
+      where.isSuspended = true;
+    } else if (filters.status === "active") {
+      where.isSuspended = false;
+    }
+
+    /**
+     * Email lives in GlobalPrisma, not on the merchant shard.
+     *
+     * Resolve the matching global users first.
+     */
+    let emailUserIds: string[] | undefined;
+
+    if (filters.email) {
       const globalUsers = await GlobalPrisma.globalUser.findMany({
-        where: { id: { in: userIds } },
-        select: { id: true, email: true },
+        where: {
+          email: {
+            contains: filters.email,
+            mode: "insensitive",
+          },
+          role: "MERCHANT",
+        },
+        select: {
+          id: true,
+        },
       });
 
-      const emailMap = new Map(globalUsers.map((u) => [u.id, u.email]));
+      emailUserIds = globalUsers.map((user) => user.id);
 
-      return merchants.map((m) => ({
-        id: m.id,
-        userId: m.userId,
-        email: emailMap.get(m.userId),
-        businessName: m.businessName,
-        businessCountry: m.businessCountry,
-        tier: m.tier,
-        kycStatus: m.kycStatus,
-        isVerified: m.isVerified,
-        isSuspended: m.isSuspended,
-        suspendedReason: m.suspendedReason,
-        liveBalance: Number(m.liveBalance),
-        testBalance: Number(m.testBalance),
-        transactionCount: m._count.transactions,
-        paymentIntentCount: m._count.paymentIntents,
-        createdAt: m.createdAt,
-      }));
+      /**
+       * No matching users means no merchants can match.
+       */
+      if (emailUserIds.length === 0) {
+        return [];
+      }
+
+      where.userId = {
+        in: emailUserIds,
+      };
+    }
+
+    /**
+     * Query ALL shards.
+     *
+     * IMPORTANT:
+     * Do not apply skip/take here.
+     *
+     * Pagination has to happen after the shard results
+     * have been merged.
+     */
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        return db.merchant.findMany({
+          where,
+          include: {
+            user: {
+              select: {
+                id: true,
+              },
+            },
+            _count: {
+              select: {
+                transactions: true,
+                paymentIntents: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        });
+      },
+    );
+
+    /**
+     * Flatten:
+     *
+     * [
+     *   [shard0 merchants],
+     *   [shard1 merchants],
+     *   [shard2 merchants],
+     *   [shard3 merchants]
+     * ]
+     *
+     * ->
+     *
+     * [all merchants]
+     */
+    const merchants = shardResults.flat();
+
+    /**
+     * Re-establish a GLOBAL ordering.
+     *
+     * Each shard sorted independently, so we must sort
+     * again after merging.
+     */
+    merchants.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+    /**
+     * Global pagination.
+     */
+    const paginatedMerchants = merchants.slice(offset, offset + limit);
+
+    /**
+     * Resolve emails for only the merchants that will
+     * actually be returned.
+     */
+    const userIds = paginatedMerchants.map((merchant) => merchant.userId);
+
+    const globalUsers = await GlobalPrisma.globalUser.findMany({
+      where: {
+        id: {
+          in: userIds,
+        },
+      },
+      select: {
+        id: true,
+        email: true,
+      },
     });
+
+    const emailMap = new Map(globalUsers.map((user) => [user.id, user.email]));
+
+    return paginatedMerchants.map((merchant) => ({
+      id: merchant.id,
+      userId: merchant.userId,
+      email: emailMap.get(merchant.userId),
+      businessName: merchant.businessName,
+      businessCountry: merchant.businessCountry,
+      tier: merchant.tier,
+      kycStatus: merchant.kycStatus,
+      isVerified: merchant.isVerified,
+      isSuspended: merchant.isSuspended,
+      suspendedReason: merchant.suspendedReason,
+      liveBalance: Number(merchant.liveBalance),
+      testBalance: Number(merchant.testBalance),
+      transactionCount: merchant._count.transactions,
+      paymentIntentCount: merchant._count.paymentIntents,
+      createdAt: merchant.createdAt,
+    }));
   }
 
   async getMerchantProfile(merchantId: string) {
@@ -1032,85 +1141,108 @@ export class AdminService {
   // ==================== COMPLIANCE ====================
 
   async getComplianceOverview() {
-    return this.shardRouter.executeGlobal(async (db) => {
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-      const [
-        totalMerchants,
-        restrictedMerchants,
-        suspendedMerchants,
-        payoutsHeldCount,
-        recentlyFlagged,
-        merchantsWithOpenDisputes,
-        merchantsWithChargebacks,
-      ] = await Promise.all([
-        db.merchant.count(),
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const [
+          totalMerchants,
+          restrictedMerchants,
+          suspendedMerchants,
+          payoutsHeldCount,
+          recentlyFlagged,
+          merchantsWithOpenDisputes,
+          merchantsWithChargebacks,
+        ] = await Promise.all([
+          db.merchant.count(),
+          db.merchant.count({
+            where: {
+              tier: MerchantTier.RESTRICTED,
+            },
+          }),
+          db.merchant.count({
+            where: {
+              isSuspended: true,
+            },
+          }),
+          db.merchant.count({
+            where: {
+              payoutsHeld: true,
+            },
+          }),
+          db.merchant.count({
+            where: {
+              flaggedAt: {
+                gte: sevenDaysAgo,
+              },
+            },
+          }),
+          db.dispute.groupBy({
+            by: ["merchantId"],
+            where: {
+              createdAt: {
+                gte: thirtyDaysAgo,
+              },
+              status: DisputeStatus.OPEN,
+            },
+          }),
+          db.dispute.groupBy({
+            by: ["merchantId"],
+            where: {
+              createdAt: {
+                gte: thirtyDaysAgo,
+              },
+              status: DisputeStatus.CUSTOMER_WON,
+            },
+          }),
+        ]);
+        return {
+          totalMerchants,
+          restrictedMerchants,
+          suspendedMerchants,
+          payoutsHeldCount,
+          recentlyFlagged,
+          openDisputeMerchantCount: merchantsWithOpenDisputes.length,
+          chargebackMerchantCount: merchantsWithChargebacks.length,
+        };
+      },
+    );
 
-        db.merchant.count({
-          where: {
-            tier: MerchantTier.RESTRICTED,
-          },
-        }),
-        db.merchant.count({
-          where: {
-            isSuspended: true,
-          },
-        }),
-        db.merchant.count({
-          where: {
-            payoutsHeld: true,
-          },
-        }),
-        db.merchant.count({
-          where: {
-            flaggedAt: {
-              gte: sevenDaysAgo,
-            },
-          },
-        }),
-        db.dispute.groupBy({
-          by: ["merchantId"],
-          where: {
-            createdAt: {
-              gte: thirtyDaysAgo,
-            },
-            status: DisputeStatus.OPEN,
-          },
-        }),
-        db.dispute.groupBy({
-          by: ["merchantId"],
-          where: {
-            createdAt: {
-              gte: thirtyDaysAgo,
-            },
-            status: DisputeStatus.CUSTOMER_WON,
-          },
-        }),
-      ]);
-
-      return {
-        totalMerchants,
-        restrictedMerchants,
-        suspendedMerchants,
-        payoutsHeldCount,
-        recentlyFlagged,
-        merchantsWithOpenDisputes: merchantsWithOpenDisputes.length,
-        merchantsWithChargebacks: merchantsWithChargebacks.length,
-      };
-    });
+    return shardResults.reduce(
+      (total, shard) => ({
+        totalMerchants: total.totalMerchants + shard.totalMerchants,
+        restrictedMerchants:
+          total.restrictedMerchants + shard.restrictedMerchants,
+        suspendedMerchants: total.suspendedMerchants + shard.suspendedMerchants,
+        payoutsHeldCount: total.payoutsHeldCount + shard.payoutsHeldCount,
+        recentlyFlagged: total.recentlyFlagged + shard.recentlyFlagged,
+        merchantsWithOpenDisputes:
+          total.merchantsWithOpenDisputes + shard.openDisputeMerchantCount,
+        merchantsWithChargebacks:
+          total.merchantsWithChargebacks + shard.chargebackMerchantCount,
+      }),
+      {
+        totalMerchants: 0,
+        restrictedMerchants: 0,
+        suspendedMerchants: 0,
+        payoutsHeldCount: 0,
+        recentlyFlagged: 0,
+        merchantsWithOpenDisputes: 0,
+        merchantsWithChargebacks: 0,
+      },
+    );
   }
 
   async getRestrictedMerchants(filters: { limit?: number; offset?: number }) {
     const limit = filters.limit ?? 50;
     const offset = filters.offset ?? 0;
-
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
-    return this.shardRouter.executeGlobal(async (db) => {
-      const [merchants, total] = await Promise.all([
-        db.merchant.findMany({
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const merchants = await db.merchant.findMany({
           where: {
             tier: MerchantTier.RESTRICTED,
           },
@@ -1126,104 +1258,110 @@ export class AdminService {
           orderBy: {
             flaggedAt: "desc",
           },
-          take: limit,
-          skip: offset,
-        }),
+        });
 
-        db.merchant.count({
-          where: {
-            tier: MerchantTier.RESTRICTED,
-          },
-        }),
-      ]);
-
-      const enriched = await Promise.all(
-        merchants.map(async (merchant) => {
-          const [
-            todayTransactions,
-            successfulTransactions,
-            totalDisputes,
-            openDisputes,
-            merchantWon,
-            customerWon,
-          ] = await Promise.all([
-            db.transaction.aggregate({
-              where: {
-                merchantId: merchant.id,
-                createdAt: {
-                  gte: todayStart,
+        const enriched = await Promise.all(
+          merchants.map(async (merchant) => {
+            const [
+              todayTransactions,
+              successfulTransactions,
+              totalDisputes,
+              openDisputes,
+              merchantWon,
+              customerWon,
+            ] = await Promise.all([
+              db.transaction.aggregate({
+                where: {
+                  merchantId: merchant.id,
+                  createdAt: {
+                    gte: todayStart,
+                  },
                 },
-              },
-              _count: true,
-              _sum: {
-                amount: true,
-              },
-            }),
-            db.transaction.count({
-              where: {
-                merchantId: merchant.id,
-                status: TransactionStatus.SUCCEEDED,
-              },
-            }),
-            db.dispute.count({
-              where: {
-                merchantId: merchant.id,
-              },
-            }),
-            db.dispute.count({
-              where: {
-                merchantId: merchant.id,
-                status: DisputeStatus.OPEN,
-              },
-            }),
-            db.dispute.count({
-              where: {
-                merchantId: merchant.id,
-                status: DisputeStatus.MERCHANT_WON,
-              },
-            }),
-            db.dispute.count({
-              where: {
-                merchantId: merchant.id,
-                status: DisputeStatus.CUSTOMER_WON,
-              },
-            }),
-          ]);
+                _count: true,
+                _sum: {
+                  amount: true,
+                },
+              }),
+              db.transaction.count({
+                where: {
+                  merchantId: merchant.id,
+                  status: TransactionStatus.SUCCEEDED,
+                },
+              }),
+              db.dispute.count({
+                where: {
+                  merchantId: merchant.id,
+                },
+              }),
+              db.dispute.count({
+                where: {
+                  merchantId: merchant.id,
+                  status: DisputeStatus.OPEN,
+                },
+              }),
+              db.dispute.count({
+                where: {
+                  merchantId: merchant.id,
+                  status: DisputeStatus.MERCHANT_WON,
+                },
+              }),
+              db.dispute.count({
+                where: {
+                  merchantId: merchant.id,
+                  status: DisputeStatus.CUSTOMER_WON,
+                },
+              }),
+            ]);
 
-          return {
-            merchantId: merchant.id,
-            businessName: merchant.businessName,
-            businessCountry: merchant.businessCountry,
-            flaggedReason: merchant.flaggedReason,
-            flaggedBy: merchant.flaggedBy,
-            flaggedAt: merchant.flaggedAt,
-            payoutsHeld: merchant.payoutsHeld,
-            transactionsToday: todayTransactions._count,
-            volumeToday: Number(todayTransactions._sum.amount ?? 0),
-            successfulTransactions,
-            totalDisputes,
-            openDisputes,
-            merchantWonDisputes: merchantWon,
-            customerWonDisputes: customerWon,
-            disputeRate:
-              successfulTransactions > 0
-                ? totalDisputes / successfulTransactions
-                : 0,
-            chargebackRate:
-              successfulTransactions > 0
-                ? customerWon / successfulTransactions
-                : 0,
-          };
-        }),
-      );
+            return {
+              merchantId: merchant.id,
+              businessName: merchant.businessName,
+              businessCountry: merchant.businessCountry,
+              flaggedReason: merchant.flaggedReason,
+              flaggedBy: merchant.flaggedBy,
+              flaggedAt: merchant.flaggedAt,
+              payoutsHeld: merchant.payoutsHeld,
+              transactionsToday: todayTransactions._count,
+              volumeToday: Number(todayTransactions._sum.amount ?? 0),
+              successfulTransactions,
+              totalDisputes,
+              openDisputes,
+              merchantWonDisputes: merchantWon,
+              customerWonDisputes: customerWon,
+              disputeRate:
+                successfulTransactions > 0
+                  ? totalDisputes / successfulTransactions
+                  : 0,
+              chargebackRate:
+                successfulTransactions > 0
+                  ? customerWon / successfulTransactions
+                  : 0,
+            };
+          }),
+        );
 
-      return {
-        merchants: enriched,
-        total,
-        limit,
-        offset,
-      };
+        return enriched;
+      },
+    );
+
+    // flatten results from all shards
+    const allMerchants = shardResults.flat();
+
+    allMerchants.sort((a, b) => {
+      const aTime = a.flaggedAt?.getTime() ?? 0;
+      const bTime = b.flaggedAt?.getTime() ?? 0;
+
+      return bTime - aTime;
     });
+
+    const total = allMerchants.length;
+    const merchants = allMerchants.slice(offset, offset + limit);
+    return {
+      merchants,
+      total,
+      limit,
+      offset,
+    };
   }
 
   // ==================== KYC REVIEW ====================
@@ -1413,44 +1551,64 @@ export class AdminService {
 
   // ==================== KYC QUEUE ====================
   async getKYCQueue(filters: { limit?: number; offset?: number }) {
-    const limit = filters.limit || 50;
-    const offset = filters.offset || 0;
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
 
-    return this.shardRouter.executeGlobal(async (db) => {
-      const [merchants, total] = await Promise.all([
-        db.merchant.findMany({
-          where: { kycStatus: "PENDING" },
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const merchants = await db.merchant.findMany({
+          where: {
+            kycStatus: "PENDING",
+          },
           select: {
             id: true,
             businessName: true,
             businessCountry: true,
             createdAt: true,
             kycSubmissions: {
-              orderBy: { submittedAt: "desc" },
+              orderBy: {
+                submittedAt: "desc",
+              },
               take: 1,
-              select: { id: true, submittedAt: true },
+              select: {
+                id: true,
+                submittedAt: true,
+              },
             },
           },
-          take: limit,
-          skip: offset,
-          orderBy: { createdAt: "asc" }, // oldest pending first — FIFO review queue
-        }),
-        db.merchant.count({ where: { kycStatus: "PENDING" } }),
-      ]);
+        });
 
-      return {
-        requests: merchants.map((m) => ({
+        return merchants.map((m) => ({
           merchantId: m.id,
           businessName: m.businessName,
           businessCountry: m.businessCountry,
           submissionId: m.kycSubmissions[0]?.id ?? null,
           submittedAt: m.kycSubmissions[0]?.submittedAt ?? m.createdAt,
-        })),
-        total,
-        limit,
-        offset,
-      };
+        }));
+      },
+    );
+
+    const allRequests = shardResults.flat();
+
+    // global FIFO ordering.
+    allRequests.sort((a, b) => {
+      const aTime = a.submittedAt.getTime();
+      const bTime = b.submittedAt.getTime();
+
+      return aTime - bTime;
     });
+
+    const total = allRequests.length;
+
+    // apply pagination only after global merge + sort.
+    const requests = allRequests.slice(offset, offset + limit);
+
+    return {
+      requests,
+      total,
+      limit,
+      offset,
+    };
   }
 
   async getKYCSubmissionDetails(merchantId: string) {
@@ -1505,94 +1663,124 @@ export class AdminService {
 
   // ==================== TRANSACTION OVERSIGHT ====================
   async searchTransactions(filters: TransactionFilters) {
-    const limit = filters.limit || 50;
-    const offset = filters.offset || 0;
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
 
-    return this.shardRouter.executeGlobal(async (db) => {
-      const where: WhereSearchTransaction = {};
-      if (filters.merchantId) where.merchantId = filters.merchantId;
-      if (filters.status) where.status = filters.status;
-      if (filters.environment === "LIVE" || filters.environment === "TEST") {
-        where.environment = filters.environment;
-      }
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const where: WhereSearchTransaction = {};
 
-      if (filters.environment === "ALL") {
-        // intentionally no environment filter
-      }
-
-      if (filters.riskScore) {
-        where.riskScore = {};
-        if (filters.riskScore.min !== undefined) {
-          where.riskScore.gte = filters.riskScore.min;
-          if (filters.riskScore.max !== undefined)
-            where.riskScore.lte = filters.riskScore.max;
+        if (filters.merchantId) {
+          where.merchantId = filters.merchantId;
         }
-      }
 
-      if (filters.amount) {
-        where.amount = {};
-        if (filters.amount.min !== undefined)
-          where.amount.gte = filters.amount.min;
-        if (filters.amount.max !== undefined)
-          where.amount.lte = filters.amount.max;
-      }
+        if (filters.status) {
+          where.status = filters.status;
+        }
 
-      if (filters.decision === "blocked") where.riskLevel = RiskLevel.BLOCKED;
-      else if (filters.decision === "review") where.riskLevel = RiskLevel.HIGH;
+        if (filters.environment === "LIVE" || filters.environment === "TEST") {
+          where.environment = filters.environment;
+        }
 
-      if (filters.startDate || filters.endDate) {
-        where.createdAt = {};
-        if (filters.startDate) where.createdAt.gte = filters.startDate;
-        if (filters.endDate) where.createdAt.lte = filters.endDate;
-      }
+        if (filters.riskScore) {
+          where.riskScore = {};
+          if (filters.riskScore.min !== undefined) {
+            where.riskScore.gte = filters.riskScore.min;
+          }
+          if (filters.riskScore.max !== undefined) {
+            where.riskScore.lte = filters.riskScore.max;
+          }
+        }
 
-      const transactions = await db.transaction.findMany({
-        where,
-        include: {
-          merchant: {
-            select: {
-              id: true,
-              businessName: true,
+        if (filters.amount) {
+          where.amount = {};
+
+          if (filters.amount.min !== undefined) {
+            where.amount.gte = filters.amount.min;
+          }
+          if (filters.amount.max !== undefined) {
+            where.amount.lte = filters.amount.max;
+          }
+        }
+        if (filters.decision === "blocked") {
+          where.riskLevel = RiskLevel.BLOCKED;
+        } else if (filters.decision === "review") {
+          where.riskLevel = RiskLevel.HIGH;
+        }
+
+        if (filters.startDate || filters.endDate) {
+          where.createdAt = {};
+          if (filters.startDate) {
+            where.createdAt.gte = filters.startDate;
+          }
+          if (filters.endDate) {
+            where.createdAt.lte = filters.endDate;
+          }
+        }
+
+        const transactions = await db.transaction.findMany({
+          where,
+          include: {
+            merchant: {
+              select: {
+                id: true,
+                businessName: true,
+              },
             },
           },
-        },
-        take: limit,
-        skip: offset,
-        orderBy: { createdAt: "desc" },
-      });
-
-      const transformed = transactions.map((tx) => {
-        const metadata = (tx.metadata as any) || {};
-        const riskSignals = metadata.riskSignals || [];
-        const riskSummary = metadata.riskSummary || {
-          total_signals: 0,
-          critical_signals: 0,
-          high_signals: 0,
-        };
-
-        return {
-          id: tx.id,
-          paymentIntentId: tx.paymentIntentId,
-          merchantId: tx.merchantId,
-          merchantName: tx.merchant?.businessName,
-          amount: Number(tx.amount),
-          currency: tx.currency,
-          status: tx.status,
-          environment: tx.environment,
-          paymentMethod: tx.paymentMethod,
-          riskScore: tx.riskScore,
-          riskLevel: tx.riskLevel,
-          createdAt: tx.createdAt,
-          riskAnalysis: {
-            signals: riskSignals,
-            summary: riskSummary,
+          orderBy: {
+            createdAt: "desc",
           },
-        };
-      });
+        });
 
-      const total = await db.transaction.count({ where });
-      return { transactions: transformed, total, limit, offset };
-    });
+        return transactions.map((tx) => {
+          const metadata = (tx.metadata as any) || {};
+
+          const riskSignals = metadata.riskSignals || [];
+
+          const riskSummary = metadata.riskSummary || {
+            total_signals: 0,
+            critical_signals: 0,
+            high_signals: 0,
+          };
+
+          return {
+            id: tx.id,
+            paymentIntentId: tx.paymentIntentId,
+            merchantId: tx.merchantId,
+            merchantName: tx.merchant?.businessName,
+            amount: Number(tx.amount),
+            currency: tx.currency,
+            status: tx.status,
+            environment: tx.environment,
+            paymentMethod: tx.paymentMethod,
+            riskScore: tx.riskScore,
+            riskLevel: tx.riskLevel,
+            createdAt: tx.createdAt,
+            riskAnalysis: {
+              signals: riskSignals,
+              summary: riskSummary,
+            },
+          };
+        });
+      },
+    );
+
+    const allTransactions = shardResults.flat();
+
+    allTransactions.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+    const total = allTransactions.length;
+
+    const transactions = allTransactions.slice(offset, offset + limit);
+
+    return {
+      transactions,
+      total,
+      limit,
+      offset,
+    };
   }
 
   async getTransactionDetails(transactionId: string) {
@@ -1677,7 +1865,10 @@ export class AdminService {
     const tx = await this.shardRouter.executeGlobal((db) =>
       db.transaction.findUnique({
         where: { id: transactionId },
-        select: { merchantId: true, metadata: true },
+        select: {
+          merchant: { select: { userId: true } },
+          metadata: true,
+        },
       }),
     );
 
@@ -1688,7 +1879,7 @@ export class AdminService {
 
     notes.push({ note, adminId, timestamp: new Date().toISOString() });
 
-    await this.shardRouter.executeScoped(tx.merchantId, (db) =>
+    await this.shardRouter.executeScoped(tx.merchant.userId, (db) =>
       db.transaction.update({
         where: { id: transactionId },
         data: {
@@ -1715,12 +1906,13 @@ export class AdminService {
     const tx = await this.shardRouter.executeGlobal((db) =>
       db.transaction.findUnique({
         where: { id: transactionId },
+        select: { merchant: { select: { userId: true } } },
       }),
     );
 
     if (!tx) throw new Error("Transaction not found");
 
-    await this.shardRouter.executeScoped(tx.merchantId, (db) =>
+    await this.shardRouter.executeScoped(tx.merchant.userId, (db) =>
       db.transaction.update({
         where: { id: transactionId },
         data: {
@@ -1836,36 +2028,58 @@ export class AdminService {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
 
-    return this.shardRouter.executeGlobal(async (db) => {
-      const [low, medium, high, blocked] = await Promise.all([
-        db.transaction.count({
-          where: {
-            riskLevel: RiskLevel.LOW,
-            createdAt: { gte: startDate },
-          },
-        }),
-        db.transaction.count({
-          where: {
-            riskLevel: RiskLevel.MEDIUM,
-            createdAt: { gte: startDate },
-          },
-        }),
-        db.transaction.count({
-          where: {
-            riskLevel: RiskLevel.HIGH,
-            createdAt: { gte: startDate },
-          },
-        }),
-        db.transaction.count({
-          where: {
-            riskLevel: RiskLevel.BLOCKED,
-            createdAt: { gte: startDate },
-          },
-        }),
-      ]);
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const [low, medium, high, blocked] = await Promise.all([
+          db.transaction.count({
+            where: {
+              riskLevel: RiskLevel.LOW,
+              createdAt: { gte: startDate },
+            },
+          }),
+          db.transaction.count({
+            where: {
+              riskLevel: RiskLevel.MEDIUM,
+              createdAt: { gte: startDate },
+            },
+          }),
+          db.transaction.count({
+            where: {
+              riskLevel: RiskLevel.HIGH,
+              createdAt: { gte: startDate },
+            },
+          }),
+          db.transaction.count({
+            where: {
+              riskLevel: RiskLevel.BLOCKED,
+              createdAt: { gte: startDate },
+            },
+          }),
+        ]);
 
-      return { low, medium, high, blocked };
-    });
+        return {
+          low,
+          medium,
+          high,
+          blocked,
+        };
+      },
+    );
+
+    return shardResults.reduce(
+      (total, shard) => ({
+        low: total.low + shard.low,
+        medium: total.medium + shard.medium,
+        high: total.high + shard.high,
+        blocked: total.blocked + shard.blocked,
+      }),
+      {
+        low: 0,
+        medium: 0,
+        high: 0,
+        blocked: 0,
+      },
+    );
   }
 
   async getTopRiskSignals(days = 7) {
@@ -1885,35 +2099,101 @@ export class AdminService {
 
   // ==================== WEBHOOK MONITORING ====================
   async getWebhookStats(merchantId?: string) {
-    return this.shardRouter.executeGlobal(async (db) => {
-      const where: any = merchantId ? { merchantId } : {};
+    if (merchantId) {
+      return this.shardRouter.executeScoped(merchantId, async (db) => {
+        const where = { merchantId };
 
-      const [total, pending, succeeded, failed] = await Promise.all([
-        db.webhook.count({ where }),
-        db.webhook.count({
-          where: { ...where, status: WebhookStatus.PENDING },
-        }),
-        db.webhook.count({
-          where: { ...where, status: WebhookStatus.SUCCEEDED },
-        }),
-        db.webhook.count({ where: { ...where, status: WebhookStatus.FAILED } }),
-      ]);
+        const [total, pending, succeeded, failed] = await Promise.all([
+          db.webhook.count({
+            where,
+          }),
+          db.webhook.count({
+            where: {
+              ...where,
+              status: WebhookStatus.PENDING,
+            },
+          }),
+          db.webhook.count({
+            where: {
+              ...where,
+              status: WebhookStatus.SUCCEEDED,
+            },
+          }),
+          db.webhook.count({
+            where: {
+              ...where,
+              status: WebhookStatus.FAILED,
+            },
+          }),
+        ]);
 
-      return { total, pending, succeeded, failed };
-    });
+        return {
+          total,
+          pending,
+          succeeded,
+          failed,
+        };
+      });
+    }
+
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const [total, pending, succeeded, failed] = await Promise.all([
+          db.webhook.count(),
+          db.webhook.count({
+            where: {
+              status: WebhookStatus.PENDING,
+            },
+          }),
+          db.webhook.count({
+            where: {
+              status: WebhookStatus.SUCCEEDED,
+            },
+          }),
+          db.webhook.count({
+            where: {
+              status: WebhookStatus.FAILED,
+            },
+          }),
+        ]);
+
+        return {
+          total,
+          pending,
+          succeeded,
+          failed,
+        };
+      },
+    );
+
+    return shardResults.reduce(
+      (total, shard) => ({
+        total: total.total + shard.total,
+        pending: total.pending + shard.pending,
+        succeeded: total.succeeded + shard.succeeded,
+        failed: total.failed + shard.failed,
+      }),
+      {
+        total: 0,
+        pending: 0,
+        succeeded: 0,
+        failed: 0,
+      },
+    );
   }
 
   async retryWebhook(webhookId: string, adminId: string) {
     const webhook = await this.shardRouter.executeGlobal((db) =>
       db.webhook.findUnique({
         where: { id: webhookId },
+        select: { merchant: { select: { userId: true } }, attempts: true },
       }),
     );
 
     if (!webhook) throw new Error("Webhook not found");
     if (webhook.attempts >= 5) throw new Error("Retry limit reached");
 
-    await this.shardRouter.executeScoped(webhook.merchantId, (db) =>
+    await this.shardRouter.executeScoped(webhook.merchant.userId, (db) =>
       db.webhook.update({
         where: { id: webhookId },
         data: {
@@ -1934,8 +2214,16 @@ export class AdminService {
   }
 
   async pauseMerchantWebhooks(merchantId: string, adminId: string) {
-    // Store pause state in database
-    await this.shardRouter.executeScoped(merchantId, (db) =>
+    const merchant = await this.shardRouter.executeGlobal((db) =>
+      db.merchant.findUnique({
+        where: { id: merchantId },
+        select: { userId: true },
+      }),
+    );
+
+    if (!merchant) throw new Error("Merchant does not exist");
+
+    await this.shardRouter.executeScoped(merchant.userId, (db) =>
       db.merchant.update({
         where: { id: merchantId },
         data: {
@@ -1961,7 +2249,14 @@ export class AdminService {
   }
 
   private async cancelPendingWebhooks(merchantId: string) {
-    await this.shardRouter.executeScoped(merchantId, (db) =>
+    const merchant = await this.shardRouter.executeGlobal((db) =>
+      db.merchant.findUnique({
+        where: { id: merchantId },
+        select: { userId: true },
+      }),
+    );
+    if (!merchant) throw new Error("Merchant does not exist");
+    await this.shardRouter.executeScoped(merchant.userId, (db) =>
       db.webhook.updateMany({
         where: {
           merchantId,
@@ -2016,34 +2311,139 @@ export class AdminService {
     limit?: number;
     offset?: number;
   }) {
-    const limit = filters.limit || 50;
-    const offset = filters.offset || 0;
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
 
-    return this.shardRouter.executeGlobal(async (db) => {
-      const where: any = {};
+    const where: any = {};
 
-      if (filters.merchantId) where.merchantId = filters.merchantId;
-      if (filters.userId) where.userId = filters.userId;
-      if (filters.action) where.action = filters.action;
+    if (filters.merchantId) {
+      where.merchantId = filters.merchantId;
+    }
 
-      if (filters.startDate || filters.endDate) {
-        where.createdAt = {};
-        if (filters.startDate) where.createdAt.gte = filters.startDate;
-        if (filters.endDate) where.createdAt.lte = filters.endDate;
+    if (filters.userId) {
+      where.userId = filters.userId;
+    }
+
+    if (filters.action) {
+      where.action = filters.action;
+    }
+
+    if (filters.startDate || filters.endDate) {
+      where.createdAt = {};
+
+      if (filters.startDate) {
+        where.createdAt.gte = filters.startDate;
       }
 
-      const [logs, total] = await Promise.all([
-        db.auditLog.findMany({
-          where,
-          take: limit,
-          skip: offset,
-          orderBy: { createdAt: "desc" },
-        }),
-        db.auditLog.count({ where }),
-      ]);
+      if (filters.endDate) {
+        where.createdAt.lte = filters.endDate;
+      }
+    }
 
-      return { logs, total, limit, offset };
-    });
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        const [logs, total] = await Promise.all([
+          db.auditLog.findMany({
+            where,
+            orderBy: {
+              createdAt: "desc",
+            },
+          }),
+
+          db.auditLog.count({
+            where,
+          }),
+        ]);
+
+        return {
+          logs,
+          total,
+        };
+      },
+    );
+
+    const allLogs = shardResults.flatMap((result) => result.logs);
+
+    allLogs.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+    const logs = allLogs.slice(offset, offset + limit);
+
+    const total = shardResults.reduce((sum, result) => sum + result.total, 0);
+
+    return {
+      logs,
+      total,
+      limit,
+      offset,
+    };
+  }
+
+  async getPlatformRevenue(filters: {
+    environment?: "LIVE" | "TEST";
+    startDate?: Date;
+    endDate?: Date;
+  }) {
+    const { environment, startDate, endDate } = filters;
+
+    const where: any = {
+      status: "POSTED",
+    };
+
+    if (environment) {
+      where.environment = environment;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+
+      if (startDate) {
+        where.createdAt.gte = startDate;
+      }
+
+      if (endDate) {
+        where.createdAt.lte = endDate;
+      }
+    }
+
+    const { results, failedShards } =
+      await this.shardRouter.executeAcrossShardsSettled(async (db) => {
+        return db.revenueLedgerEntry.aggregate({
+          where,
+          _sum: {
+            grossAmount: true,
+            feeAmount: true,
+            netAmount: true,
+          },
+          _count: true,
+        });
+      });
+
+    let totalGross = 0;
+    let totalFeeRevenue = 0;
+    let totalNet = 0;
+    let entryCount = 0;
+
+    for (const result of results) {
+      totalGross += Number(result._sum.grossAmount ?? 0);
+      totalFeeRevenue += Number(result._sum.feeAmount ?? 0);
+      totalNet += Number(result._sum.netAmount ?? 0);
+
+      entryCount += result._count;
+    }
+
+    const shardsQueried = this.shardRouter.getShardCount();
+
+    return {
+      totalGross: Number(totalGross.toFixed(2)),
+      totalFeeRevenue: Number(totalFeeRevenue.toFixed(2)),
+      totalNet: Number(totalNet.toFixed(2)),
+      entryCount,
+      shardsQueried,
+      shardsFailed: failedShards,
+
+      // Partial means at least one shard did not contribute.
+      partial: failedShards > 0,
+    };
   }
 
   // ==================== REDIS HELPERS (NON-CRITICAL) ====================

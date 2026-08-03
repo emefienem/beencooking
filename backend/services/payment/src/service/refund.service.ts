@@ -1,337 +1,11 @@
-// import { Environment } from "@shared/generated/prisma";
-// import { Decimal } from "@shared/generated/prisma/runtime/library";
-// import { ShardRouter } from "@shared/database/shard-router";
-// import { RedisClient } from "@shared/database/redis";
-// import { KafkaProducer } from "../kafka/producer";
-// import { AuditLogger, Logger } from "@shared/logger/logger";
-// // import { WebhookService } from "@shared/domain/webhook/webhook.service";
-// import { CacheService } from "@shared/database/cache-service";
-// import { RefundPaymentInput } from "../types/payment.types";
-// import { BalanceHelper } from "../utils/balanceHelper";
-
-// import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
-
-// export class RefundService {
-//   private cacheService: CacheService;
-//   constructor(
-//     private shardRouter: ShardRouter,
-//     private redis: RedisClient,
-//     private kafka: KafkaProducer,
-//   ) {
-//     this.cacheService = new CacheService(redis, shardRouter);
-//   }
-
-//   /** get balance for specific environment */
-//   private getBalanceField(
-//     environment: Environment,
-//   ): "liveBalance" | "testBalance" {
-//     return environment === "LIVE" ? "liveBalance" : "testBalance";
-//   }
-//   // ==================== REFUNDS ====================
-//   async createRefund(
-//     input: RefundPaymentInput,
-//     pathEnvironment: "test" | "live",
-//   ) {
-//     const { transactionId, amount, reason, notes } = input;
-
-//     const lockKey = `refund:create:${transactionId}`;
-//     const lock = await this.redis.acquireLock(lockKey, 60);
-//     if (!lock) throw new Error("Refund already in progress");
-
-//     try {
-//       const transaction = await this.shardRouter.executeGlobal(async (db) => {
-//         return db.transaction.findUnique({
-//           where: { id: transactionId },
-//           include: { merchant: true },
-//         });
-//       });
-
-//       if (!transaction) throw new Error("Transaction not found");
-
-//       const txnEnv = transaction.environment === "LIVE" ? "live" : "test";
-//       if (txnEnv !== pathEnvironment)
-//         throw new Error(
-//           `Cannot refund ${
-//             transaction.environment
-//           }, transaction in ${pathEnvironment.toUpperCase()} environment`,
-//         );
-
-//       const merchantUserId = transaction.merchant.userId;
-//       const balanceField = this.getBalanceField(transaction.environment);
-//       const refundAmount = amount || parseFloat(transaction.amount.toString());
-//       const balanceHelper = new BalanceHelper(this.shardRouter);
-
-//       const createdRefund = await this.shardRouter.executeScoped(
-//         merchantUserId,
-//         async (db) => {
-//           return db.$transaction(async (tx) => {
-//             const txn = await tx.transaction.findUnique({
-//               where: { id: transactionId },
-//               include: { merchant: true },
-//             });
-//             if (!txn) throw new Error("Transaction not found");
-//             if (txn.status !== "SUCCEEDED")
-//               throw new Error("Can only refund succeeded transactions");
-
-//             const existingRefunds = await tx.refund.findMany({
-//               where: {
-//                 transactionId,
-//                 status: { in: ["PENDING", "SUCCEEDED"] },
-//               },
-//             });
-//             const totalRefunded = existingRefunds.reduce(
-//               (sum, r) => sum + parseFloat(r.amount.toString()),
-//               0,
-//             );
-//             if (
-//               totalRefunded + refundAmount >
-//               parseFloat(txn.amount.toString())
-//             )
-//               throw new Error("Total refunds would exceed transaction amount");
-
-//             const createdRefund = await tx.refund.create({
-//               data: {
-//                 transactionId,
-//                 merchantId: txn.merchantId,
-//                 amount: new Decimal(refundAmount),
-//                 environment: txn.environment,
-//                 reason,
-//                 notes,
-//                 status: "PENDING",
-//               },
-//             });
-
-//             await balanceHelper.adjustBalanceOnTx(
-//               tx,
-//               merchantUserId,
-//               balanceField,
-//               refundAmount,
-//               {
-//                 hold: false,
-//                 reason: `REFUND for transaction ${transactionId}`,
-//                 metadata: { refundId: createdRefund.id },
-//               },
-//             );
-
-//             await tx.refund.update({
-//               where: { id: createdRefund.id },
-//               data: { status: "SUCCEEDED", processedAt: new Date() },
-//             });
-
-//             return createdRefund;
-//           });
-//         },
-//       );
-
-//       const db = this.shardRouter.getClient(merchantUserId);
-//       const updatedTransaction = await db.transaction.findUnique({
-//         where: { id: transactionId },
-//         select: { amount: true, refundedAmount: true },
-//       });
-
-//       if (updatedTransaction) {
-//         const totalAmount = parseFloat(updatedTransaction.amount.toString());
-//         const totalRefunded =
-//           parseFloat(updatedTransaction.refundedAmount.toString()) +
-//           refundAmount;
-
-//         const status =
-//           totalRefunded >= totalAmount
-//             ? "REFUNDED"
-//             : totalRefunded > 0
-//               ? "PARTIALLY_REFUNDED"
-//               : "SUCCEEDED";
-
-//         await db.transaction.update({
-//           where: { id: transactionId },
-//           data: { refundedAmount: { increment: refundAmount }, status },
-//         });
-//       }
-
-//       AuditLogger.audit("payment.refunded", {
-//         actor: "merchant",
-//         actorType: "MERCHANT",
-//         merchantId: transaction.merchantId,
-//         refundId: createdRefund.id,
-//         environment: transaction.environment,
-//       });
-
-//       // 🔥 PUBLISH REFUND EVENT
-//       const shouldPublishEvents = SystemFlagGuard.isWebhooksEnabled();
-//       if (shouldPublishEvents) {
-//         try {
-//           await this.kafka.publishRefundCreated(
-//             createdRefund.id,
-//             transactionId,
-//             transaction.merchantId,
-//             refundAmount,
-//             transaction.currency,
-//             reason,
-//             transaction.environment,
-//           );
-//           Logger.info("Refund created event published", {
-//             refundId: createdRefund.id,
-//           });
-//         } catch (kafkaError: any) {
-//           Logger.error("Failed to publish refund event", {
-//             error: kafkaError.message,
-//             refundId: createdRefund.id,
-//           });
-//         }
-//       }
-
-//       return {
-//         refund: createdRefund,
-//         refundAmount: parseFloat(createdRefund.amount.toString()),
-//       };
-//     } finally {
-//       await this.redis.releaseLock(lockKey, lock);
-//     }
-//   }
-
-//   async getRefunds(
-//     merchantId: string,
-//     userId: string,
-//     pathEnvironment: "test" | "live",
-//     filters?: {
-//       status?: string;
-//       transactionId?: string;
-//       startDate?: string;
-//       endDate?: string;
-//       limit?: number;
-//       offset?: number;
-//     },
-//   ) {
-//     const environment = pathEnvironment === "live" ? "LIVE" : "TEST";
-//     const limit = filters?.limit || 50;
-//     const offset = filters?.offset || 0;
-
-//     return this.shardRouter.executeScoped(userId, async (db) => {
-//       const where: any = {
-//         merchantId,
-//         environment,
-//       };
-
-//       if (filters?.status) {
-//         where.status = filters.status;
-//       }
-
-//       if (filters?.transactionId) {
-//         where.transactionId = filters.transactionId;
-//       }
-
-//       if (filters?.startDate || filters?.endDate) {
-//         where.createdAt = {};
-//         if (filters.startDate) {
-//           where.createdAt.gte = new Date(filters.startDate);
-//         }
-//         if (filters.endDate) {
-//           where.createdAt.lte = new Date(filters.endDate);
-//         }
-//       }
-
-//       const [refunds, total] = await Promise.all([
-//         db.refund.findMany({
-//           where,
-//           include: {
-//             transaction: {
-//               select: {
-//                 id: true,
-//                 amount: true,
-//                 currency: true,
-//                 status: true,
-//               },
-//             },
-//           },
-//           orderBy: { createdAt: "desc" },
-//           take: limit,
-//           skip: offset,
-//         }),
-//         db.refund.count({ where }),
-//       ]);
-
-//       return {
-//         refunds: refunds.map((refund) => ({
-//           id: refund.id,
-//           transactionId: refund.transactionId,
-//           amount: parseFloat(refund.amount.toString()),
-
-//           currency: refund.transaction.currency,
-//           status: refund.status,
-//           reason: refund.reason,
-//           notes: refund.notes,
-//           environment: refund.environment,
-//           createdAt: refund.createdAt,
-//           processedAt: refund.processedAt,
-//           transaction: {
-//             id: refund.transaction.id,
-//             amount: parseFloat(refund.transaction.amount.toString()),
-//             status: refund.transaction.status,
-//           },
-//         })),
-//         total,
-//         limit,
-//         offset,
-//       };
-//     });
-//   }
-
-//   async getRefundById(
-//     refundId: string,
-//     merchantId: string,
-//     userId: string,
-//     pathEnvironment: "test" | "live",
-//   ) {
-//     const environment = pathEnvironment === "live" ? "LIVE" : "TEST";
-
-//     return this.shardRouter.executeScoped(userId, async (db) => {
-//       const refund = await db.refund.findFirst({
-//         where: {
-//           id: refundId,
-//           merchantId,
-//           environment,
-//         },
-//         include: {
-//           transaction: {
-//             select: {
-//               id: true,
-//               amount: true,
-//               currency: true,
-//               status: true,
-//               paymentMethod: true,
-//               createdAt: true,
-//             },
-//           },
-//         },
-//       });
-
-//       if (!refund) throw new Error("Refund not found");
-
-//       return {
-//         id: refund.id,
-//         transactionId: refund.transactionId,
-//         amount: parseFloat(refund.amount.toString()),
-//         currency: refund.transaction.currency,
-//         status: refund.status,
-//         reason: refund.reason,
-//         notes: refund.notes,
-//         environment: refund.environment,
-//         createdAt: refund.createdAt,
-//         processedAt: refund.processedAt,
-//         transaction: {
-//           id: refund.transaction.id,
-//           amount: parseFloat(refund.transaction.amount.toString()),
-//           status: refund.transaction.status,
-//           paymentMethod: refund.transaction.paymentMethod,
-//           createdAt: refund.transaction.createdAt,
-//         },
-//       };
-//     });
-//   }
-// }
-
+/** backend/services/payment/src/refund.service.ts */
 import crypto from "crypto";
-import { Environment, RefundStatus } from "@shared/generated/prisma";
+import {
+  Environment,
+  PaymentEventSource,
+  PaymentEventType,
+  RefundStatus,
+} from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
@@ -348,6 +22,7 @@ import {
   SimulatedRefundGateway,
 } from "../gateway/refund.gateway";
 import Stripe from "stripe";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 
 export class RefundService {
   private cacheService: CacheService;
@@ -358,6 +33,7 @@ export class RefundService {
     private redis: RedisClient,
     private kafka: KafkaProducer,
     private stripeService: StripeService,
+    private eventService: PaymentEventService,
   ) {
     this.cacheService = new CacheService(redis, shardRouter);
     this.liveGateway = new StripeRefundGateway(this.stripeService);
@@ -374,7 +50,6 @@ export class RefundService {
     return environment === "LIVE" ? this.liveGateway : this.testGateway;
   }
 
-  // ==================== REFUNDS ====================
   async createRefund(
     input: RefundPaymentInput,
     pathEnvironment: "test" | "live",
@@ -412,6 +87,12 @@ export class RefundService {
 
       const merchantUserId = transaction.merchant.userId;
       const balanceField = this.getBalanceField(transaction.environment);
+      // refundAmount defaults to the full gross transaction amount (not netAmount).
+      // This is intentional: EBINUM does not reverse its fee on refund — the
+      // merchant is credited netAmount at payment time and debited the full
+      // gross amount on refund, so the fee is effectively retained as revenue.
+      // See RevenueLedgerEntry (PAYMENT_FEE) — no corresponding reversal entry
+      // exists or is needed under this policy
       const refundAmount = amount || parseFloat(transaction.amount.toString());
 
       // Pre-flight check against cumulative refunds BEFORE calling the
@@ -436,10 +117,20 @@ export class RefundService {
       )
         throw new Error("Total refunds would exceed transaction amount");
 
-      // ---- Stripe moves the money first in LIVE. Only if it accepts do we
-      // write to our own database. In TEST this is an immediate no-op success. ----
       const internalRefundId = crypto.randomUUID();
       const gateway = this.getGateway(transaction.environment);
+
+      this.eventService
+        .record(merchantUserId, {
+          transactionId,
+          merchantId: transaction.merchantId,
+          type: PaymentEventType.PROVIDER_REQUEST,
+          source: PaymentEventSource.GATEWAY,
+          provider: "STRIPE",
+          message: "refund",
+          metadata: { amount: refundAmount },
+        })
+        .catch(() => {});
 
       const gatewayResult = await gateway.createRefund({
         chargeId: transaction.stripeChargeId ?? "",
@@ -448,6 +139,20 @@ export class RefundService {
         internalRefundId,
         reason,
       });
+
+      this.eventService
+        .record(merchantUserId, {
+          transactionId,
+          merchantId: transaction.merchantId,
+          type: PaymentEventType.PROVIDER_RESPONSE,
+          source: PaymentEventSource.GATEWAY,
+          provider: "STRIPE",
+          providerRequestId: gatewayResult.gatewayRefundId ?? undefined,
+          status: gatewayResult.status,
+          message: "refund",
+          metadata: { failureReason: gatewayResult.failureReason },
+        })
+        .catch(() => {});
 
       if (!gatewayResult.success && gatewayResult.status === "failed") {
         throw new Error(
@@ -493,6 +198,15 @@ export class RefundService {
                 processedAt: refundStatus === "SUCCEEDED" ? new Date() : null,
               },
             });
+            await this.eventService.recordInTx(tx, {
+              transactionId,
+              paymentIntentId: undefined,
+              merchantId: txn.merchantId,
+              type: PaymentEventType.REFUND_CREATED,
+              source: PaymentEventSource.API,
+              status: refundStatus,
+              metadata: { refundId: refund.id, amount: refundAmount },
+            });
 
             if (refundStatus === "SUCCEEDED") {
               await balanceHelper.adjustBalanceOnTx(
@@ -506,6 +220,13 @@ export class RefundService {
                   metadata: { refundId: refund.id },
                 },
               );
+              await this.eventService.recordInTx(tx, {
+                transactionId,
+                merchantId: txn.merchantId,
+                type: PaymentEventType.REFUND_SUCCEEDED,
+                source: PaymentEventSource.SYSTEM,
+                metadata: { refundId: refund.id, amount: refundAmount },
+              });
 
               const newTotalRefunded = totalRefunded + refundAmount;
               const newStatus =
@@ -611,6 +332,19 @@ export class RefundService {
           });
 
           if (updated.count === 0) return; // lost the race — already finalized
+
+          await this.eventService.recordInTx(tx, {
+            transactionId: refund.transactionId,
+            merchantId: refund.merchantId,
+            type: succeeded
+              ? PaymentEventType.REFUND_SUCCEEDED
+              : PaymentEventType.REFUND_FAILED,
+            source: PaymentEventSource.WEBHOOK,
+            provider: "STRIPE",
+            providerEventId: stripeRefund.id,
+            status: finalStatus,
+            metadata: { refundId: refund.id },
+          });
 
           if (succeeded) {
             await balanceHelper.adjustBalanceOnTx(

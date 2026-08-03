@@ -1,6 +1,6 @@
 export declare function buildMerchantContext(merchant: any): {
     id: any;
-    tier: import("./merchant.tier.resolver").MerchantTier;
+    tier: any;
     isVerified: any;
     isSuspended: any;
 };

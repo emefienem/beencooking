@@ -3,6 +3,7 @@ import { Kafka, Consumer, EachMessagePayload } from "kafkajs";
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
 import { Logger } from "@shared/logger/logger";
+import { getKafkaConfig } from "@shared/kafka/kafka.config";
 
 export class KafkaConsumer {
   private kafka: Kafka;
@@ -11,11 +12,11 @@ export class KafkaConsumer {
 
   constructor(
     private shardRouter: ShardRouter,
-    private redisClient: RedisClient
+    private redisClient: RedisClient,
   ) {
     this.kafka = new Kafka({
       clientId: "payment-service",
-      brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(","),
+      ...getKafkaConfig(),
       retry: {
         retries: 0,
       },
@@ -28,18 +29,33 @@ export class KafkaConsumer {
     });
   }
 
-  async connect(): Promise<void> {
-    // await this.consumer.connect();
-    // this.connected = true;
-    // Logger.info("Kafka consumer connected");
+  // async connect(): Promise<void> {
+  //   // await this.consumer.connect();
+  //   // this.connected = true;
+  //   // Logger.info("Kafka consumer connected");
+  //   try {
+  //     await this.consumer.connect();
+  //     this.connected = true;
+  //     Logger.info("Kafka consumer connected");
+  //   } catch (error) {
+  //     // Logger.error("Failed to connect Kafka producer", error);
+  //     console.warn("Kafka not available — running in degraded mode");
+  //     // throw error;
+  //   }
+  // }
+  async connect(): Promise<boolean> {
     try {
       await this.consumer.connect();
       this.connected = true;
-      Logger.info("Kafka consumer connected");
+      Logger.info("Webhook Kafka consumer connected");
+      return true;
     } catch (error) {
-      // Logger.error("Failed to connect Kafka producer", error);
-      console.warn("Kafka not available — running in degraded mode");
-      // throw error;
+      this.connected = false;
+      Logger.warn(
+        "Kafka not available - webhook service running in degraded mode",
+        { error },
+      );
+      return false;
     }
   }
 

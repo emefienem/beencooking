@@ -274,6 +274,14 @@ export class AdminController {
       this.getAuditLogs.bind(this),
     );
 
+    // ==================== FEE REVENUE ====================
+    this.router.get(
+      "/revenue/summary",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"), // same note as before re: dedicated permission
+      this.getPlatformRevenue.bind(this),
+    );
+
     // ==================== ADMIN MANAGEMENT ====================
     this.router.get(
       "/admins",
@@ -1317,6 +1325,30 @@ export class AdminController {
       };
 
       const result = await this.adminService.getAuditLogs(filters);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  // ==================== FEE REVENUE ====================
+  private async getPlatformRevenue(req: Request, res: Response) {
+    try {
+      const rawEnv = (req.query.environment as string)?.toUpperCase();
+      const environment =
+        rawEnv === "LIVE" || rawEnv === "TEST" ? rawEnv : undefined;
+
+      const filters = {
+        environment: environment as "LIVE" | "TEST" | undefined,
+        startDate: req.query.startDate
+          ? new Date(req.query.startDate as string)
+          : undefined,
+        endDate: req.query.endDate
+          ? new Date(req.query.endDate as string)
+          : undefined,
+      };
+
+      const result = await this.adminService.getPlatformRevenue(filters);
       return res.json(result);
     } catch (error: any) {
       return res.status(500).json({ error: error.message });

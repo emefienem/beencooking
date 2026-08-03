@@ -32,13 +32,13 @@ export declare class AuthService {
             email: string;
             role: import("@shared/generated/prisma").$Enums.UserRole;
             merchant: {
-                businessName: string;
-                businessType: string | null;
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
                 userId: string;
+                businessName: string;
                 businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
+                businessType: string | null;
                 businessEmail: string | null;
                 businessPhone: string | null;
                 limitedLive: boolean;
@@ -81,12 +81,12 @@ export declare class AuthService {
             } | null;
             customer: {
                 email: string | null;
-                firstName: string | null;
-                lastName: string | null;
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
                 userId: string;
+                firstName: string | null;
+                lastName: string | null;
                 phone: string | null;
                 linkedPaymentActorId: string | null;
             } | null;

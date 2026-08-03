@@ -17,16 +17,16 @@ export declare class AuditService {
         metadata?: Record<string, any>;
     }): Promise<void>;
     getMerchantLogs(merchantId: string, environment: Environment, limit?: number): Promise<{
-        environment: import("../generated/prisma").$Enums.Environment | null;
+        action: string;
         id: string;
         createdAt: Date;
-        actor: string;
-        actorType: string | null;
-        action: string;
-        resource: string | null;
-        resourceId: string | null;
         ipAddress: string | null;
         userAgent: string | null;
+        environment: import("../generated/prisma").$Enums.Environment | null;
+        actor: string;
+        actorType: string | null;
+        resource: string | null;
+        resourceId: string | null;
         metadata: import("../generated/prisma/runtime/library").JsonValue;
     }[] | null>;
     getAllLogs(filters?: {
@@ -38,18 +38,18 @@ export declare class AuditService {
         startDate?: Date;
         endDate?: Date;
     }, limit?: number): Promise<{
-        userId: string | null;
-        environment: import("../generated/prisma").$Enums.Environment | null;
-        id: string;
-        merchantId: string | null;
-        createdAt: Date;
-        actor: string;
-        actorType: string | null;
         action: string;
-        resource: string | null;
-        resourceId: string | null;
+        id: string;
+        createdAt: Date;
+        userId: string | null;
         ipAddress: string | null;
         userAgent: string | null;
+        environment: import("../generated/prisma").$Enums.Environment | null;
+        merchantId: string | null;
+        actor: string;
+        actorType: string | null;
+        resource: string | null;
+        resourceId: string | null;
         metadata: import("../generated/prisma/runtime/library").JsonValue;
     }[] | null>;
 }
