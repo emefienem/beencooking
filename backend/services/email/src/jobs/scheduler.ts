@@ -2,7 +2,7 @@
 import cron from "node-cron";
 import { ShardRouter } from "@shared/database/shard-router";
 import { Logger } from "@shared/logger/logger";
-import { EmailService } from "src/service/email.service";
+import { EmailService } from "../service/email.service";
 
 export class EmailJobScheduler {
   private shardRouter: ShardRouter;
