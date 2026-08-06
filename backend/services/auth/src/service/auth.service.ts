@@ -20,9 +20,9 @@ export class AuthService {
   private static readonly JWT_SECRET = process.env.JWT_SECRET!;
 
   constructor(
-    private kafkaProducer: KafkaProducer,
+    private kafka: KafkaProducer,
     private redisClient: RedisClient,
-    private shardRouter: ShardRouter
+    private shardRouter: ShardRouter,
   ) {}
 
   // ==================== REGISTER ====================
@@ -123,6 +123,18 @@ export class AuthService {
         correlationId,
       });
 
+      this.kafka
+        .publishUserSignUp({
+          userId,
+          email,
+        })
+        .catch((err) =>
+          Logger.warn("Failed to publish user.login event", {
+            userId,
+            error: err.message,
+          }),
+        );
+
       return { userId, email, role, country, currency: defaultCurrency };
     } catch (error: any) {
       Logger.error("Registration failed", {
@@ -139,7 +151,7 @@ export class AuthService {
     input: LoginInput,
     correlationId: string,
     ipAddress?: string,
-    userAgent?: string
+    userAgent?: string,
   ) {
     const { email, password, twoFactorCode, deviceFingerprint } = input;
 
@@ -162,7 +174,7 @@ export class AuthService {
       // verify password
       const isValidPassword = await bcrypt.compare(
         password,
-        globalUser.passwordHash
+        globalUser.passwordHash,
       );
       if (!isValidPassword) {
         SecurityLogger.loginAttempt(email, false, ipAddress);
@@ -202,7 +214,7 @@ export class AuthService {
               customer: true,
             },
           });
-        }
+        },
       );
 
       if (!user) {
@@ -252,7 +264,7 @@ export class AuthService {
       const refreshToken = crypto.randomBytes(40).toString("hex");
       const refreshTokenExpiry = new Date();
       refreshTokenExpiry.setDate(
-        refreshTokenExpiry.getDate() + AuthService.REFRESH_TOKEN_EXPIRY_DAYS
+        refreshTokenExpiry.getDate() + AuthService.REFRESH_TOKEN_EXPIRY_DAYS,
       );
 
       // store session (Redis + Sharded DB)
@@ -268,7 +280,7 @@ export class AuthService {
             ipAddress,
             userAgent,
           },
-          AuthService.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60
+          AuthService.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60,
         ),
         this.shardRouter.executeScoped(user.id, async (db) => {
           return db.session.create({
@@ -303,6 +315,21 @@ export class AuthService {
         correlationId,
       });
 
+      this.kafka
+        .publishUserLogin({
+          userId: user.id,
+          email: globalUser.email,
+          timestamp: new Date().toISOString(),
+          ipAddress,
+          device: deviceName || "Unknown device",
+        })
+        .catch((err) =>
+          Logger.warn("Failed to publish user.login event", {
+            userId: user.id,
+            error: err.message,
+          }),
+        );
+
       return {
         accessToken,
         refreshToken,
@@ -331,7 +358,7 @@ export class AuthService {
       // trying Redis first
       const cachedSession = await this.redisClient.getSession(
         "*",
-        refreshToken
+        refreshToken,
       );
 
       if (cachedSession) {
@@ -383,7 +410,7 @@ export class AuthService {
       const newRefreshToken = crypto.randomBytes(40).toString("hex");
       const newExpiry = new Date();
       newExpiry.setDate(
-        newExpiry.getDate() + AuthService.REFRESH_TOKEN_EXPIRY_DAYS
+        newExpiry.getDate() + AuthService.REFRESH_TOKEN_EXPIRY_DAYS,
       );
 
       await Promise.all([
@@ -395,7 +422,7 @@ export class AuthService {
             email: globalUser.email,
             role: globalUser.role,
           },
-          AuthService.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60
+          AuthService.REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60,
         ),
         db.session.update({
           where: { id: session.id },
@@ -441,7 +468,7 @@ export class AuthService {
         .update(token)
         .digest("hex");
       const expiresAt = new Date(
-        Date.now() + AuthService.RESET_TOKEN_EXPIRY * 1000
+        Date.now() + AuthService.RESET_TOKEN_EXPIRY * 1000,
       );
 
       // store reset token in sharded DB
@@ -463,6 +490,20 @@ export class AuthService {
         correlationId,
       });
 
+      this.kafka
+        .publishPasswordResetRequested({
+          userId: globalUser.id,
+          email,
+          resetToken: token,
+          expiresInMinutes: 60,
+        })
+        .catch((err) =>
+          Logger.warn("Failed to publish password.reset.requested event", {
+            userId: globalUser.id,
+            error: err.message,
+          }),
+        );
+
       return { success: true, token };
     } catch (error: any) {
       Logger.error("Password reset request failed", {
@@ -477,7 +518,7 @@ export class AuthService {
   async resetPassword(
     token: string,
     newPassword: string,
-    correlationId: string
+    correlationId: string,
   ) {
     try {
       const hashedToken = crypto
@@ -502,6 +543,14 @@ export class AuthService {
       if (!result) throw new Error("Invalid or expired reset token");
 
       const { resetRecord, db } = result;
+      const globalUser = await GlobalPrisma.globalUser.findUnique({
+        where: {
+          id: resetRecord.userId,
+        },
+      });
+
+      if (!globalUser) throw new Error("User not found");
+
       const passwordHash = await bcrypt.hash(newPassword, 12);
 
       // update password in GlobalUser
@@ -531,6 +580,19 @@ export class AuthService {
         userId: resetRecord.userId,
         correlationId,
       });
+
+      this.kafka
+        .publishPasswordChanged({
+          userId: resetRecord.userId,
+          email: globalUser.email,
+          timestamp: new Date().toISOString(),
+        })
+        .catch((err) =>
+          Logger.warn("Failed to publish password.changed event", {
+            userId: resetRecord.userId,
+            error: err.message,
+          }),
+        );
 
       return { success: true };
     } catch (error: any) {
@@ -604,6 +666,20 @@ export class AuthService {
         correlationId,
       });
 
+      this.kafka
+        .publishTwoFactorToggled({
+          userId,
+          email: globalUser.email,
+          enabled: true,
+          timestamp: new Date().toISOString(),
+        })
+        .catch((err) =>
+          Logger.warn("Failed to publish 2fa.toggled event", {
+            userId,
+            error: err.message,
+          }),
+        );
+
       return { success: true };
     } catch (error: any) {
       Logger.error("2FA enable failed", {
@@ -649,6 +725,20 @@ export class AuthService {
         userId,
         correlationId,
       });
+
+      this.kafka
+        .publishTwoFactorToggled({
+          userId,
+          email: globalUser.email,
+          enabled: false,
+          timestamp: new Date().toISOString(),
+        })
+        .catch((err) =>
+          Logger.warn("Failed to publish 2fa.toggled event", {
+            userId,
+            error: err.message,
+          }),
+        );
 
       return { success: true };
     } catch (error: any) {

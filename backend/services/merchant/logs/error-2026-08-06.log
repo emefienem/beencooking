@@ -1,0 +1,66 @@
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-08-06T08:15:04.830Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-08-06T08:15:11.485Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:00.712Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:00.714Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:00.725Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-08-06T08:56:00.726Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:00.731Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:00.825Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:00.884Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:00.947Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:01.065Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:01.242Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:01.505Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:01.807Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:02.013Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:02.688Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:02.933Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:04.373Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:04.551Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:06.441Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:06.565Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:56:08.458Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:56:08.623Z"}
+{"error":{"entityId":"04947c98-e2dd-441e-85a3-04c397a8157a","error":{"clientVersion":"6.19.1","code":"P2024","meta":{"connection_limit":5,"modelName":"Merchant","timeout":10},"name":"PrismaClientKnownRequestError"},"shardingEnabled":false},"level":"error","message":"Database operation failed","timestamp":"2026-08-06T08:57:41.876Z"}
+{"error":{"error":"\nInvalid `db.merchant.findUnique()` invocation in\n/Users/mac/intelligent-payment/backend/shared/src/middleware/auth.middleware.ts:89:17\n\n  86 // helpers\n  87 async function getMerchant(userId: string) {\n  88   return shardRouter.executeScoped(userId, (db) =>\n→ 89     db.merchant.findUnique(\nTimed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)"},"level":"error","message":"Authentication failed","timestamp":"2026-08-06T08:57:41.877Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T08:59:49.000Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T08:59:49.001Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T09:19:41.178Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T09:19:41.179Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T09:19:46.185Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T09:19:46.186Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T09:19:51.342Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T09:19:51.418Z"}
+{"error":{"entityId":"ad5101ad-47c7-4422-bcdf-0eb13be42a7a","error":{"clientVersion":"6.19.1","code":"P1001","meta":{"database_location":"ep-twilight-bread-adno2cyi-pooler.c-2.us-east-1.aws.neon.tech:5432","modelName":"Merchant"},"name":"PrismaClientKnownRequestError"},"shardingEnabled":false},"level":"error","message":"Database operation failed","timestamp":"2026-08-06T09:19:56.375Z"}
+{"error":{"error":"\nInvalid `db.merchant.findUnique()` invocation in\n/Users/mac/intelligent-payment/backend/shared/src/middleware/auth.middleware.ts:89:17\n\n  86 // helpers\n  87 async function getMerchant(userId: string) {\n  88   return shardRouter.executeScoped(userId, (db) =>\n→ 89     db.merchant.findUnique(\nCan't reach database server at `ep-twilight-bread-adno2cyi-pooler.c-2.us-east-1.aws.neon.tech:5432`\n\nPlease make sure your database server is running at `ep-twilight-bread-adno2cyi-pooler.c-2.us-east-1.aws.neon.tech:5432`."},"level":"error","message":"Authentication failed","timestamp":"2026-08-06T09:19:56.391Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T09:19:56.640Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T09:19:56.662Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T10:15:02.070Z"}
+{"error":{"error":"Connection timeout"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T10:15:02.702Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T10:15:03.060Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T10:15:03.248Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T10:15:04.049Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T10:15:04.148Z"}
+{"error":{"entityId":"ad5101ad-47c7-4422-bcdf-0eb13be42a7a","error":{"clientVersion":"6.19.1","code":"P1017","meta":{"modelName":"Merchant"},"name":"PrismaClientKnownRequestError"},"shardingEnabled":false},"level":"error","message":"Database operation failed","timestamp":"2026-08-06T10:15:05.483Z"}
+{"error":{"error":"\nInvalid `db.merchant.findUnique()` invocation in\n/Users/mac/intelligent-payment/backend/shared/src/middleware/auth.middleware.ts:89:17\n\n  86 // helpers\n  87 async function getMerchant(userId: string) {\n  88   return shardRouter.executeScoped(userId, (db) =>\n→ 89     db.merchant.findUnique(\nServer has closed the connection."},"level":"error","message":"Authentication failed","timestamp":"2026-08-06T10:15:05.484Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T10:15:05.719Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T10:15:05.868Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T10:15:07.850Z"}
+{"error":{"error":"getaddrinfo ENOTFOUND design-microsafe-uncomplicated-43664.db.redis.io"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T10:15:08.052Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T10:18:30.220Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T10:18:30.221Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-08-06T10:55:41.510Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-08-06T11:05:01.310Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T11:05:48.654Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-08-06T11:06:11.751Z"}
+{"level":"error","message":"ka is not defined","stack":"ReferenceError: ka is not defined\n    at initializeService (/Users/mac/intelligent-payment/backend/services/merchant/src/server.ts:117:60)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)","timestamp":"2026-08-06T11:09:42.002Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T11:23:33.982Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T11:23:33.984Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-08-06T11:23:33.985Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T11:23:51.640Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T11:23:51.641Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-06T11:24:07.186Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T11:24:07.187Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T11:31:29.258Z"}
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-08-06T11:32:26.509Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-06T11:32:30.675Z"}

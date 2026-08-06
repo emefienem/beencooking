@@ -50,11 +50,10 @@ let shardRouter: ShardRouter;
 
 async function initializeService() {
   try {
-    // initialize database shards
     shardRouter = new ShardRouter();
     Logger.info("Database shards initialized");
 
-    // initialize Redis
+    // ==================== REDIS ====================
     redisClient = new RedisClient();
 
     const redisAvailable = await redisClient.connect();
@@ -64,8 +63,31 @@ async function initializeService() {
     } else {
       Logger.warn("Redis unavailable — service starting without Redis");
     }
+
+    // ==================== KAFKA ====================
+    const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
+
+    if (ENABLE_KAFKA) {
+      kafkaProducer = new KafkaProducer();
+
+      try {
+        await kafkaProducer.connect();
+        Logger.info("Kafka producer connected");
+      } catch (err) {
+        Logger.warn("Kafka producer unavailable — running in degraded mode", {
+          error: err,
+        });
+      }
+    } else {
+      Logger.warn("Kafka disabled — running in degraded mode");
+    }
+
+    // ==================== STRIPE ====================
     const stripeService = new StripeService(process.env.STRIPE_SECRET_KEY!);
+
+    // ==================== DOMAIN SERVICES ====================
     const eventService = new PaymentEventService(shardRouter);
+
     const paymentService = new PaymentService(
       shardRouter,
       redisClient,
@@ -73,6 +95,7 @@ async function initializeService() {
       stripeService,
       eventService,
     );
+
     const refundService = new RefundService(
       shardRouter,
       redisClient,
@@ -80,6 +103,7 @@ async function initializeService() {
       stripeService,
       eventService,
     );
+
     const disputeService = new DisputeService(
       shardRouter,
       redisClient,
@@ -92,11 +116,30 @@ async function initializeService() {
       redisClient,
       paymentService,
     );
+
     const subscriptionPlanService = new SubscriptionPlanService(
       shardRouter,
       redisClient,
     );
 
+    // ==================== KAFKA CONSUMERS ====================
+    if (ENABLE_KAFKA) {
+      kafkaConsumer = new KafkaConsumer(shardRouter, redisClient);
+
+      subscriptionConsumer = new SubscriptionEventConsumer(
+        customerSubscriptionService,
+      );
+
+      const kafkaConnected = await kafkaConsumer.connect();
+
+      if (kafkaConnected) {
+        Logger.info("Kafka consumer connected");
+      } else {
+        Logger.warn("Kafka consumer unavailable — running in degraded mode");
+      }
+    }
+
+    // ==================== CONTROLLERS ====================
     const paymentController = new PaymentController(
       paymentService,
       refundService,
@@ -108,35 +151,6 @@ async function initializeService() {
       redisClient,
       shardRouter,
     );
-
-    // initialize Kafka
-    const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
-    if (ENABLE_KAFKA) {
-      kafkaProducer = new KafkaProducer();
-      try {
-        await kafkaProducer.connect();
-        Logger.info("Kafka producer connected");
-      } catch (err) {
-        console.warn("Kafka not available — running in degraded mode");
-      }
-    } else {
-      console.warn("Kafka disabled — running in degraded mode");
-    }
-
-    if (ENABLE_KAFKA) {
-      kafkaConsumer = new KafkaConsumer(shardRouter, redisClient);
-      subscriptionConsumer = new SubscriptionEventConsumer(
-        customerSubscriptionService,
-      );
-
-      const kafkaConnected = await kafkaConsumer.connect();
-
-      if (kafkaConnected) {
-        Logger.info("Kafka consumer connected");
-      } else {
-        Logger.warn("Kafka unavailable — running in degraded mode");
-      }
-    }
     const stripeWebhookController = new StripeWebhookController(
       stripeService,
       paymentService,

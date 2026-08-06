@@ -1,50 +1,72 @@
 import {
+  Loader2,
   CreditCard,
   Building2,
   Smartphone,
-  Loader2,
-  TestTube,
-  AlertCircle,
   ShieldCheck,
 } from "lucide-react";
-import type { PaymentFailureCode } from "@/types/index.types";
-import { formatCardNumber, formatExpiryDate } from "@/utils/helper";
+import type { Dispatch, SetStateAction } from "react";
 import type { PaymentMethodType } from "@/hooks/use-payment-checkout";
+import type { PaymentFailureCode } from "@/types/index.types";
+import { LiveCardField } from "./LiveCardField";
 
 interface CheckoutFormProps {
   env: string | undefined;
+  isLive: boolean;
+  availablePaymentMethods: PaymentMethodType[];
   showSimulation: boolean;
+
   paymentMethod: PaymentMethodType;
-  setPaymentMethod: (m: PaymentMethodType) => void;
+  setPaymentMethod: Dispatch<SetStateAction<PaymentMethodType>>;
+
   cardNumber: string;
-  setCardNumber: (v: string) => void;
+  setCardNumber: Dispatch<SetStateAction<string>>;
   expiryDate: string;
-  setExpiryDate: (v: string) => void;
+  setExpiryDate: Dispatch<SetStateAction<string>>;
   cvv: string;
-  setCvv: (v: string) => void;
+  setCvv: Dispatch<SetStateAction<string>>;
   cardholderName: string;
-  setCardholderName: (v: string) => void;
+  setCardholderName: Dispatch<SetStateAction<string>>;
+
   bankAccount: string;
-  setBankAccount: (v: string) => void;
+  setBankAccount: Dispatch<SetStateAction<string>>;
   accountName: string;
-  setAccountName: (v: string) => void;
+  setAccountName: Dispatch<SetStateAction<string>>;
+
   phoneNumber: string;
-  setPhoneNumber: (v: string) => void;
+  setPhoneNumber: Dispatch<SetStateAction<string>>;
   provider: string;
-  setProvider: (v: string) => void;
+  setProvider: Dispatch<SetStateAction<string>>;
+
   simulationOutcome: "success" | "fail" | undefined;
-  setSimulationOutcome: (v: "success" | "fail" | undefined) => void;
+  setSimulationOutcome: Dispatch<
+    SetStateAction<"success" | "fail" | undefined>
+  >;
   simulationFailureCode: PaymentFailureCode | undefined;
-  setSimulationFailureCode: (v: PaymentFailureCode | undefined) => void;
+  setSimulationFailureCode: Dispatch<
+    SetStateAction<PaymentFailureCode | undefined>
+  >;
+
   isProcessing: boolean;
   isIntentProcessing: boolean;
   payLabel: string;
   onPay: () => void;
   onCancel: () => void;
-  termsLabel?: string;
 }
 
+const METHOD_META: Record<
+  PaymentMethodType,
+  { label: string; icon: typeof CreditCard }
+> = {
+  CARD: { label: "Card", icon: CreditCard },
+  BANK_TRANSFER: { label: "Bank transfer", icon: Building2 },
+  WALLET: { label: "Mobile wallet", icon: Smartphone },
+};
+
 export function CheckoutForm({
+  // env,
+  isLive,
+  availablePaymentMethods,
   showSimulation,
   paymentMethod,
   setPaymentMethod,
@@ -73,298 +95,297 @@ export function CheckoutForm({
   payLabel,
   onPay,
   onCancel,
-  termsLabel = "By completing this payment, you agree to our Terms of Service",
 }: CheckoutFormProps) {
   return (
-    <div className="bg-card border border-border rounded-2xl shadow-sm p-6 sm:p-8">
-      {showSimulation && (
-        <div className="mb-6 bg-gold/10 border border-gold/30 rounded-xl p-4">
-          <div className="flex items-center mb-3">
-            <TestTube className="w-4.5 h-4.5 text-gold-foreground mr-2" />
-            <span className="font-semibold text-sm text-gold-foreground">
-              Test mode simulation
-            </span>
-          </div>
+    <div className="rounded-2xl border border-border bg-card p-6">
+      {/* Method tabs */}
+      <div className="flex gap-2">
+        {availablePaymentMethods.map((method) => {
+          const meta = METHOD_META[method];
+          const Icon = meta.icon;
+          const active = paymentMethod === method;
+          return (
+            <button
+              key={method}
+              type="button"
+              onClick={() => setPaymentMethod(method)}
+              disabled={isProcessing}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {meta.label}
+            </button>
+          );
+        })}
+      </div>
 
-          <div className="space-y-3">
+      {isLive && (
+        <div className="mt-4 flex items-center gap-1.5 text-[12px] text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-secondary" />
+          Only card payments are available for live transactions right now.
+        </div>
+      )}
+
+      <div className="mt-6 space-y-4">
+        {paymentMethod === "CARD" && isLive && (
+          <>
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">
-                Simulate outcome
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Name on card
+              </label>
+              <input
+                type="text"
+                value={cardholderName}
+                onChange={(e) => setCardholderName(e.target.value)}
+                placeholder="Jane Doe"
+                disabled={isProcessing}
+                className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              />
+            </div>
+
+            {/* Stripe's hosted iframe — card number/expiry/CVV never touch
+                our state or backend directly. */}
+            <LiveCardField disabled={isProcessing} />
+          </>
+        )}
+
+        {paymentMethod === "CARD" && !isLive && (
+          <>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Card number
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={cardNumber}
+                onChange={(e) =>
+                  setCardNumber(e.target.value.replace(/\D/g, ""))
+                }
+                placeholder="4242 4242 4242 4242"
+                disabled={isProcessing}
+                maxLength={19}
+                className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
+                  Expiry
+                </label>
+                <input
+                  type="text"
+                  value={expiryDate}
+                  onChange={(e) => setExpiryDate(e.target.value)}
+                  placeholder="MM/YY"
+                  disabled={isProcessing}
+                  maxLength={5}
+                  className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
+                  CVV
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={cvv}
+                  onChange={(e) => setCvv(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123"
+                  disabled={isProcessing}
+                  maxLength={4}
+                  className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Cardholder name
+              </label>
+              <input
+                type="text"
+                value={cardholderName}
+                onChange={(e) => setCardholderName(e.target.value)}
+                placeholder="Jane Doe"
+                disabled={isProcessing}
+                className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              />
+            </div>
+          </>
+        )}
+
+        {paymentMethod === "BANK_TRANSFER" && !isLive && (
+          <>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Account number
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={bankAccount}
+                onChange={(e) =>
+                  setBankAccount(e.target.value.replace(/\D/g, ""))
+                }
+                placeholder="0123456789"
+                disabled={isProcessing}
+                className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Account name
+              </label>
+              <input
+                type="text"
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+                placeholder="Jane Doe"
+                disabled={isProcessing}
+                className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              />
+            </div>
+          </>
+        )}
+
+        {paymentMethod === "WALLET" && !isLive && (
+          <>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Provider
               </label>
               <select
-                value={simulationOutcome || ""}
-                onChange={(e) =>
+                value={provider}
+                onChange={(e) => setProvider(e.target.value)}
+                disabled={isProcessing}
+                className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 text-sm text-foreground transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              >
+                <option value="M-PESA">M-Pesa</option>
+                <option value="MTN_MOMO">MTN MoMo</option>
+                <option value="AIRTEL_MONEY">Airtel Money</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Phone number
+              </label>
+              <input
+                type="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="+254 700 000000"
+                disabled={isProcessing}
+                className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+              />
+            </div>
+          </>
+        )}
+
+        {/* Test-mode simulation controls — never rendered when isLive */}
+        {showSimulation && !isLive && (
+          <div className="rounded-xl border border-dashed border-border bg-muted/50 p-4">
+            <p className="text-[12.5px] font-medium text-foreground">
+              Simulate outcome (test mode)
+            </p>
+            <div className="mt-2.5 flex gap-2">
+              <button
+                type="button"
+                onClick={() =>
                   setSimulationOutcome(
-                    e.target.value as "success" | "fail" | undefined,
+                    simulationOutcome === "success" ? undefined : "success",
                   )
                 }
                 disabled={isProcessing}
-                className="w-full px-3.5 py-2.5 border border-input rounded-lg bg-surface-elevated text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                className={`rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                  simulationOutcome === "success"
+                    ? "bg-success/15 text-success"
+                    : "bg-card text-muted-foreground hover:text-foreground"
+                }`}
               >
-                <option value="">Random (default)</option>
-                <option value="success">Force success</option>
-                <option value="fail">Force failure</option>
-              </select>
+                Force success
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSimulationOutcome(
+                    simulationOutcome === "fail" ? undefined : "fail",
+                  )
+                }
+                disabled={isProcessing}
+                className={`rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                  simulationOutcome === "fail"
+                    ? "bg-destructive/15 text-destructive"
+                    : "bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Force failure
+              </button>
             </div>
-
             {simulationOutcome === "fail" && (
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">
-                  Failure type
-                </label>
-                <select
-                  value={simulationFailureCode || ""}
-                  onChange={(e) =>
-                    setSimulationFailureCode(
-                      e.target.value as PaymentFailureCode,
-                    )
-                  }
-                  className="w-full px-3.5 py-2.5 border border-input rounded-lg bg-surface-elevated text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
-                >
-                  <option value="">Random failure</option>
-                  <option value="insufficient_funds">Insufficient funds</option>
-                  <option value="card_declined">Card declined</option>
-                  <option value="invalid_card">Invalid card</option>
-                  <option value="expired_card">Expired card</option>
-                  <option value="fraud_suspected">Fraud suspected</option>
-                  <option value="risk_blocked">Risk blocked</option>
-                  <option value="gateway_error">Gateway error</option>
-                  <option value="network_error">Network error</option>
-                </select>
-              </div>
+              <select
+                value={simulationFailureCode ?? ""}
+                onChange={(e) =>
+                  setSimulationFailureCode(
+                    (e.target.value || undefined) as
+                      | PaymentFailureCode
+                      | undefined,
+                  )
+                }
+                disabled={isProcessing}
+                className="mt-2.5 w-full rounded-lg border border-input bg-surface px-3 py-2 text-[12.5px] text-foreground"
+              >
+                <option value="">Random failure reason</option>
+                <option value="INSUFFICIENT_FUNDS">Insufficient funds</option>
+                <option value="CARD_DECLINED">Card declined</option>
+                <option value="INVALID_CARD">Invalid card</option>
+                <option value="EXPIRED_CARD">Expired card</option>
+                <option value="NETWORK_ERROR">Network error</option>
+                <option value="FRAUD_SUSPECTED">Fraud suspected</option>
+                <option value="RISK_BLOCKED">Risk blocked</option>
+                <option value="GATEWAY_ERROR">Gateway error</option>
+              </select>
             )}
-
-            <div className="flex items-start text-xs text-gold-foreground/80 mt-2">
-              <AlertCircle className="w-3.5 h-3.5 mr-1.5 shrink-0 mt-0.5" />
-              <span>
-                This is a test payment. No real money will be charged — use
-                these controls to try success and failure scenarios.
-              </span>
-            </div>
           </div>
-        </div>
-      )}
-
-      {isIntentProcessing && (
-        <div className="mb-6 bg-secondary/8 border border-secondary/25 rounded-xl p-4">
-          <div className="flex items-center">
-            <Loader2 className="w-4.5 h-4.5 text-secondary mr-2 animate-spin" />
-            <span className="font-medium text-sm text-foreground">
-              Payment processing
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mt-1.5">
-            Your payment is being processed. This may take a moment…
-          </p>
-        </div>
-      )}
-
-      <h2 className="font-display text-xl font-bold text-foreground mb-6">
-        Payment method
-      </h2>
-
-      <div className="flex gap-1 mb-8 border-b border-border">
-        <button
-          onClick={() => setPaymentMethod("CARD")}
-          className={`flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-medium transition ${
-            paymentMethod === "CARD"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>Card</span>
-        </button>
-
-        <button
-          onClick={() => setPaymentMethod("BANK_TRANSFER")}
-          className={`flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-medium transition ${
-            paymentMethod === "BANK_TRANSFER"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          <span>Bank</span>
-        </button>
-
-        <button
-          onClick={() => setPaymentMethod("WALLET")}
-          className={`flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-medium transition ${
-            paymentMethod === "WALLET"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Smartphone className="w-4 h-4" />
-          <span>Mobile money</span>
-        </button>
-      </div>
-
-      {paymentMethod === "CARD" && (
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Cardholder name
-            </label>
-            <input
-              type="text"
-              value={cardholderName}
-              onChange={(e) => setCardholderName(e.target.value)}
-              placeholder="John Doe"
-              className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Card number
-            </label>
-            <input
-              type="text"
-              value={cardNumber}
-              onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-              placeholder="1234 5678 9012 3456"
-              maxLength={19}
-              className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">
-                Expiry date
-              </label>
-              <input
-                type="text"
-                value={expiryDate}
-                onChange={(e) =>
-                  setExpiryDate(formatExpiryDate(e.target.value))
-                }
-                placeholder="MM/YY"
-                maxLength={5}
-                className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">
-                CVV
-              </label>
-              <input
-                type="text"
-                value={cvv}
-                onChange={(e) =>
-                  setCvv(e.target.value.replace(/\D/g, "").slice(0, 3))
-                }
-                placeholder="123"
-                maxLength={3}
-                className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {paymentMethod === "BANK_TRANSFER" && (
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Account holder name
-            </label>
-            <input
-              type="text"
-              value={accountName}
-              onChange={(e) => setAccountName(e.target.value)}
-              placeholder="John Doe"
-              className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Bank account number
-            </label>
-            <input
-              type="text"
-              value={bankAccount}
-              onChange={(e) => setBankAccount(e.target.value)}
-              placeholder="1234567890"
-              className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-            />
-          </div>
-
-          <div className="bg-secondary/8 border border-secondary/20 rounded-lg p-4 text-sm text-foreground/80">
-            Bank transfers may take 1–2 business days to process.
-          </div>
-        </div>
-      )}
-
-      {paymentMethod === "WALLET" && (
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Provider
-            </label>
-            <select
-              value={provider}
-              onChange={(e) => setProvider(e.target.value)}
-              className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-            >
-              <option value="M-PESA">M-Pesa (Kenya)</option>
-              <option value="MTN">MTN Mobile Money</option>
-              <option value="AIRTEL">Airtel Money</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Phone number
-            </label>
-            <input
-              type="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="+254712345678"
-              className="w-full px-4 py-3 border border-input rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-ring focus:border-transparent focus:outline-none transition-all"
-            />
-          </div>
-
-          <div className="bg-secondary/8 border border-secondary/20 rounded-lg p-4 text-sm text-foreground/80">
-            You'll receive a prompt on your phone to authorize the payment.
-          </div>
-        </div>
-      )}
-
-      <button
-        onClick={onPay}
-        disabled={isProcessing || isIntentProcessing}
-        className="w-full mt-8 bg-primary text-primary-foreground py-4 rounded-xl font-semibold text-[15px] hover:bg-primary/92 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-      >
-        {isProcessing ? (
-          <>
-            <Loader2 className="w-4.5 h-4.5 mr-2 animate-spin" />
-            Processing…
-          </>
-        ) : isIntentProcessing ? (
-          "Payment in progress…"
-        ) : (
-          payLabel
         )}
-      </button>
 
-      <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground mt-4">
-        <ShieldCheck className="w-3.5 h-3.5" />
-        <span>{termsLabel}</span>
+        <div className="flex gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isProcessing}
+            className="flex-1 cursor-pointer rounded-xl border border-border py-3 text-[15px] font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onPay}
+            disabled={isProcessing || isIntentProcessing}
+            className="flex flex-2 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary py-3 text-[15px] font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/92 active:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isProcessing || isIntentProcessing ? (
+              <>
+                <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                Processing…
+              </>
+            ) : (
+              payLabel
+            )}
+          </button>
+        </div>
+
+        {isLive && (
+          <p className="flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Payments are processed securely by Stripe.
+          </p>
+        )}
       </div>
-
-      <button
-        onClick={onCancel}
-        disabled={isProcessing}
-        className="w-full text-center text-muted-foreground text-sm underline mt-3 disabled:opacity-50 hover:text-foreground transition-colors"
-      >
-        Cancel payment
-      </button>
     </div>
   );
 }

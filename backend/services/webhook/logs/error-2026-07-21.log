@@ -1,2 +1,0 @@
-{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-07-21T08:58:27.259Z"}
-{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-07-21T09:15:39.606Z"}

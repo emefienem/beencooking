@@ -29,20 +29,20 @@ const EVENT_LABELS: Record<string, string> = Object.fromEntries(
   AVAILABLE_EVENTS.map((e) => [e.value, e.label]),
 );
 
-const WEBHOOK_SUFFIX = "/ebinum";
+// const WEBHOOK_SUFFIX = "/ebinum";
 
 /** Strips a trailing /ebinum so an already-configured URL can be re-edited
  *  as its base without double-appending the suffix on re-submit. */
-function stripSuffix(url: string): string {
-  return url.endsWith(WEBHOOK_SUFFIX)
-    ? url.slice(0, -WEBHOOK_SUFFIX.length)
-    : url;
-}
+// function stripSuffix(url: string): string {
+//   return url.endsWith(WEBHOOK_SUFFIX)
+//     ? url.slice(0, -WEBHOOK_SUFFIX.length)
+//     : url;
+// }
 
-function buildFinalUrl(base: string): string {
-  const trimmed = base.trim().replace(/\/+$/, "");
-  return `${trimmed}${WEBHOOK_SUFFIX}`;
-}
+// function buildFinalUrl(base: string): string {
+//   const trimmed = base.trim().replace(/\/+$/, "");
+//   return `${trimmed}${WEBHOOK_SUFFIX}`;
+// }
 
 const statusBadgeClasses: Record<string, string> = {
   SUCCEEDED: "bg-success/12 text-success",
@@ -84,7 +84,7 @@ const WebhookManagement = () => {
       setConfigUrl(cfg.url);
       setConfigVerified(cfg.verified);
       setConfigEvents(cfg.events ?? []);
-      if (cfg.url) setWebhookUrlBase(stripSuffix(cfg.url));
+      if (cfg.url) setWebhookUrlBase(cfg.url);
       if (cfg.events) setSelectedEvents(cfg.events);
     } catch {
       // no existing config yet — not an error state, just nothing configured
@@ -122,7 +122,7 @@ const WebhookManagement = () => {
     }
   };
 
-  const finalUrl = webhookUrlBase.trim() ? buildFinalUrl(webhookUrlBase) : "";
+  const finalUrl = webhookUrlBase;
 
   const handleConfigure = async (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -384,7 +384,7 @@ const WebhookManagement = () => {
                     <p className="text-xs text-muted-foreground mt-1.5 font-mono">
                       EBINUM will POST events to:{" "}
                       <span className="text-foreground">
-                        {finalUrl || `${WEBHOOK_SUFFIX} appended automatically`}
+                        {`${finalUrl} appended automatically`}
                       </span>
                     </p>
                   </div>

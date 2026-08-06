@@ -112,10 +112,7 @@ async function initializeService() {
     configureAuditLogger(auditService);
     app.use("/api/webhook", merchantWebhookController.router);
 
-    const webhookIngressController = new WebhookIngressController(
-      shardRouter,
-      webhookService,
-    );
+    const webhookIngressController = new WebhookIngressController();
     app.use("/webhooks", webhookIngressController.router);
 
     // ==================== ERROR HANDLER ====================

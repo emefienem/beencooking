@@ -1,0 +1,15 @@
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T18:33:12.613Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-05T18:33:13.721Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T18:45:02.150Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-05T18:45:03.450Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-05T18:50:48.350Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T18:50:48.358Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T18:51:03.818Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-05T18:51:03.819Z"}
+{"error":{"error":"read ECONNRESET"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T18:53:12.834Z"}
+{"error":{"error":"read ECONNRESET"},"level":"error","message":"DomainEvents subscriber connection error","timestamp":"2026-08-05T18:53:12.837Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T19:01:12.159Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T19:01:27.596Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T19:23:51.084Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T19:24:06.650Z"}
+{"error":{"error":"read ETIMEDOUT"},"level":"error","message":"DomainEvents publisher connection error","timestamp":"2026-08-05T19:24:22.071Z"}

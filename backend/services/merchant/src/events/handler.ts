@@ -1,4 +1,4 @@
-// backend/services/merchant/src/events/handlers.ts
+// backend/services/merchant/src/events/handler.ts
 import { DomainEvents } from "@shared/domain/events/domain.events";
 import { ApiKeyService } from "@shared/domain/api-keys/apikey.service";
 import { Logger } from "@shared/logger/logger";

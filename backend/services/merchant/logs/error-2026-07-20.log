@@ -1,4 +1,0 @@
-{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-07-20T12:47:53.172Z"}
-{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-20T13:08:54.639Z"}
-{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-07-20T13:26:02.463Z"}
-{"error":{"environment":"test","error":{"clientVersion":"6.19.1","name":"PrismaClientInitializationError"}},"level":"error","message":"Failed to fetch merchant","timestamp":"2026-07-20T18:36:13.237Z"}

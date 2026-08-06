@@ -1,0 +1,1422 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_SHARD_0_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum UserRole {
+  ADMIN
+  MERCHANT
+  CUSTOMER
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  RISK_OPS
+  SUPPORT
+}
+
+enum SupportedCountry {
+  // europe (MVP - Active)
+  DE // Germany
+  FR // France
+  IT // Italy
+  ES // Spain
+  NL // Netherlands
+  BE // Belgium
+  AT // Austria
+  IE // Ireland
+  PT // Portugal
+
+  // africa (Future)
+  NG // Nigeria
+  KE // Kenya
+  GH // Ghana
+  ZA // South Africa
+  EG // Egypt
+}
+
+enum Currency {
+  // Europe (MVP)
+  EUR // Euro
+
+  // africa (Future)
+  NGN // Nigerian Naira
+  KES // Kenyan Shilling
+  GHS // Ghanaian Cedi
+  ZAR // South African Rand
+  EGP // Egyptian Pound
+}
+
+enum PaymentIntentStatus {
+  REQUIRES_CONFIRMATION
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum TransactionStatus {
+  SUCCEEDED
+  FAILED
+
+  REFUNDED
+  PARTIALLY_REFUNDED
+
+  DISPUTE_OPEN
+  CHARGEBACK
+}
+
+enum PaymentMethod {
+  CARD
+  BANK_TRANSFER
+  WALLET
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum DisputeStatus {
+  OPEN
+
+  MERCHANT_WON
+  CUSTOMER_WON
+}
+
+enum WebhookStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  RETRYING
+  CANCELLED
+}
+
+enum ApiKeyEnvironment {
+  TEST
+  LIVE
+}
+
+enum Environment {
+  TEST
+  LIVE
+}
+
+enum KYCStatus {
+  NOT_STARTED
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+enum KYCSubmissionStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  MORE_INFO_NEEDED
+}
+
+enum MerchantTier {
+  NEW
+  VERIFIED
+  ENTERPRISE
+  RESTRICTED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  BLOCKED
+}
+
+enum RiskPhase {
+  INTENT
+  TRANSACTION
+  REFUND // later. stuffs
+}
+
+enum PaymentType {
+  ONE_TIME
+  RECURRING
+}
+
+enum BillingInterval {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAUSED
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+  INCOMPLETE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PENDING
+  PAID
+  FAILED
+  VOID
+  REFUNDED
+}
+
+enum SubscriptionPlanStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum PaymentEventType {
+  INTENT_CREATED
+  INTENT_CONFIRMED
+  RISK_STARTED
+  RISK_COMPLETED
+  PROVIDER_REQUEST
+  PROVIDER_RESPONSE
+  PAYMENT_SUCCEEDED
+  PAYMENT_FAILED
+  WEBHOOK_RECEIVED // inbound: Stripe -> EBINUM
+  WEBHOOK_PROCESSED // inbound: Stripe -> EBINUM
+  REFUND_CREATED
+  REFUND_SUCCEEDED
+  REFUND_FAILED
+  DISPUTE_OPENED
+  DISPUTE_RESOLVED
+  // (distinct from WEBHOOK_RECEIVED/PROCESSED, which are inbound from Stripe)
+  MERCHANT_WEBHOOK_QUEUED
+  MERCHANT_WEBHOOK_DELIVERED
+  MERCHANT_WEBHOOK_FAILED
+  BALANCE_UPDATED
+}
+
+enum PaymentEventSource {
+  API
+  RISK_ENGINE
+  GATEWAY
+  WEBHOOK
+  SYSTEM
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+  RETRYING
+}
+
+enum EmailCategory {
+  TRANSACTIONAL
+  SECURITY
+  ACCOUNT
+}
+
+enum EmailRecipientType {
+  MERCHANT
+  CUSTOMER
+  ADMIN
+}
+
+enum RevenueLedgerEntryType {
+  PAYMENT_FEE
+  ADJUSTMENT
+}
+
+enum RevenueLedgerStatus {
+  PENDING
+  POSTED
+  REVERSED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model EarlyAccessRequest {
+  id String @id @default(uuid())
+
+  email       String
+  companyName String?
+  role        String
+  industry    String?
+  country     String
+
+  currentPaymentProvider  String?
+  biggestPaymentChallenge String?
+
+  monthlyPaymentVolume String?
+  message              String?
+
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([country])
+  @@index([industry])
+}
+
+// ==================== USER & AUTH ====================
+model GlobalUser {
+  id           String   @id
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+
+  country         SupportedCountry
+  defaultCurrency Currency         @map("default_currency")
+
+  isActive      Boolean @default(true) @map("is_active")
+  emailVerified Boolean @default(false) @map("email_verified")
+
+  twoFactorSecret  String? @map("two_factor_secret")
+  twoFactorEnabled Boolean @default(false) @map("two_factor_enabled")
+
+  resetToken       String?   @map("reset_token")
+  resetTokenExpiry DateTime? @map("reset_token_expiry")
+
+  shardKey String
+
+  adminProfile  AdminProfile?
+  adminSessions AdminSession[]
+  admin2FATemp  AdminTwoFactorTemp[]
+  admin2FASetup AdminTwoFactorSetup?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id          String    @id
+  role        UserRole
+  lastLoginAt DateTime?
+
+  merchant       Merchant?
+  customer       Customer?
+  sessions       Session[]
+  devices        Device[]
+  passwordResets PasswordReset[]
+  auditLogs      AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model AdminProfile {
+  id       String    @id @default(uuid())
+  userId   String    @unique
+  role     AdminRole
+  isActive Boolean   @default(true)
+
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user GlobalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admin_profiles")
+}
+
+model AdminRoleHistory {
+  id String @id @default(uuid())
+
+  adminUserId  String    @map("admin_user_id")
+  previousRole AdminRole
+  newRole      AdminRole
+
+  changedBy String  @map("changed_by") // admin userId
+  reason    String?
+
+  createdAt DateTime @default(now())
+
+  @@index([adminUserId])
+  @@index([changedBy])
+  @@index([createdAt])
+  @@map("admin_role_history")
+}
+
+model AdminEmergencyControl {
+  id String @id @default(uuid())
+
+  globalDisabled Boolean @default(false)
+  reason         String?
+
+  activatedBy String?
+  activatedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("admin_emergency_control")
+}
+
+model AdminSession {
+  id           String     @id @default(cuid())
+  sessionToken String     @unique
+  userId       String
+  user         GlobalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  lastActivityAt DateTime @default(now())
+
+  ipAddress         String
+  twoFactorVerified Boolean @default(false)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model AdminTwoFactorTemp {
+  id     String     @id @default(cuid())
+  token  String     @unique
+  userId String
+  user   GlobalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  ipAddress String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("admin_2fa_temp")
+}
+
+model AdminTwoFactorSetup {
+  id     String     @id @default(cuid())
+  userId String     @unique
+  user   GlobalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  secret    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("admin_2fa_setup")
+}
+
+model AdminIPAllowlist {
+  id        String   @id @default(cuid())
+  ipAddress String   @unique
+  addedBy   String
+  addedAt   DateTime @default(now())
+
+  @@map("admin_ip_allowlist")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  refreshToken String   @unique @map("refresh_token")
+  expiresAt    DateTime @map("expires_at")
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  deviceId     String?  @map("device_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device? @relation(fields: [deviceId], references: [id])
+
+  @@index([userId])
+  @@index([deviceId])
+  @@map("sessions")
+}
+
+model Device {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  deviceName  String   @map("device_name")
+  deviceType  String   @map("device_type") // mobile, desktop, tablet
+  fingerprint String // browser fingerprint
+  lastUsedAt  DateTime @map("last_used_at")
+  isTrusted   Boolean  @default(false) @map("is_trusted")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions Session[]
+
+  @@unique([userId, fingerprint])
+  @@index([userId])
+  @@map("devices")
+}
+
+model ActorDevice {
+  id          String   @id @default(uuid())
+  fingerprint String   @unique
+  deviceType  String?
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @updatedAt
+  isTrusted   Boolean  @default(false)
+
+  actors PaymentActorDevice[]
+
+  @@map("actor_devices")
+}
+
+model PaymentActorDevice {
+  id             String   @id @default(uuid())
+  paymentActorId String
+  actorDeviceId  String
+  confidence     Float    @default(0.5)
+  linkedAt       DateTime @default(now())
+
+  paymentActor PaymentActor @relation(fields: [paymentActorId], references: [id], onDelete: Cascade)
+  device       ActorDevice  @relation(fields: [actorDeviceId], references: [id], onDelete: Cascade)
+
+  @@unique([paymentActorId, actorDeviceId])
+  @@index([actorDeviceId])
+  @@map("payment_actor_devices")
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+// ==================== MERCHANT ====================
+model Merchant {
+  id              String           @id @default(uuid())
+  userId          String           @unique @map("user_id")
+  businessName    String           @map("business_name")
+  businessCountry SupportedCountry @map("business_country")
+  businessType    String?          @map("business_type")
+  businessEmail   String?          @map("business_email")
+  businessPhone   String?          @map("business_phone")
+
+  limitedLive     Boolean   @default(false) // limited live mode
+  isSuspended     Boolean   @default(false) // account suspended
+  suspendedAt     DateTime?
+  suspendedReason String?
+
+  // Webhooks
+  webhookUrlTest      String?   @map("webhook_url_test")
+  webhookUrlLive      String?   @map("webhook_url_live")
+  webhookSecretTest   String?   @map("webhook_secret_test")
+  webhookSecretLive   String?   @map("webhook_secret_live")
+  webhookEvents       String[]  @default([]) @map("webhook_events")
+  webhookVerifiedTest Boolean   @default(false) @map("webhook_verified_test")
+  webhookVerifiedLive Boolean   @default(false) @map("webhook_verified_live")
+  webhooksPaused      Boolean   @default(false)
+  webhooksPausedAt    DateTime?
+  webhooksPausedBy    String?
+
+  verificationTokenTest     String?   @map("verification_token_test")
+  verificationExpiresAtTest DateTime? @map("verification_expires_at_test")
+  verificationTokenLive     String?   @map("verification_token_live")
+  verificationExpiresAtLive DateTime? @map("verification_expires_at_live")
+
+  liveBalance  Decimal  @default(0) @map("live_balance") @db.Decimal(18, 2)
+  testBalance  Decimal  @default(0) @map("test_balance") @db.Decimal(18, 2)
+  heldBalance  Decimal  @default(0) @map("held_balance") @db.Decimal(18, 2)
+  liveCurrency Currency @default(EUR) @map("live_currency")
+  testCurrency Currency @default(EUR) @map("test_currency")
+
+  // KYC
+  kycStatus  KYCStatus @default(NOT_STARTED) @map("kyc_status")
+  verifiedAt DateTime?
+
+  tier         MerchantTier  @default(NEW)
+  previousTier MerchantTier? @map("previous_tier")
+
+  // compliance watchlist metadata — populated when flagged, cleared on unflag
+  flaggedReason String?   @map("flagged_reason")
+  flaggedBy     String?   @map("flagged_by")
+  flaggedAt     DateTime? @map("flagged_at")
+
+  // payout hold — independent of tier, since a VERIFIED merchant under
+  // active investigation might need payouts held without a tier change
+  payoutsHeld       Boolean   @default(false) @map("payouts_held")
+  payoutsHeldAt     DateTime? @map("payouts_held_at")
+  payoutsHeldBy     String?   @map("payouts_held_by")
+  payoutsHeldReason String?   @map("payouts_held_reason")
+
+  // settings
+  isVerified        Boolean  @default(false) @map("is_verified")
+  autoWithdraw      Boolean  @default(false) @map("auto_withdraw")
+  withdrawThreshold Decimal? @map("withdraw_threshold") @db.Decimal(18, 2)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions     Transaction[]
+  paymentIntents   PaymentIntent[]
+  subscriptions    CustomerSubscription[]
+  subscriptionPlan SubscriptionPlan[]
+  refunds          Refund[]
+  webhooks         Webhook[]
+  apiKeys          ApiKey[]
+  kycSubmissions   KYCSubmission[]
+  balanceLogs      BalanceLog[]
+  dispute          Dispute[]
+  documents        MerchantDocument[]
+  invoice          SubscriptionInvoice[]
+
+  @@map("merchants")
+}
+
+model MerchantLimit {
+  id        String       @id @default(uuid())
+  tier      MerchantTier @unique
+  maxAmount Decimal      @db.Decimal(18, 2)
+  createdAt DateTime     @default(now())
+}
+
+model MerchantVelocityLimit {
+  id               String       @id @default(uuid())
+  tier             MerchantTier @unique
+  maxDailyVolume   Decimal      @db.Decimal(18, 2)
+  maxMonthlyVolume Decimal      @db.Decimal(18, 2)
+  maxDailyCount    Int
+  maxMonthlyCount  Int
+  createdAt        DateTime     @default(now())
+
+  @@map("merchant_velocity_limits")
+}
+
+model KYCSubmission {
+  id         String @id @default(uuid())
+  merchantId String
+
+  // business Information
+  businessRegistrationNumber String
+  businessType               String
+  businessAddress            String @db.Text // JSON
+
+  // owner Information
+  ownerFirstName   String
+  ownerLastName    String
+  ownerEmail       String
+  ownerPhone       String
+  ownerDateOfBirth DateTime
+  ownerIdNumber    String // Encrypted
+
+  // documents (URLs to uploaded files)
+  documents String @db.Text // JSON
+
+  // bank Account for Payouts
+  bankAccount String @db.Text // JSON (encrypted)
+
+  // business Details
+  website                String?
+  monthlyVolume          Float?
+  averageTransactionSize Float?
+  businessDescription    String  @db.Text
+
+  // Review Status
+  status      KYCSubmissionStatus @default(PENDING)
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  reviewNotes String?             @db.Text
+
+  // timestamps
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // relations
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@map("kyc_submissions")
+}
+
+model MerchantDocument {
+  id         String   @id @default(uuid())
+  merchantId String   @map("merchant_id")
+  url        String   @unique
+  purpose    String // identity | proof_of_address | business_registration
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId])
+  @@map("merchant_documents")
+}
+
+// ==================== PAYMENT ACTOR (Anonymous Customer Identity) ====================
+model PaymentActor {
+  id String @id @default(uuid())
+
+  // Identity Signals
+  // these are used to identify recurring payers WITHOUT user accounts
+  deviceFingerprint String? @map("device_fingerprint")
+  ipAddress         String? @map("ip_address")
+
+  // bank transfer identity (for your Chowdeck use case)
+  bankAccountHash String? @map("bank_account_hash") // hash of account number
+  senderNameHash  String? @map("sender_name_hash") // hash of sender name from bank
+
+  // geographic/Device Context
+  country   String?
+  userAgent String? @map("user_agent")
+
+  // aggregated Risk Metrics (across all payments)
+  totalPaid        Decimal   @default(0) @map("total_paid") @db.Decimal(18, 2)
+  transactionCount Int       @default(0) @map("transaction_count")
+  riskScore        Int       @default(0) @map("risk_score")
+  riskLevel        RiskLevel @default(LOW) @map("risk_level")
+
+  // behavioral flags
+  firstSeenAt DateTime @default(now()) @map("first_seen_at")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at")
+  isBlocked   Boolean  @default(false) @map("is_blocked")
+  blockReason String?  @map("block_reason")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // relations
+  paymentIntents     PaymentIntent[]
+  subscriptions      CustomerSubscription[]
+  riskScores         RiskScore[]
+  paymentActorDevice PaymentActorDevice[]
+
+  // indexes for fast lookups during payment creation
+  @@index([bankAccountHash])
+  @@index([senderNameHash])
+  @@index([deviceFingerprint])
+  @@index([ipAddress])
+  @@index([riskLevel])
+  @@map("payment_actors")
+}
+
+// ==================== CUSTOMER MODEL (NOW OPTIONAL) ====================
+
+// Keeping this incase if i want to support:
+// - saved payment methods
+// - wallet features
+// - buy Now Pay Later
+// - authenticated customer portals
+
+model Customer {
+  id     String @id @default(uuid())
+  userId String @unique @map("user_id") // links to User if they create an account
+
+  firstName String? @map("first_name")
+  lastName  String? @map("last_name")
+  phone     String?
+  email     String?
+
+  // link to their anonymous payment history (optional)
+  linkedPaymentActorId String? @unique @map("linked_payment_actor_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customers")
+}
+
+// ==================== PAYMENT FLOW ====================
+model PaymentIntent {
+  id             String  @id @default(uuid())
+  merchantId     String  @map("merchant_id")
+  paymentActorId String? @map("payment_actor_id")
+
+  merchantCustomerRef String? @map("merchant_customer_ref")
+
+  amount      Decimal  @db.Decimal(18, 2)
+  currency    Currency @default(EUR)
+  description String?
+  metadata    Json?    @db.JsonB
+
+  environment   Environment
+  status        PaymentIntentStatus @default(REQUIRES_CONFIRMATION)
+  paymentMethod PaymentMethod?      @map("payment_method")
+
+  paymentType    PaymentType @default(ONE_TIME)
+  subscriptionId String?     @map("subscription_id")
+
+  // lifecycle
+  stripePaymentIntentId String? @unique @map("stripe_payment_intent_id")
+  stripeClientSecret    String? @map("stripe_client_secret")
+  riskSnapshot          Json?   @map("risk_snapshot") @db.JsonB
+
+  expiresAt           DateTime  @map("expires_at")
+  confirmedAt         DateTime? @map("confirmed_at")
+  processingStartedAt DateTime? @map("processing_started_at")
+  capturedAt          DateTime? @map("captured_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  cancelledAt         DateTime? @map("cancelled_at")
+
+  isInitialSubscriptionPayment Boolean @default(false) @map("is_initial_subscription_payment")
+
+  merchant     Merchant              @relation(fields: [merchantId], references: [id])
+  paymentActor PaymentActor?         @relation(fields: [paymentActorId], references: [id])
+  subscription CustomerSubscription? @relation(fields: [subscriptionId], references: [id])
+  transaction  Transaction?
+  riskScore    RiskScore?
+  invoice      SubscriptionInvoice?
+
+  @@index([merchantId, status, createdAt])
+  @@index([merchantId, environment])
+  @@index([merchantId])
+  @@index([paymentActorId])
+  @@index([merchantCustomerRef])
+  @@index([status])
+  @@index([createdAt])
+  @@index([subscriptionId])
+  @@map("payment_intents")
+}
+
+model CustomerSubscription {
+  id String @id @default(uuid())
+
+  planId String           @map("plan_id")
+  plan   SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  merchantId String   @map("merchant_id")
+  merchant   Merchant @relation(fields: [merchantId], references: [id])
+
+  paymentActorId String?       @map("payment_actor_id")
+  paymentActor   PaymentActor? @relation(fields: [paymentActorId], references: [id])
+  customerRef    String?       @map("customer_ref") // Merchant's internal customer ID
+
+  amount      Decimal         @db.Decimal(18, 2)
+  currency    Currency        @default(EUR)
+  interval    BillingInterval
+  environment Environment
+
+  stripeCustomerId      String? @map("stripe_customer_id")
+  stripePaymentMethodId String? @map("stripe_payment_method_id")
+
+  status SubscriptionStatus @default(INCOMPLETE)
+
+  billingAnchor   DateTime // When billing cycle started
+  nextBillingDate DateTime
+
+  trialStartDate DateTime?
+  trialEndDate   DateTime?
+
+  cancelAtPeriodEnd Boolean   @default(false)
+  canceledAt        DateTime?
+  endedAt           DateTime?
+
+  failedPaymentCount Int       @default(0)
+  maxRetries         Int       @default(3)
+  lastRetryAt        DateTime?
+  nextRetryAt        DateTime?
+
+  // Metadata
+  metadata Json? @db.JsonB
+
+  // Pause support
+  pausedAt       DateTime?
+  pausedReason   String?
+  pauseResumesAt DateTime? // Auto-resume date
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  invoices       SubscriptionInvoice[]
+  paymentIntents PaymentIntent[] // Direct reference for initial payment
+
+  @@index([merchantId, status])
+  @@index([merchantId, environment])
+  @@index([nextBillingDate])
+  @@index([paymentActorId])
+  @@index([planId])
+  @@index([merchantId, nextBillingDate, status])
+  @@index([status, nextRetryAt])
+  @@map("customer_subscriptions")
+}
+
+model SubscriptionInvoice {
+  id             String               @id @default(uuid())
+  merchantId     String               @map("merchant_id")
+  merchant       Merchant             @relation(fields: [merchantId], references: [id])
+  subscriptionId String
+  subscription   CustomerSubscription @relation(fields: [subscriptionId], references: [id])
+
+  paymentIntentId String?        @unique @map("payment_intent_id")
+  paymentIntent   PaymentIntent? @relation(fields: [paymentIntentId], references: [id])
+
+  amount   Decimal  @db.Decimal(18, 2)
+  currency Currency @default(EUR)
+
+  dueDate DateTime
+  paidAt  DateTime?
+
+  status InvoiceStatus @default(PENDING)
+
+  invoiceNumber String? @unique
+
+  periodStart DateTime
+  periodEnd   DateTime
+
+  metadata Json? @db.JsonB
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subscriptionId, status])
+  @@index([dueDate])
+  @@index([paymentIntentId])
+  @@map("subscription_invoices")
+}
+
+model SubscriptionPlan {
+  id         String @id @default(uuid())
+  merchantId String @map("merchant_id")
+
+  name        String // "Netflix Monthly", "Premium Plan"
+  description String?
+
+  amount          Decimal         @db.Decimal(18, 2)
+  currency        Currency        @default(EUR)
+  interval        BillingInterval
+  environment     Environment
+  setupFee        Decimal?        @db.Decimal(18, 2)
+  trialPeriodDays Int?
+
+  features String[] @default([])
+  metadata Json?    @db.JsonB
+
+  status SubscriptionPlanStatus @default(ACTIVE)
+
+  maxSubscribers Int?
+  maxAmount      Decimal? @db.Decimal(18, 2)
+
+  webhookUrl    String?  @map("webhook_url")
+  webhookEvents String[] @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  merchant      Merchant               @relation(fields: [merchantId], references: [id])
+  subscriptions CustomerSubscription[]
+
+  @@index([merchantId, status])
+  @@map("subscription_plans")
+}
+
+model Transaction {
+  id              String  @id @default(uuid())
+  paymentIntentId String  @unique @map("payment_intent_id")
+  merchantId      String  @map("merchant_id")
+  paymentActorId  String? @map("payment_actor_id")
+
+  amount         Decimal  @db.Decimal(18, 2)
+  fee            Decimal  @db.Decimal(18, 2)
+  netAmount      Decimal  @map("net_amount") @db.Decimal(18, 2)
+  currency       Currency @default(EUR)
+  refundedAmount Decimal  @default(0) @db.Decimal(18, 2)
+
+  // cross-border support (future)
+  originalAmount   Decimal?  @map("original_amount") @db.Decimal(18, 2)
+  originalCurrency Currency? @map("original_currency")
+  exchangeRate     Decimal?  @map("exchange_rate") @db.Decimal(10, 6)
+
+  environment   Environment
+  status        TransactionStatus
+  paymentMethod PaymentMethod     @map("payment_method")
+  paymentType   PaymentType       @default(ONE_TIME) @map("payment_type")
+  // payment details (never store full card number!)
+  cardLast4     String?           @map("card_last_4")
+  cardBrand     String?           @map("card_brand")
+  cardToken     String?           @map("card_token") // tokenized reference
+
+  // bank transfer details
+  senderBankName      String? @map("sender_bank_name")
+  senderAccountMasked String? @map("sender_account_masked") // last 4 digits only
+
+  isFraud        Boolean?
+  fraudLabeledAt DateTime?
+  fraudLabeledBy String?
+
+  riskScore Int?       @map("risk_score")
+  riskLevel RiskLevel? @map("risk_level")
+
+  failureReason String? @map("failure_reason")
+  failureCode   String? @map("failure_code")
+  metadata      Json?   @db.JsonB
+
+  // IP/Device tracking
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  processedAt DateTime? @map("processed_at")
+
+  stripeChargeId String? @map("stripe_charge_id")
+
+  paymentIntent PaymentIntent @relation(fields: [paymentIntentId], references: [id], onDelete: Cascade)
+  merchant      Merchant      @relation(fields: [merchantId], references: [id])
+  refunds       Refund[]
+  webhooks      Webhook[]
+  dispute       Dispute[]
+
+  @@index([merchantId, environment])
+  @@index([merchantId, createdAt])
+  @@index([merchantId])
+  @@index([paymentActorId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("transactions")
+}
+
+model PaymentEvent {
+  id String @id @default(cuid())
+
+  paymentIntentId String? @map("payment_intent_id")
+  transactionId   String? @map("transaction_id")
+  merchantId      String  @map("merchant_id")
+
+  correlationId String? @map("correlation_id")
+  requestId     String? @map("request_id")
+
+  type   PaymentEventType
+  source PaymentEventSource
+
+  status  String?
+  message String?
+
+  provider          String?
+  providerRequestId String? @map("provider_request_id")
+  providerEventId   String? @map("provider_event_id")
+
+  metadata Json? @db.JsonB
+
+  occurredAt DateTime @map("occurred_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([paymentIntentId, occurredAt])
+  @@index([transactionId, occurredAt])
+  @@index([correlationId, occurredAt])
+  @@index([merchantId, occurredAt])
+  @@map("payment_events")
+}
+
+model MpesaPaymentContext {
+  id                String @id @default(uuid())
+  checkoutRequestId String @unique
+  merchantId        String
+  paymentActorId    String
+
+  phoneNumber String
+  amount      Int // in kobo/cents
+  currency    String
+
+  riskScore          Float
+  riskRecommendation String
+
+  status String // initiated | success | failed | cancelled
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([checkoutRequestId, merchantId])
+  @@index([paymentActorId])
+}
+
+// ==================== REFUNDS ====================
+
+model Refund {
+  id            String @id @default(uuid())
+  transactionId String @map("transaction_id")
+  merchantId    String @map("merchant_id")
+
+  amount Decimal @db.Decimal(18, 2)
+  reason String
+  notes  String?
+
+  environment Environment
+  status      RefundStatus @default(PENDING)
+
+  stripeRefundId String?   @unique
+  processedAt    DateTime? @map("processed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+  merchant    Merchant    @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId, environment])
+  @@index([transactionId])
+  @@index([merchantId])
+  @@map("refunds")
+}
+
+model Dispute {
+  id            String @id @default(uuid())
+  transactionId String
+  merchantId    String
+
+  amount      Decimal
+  reason      String
+  environment Environment
+  status      DisputeStatus
+
+  stripeDisputeId String?   @unique
+  createdAt       DateTime  @default(now())
+  resolvedAt      DateTime?
+
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+  merchant    Merchant    @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId, environment])
+  @@index([transactionId])
+  @@index([merchantId])
+}
+
+// ==================== AI RISK SCORING ====================
+
+model RiskScore {
+  id              String  @id @default(uuid())
+  paymentIntentId String  @unique @map("payment_intent_id")
+  paymentActorId  String? @map("payment_actor_id")
+
+  phase   RiskPhase // INTENT | TRANSACTION | REFUND
+  context Json?
+  score   Int
+  level   RiskLevel
+
+  // component scores
+  amountScore       Int  @map("amount_score")
+  velocityScore     Int  @map("velocity_score")
+  deviceScore       Int  @map("device_score")
+  ipScore           Int  @map("ip_score")
+  locationScore     Int  @map("location_score")
+  actorHistoryScore Int? @map("actor_history_score")
+  merchantScore     Int? @map("merchant_score")
+
+  // rules triggered
+  rulesTriggered String[] @map("rules_triggered")
+  signals        Json     @map("signals")
+
+  // context
+  ipAddress         String? @map("ip_address")
+  country           String?
+  deviceFingerprint String? @map("device_fingerprint")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  paymentIntent PaymentIntent @relation(fields: [paymentIntentId], references: [id])
+  paymentActor  PaymentActor? @relation(fields: [paymentActorId], references: [id])
+
+  @@index([paymentActorId, createdAt])
+  @@index([paymentActorId])
+  @@index([score])
+  @@map("risk_scores")
+}
+
+model RiskScoreHistory {
+  id              String  @id @default(uuid())
+  riskScoreId     String  @map("risk_score_id")
+  paymentIntentId String  @map("payment_intent_id")
+  paymentActorId  String? @map("payment_actor_id")
+
+  phase   RiskPhase
+  context Json?
+  score   Int
+  level   RiskLevel
+
+  // component scores
+  amountScore       Int
+  velocityScore     Int
+  deviceScore       Int
+  ipScore           Int
+  locationScore     Int
+  actorHistoryScore Int?
+  merchantScore     Int?
+
+  // rules triggered
+  rulesTriggered String[]
+  signals        Json
+
+  ipAddress         String?
+  country           String?
+  deviceFingerprint String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([paymentIntentId])
+  @@index([paymentActorId])
+  @@index([score])
+  @@map("risk_score_history")
+}
+
+model RiskEngineConfig {
+  id         String   @id @default(cuid())
+  enabled    Boolean  @default(true)
+  mode       String   @default("heuristic") // "heuristic" | "ml"
+  thresholds Json // { low, medium, high, block }
+  signals    Json // { vpn, deviceMismatch, velocity, etc }
+  updatedBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("risk_engine_configs")
+}
+
+// ==================== WEBHOOKS ====================
+model Webhook {
+  id            String  @id @default(uuid())
+  merchantId    String  @map("merchant_id")
+  transactionId String? @map("transaction_id")
+
+  event       String // payment.succeeded, payment.failed, etc.
+  payload     Json        @db.JsonB
+  environment Environment
+
+  status      WebhookStatus @default(PENDING)
+  attempts    Int           @default(0)
+  maxAttempts Int           @default(5) @map("max_attempts")
+
+  lastAttemptAt DateTime? @map("last_attempt_at")
+  nextRetryAt   DateTime? @map("next_retry_at")
+  succeededAt   DateTime? @map("succeeded_at")
+  response      Json?     @db.JsonB
+  errorMessage  String?   @map("error_message")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  merchant    Merchant     @relation(fields: [merchantId], references: [id])
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([merchantId])
+  @@index([status])
+  @@index([nextRetryAt])
+  @@map("webhooks")
+}
+
+model ApiKey {
+  id          String            @id @default(uuid())
+  merchantId  String
+  name        String
+  keyHash     String
+  environment ApiKeyEnvironment
+  isRevoked   Boolean           @default(false)
+  createdBy   String // SYSTEM | USER
+  lastUsedAt  DateTime?
+  createdAt   DateTime          @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([keyHash])
+  @@index([merchantId])
+}
+
+// ==================== IDEMPOTENCY ====================
+model IdempotencyKey {
+  id String @id @default(uuid())
+
+  key         String
+  scopeId     String
+  endpoint    String // authorize | capture | refund | etc.
+  requestHash String @map("request_hash")
+
+  response   Json? @db.JsonB
+  statusCode Int?  @map("status_code")
+
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([key, scopeId], name: "key_scopeId")
+  @@index([scopeId])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+// ==================== AUDIT & LOGGING ====================
+model BalanceLog {
+  id            String  @id @default(uuid())
+  merchantId    String  @map("merchant_id")
+  amount        Decimal @db.Decimal(18, 2)
+  balanceBefore Decimal @map("balance_before") @db.Decimal(18, 2)
+  balanceAfter  Decimal @map("balance_after") @db.Decimal(18, 2)
+
+  environment Environment
+
+  reason    String
+  metadata  Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId])
+  @@index([createdAt])
+  @@map("balance_logs")
+}
+
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+  @@map("system_settings")
+}
+
+model EmailLog {
+  id                String             @id @default(cuid())
+  recipientEmail    String             @map("recipient_email")
+  recipientType     EmailRecipientType @map("recipient_type")
+  merchantId        String?            @map("merchant_id")
+  userId            String?            @map("user_id")
+  template          String
+  category          EmailCategory
+  subject           String
+  status            EmailStatus        @default(PENDING)
+  attempts          Int                @default(0)
+  maxAttempts       Int                @default(3) @map("max_attempts")
+  providerMessageId String?            @map("provider_message_id")
+  errorMessage      String?            @map("error_message")
+  lastAttemptAt     DateTime?          @map("last_attempt_at")
+  nextRetryAt       DateTime?          @map("next_retry_at")
+  sentAt            DateTime?          @map("sent_at")
+  htmlContent       String?            @db.Text
+  textContent       String?            @db.Text
+
+  idempotencyKey String @unique @map("idempotency_key")
+  metadata       Json?  @db.JsonB
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([merchantId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, nextRetryAt])
+  @@index([recipientEmail])
+  @@map("email_logs")
+}
+
+model ApiMetric {
+  id                String   @id @default(cuid())
+  errorRate5xx      Float    @default(0)
+  errorRate4xx      Float    @default(0)
+  avgLatencyMs      Float    @default(0)
+  p95LatencyMs      Float    @default(0)
+  requestsPerMinute Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("api_metrics")
+}
+
+model AuditLog {
+  id          String       @id @default(uuid())
+  environment Environment?
+  merchantId  String?      @map("merchant_id")
+  userId      String?      @map("user_id")
+  actor       String
+  actorType   String?
+  action      String // login, payment.created, refund.issued, etc.
+  resource    String? // resource type: payment, merchant, user
+  resourceId  String?      @map("resource_id")
+
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  metadata  Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([merchantId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([merchantId, environment, createdAt])
+  @@index([userId, environment, createdAt])
+  @@map("audit_logs")
+}
+
+model RevenueLedgerEntry {
+  id String @id @default(cuid())
+
+  merchantId      String  @map("merchant_id")
+  transactionId   String  @map("transaction_id")
+  paymentIntentId String? @map("payment_intent_id")
+
+  environment Environment
+  currency    Currency
+
+  grossAmount Decimal @map("gross_amount") @db.Decimal(18, 2)
+  feeAmount   Decimal @map("fee_amount") @db.Decimal(18, 2)
+  netAmount   Decimal @map("net_amount") @db.Decimal(18, 2)
+
+  entryType RevenueLedgerEntryType @map("entry_type")
+  status    RevenueLedgerStatus    @default(POSTED)
+
+  // e.g. `payment-fee:${transactionId}` or `refund-reversal:${refundId}`
+  // guarantees the same finalization can never double-post revenue
+  idempotencyKey String @unique @map("idempotency_key")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  finalizedAt DateTime? @map("finalized_at")
+
+  metadata Json? @db.JsonB
+
+  @@index([merchantId, createdAt])
+  @@index([transactionId])
+  @@index([paymentIntentId])
+  @@index([environment, createdAt])
+  @@map("revenue_ledger_entries")
+}
+
+model SupportTicket {
+  id         String                @id @default(cuid())
+  userId     String
+  merchantId String?
+  category   String
+  subject    String
+  message    String
+  status     SupportTicketStatus   @default(OPEN)
+  priority   SupportTicketPriority @default(NORMAL)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  resolvedAt DateTime?
+
+  @@index([userId])
+  @@index([merchantId])
+  @@index([status])
+  @@index([createdAt])
+}

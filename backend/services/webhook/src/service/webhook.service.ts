@@ -259,10 +259,15 @@ export class WebhookService {
 
     const secret = EncryptionService.decrypt(encryptedSecret);
     const timestamp = Math.floor(Date.now() / 1000);
-    const payload =
-      webhook.payload !== null && webhook.payload !== undefined
-        ? JSON.stringify(webhook.payload)
-        : "{}";
+    const webhookPayload = {
+      id: webhook.id,
+      event: webhook.event,
+      createdAt: webhook.createdAt,
+      livemode: webhook.environment === Environment.LIVE,
+      data: webhook.payload ?? {},
+    };
+
+    const payload = JSON.stringify(webhookPayload);
 
     const signature = WebhookSigner.sign(payload, secret, timestamp);
 
@@ -697,115 +702,5 @@ export class WebhookService {
         error: error.message,
       });
     }
-  }
-
-  async handleInboundWebhook({
-    headers,
-    body,
-    rawBody,
-  }: {
-    headers: Record<string, any>;
-    body: any;
-    rawBody?: Buffer;
-  }) {
-    const signature = headers["x-webhook-signature"];
-    const timestamp = Number(headers["x-webhook-timestamp"]);
-
-    if (!signature || !timestamp) throw new Error("Missing webhook headers");
-
-    const ts = Number(timestamp);
-    const now = Math.floor(Date.now() / 1000);
-
-    if (Math.abs(now - ts) > 300) throw new Error("Webhook timestamp expired");
-
-    // const payload = JSON.stringify(body);
-    const payload = rawBody ? rawBody.toString("utf8") : JSON.stringify(body);
-
-    // const event = body;
-
-    if (!body.id || !body.event) throw new Error("Invalid webhook payload");
-
-    // Efficient merchant lookup using indexed secret
-    const result = await this.shardRouter.executeGlobal(async (db) => {
-      const merchant = await db.merchant.findFirst({
-        where: {
-          OR: [
-            { webhookSecretTest: { not: null } },
-            { webhookSecretLive: { not: null } },
-          ],
-        },
-        select: {
-          id: true,
-          userId: true,
-          webhookSecretTest: true,
-          webhookSecretLive: true,
-        },
-      });
-
-      if (!merchant) return null;
-
-      const testSecret = merchant.webhookSecretTest
-        ? EncryptionService.decrypt(merchant.webhookSecretTest)
-        : null;
-      const liveSecret = merchant.webhookSecretLive
-        ? EncryptionService.decrypt(merchant.webhookSecretLive)
-        : null;
-
-      if (
-        testSecret &&
-        WebhookSigner.verify(payload, ts, signature, testSecret)
-      )
-        return { merchant, environment: "TEST" as Environment };
-      if (
-        liveSecret &&
-        WebhookSigner.verify(payload, ts, signature, liveSecret)
-      )
-        return { merchant, environment: "LIVE" as Environment };
-
-      return null;
-    });
-
-    if (!result) throw new Error("Invalid webhook signature");
-
-    const { merchant, environment } = result;
-
-    // idempotency check
-    const exists = await this.shardRouter.executeScoped(
-      merchant.userId,
-      async (db) =>
-        db.webhook.findFirst({
-          where: {
-            merchantId: merchant.id,
-            event: body.event,
-            payload: { path: ["id"], equals: body.id },
-          },
-        }),
-    );
-
-    if (exists) return;
-
-    // persist inbound webhook
-    await this.shardRouter.executeScoped(merchant.userId, async (db) =>
-      db.webhook.create({
-        data: {
-          merchantId: merchant.id,
-          event: body.event,
-          environment,
-          payload: body,
-          status: WebhookStatus.SUCCEEDED,
-          attempts: 1,
-          succeededAt: new Date(),
-        },
-      }),
-    );
-
-    // Dispatch internal handlers
-    // await WebhookService.dispatchInternal?.(event, merchant.id, environment);
-
-    Logger.info("Webhook received", {
-      merchantId: merchant.id,
-      environment,
-      event: body.event,
-    });
   }
 }

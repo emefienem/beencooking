@@ -6,8 +6,9 @@ import { usePaymentCheckout } from "@/hooks/use-payment-checkout";
 import { CheckoutForm } from "@/components/payment/CheckoutForm";
 import { OrderSummary } from "@/components/payment/OrderSummary";
 import { StatusScreen } from "@/components/payment/StatusScreen";
+import { StripeProvider } from "@/components/payment/StripeProvider";
 
-function PaymentCheckout() {
+function PaymentCheckoutInner() {
   const { env, paymentIntentId } = useParams<{
     env: string;
     paymentIntentId: string;
@@ -186,6 +187,8 @@ function PaymentCheckout() {
           <div className="md:col-span-3">
             <CheckoutForm
               env={env}
+              isLive={checkout.isLive}
+              availablePaymentMethods={checkout.availablePaymentMethods}
               showSimulation={checkout.showSimulation}
               paymentMethod={checkout.paymentMethod}
               setPaymentMethod={checkout.setPaymentMethod}
@@ -219,6 +222,15 @@ function PaymentCheckout() {
         </div>
       </div>
     </div>
+  );
+}
+
+function PaymentCheckout() {
+  const { env } = useParams<{ env: string }>();
+  return (
+    <StripeProvider env={env}>
+      <PaymentCheckoutInner />
+    </StripeProvider>
   );
 }
 

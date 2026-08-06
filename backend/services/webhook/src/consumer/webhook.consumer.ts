@@ -166,7 +166,7 @@ export class WebhookEventConsumer {
       {
         event: this.webhookService.EVENTS.PAYMENT_INTENT_CREATED,
         merchantId: data.merchantId,
-        transactionId: data.paymentIntentId,
+        // transactionId: data.paymentIntentId,
         data: {
           id: data.paymentIntentId,
           amount: data.amount,
@@ -226,7 +226,7 @@ export class WebhookEventConsumer {
       {
         event: this.webhookService.EVENTS.PAYMENT_CANCELLED,
         merchantId: data.merchantId,
-        transactionId: data.paymentIntentId,
+        // transactionId: data.paymentIntentId,
         data: {
           id: data.paymentIntentId,
           amount: data.amount,

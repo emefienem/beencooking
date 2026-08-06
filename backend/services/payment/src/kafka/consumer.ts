@@ -48,13 +48,11 @@ export class KafkaConsumer {
       await this.consumer.connect();
       this.connected = true;
       Logger.info("Webhook Kafka consumer connected");
+
       return true;
     } catch (error) {
       this.connected = false;
-      Logger.warn(
-        "Kafka not available - webhook service running in degraded mode",
-        { error },
-      );
+      Logger.warn("Kafka not available", { error });
       return false;
     }
   }

@@ -257,6 +257,20 @@ enum RevenueLedgerStatus {
   REVERSED
 }
 
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 model EarlyAccessRequest {
   id                       String   @id @default(uuid())
 
@@ -1399,4 +1413,25 @@ model RevenueLedgerEntry {
   @@index([paymentIntentId])
   @@index([environment, createdAt])
   @@map("revenue_ledger_entries")
+}
+
+model SupportTicket {
+  id             String              @id @default(cuid())
+  userId         String
+  merchantId     String?
+  category       String
+  subject        String
+  message        String
+  status         SupportTicketStatus @default(OPEN)
+  priority       SupportTicketPriority @default(NORMAL)
+
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  resolvedAt     DateTime?
+
+  @@index([userId])
+  @@index([merchantId])
+  @@index([status])
+  @@index([createdAt])
 }

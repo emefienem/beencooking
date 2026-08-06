@@ -22,6 +22,9 @@ import KYCService from "./service/kycService";
 import { DocumentService } from "./service/document.service";
 import { MerchantService } from "./service/merchant.service";
 import { CacheService } from "@shared/database/cache-service";
+import { SupportController } from "./controller/support";
+import { SupportService } from "./service/support.service";
+import { KafkaProducer } from "./kafka/producer";
 
 // load environment variables
 dotenv.config();
@@ -32,6 +35,7 @@ const PORT = process.env.MERCHPORT || 3004;
 
 let redisClient: RedisClient;
 let shardRouter: ShardRouter;
+let kafkaProducer: KafkaProducer;
 let merchantService: MerchantService;
 let auditService: AuditService;
 let kycService: KYCService;
@@ -53,6 +57,23 @@ async function initializeService() {
       Logger.info("Redis client connected");
     } else {
       Logger.warn("Redis unavailable — service starting without Redis");
+    }
+
+    const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
+
+    if (ENABLE_KAFKA) {
+      kafkaProducer = new KafkaProducer();
+
+      try {
+        await kafkaProducer.connect();
+        Logger.info("Kafka producer connected");
+      } catch (err) {
+        Logger.warn("Kafka producer unavailable — running in degraded mode", {
+          error: err,
+        });
+      }
+    } else {
+      Logger.warn("Kafka disabled — running in degraded mode");
     }
     cacheService = new CacheService(redisClient, shardRouter);
     merchantService = new MerchantService(shardRouter, cacheService);
@@ -93,6 +114,9 @@ async function initializeService() {
       auditService,
       documentService,
     );
+    const supportService = new SupportService(shardRouter, kafkaProducer);
+    const supportController = new SupportController(supportService);
+    app.use("/support", supportController.router);
     app.use("/api/merchant", merchantController.router);
 
     try {

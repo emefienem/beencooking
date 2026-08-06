@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
+import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
 import type {
   Environment,
   PaymentFailureCode,
@@ -26,6 +27,12 @@ export function usePaymentCheckout({
   env,
 }: UsePaymentCheckoutArgs) {
   const queryClient = useQueryClient();
+  const isLive = env?.toLowerCase() === "live";
+
+  // Only defined when this hook is rendered inside <StripeProvider>/<Elements>,
+  // which PaymentCheckout only mounts for env === "live".
+  const stripe = useStripe();
+  const elements = useElements();
 
   const [envSet, setEnvSet] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("CARD");
@@ -53,6 +60,22 @@ export function usePaymentCheckout({
   const [failureReason, setFailureReason] = useState<string | null>(null);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   const [hasProcessed, setHasProcessed] = useState(false);
+  const [isCreatingPaymentMethod, setIsCreatingPaymentMethod] = useState(false);
+
+  // Ref, not state: the payment method id needs to be readable synchronously
+  // by processPaymentMutation's mutationFn the moment confirmMutation
+  // succeeds, without waiting on a re-render to land first.
+  const stripePaymentMethodIdRef = useRef<string | null>(null);
+
+  const availablePaymentMethods: PaymentMethodType[] = isLive
+    ? ["CARD"]
+    : ["CARD", "BANK_TRANSFER", "WALLET"];
+
+  useEffect(() => {
+    if (isLive && paymentMethod !== "CARD") {
+      setPaymentMethod("CARD");
+    }
+  }, [isLive, paymentMethod]);
 
   useEffect(() => {
     if (env && (env === "test" || env === "live")) {
@@ -139,7 +162,17 @@ export function usePaymentCheckout({
 
       const paymentData: any = { paymentMethod };
 
-      if (paymentMethod === "CARD") {
+      if (isLive) {
+        if (paymentMethod !== "CARD") {
+          throw new Error(
+            "Only card payments are supported for live transactions.",
+          );
+        }
+        if (!stripePaymentMethodIdRef.current) {
+          throw new Error("Card details weren't confirmed. Please try again.");
+        }
+        paymentData.stripePaymentMethodId = stripePaymentMethodIdRef.current;
+      } else if (paymentMethod === "CARD") {
         paymentData.cardToken = `tok_${Math.random().toString(36).substring(7)}`;
         paymentData.cardLast4 = cardNumber.slice(-4);
         paymentData.cardBrand = detectCardBrand(cardNumber);
@@ -166,11 +199,44 @@ export function usePaymentCheckout({
         idempotencyKey,
       );
     },
-    onSuccess: (result: any) => {
+    onSuccess: async (result: any) => {
       const data = result.data.data;
+      if (data.status === "requires_action") {
+        if (!stripe) {
+          setFailureReason(
+            "Payment form isn't ready. Please refresh and try again.",
+          );
+          setPaymentFailed(true);
+          return;
+        }
+
+        const { error, paymentIntent: confirmedPI } =
+          await stripe.confirmCardPayment(data.clientSecret);
+
+        if (error) {
+          setFailureReason(error.message || "Card authentication failed.");
+          setPaymentFailed(true);
+          toast.error(error.message || "Card authentication failed");
+          return;
+        }
+
+        if (confirmedPI?.status === "succeeded") {
+          toast.loading("Confirming payment…", { duration: 8000 });
+          await queryClient.invalidateQueries({
+            queryKey: ["payment-intent", paymentIntentId, env],
+          });
+          return;
+        }
+
+        setFailureReason("Card authentication was not completed.");
+        setPaymentFailed(true);
+        return;
+      }
+
       queryClient.invalidateQueries({
         queryKey: ["payment-intent", paymentIntentId, env],
       });
+
       if (data.status === "SUCCEEDED") {
         setSimulationOutcome(undefined);
         setSimulationFailureCode(undefined);
@@ -204,18 +270,60 @@ export function usePaymentCheckout({
         toast.error("Payment is already in progress. Please wait.");
       } else {
         setFailureReason(
-          errorResponse?.error || "Payment could not be processed.",
+          errorResponse?.error ||
+            error?.message ||
+            "Payment could not be processed.",
         );
         setFailureCode(errorResponse?.data?.failureCode || null);
         setPaymentFailed(true);
-        toast.error(errorResponse?.error || "Payment failed");
+        toast.error(errorResponse?.error || error?.message || "Payment failed");
       }
     },
   });
 
   const handleCancel = () => cancelMutation.mutate();
 
-  const handlePayment = () => {
+  const handlePayment = async () => {
+    if (isLive) {
+      if (paymentMethod !== "CARD") {
+        toast.error(
+          "Only card payments are currently supported for live transactions",
+        );
+        return;
+      }
+      if (!stripe || !elements) {
+        toast.error("Payment form is still loading. Please wait a moment.");
+        return;
+      }
+      if (!cardholderName.trim()) {
+        toast.error("Enter the name on the card");
+        return;
+      }
+
+      const cardElement = elements.getElement(CardElement);
+      if (!cardElement) {
+        toast.error("Card details are missing");
+        return;
+      }
+
+      setIsCreatingPaymentMethod(true);
+      const { error, paymentMethod: pm } = await stripe.createPaymentMethod({
+        type: "card",
+        card: cardElement,
+        billing_details: { name: cardholderName },
+      });
+      setIsCreatingPaymentMethod(false);
+
+      if (error) {
+        toast.error(error.message || "Couldn't validate your card");
+        return;
+      }
+
+      stripePaymentMethodIdRef.current = pm.id;
+      confirmMutation.mutate();
+      return;
+    }
+
     if (paymentMethod === "CARD") {
       if (!cardNumber || !expiryDate || !cvv || !cardholderName) {
         toast.error("Please fill in all card details");
@@ -247,6 +355,8 @@ export function usePaymentCheckout({
     setFailureCode(null);
     setSimulationOutcome(undefined);
     setSimulationFailureCode(undefined);
+    stripePaymentMethodIdRef.current = null;
+    setHasProcessed(false);
   };
 
   const retryAllowed = !["fraud_suspected", "risk_blocked"].includes(
@@ -254,14 +364,18 @@ export function usePaymentCheckout({
   );
 
   const isProcessing =
-    confirmMutation.isPending || processPaymentMutation.isPending;
+    confirmMutation.isPending ||
+    processPaymentMutation.isPending ||
+    isCreatingPaymentMethod;
 
   return {
-    // data
     intent,
     loadingIntent,
 
-    // form state
+    // environment
+    isLive,
+    availablePaymentMethods,
+
     paymentMethod,
     setPaymentMethod,
     cardNumber,

@@ -1,7 +1,18 @@
 // backend/services/auth/src/kafka/producer.ts
-import { Kafka, Partitioners, Producer, ProducerRecord } from "kafkajs";
+import crypto from "crypto";
+import { Kafka, Producer, ProducerRecord } from "kafkajs";
 import { Logger } from "@shared/logger/logger";
-import { AuthEvent } from "../../src/types/auth.types";
+import { getKafkaConfig } from "@shared/kafka/kafka.config";
+
+export interface AuthEvent {
+  id: string;
+  type: string;
+  timestamp: string;
+  version: string;
+  source: string;
+  correlation_id: string;
+  data: Record<string, any>;
+}
 
 export class KafkaProducer {
   private kafka: Kafka;
@@ -11,22 +22,19 @@ export class KafkaProducer {
   constructor() {
     this.kafka = new Kafka({
       clientId: "auth-service",
-      brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(","),
+      ...getKafkaConfig(),
       retry: {
-        // initialRetryTime: 100,
-        retries: 0, // change to 8 later
-        // maxRetryTime: 30000,
-        // multiplier: 2,
+        retries: 0,
       },
     });
 
     this.producer = this.kafka.producer({
       allowAutoTopicCreation: false,
-      transactionTimeout: 30000,
-      idempotent: true, // exactly-once semantics
+      idempotent: true,
       maxInFlightRequests: 5,
-      //   compression: 1 // GZIP
-      createPartitioner: Partitioners.LegacyPartitioner,
+      retry: {
+        retries: 5,
+      },
     });
   }
 
@@ -34,11 +42,13 @@ export class KafkaProducer {
     try {
       await this.producer.connect();
       this.connected = true;
-      Logger.info("Kafka producer connected");
+      Logger.info("Auth Kafka producer connected");
     } catch (error) {
-      // Logger.error("Failed to connect Kafka producer", error);
-      console.warn("Kafka not available — running in degraded mode");
-      // throw error;
+      this.connected = false;
+      Logger.warn(
+        "Kafka not available — auth service running in degraded mode",
+        { error },
+      );
     }
   }
 
@@ -46,20 +56,24 @@ export class KafkaProducer {
     if (this.connected) {
       await this.producer.disconnect();
       this.connected = false;
-      Logger.info("Kafka producer disconnected");
+      Logger.info("Auth Kafka producer disconnected");
     }
   }
 
   async publishEvent(topic: string, event: AuthEvent): Promise<void> {
     if (!this.connected) {
-      throw new Error("Kafka producer not connected");
+      Logger.warn("Kafka not connected - auth event not published", {
+        topic,
+        eventType: event.type,
+      });
+      return;
     }
 
     const message: ProducerRecord = {
       topic,
       messages: [
         {
-          key: event.data.user_id || event.id,
+          key: event.data.userId || event.id,
           value: JSON.stringify(event),
           headers: {
             "correlation-id": event.correlation_id,
@@ -71,89 +85,101 @@ export class KafkaProducer {
       ],
     };
 
-    try {
-      await this.producer.send(message);
-      Logger.info("Event published", {
-        topic,
-        eventType: event.type,
-        eventId: event.id,
-      });
-    } catch (error) {
-      Logger.error("Failed to publish event", { error, topic, event });
-      throw error;
-    }
+    await this.producer.send(message);
+    Logger.info("Auth event published", {
+      topic,
+      eventType: event.type,
+      eventId: event.id,
+    });
   }
 
-  // helper methods for specific events
-  async publishUserRegistered(
-    userId: string,
-    email: string,
-    role: string,
-    correlationId: string
-  ): Promise<void> {
+  // ==================== AUTH EVENTS ====================
+  async publishUserSignUp(data: {
+    userId: string;
+    email: string;
+  }): Promise<void> {
     const event: AuthEvent = {
       id: crypto.randomUUID(),
-      type: "user.registered",
+      type: "user.signup",
       timestamp: new Date().toISOString(),
       version: "1.0",
       source: "auth-service",
-      correlation_id: correlationId,
-      data: {
-        user_id: userId,
-        email,
-        role,
-        registered_at: new Date().toISOString(),
-      },
+      correlation_id: crypto.randomUUID(),
+      data,
     };
-
     await this.publishEvent("auth.events", event);
   }
 
-  async publishUserLoggedIn(
-    userId: string,
-    email: string,
-    ipAddress: string,
-    deviceId: string,
-    correlationId: string
-  ): Promise<void> {
+  async publishUserLogin(data: {
+    userId: string;
+    email: string;
+    timestamp: string;
+    ipAddress?: string;
+    location?: string;
+    device?: string;
+  }): Promise<void> {
     const event: AuthEvent = {
       id: crypto.randomUUID(),
-      type: "user.logged_in",
+      type: "user.login",
       timestamp: new Date().toISOString(),
       version: "1.0",
       source: "auth-service",
-      correlation_id: correlationId,
-      data: {
-        user_id: userId,
-        email,
-        logged_in_at: new Date().toISOString(),
-      },
-      metadata: {
-        ip_address: ipAddress,
-        device_id: deviceId,
-      },
+      correlation_id: crypto.randomUUID(),
+      data,
     };
-
     await this.publishEvent("auth.events", event);
   }
 
-  async publish2FAEnabled(
-    userId: string,
-    correlationId: string
-  ): Promise<void> {
+  async publishPasswordResetRequested(data: {
+    userId: string;
+    email: string;
+    resetToken: string;
+    expiresInMinutes: number;
+  }): Promise<void> {
     const event: AuthEvent = {
       id: crypto.randomUUID(),
-      type: "2fa.enabled",
+      type: "password.reset.requested",
       timestamp: new Date().toISOString(),
       version: "1.0",
       source: "auth-service",
-      correlation_id: correlationId,
-      data: {
-        user_id: userId,
-        enabled_at: new Date().toISOString(),
-      },
+      correlation_id: crypto.randomUUID(),
+      data,
     };
+    await this.publishEvent("auth.events", event);
+  }
 
+  async publishPasswordChanged(data: {
+    userId: string;
+    email: string;
+    timestamp: string;
+  }): Promise<void> {
+    const event: AuthEvent = {
+      id: crypto.randomUUID(),
+      type: "password.changed",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "auth-service",
+      correlation_id: crypto.randomUUID(),
+      data,
+    };
+    await this.publishEvent("auth.events", event);
+  }
+
+  async publishTwoFactorToggled(data: {
+    userId: string;
+    email: string;
+    enabled: boolean;
+    timestamp: string;
+  }): Promise<void> {
+    const event: AuthEvent = {
+      id: crypto.randomUUID(),
+      type: "2fa.toggled",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "auth-service",
+      correlation_id: crypto.randomUUID(),
+      data,
+    };
     await this.publishEvent("auth.events", event);
   }
 }

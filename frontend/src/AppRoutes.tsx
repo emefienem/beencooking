@@ -7,6 +7,7 @@ import { RefreshCw } from "lucide-react";
 import SubscriptionCheckout from "./pages/payments/SubscriptionCheckout";
 import NotFoundPage from "./pages/NotFoundPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPassword";
+import SupportPage from "./pages/SupportPage";
 
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout"),
@@ -53,6 +54,7 @@ export default function AppRoutes() {
       />
 
       <Route path="/report-dispute" element={<ReportDisputePage />} />
+      <Route path="/support" element={<SupportPage />} />
 
       <Route
         path="/dashboard/*"

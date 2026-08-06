@@ -317,7 +317,10 @@ export class DisputeService {
         where: lookup.disputeId
           ? { id: lookup.disputeId }
           : { stripeDisputeId: lookup.stripeDisputeId },
-        include: { merchant: true, transaction: true },
+        include: {
+          merchant: { select: { userId: true } },
+          transaction: true,
+        },
       }),
     );
 

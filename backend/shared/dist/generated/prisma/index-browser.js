@@ -791,6 +791,20 @@ exports.Prisma.RevenueLedgerEntryScalarFieldEnum = {
   metadata: 'metadata'
 };
 
+exports.Prisma.SupportTicketScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  merchantId: 'merchantId',
+  category: 'category',
+  subject: 'subject',
+  message: 'message',
+  status: 'status',
+  priority: 'priority',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  resolvedAt: 'resolvedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1045,6 +1059,20 @@ exports.RevenueLedgerStatus = exports.$Enums.RevenueLedgerStatus = {
   REVERSED: 'REVERSED'
 };
 
+exports.SupportTicketStatus = exports.$Enums.SupportTicketStatus = {
+  OPEN: 'OPEN',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED'
+};
+
+exports.SupportTicketPriority = exports.$Enums.SupportTicketPriority = {
+  LOW: 'LOW',
+  NORMAL: 'NORMAL',
+  HIGH: 'HIGH',
+  URGENT: 'URGENT'
+};
+
 exports.Prisma.ModelName = {
   EarlyAccessRequest: 'EarlyAccessRequest',
   GlobalUser: 'GlobalUser',
@@ -1088,7 +1116,8 @@ exports.Prisma.ModelName = {
   EmailLog: 'EmailLog',
   ApiMetric: 'ApiMetric',
   AuditLog: 'AuditLog',
-  RevenueLedgerEntry: 'RevenueLedgerEntry'
+  RevenueLedgerEntry: 'RevenueLedgerEntry',
+  SupportTicket: 'SupportTicket'
 };
 
 /**

@@ -3,6 +3,7 @@
 import crypto from "crypto";
 import { Kafka, Producer, ProducerRecord } from "kafkajs";
 import { Logger } from "../../../../shared/src/logger/logger";
+import { getKafkaConfig } from "@shared/kafka/kafka.config";
 
 export interface PaymentEvent {
   id: string;
@@ -22,7 +23,7 @@ export class KafkaProducer {
   constructor() {
     this.kafka = new Kafka({
       clientId: "payment-service",
-      brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(","),
+      ...getKafkaConfig(),
       retry: {
         retries: 0,
       },
@@ -30,7 +31,6 @@ export class KafkaProducer {
 
     this.producer = this.kafka.producer({
       allowAutoTopicCreation: false,
-      transactionTimeout: 30000,
       idempotent: true,
       maxInFlightRequests: 5,
       retry: {
@@ -131,6 +131,7 @@ export class KafkaProducer {
     merchantId: string,
     additionalData?: {
       amount?: number;
+      netAmount?: number;
       currency?: string;
       paymentMethod?: string;
       merchantCustomerRef: string | null;

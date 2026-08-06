@@ -1812,6 +1812,7 @@ export class PaymentService {
       status: "SUCCEEDED" | "FAILED";
       environment: Environment;
       amount: number;
+      netAmount: number;
     },
     paymentIntentId: string,
     merchantId: string,
@@ -1838,6 +1839,7 @@ export class PaymentService {
           merchantId,
           {
             amount: result.amount,
+            netAmount: result.netAmount,
             currency,
             paymentMethod,
             merchantCustomerRef,
