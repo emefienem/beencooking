@@ -25,7 +25,7 @@ import {
   SignUpConfirmationEmail,
   TwoFactorToggledEmail,
 } from "../templates/security";
-import { SupportTicketCreatedEmail } from "src/templates/support";
+import { SupportTicketCreatedEmail } from "../templates/support";
 
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000]; // 1m, 5m, 30m
 

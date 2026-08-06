@@ -3,7 +3,7 @@ import { Kafka, Consumer, EachMessagePayload } from "kafkajs";
 import { ShardRouter } from "@shared/database/shard-router";
 import { GlobalPrisma } from "@shared/database/global-prisma";
 import { Logger } from "@shared/logger/logger";
-import { EmailService } from "src/service/email.service";
+import { EmailService } from "../service/email.service";
 import { getKafkaConfig } from "@shared/kafka/kafka.config";
 
 export class EmailEventConsumer {

@@ -18,10 +18,10 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "baseUrl": ".",
+    // "baseUrl": ".",
     "jsx": "react-jsx",
     "paths": {
-      "@shared/*": ["./shared/src/*"] // Change from dist/* to src/*
+      "@shared/*": ["./shared/src/*"]
     },
     "typeRoots": ["shared/src/types", "node_modules/@types"]
   }
