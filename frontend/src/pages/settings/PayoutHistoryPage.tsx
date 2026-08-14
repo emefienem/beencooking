@@ -146,7 +146,7 @@ function ConnectAccountCard({ environment }: { environment: "test" | "live" }) {
     setIsRedirecting(true);
     try {
       const response = await api.createPayoutOnboardingLink();
-      window.location.href = response.data.data.url;
+      window.location.href = response.data.url;
     } catch (err: any) {
       setIsRedirecting(false);
       setLinkError(
