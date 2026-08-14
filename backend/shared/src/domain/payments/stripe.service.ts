@@ -105,7 +105,7 @@ export class StripeService {
   async cancelPaymentIntent(
     stripePaymentIntentId: string,
     reason: Stripe.PaymentIntentCancelParams.CancellationReason = "requested_by_customer",
-  ) {
+  ): Promise<Stripe.PaymentIntent> {
     return this.stripe.paymentIntents.cancel(stripePaymentIntentId, {
       cancellation_reason: reason,
     });
