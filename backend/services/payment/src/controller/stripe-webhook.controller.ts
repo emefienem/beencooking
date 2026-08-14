@@ -1,10 +1,12 @@
 import { Router, Request, Response } from "express";
 import Stripe from "stripe";
-import { StripeService } from "../gateway/stripe.service";
+import { StripeService } from "@shared/domain/payments/stripe.service";
 import { PaymentService } from "../service/payment.service";
 import { RefundService } from "../service/refund.service";
 import { DisputeService } from "../service/dispute.service";
 import { Logger } from "@shared/logger/logger";
+import { PayoutService } from "../service/payout.service";
+import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
 
 export class StripeWebhookController {
   public router: Router;
@@ -15,6 +17,8 @@ export class StripeWebhookController {
     private refundService: RefundService,
     private disputeService: DisputeService,
     private webhookSecret: string,
+    private payoutService: PayoutService,
+    private stripeConnectService: StripeConnectService,
   ) {
     this.router = Router();
     // NOTE: this route must receive the RAW body, not JSON-parsed
@@ -67,17 +71,21 @@ export class StripeWebhookController {
   }
 
   private handlers: Record<string, (event: Stripe.Event) => Promise<void>> = {
-    "payment_intent.succeeded": this.handlePaymentIntentEvent.bind(this),
-    "payment_intent.payment_failed": this.handlePaymentIntentEvent.bind(this),
+    "payment_intent.succeeded": this.handlePaymentIntentWebhook.bind(this),
+    "payment_intent.payment_failed": this.handlePaymentIntentWebhook.bind(this),
+    "payment_intent.canceled": this.handlePaymentIntentWebhook.bind(this),
     "refund.updated": this.handleRefundUpdated.bind(this),
     "charge.dispute.created": this.handleDisputeCreated.bind(this),
     "charge.dispute.closed": this.handleDisputeClosed.bind(this),
+    "payout.paid": this.handlePayoutWebhook.bind(this),
+    "payout.failed": this.handlePayoutWebhook.bind(this),
+    "account.updated": this.handleAccountUpdated.bind(this),
   };
 
   /** payment_intent.succeeded / payment_intent.payment_failed — completes a
    *  payment that returned "requires_action" (3DS challenge) from
    *  processPayment and is now finalized asynchronously. */
-  private async handlePaymentIntentEvent(event: Stripe.Event) {
+  private async handlePaymentIntentWebhook(event: Stripe.Event) {
     await this.paymentService.handleStripeWebhookEvent(event);
   }
 
@@ -101,5 +109,20 @@ export class StripeWebhookController {
   private async handleDisputeClosed(event: Stripe.Event) {
     const dispute = event.data.object as Stripe.Dispute;
     await this.disputeService.resolveDisputeFromStripeEvent(dispute);
+  }
+
+  private async handlePayoutWebhook(event: Stripe.Event) {
+    const payout = event.data.object as Stripe.Payout;
+    const connectedAccountId = (event as any).account;
+    await this.payoutService.finalizePayoutFromWebhook(
+      event.id,
+      payout,
+      connectedAccountId,
+    );
+  }
+
+  private async handleAccountUpdated(event: Stripe.Event) {
+    const account = event.data.object as Stripe.Account;
+    await this.stripeConnectService.syncAccountStatus(account);
   }
 }

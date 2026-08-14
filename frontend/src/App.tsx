@@ -27,6 +27,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Toaster position="top-right" />
+        <Toaster />
         <AppWithNavigate />
       </BrowserRouter>
     </QueryClientProvider>

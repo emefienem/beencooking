@@ -1,0 +1,190 @@
+// backend/shared/src/domain/payments/stripe-connect.service.ts
+import Stripe from "stripe";
+import { StripeOnboardingStatus } from "@shared/generated/prisma";
+import { ShardRouter } from "@shared/database/shard-router";
+
+import { AuditLogger, Logger } from "@shared/logger/logger";
+import { StripeService } from "@shared/domain/payments/stripe.service";
+
+export class StripeConnectService {
+  constructor(
+    private stripeService: StripeService,
+    private shardRouter: ShardRouter,
+    private appBaseUrl: string,
+  ) {}
+
+  async ensureConnectedAccount(
+    userId: string,
+    merchantId: string,
+  ): Promise<string> {
+    return this.shardRouter.executeScoped(userId, async (db) => {
+      const merchant = await db.merchant.findUnique({
+        where: { id: merchantId },
+        select: {
+          stripeConnectedAccountId: true,
+          businessEmail: true,
+          businessCountry: true,
+        },
+      });
+      if (!merchant) throw new Error("Merchant not found");
+      if (merchant.stripeConnectedAccountId)
+        return merchant.stripeConnectedAccountId;
+
+      const account = await this.stripeService.createConnectedAccount({
+        country: merchant.businessCountry,
+        email: merchant.businessEmail ?? undefined,
+      });
+
+      await db.merchant.update({
+        where: { id: merchantId },
+        data: {
+          stripeConnectedAccountId: account.id,
+          stripeOnboardingStatus: StripeOnboardingStatus.IN_PROGRESS,
+          stripeChargesEnabled: false,
+          stripePayoutsEnabled: false,
+          stripeDetailsSubmitted: false,
+        },
+      });
+
+      AuditLogger.audit("merchant.stripe_account.created", {
+        actor: "system",
+        actorType: "SYSTEM",
+        merchantId,
+        resource: "stripe_connected_account",
+        resourceId: account.id,
+        metadata: {
+          serviceAgreement: "recipient",
+          capability: "transfers",
+        },
+      });
+
+      return account.id;
+    });
+  }
+
+  async createOnboardingLink(
+    userId: string,
+    merchantId: string,
+  ): Promise<string> {
+    const connectedAccountId = await this.ensureConnectedAccount(
+      userId,
+      merchantId,
+    );
+
+    const link = await this.stripeService.createAccountLink({
+      accountId: connectedAccountId,
+      refreshUrl: `${this.appBaseUrl}/dashboard/settings/payouts/refresh`,
+      returnUrl: `${this.appBaseUrl}/dashboard/settings/payouts/complete`,
+    });
+
+    return link.url;
+  }
+
+  /** Called from the account.updated Connect webhook — the only reliable
+   *  completion signal. The return_url redirect only means the merchant
+   *  exited the flow, not that requirements are satisfied. */
+  async syncAccountStatus(account: Stripe.Account): Promise<void> {
+    const merchant = await this.shardRouter.executeGlobal((db) =>
+      db.merchant.findFirst({
+        where: { stripeConnectedAccountId: account.id },
+        select: { id: true, userId: true },
+      }),
+    );
+    if (!merchant) {
+      Logger.warn("account.updated for unknown connected account", {
+        accountId: account.id,
+      });
+      return;
+    }
+
+    const currentlyDue = account.requirements?.currently_due?.length ?? 0;
+    const disabledReason = account.requirements?.disabled_reason ?? null;
+    const transfersStatus = account.capabilities?.transfers ?? null;
+    const transfersEnabled = transfersStatus === "active";
+    const payoutsEnabled = account.payouts_enabled === true;
+    const detailsSubmitted = account.details_submitted === true;
+
+    let status: StripeOnboardingStatus;
+    if (
+      transfersEnabled &&
+      payoutsEnabled &&
+      currentlyDue === 0 &&
+      !disabledReason
+    ) {
+      status = StripeOnboardingStatus.COMPLETE;
+    } else if (
+      disabledReason ||
+      currentlyDue > 0 ||
+      !transfersEnabled ||
+      !payoutsEnabled
+    ) {
+      status = StripeOnboardingStatus.RESTRICTED;
+    } else {
+      status = StripeOnboardingStatus.IN_PROGRESS;
+    }
+    const bankAccount = account.external_accounts?.data.find(
+      (externalAccount): externalAccount is Stripe.BankAccount =>
+        externalAccount.object === "bank_account",
+    );
+
+    await this.shardRouter.executeScoped(merchant.userId, (db) =>
+      db.merchant.update({
+        where: { id: merchant.id },
+        data: {
+          stripeOnboardingStatus: status,
+          stripeChargesEnabled: false,
+          stripeTransfersEnabled: transfersEnabled,
+          stripePayoutsEnabled: payoutsEnabled,
+          stripeDetailsSubmitted: detailsSubmitted,
+          stripeRequirementsDue: account.requirements?.currently_due ?? [],
+          stripeRequirementsEventuallyDue:
+            account.requirements?.eventually_due ?? [],
+          stripeRequirementsErrors:
+            account.requirements?.errors?.map((error) => ({
+              code: error.code,
+              reason: error.reason,
+              requirement: error.requirement,
+            })) ?? [],
+          stripeDisabledReason: account.requirements?.disabled_reason ?? null,
+          payoutBankLast4: bankAccount?.last4 ?? null,
+          payoutBankName: bankAccount?.bank_name ?? null,
+        },
+      }),
+    );
+
+    AuditLogger.audit("merchant.stripe_account.status_synced", {
+      actor: "stripe_webhook",
+      actorType: "SYSTEM",
+      merchantId: merchant.id,
+      resource: "stripe_connected_account",
+      resourceId: account.id,
+      metadata: {
+        status,
+        serviceAgreement: "recipient",
+        transfersStatus,
+        payoutsEnabled,
+        detailsSubmitted,
+        currentlyDue,
+        disabledReason,
+      },
+    });
+  }
+
+  async getConnectStatus(userId: string, merchantId: string) {
+    const merchant = await this.shardRouter.executeScoped(userId, (db) =>
+      db.merchant.findUnique({
+        where: { id: merchantId },
+        select: {
+          stripeOnboardingStatus: true,
+          stripeChargesEnabled: true,
+          stripePayoutsEnabled: true,
+          stripeDetailsSubmitted: true,
+          payoutBankLast4: true,
+          payoutBankName: true,
+        },
+      }),
+    );
+    if (!merchant) throw new Error("Merchant not found");
+    return merchant;
+  }
+}

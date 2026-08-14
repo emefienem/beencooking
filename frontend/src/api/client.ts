@@ -17,6 +17,7 @@ import type {
   PrepareSubscriptionData,
   PrepareSubscriptionResponse,
   PaymentEvent,
+  Payout,
 } from "../types/index.types";
 import { hardLogout } from "./hardLogout";
 import type { KYCStatusResponse, SubmitKYCInput } from "@/types/kyc";
@@ -618,6 +619,38 @@ class ApiClient {
   getOpenDisputeCount = async (): Promise<number> => {
     const disputes = await this.getDisputes("OPEN");
     return disputes.length;
+  };
+
+  // ================= PAYOUTS =================
+  getPayoutStatus = async () => {
+    const response = await this.axiosInstance.get(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/merchant/payout-status`,
+    );
+
+    return response.data.data;
+  };
+
+  getPayouts = async (): Promise<Payout[]> => {
+    const response = await this.axiosInstance.get(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/merchant/payouts`,
+    );
+
+    return response.data.data;
+  };
+
+  createPayout = async (amount: string) => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/merchant/initiate-payouts`,
+      {
+        amount,
+      },
+    );
+  };
+
+  createPayoutOnboardingLink = async () => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/merchant/payout-account/onboarding-link`,
+    );
   };
 
   // ================= ANALYTICS =================

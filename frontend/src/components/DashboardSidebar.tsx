@@ -20,7 +20,6 @@ import {
 import { cn } from "@/lib/utils";
 import api from "@/api/client";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { hardLogout } from "@/api/hardLogout";
 
 type NavItem = {
@@ -114,12 +113,12 @@ export function DashboardSidebar({
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const { data: openDisputeCount } = useQuery({
-    queryKey: ["open-dispute-count", merchant?.id, environment],
-    queryFn: () => api.getOpenDisputeCount(),
-    enabled: !!merchant?.id,
-    refetchInterval: 30_000,
-  });
+  // const { data: openDisputeCount } = useQuery({
+  //   queryKey: ["open-dispute-count", merchant?.id, environment],
+  //   queryFn: () => api.getOpenDisputeCount(),
+  //   enabled: !!merchant?.id,
+  //   refetchInterval: 30_000,
+  // });
 
   useEffect(() => {
     loadMerchant();
@@ -322,8 +321,8 @@ export function DashboardSidebar({
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.id === active;
-                const badge =
-                  item.id === "dispute" ? openDisputeCount : item.badge;
+                // const badge =
+                //   item.id === "dispute" ? openDisputeCount : item.badge;
 
                 return (
                   <li key={item.id}>
@@ -345,13 +344,13 @@ export function DashboardSidebar({
                       {!collapsed && (
                         <>
                           <span className="flex-1 text-left">{item.name}</span>
-                          {badge !== undefined &&
+                          {/* {badge !== undefined &&
                             badge !== null &&
                             Number(badge) > 0 && (
                               <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
                                 {badge}
                               </span>
-                            )}
+                            )} */}
                         </>
                       )}
                     </button>

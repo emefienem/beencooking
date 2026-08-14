@@ -25,7 +25,7 @@ import { PaymentJobScheduler } from "./jobs/scheduler";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { RiskScoringService } from "./risk/risk.service";
 import { StripeWebhookController } from "./controller/stripe-webhook.controller";
-import { StripeService } from "./gateway/stripe.service";
+import { StripeService } from "@shared/domain/payments/stripe.service";
 import { PaymentService } from "./service/payment.service";
 import { RefundService } from "./service/refund.service";
 import { DisputeService } from "./service/dispute.service";
@@ -35,6 +35,8 @@ import { CustomerSubscriptionService } from "./service/customer-subscription.ser
 import { SubscriptionEventConsumer } from "./kafka/subscription.consumer";
 
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
+import { PayoutService } from "./service/payout.service";
+import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
 // load environment variables
 dotenv.config();
 
@@ -122,6 +124,20 @@ async function initializeService() {
       redisClient,
     );
 
+    const payoutService = new PayoutService(
+      shardRouter,
+      redisClient,
+      kafkaProducer,
+      stripeService,
+      eventService,
+    );
+
+    const stripeConnectService = new StripeConnectService(
+      stripeService,
+      shardRouter,
+      process.env.APP_URL!,
+    );
+
     // ==================== KAFKA CONSUMERS ====================
     if (ENABLE_KAFKA) {
       kafkaConsumer = new KafkaConsumer(shardRouter, redisClient);
@@ -141,15 +157,17 @@ async function initializeService() {
 
     // ==================== CONTROLLERS ====================
     const paymentController = new PaymentController(
+      kafkaProducer,
+      redisClient,
+      shardRouter,
       paymentService,
       refundService,
       disputeService,
       subscriptionPlanService,
       customerSubscriptionService,
       stripeService,
-      kafkaProducer,
-      redisClient,
-      shardRouter,
+      payoutService,
+      stripeConnectService,
     );
     const stripeWebhookController = new StripeWebhookController(
       stripeService,
@@ -157,6 +175,8 @@ async function initializeService() {
       refundService,
       disputeService,
       process.env.STRIPE_WEBHOOK_SECRET!,
+      payoutService,
+      stripeConnectService,
     );
 
     const auditService = new AuditService(shardRouter);

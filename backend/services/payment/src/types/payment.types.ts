@@ -178,3 +178,5 @@ export interface TransactionDailyStats {
   net_amount: Decimal;
   avg_risk_score: number | null;
 }
+
+export type PaymentFinalizationOutcome = "SUCCEEDED" | "FAILED" | "CANCELED";

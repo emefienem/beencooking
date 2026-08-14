@@ -655,4 +655,35 @@ export class MerchantController {
       });
     }
   }
+
+  private async getBranding(req: Request, res: Response) {
+    const merchantId = req.merchant?.id;
+    const userId = req.user?.userId;
+    if (!userId || !merchantId) throw new Error("User not found");
+    try {
+      return res.json(
+        await this.merchantService.getBranding(userId, merchantId),
+      );
+    } catch (err: any) {
+      Logger.error("getBranding failed", { merchantId, error: err.message });
+      return res.status(400).json({ message: err.message });
+    }
+  }
+
+  private async updateBranding(req: Request, res: Response) {
+    const merchantId = req.merchant?.id;
+    const userId = req.user?.userId;
+    if (!userId || !merchantId) throw new Error("User not found");
+    try {
+      const updated = await this.merchantService.updateBranding(
+        userId,
+        merchantId,
+        req.body,
+      );
+      return res.json(updated);
+    } catch (err: any) {
+      Logger.error("updateBranding failed", { merchantId, error: err.message });
+      return res.status(400).json({ message: err.message });
+    }
+  }
 }

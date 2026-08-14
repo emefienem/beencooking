@@ -1,5 +1,5 @@
 import { Currency } from "@shared/generated/prisma";
-import { StripeService } from "./stripe.service";
+import { StripeService } from "@shared/domain/payments/stripe.service";
 
 export interface RefundGatewayResult {
   success: boolean;

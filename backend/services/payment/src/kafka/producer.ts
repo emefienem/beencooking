@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { Kafka, Producer, ProducerRecord } from "kafkajs";
 import { Logger } from "../../../../shared/src/logger/logger";
 import { getKafkaConfig } from "@shared/kafka/kafka.config";
+import { PaymentFinalizationOutcome } from "src/types/payment.types";
 
 export interface PaymentEvent {
   id: string;
@@ -303,7 +304,7 @@ export class KafkaProducer {
     subscriptionId: string,
     merchantId: string,
     merchantUserId: string,
-    succeeded: boolean,
+    outcome: PaymentFinalizationOutcome,
   ): Promise<void> {
     const event: PaymentEvent = {
       id: crypto.randomUUID(),
@@ -317,7 +318,7 @@ export class KafkaProducer {
         subscriptionId,
         merchantId,
         merchantUserId,
-        succeeded,
+        outcome,
       },
     };
 

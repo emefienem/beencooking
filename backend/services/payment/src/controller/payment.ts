@@ -12,24 +12,32 @@ import { Environment } from "@shared/generated/prisma";
 import { IdempotencyMiddleware } from "../middleware/idempotency.middleware";
 import { RefundService } from "../service/refund.service";
 import { DisputeService } from "../service/dispute.service";
-import { StripeService } from "../gateway/stripe.service";
+import { StripeService } from "@shared/domain/payments/stripe.service";
 import { SubscriptionPlanService } from "../service/subscription-plan.service";
 import { CustomerSubscriptionService } from "../service/customer-subscription.service";
+import {
+  InsufficientBalanceError,
+  PayoutOnboardingIncompleteError,
+  PayoutService,
+} from "../service/payout.service";
+import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
 
 export class PaymentController {
   public router: Router;
   private idempotency: IdempotencyMiddleware;
 
   constructor(
+    private kafkaProducer: KafkaProducer,
+    private redisClient: RedisClient,
+    private shardRouter: ShardRouter,
     private paymentService: PaymentService,
     private refundService: RefundService,
     private disputeService: DisputeService,
     private subscriptionPlanService: SubscriptionPlanService,
     private customerSubscriptionService: CustomerSubscriptionService,
     private stripeService: StripeService,
-    private kafkaProducer: KafkaProducer,
-    private redisClient: RedisClient,
-    private shardRouter: ShardRouter,
+    private payoutService: PayoutService,
+    private stripeConnectService: StripeConnectService,
   ) {
     this.router = Router();
 
@@ -148,6 +156,18 @@ export class PaymentController {
       authenticate,
       this.getDisputes.bind(this),
     );
+    this.router.get(
+      "/v1/test/merchant/payouts",
+      environmentRouteMiddleware,
+      authenticate,
+      this.getPayouts.bind(this),
+    );
+    this.router.post(
+      "/v1/test/merchant/initiate-payouts",
+      environmentRouteMiddleware,
+      authenticate,
+      this.initiatePayout.bind(this),
+    );
 
     // ==================== LIVE ENVIRONMENT ROUTES ====================
     this.router.post(
@@ -261,6 +281,30 @@ export class PaymentController {
       environmentRouteMiddleware,
       authenticate,
       this.getDisputes.bind(this),
+    );
+    this.router.get(
+      "/v1/live/merchant/payout-status",
+      environmentRouteMiddleware,
+      authenticate,
+      this.getPayoutAccountStatus.bind(this),
+    );
+    this.router.get(
+      "/v1/live/merchant/payouts",
+      environmentRouteMiddleware,
+      authenticate,
+      this.getPayouts.bind(this),
+    );
+    this.router.post(
+      "/v1/live/merchant/initiate-payouts",
+      environmentRouteMiddleware,
+      authenticate,
+      this.initiatePayout.bind(this),
+    );
+    this.router.post(
+      "/v1/live/merchant/payout-account/onboarding-link",
+      environmentRouteMiddleware,
+      authenticate,
+      this.createOnboardingLink.bind(this),
     );
   }
 
@@ -1120,10 +1164,7 @@ export class PaymentController {
     const pathEnv = req.pathEnvironment;
     const merchantId = req.merchant.id;
     const status = req.query.status as
-      | "OPEN"
-      | "MERCHANT_WON"
-      | "CUSTOMER_WON"
-      | undefined;
+      "OPEN" | "MERCHANT_WON" | "CUSTOMER_WON" | undefined;
 
     try {
       const disputes = await this.disputeService.getDisputes(
@@ -1143,6 +1184,116 @@ export class PaymentController {
         environment: pathEnv,
         error: error.message,
       });
+    }
+  }
+
+  private async getPayoutAccountStatus(req: Request, res: Response) {
+    const merchantId = req.merchant?.id;
+    const userId = req.user?.userId;
+    const pathEnv = req.pathEnvironment;
+    if (!userId || !merchantId)
+      throw new Error("Merchant and User access required");
+
+    if (pathEnv !== "live") {
+      return res.status(400).json({
+        error: "Stripe Connect account status is only available in live mode.",
+      });
+    }
+    try {
+      return res.json(
+        await this.stripeConnectService.getConnectStatus(userId, merchantId),
+      );
+    } catch (err: any) {
+      return res.status(400).json({ message: err.message });
+    }
+  }
+
+  private async createOnboardingLink(req: Request, res: Response) {
+    const merchantId = req.merchant?.id;
+    const userId = req.user?.userId;
+    const pathEnv = req.pathEnvironment;
+
+    if (!userId || !merchantId)
+      throw new Error("Merchant and User access required");
+
+    if (pathEnv !== "live") {
+      return res.status(400).json({
+        error: "Stripe Connect onboarding is only available in live mode.",
+      });
+    }
+    try {
+      const url = await this.stripeConnectService.createOnboardingLink(
+        userId,
+        merchantId,
+      );
+      return res.json({ url });
+    } catch (err: any) {
+      Logger.error("createOnboardingLink failed", {
+        merchantId,
+        error: err.message,
+      });
+      return res.status(400).json({ message: err.message });
+    }
+  }
+
+  private async getPayouts(req: Request, res: Response) {
+    const merchantId = req.merchant?.id;
+    const userId = req.user?.userId;
+    const pathEnv = req.pathEnvironment;
+
+    if (!userId || !merchantId)
+      throw new Error("Merchant and User access required");
+
+    try {
+      return res.json(
+        await this.payoutService.getPayouts(userId, merchantId, pathEnv),
+      );
+    } catch (err: any) {
+      Logger.error("getPayouts failed", { merchantId, error: err.message });
+      return res.status(400).json({ message: err.message });
+    }
+  }
+
+  private async initiatePayout(req: Request, res: Response) {
+    const merchantId = req.merchant?.id;
+    const userId = req.user?.userId;
+
+    if (!userId || !merchantId)
+      throw new Error("Merchant and User access required");
+    const pathEnv = req.pathEnvironment;
+    const { amount } = req.body;
+
+    if (amount === undefined || amount === null || amount === "") {
+      return res.status(400).json({ message: "amount is required" });
+    }
+    try {
+      const environment =
+        pathEnv === "live" ? Environment.LIVE : Environment.TEST;
+      const result = await this.payoutService.initiatePayout(
+        userId,
+        merchantId,
+        {
+          amount,
+          environment,
+        },
+      );
+      return res.status(201).json(result);
+    } catch (err: any) {
+      Logger.error("initiatePayout failed", { merchantId, error: err.message });
+      if (err instanceof PayoutOnboardingIncompleteError) {
+        return res.status(422).json({
+          message: err.message,
+          code: "ONBOARDING_INCOMPLETE",
+        });
+      }
+
+      if (err instanceof InsufficientBalanceError) {
+        return res.status(422).json({
+          message: err.message,
+          code: "INSUFFICIENT_BALANCE",
+        });
+      }
+      return res.status(409).json({ message: err.message });
     }
   }
 }

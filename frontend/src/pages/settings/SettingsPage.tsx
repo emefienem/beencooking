@@ -22,6 +22,12 @@ export default function SettingsPage() {
       href: "/dashboard/settings/security",
     },
     {
+      title: "Withdrawal",
+      description: "Create and get your withdrawal payouts",
+      icon: Bell,
+      href: "/dashboard/settings/payout",
+    },
+    {
       title: "Notifications",
       description: "Email and webhook notifications.",
       icon: Bell,

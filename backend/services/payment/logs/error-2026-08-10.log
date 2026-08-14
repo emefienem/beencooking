@@ -1,0 +1,2 @@
+{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-08-10T13:00:49.362Z"}
+{"error":{"error":"Invalid or expired token"},"level":"error","message":"Authentication failed","timestamp":"2026-08-10T13:36:19.319Z"}

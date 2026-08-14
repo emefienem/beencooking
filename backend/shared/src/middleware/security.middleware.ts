@@ -11,6 +11,7 @@ const whitelist: Array<string> = [
   "http://localhost:5173",
   "http://localhost:5174",
   "https://ebinum.vercel.app",
+  "https://ebinumpay.com",
 ];
 
 // add from environment variable

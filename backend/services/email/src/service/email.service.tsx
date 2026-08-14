@@ -730,8 +730,9 @@ export class EmailService {
     const dashboardUrl =
       params.dashboardUrl ??
       process.env.DASHBOARD_URL ??
-      "https://app.ebinum.com";
-    const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+      "http://localhost:5173/dashboard";
+    const supportUrl =
+      process.env.SUPPORT_URL ?? "http://localhost:5173/support";
 
     await this.dispatch({
       to: params.email,
@@ -760,7 +761,8 @@ export class EmailService {
     location?: string;
     device?: string;
   }) {
-    const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+    const supportUrl =
+      process.env.SUPPORT_URL ?? "http://localhost:5173/support";
     await this.dispatch({
       to: params.email,
       recipientType: "ADMIN",
@@ -788,8 +790,8 @@ export class EmailService {
     resetToken: string;
     expiresInMinutes?: number;
   }) {
-    const dashboardUrl = process.env.DASHBOARD_URL ?? "https://app.ebinum.com";
-    const resetUrl = `${dashboardUrl}/reset-password?token=${params.resetToken}`;
+    const appUrl = process.env.APP_URL ?? "http://localhost:5173";
+    const resetUrl = `${appUrl}/reset-password?token=${params.resetToken}`;
     const expiresInMinutes = params.expiresInMinutes ?? 30;
 
     await this.dispatch({
@@ -815,7 +817,8 @@ export class EmailService {
     email: string;
     timestamp: string;
   }) {
-    const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+    const supportUrl =
+      process.env.SUPPORT_URL ?? "http://localhost:5173/support";
     await this.dispatch({
       to: params.email,
       recipientType: "ADMIN",
@@ -840,7 +843,8 @@ export class EmailService {
     enabled: boolean;
     timestamp: string;
   }) {
-    const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+    const supportUrl =
+      process.env.SUPPORT_URL ?? "http://localhost:5173/support";
     await this.dispatch({
       to: params.email,
       recipientType: "ADMIN",
@@ -868,7 +872,8 @@ export class EmailService {
     subject: string;
     message: string;
   }) {
-    const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+    const supportUrl =
+      process.env.SUPPORT_URL ?? "http://localhost:5173/support";
     await this.dispatch({
       to: params.email,
       recipientType: "ADMIN",

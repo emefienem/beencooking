@@ -8,6 +8,8 @@ import SubscriptionCheckout from "./pages/payments/SubscriptionCheckout";
 import NotFoundPage from "./pages/NotFoundPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPassword";
 import SupportPage from "./pages/SupportPage";
+import ResetPasswordPage from "./pages/auth/ResetPassword";
+import PayoutsHistoryPage from "./pages/settings/PayoutHistoryPage";
 
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout"),
@@ -39,6 +41,13 @@ const DocsPage = React.lazy(() => import("./pages/DocsPage"));
 const SubscriptionsPage = React.lazy(() => import("./pages/SubscriptionPage"));
 const SettingsPage = React.lazy(() => import("./pages/settings/SettingsPage"));
 const SecurityPage = React.lazy(() => import("./pages/settings/SecurityPage"));
+const PayoutOnboardingCompletePage = React.lazy(
+  () => import("./pages/settings/PayoutOnboardingCompletePage"),
+);
+const PayoutOnboardingRefreshPage = React.lazy(
+  () => import("./pages/settings/PayoutOnboardingRefreshPage"),
+);
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -46,7 +55,7 @@ export default function AppRoutes() {
       <Route path="/docs" element={<DocsPage />} />
       <Route path="/loginttoebinum" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/forgot-password" element={<SecurityPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/pay/:env/:paymentIntentId" element={<PaymentCheckout />} />
       <Route
         path="/subscribe/:env/:planId"
@@ -54,7 +63,7 @@ export default function AppRoutes() {
       />
 
       <Route path="/report-dispute" element={<ReportDisputePage />} />
-      <Route path="/support" element={<SupportPage />} />
+      <Route path="/supportr" element={<SupportPage />} />
 
       <Route
         path="/dashboard/*"
@@ -88,6 +97,15 @@ export default function AppRoutes() {
         <Route path="settings/profile" element={<ProfilePage />} />
         <Route path="settings/kyc" element={<KYCPage />} />
         <Route path="settings/security" element={<SecurityPage />} />
+        <Route path="settings/payout" element={<PayoutsHistoryPage />} />
+        <Route
+          path="settings/payouts/complete"
+          element={<PayoutOnboardingCompletePage />}
+        />
+        <Route
+          path="settings/payouts/refresh"
+          element={<PayoutOnboardingRefreshPage />}
+        />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

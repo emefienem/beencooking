@@ -25,6 +25,7 @@ import { CacheService } from "@shared/database/cache-service";
 import { SupportController } from "./controller/support";
 import { SupportService } from "./service/support.service";
 import { KafkaProducer } from "./kafka/producer";
+import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
 
 // load environment variables
 dotenv.config();
@@ -76,7 +77,11 @@ async function initializeService() {
       Logger.warn("Kafka disabled — running in degraded mode");
     }
     cacheService = new CacheService(redisClient, shardRouter);
-    merchantService = new MerchantService(shardRouter, cacheService);
+    merchantService = new MerchantService(
+      shardRouter,
+      cacheService,
+      redisClient,
+    );
     auditService = new AuditService(shardRouter);
     kycService = new KYCService(shardRouter);
     documentService = new DocumentService(shardRouter);

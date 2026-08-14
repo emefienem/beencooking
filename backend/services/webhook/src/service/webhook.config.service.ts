@@ -9,7 +9,7 @@ export class WebhookConfigService {
   constructor(private readonly shardRouter: ShardRouter) {}
 
   private generateSecret(): string {
-    return crypto.randomBytes(32).toString("hex");
+    return `whsec_${crypto.randomBytes(32).toString("hex")}`;
   }
 
   async configureWebhook(

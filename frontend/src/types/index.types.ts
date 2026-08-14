@@ -480,3 +480,21 @@ export type PrepareSubscriptionData = {
   userAgent?: string;
   deviceFingerprint?: string;
 };
+
+export type PayoutStatus =
+  | "PENDING"
+  | "TRANSFER_PROCESSING"
+  | "TRANSFERRED"
+  | "PAYOUT_PROCESSING"
+  | "SUCCEEDED"
+  | "FAILED";
+
+export interface Payout {
+  id: string;
+  amount: string;
+  currency: string;
+  status: PayoutStatus;
+  failureReason: string | null;
+  initiatedAt: string;
+  completedAt: string | null;
+}

@@ -15,7 +15,7 @@ import { CacheService } from "@shared/database/cache-service";
 import { RefundPaymentInput } from "../types/payment.types";
 import { BalanceHelper } from "../utils/balanceHelper";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
-import { StripeService } from "../gateway/stripe.service";
+import { StripeService } from "@shared/domain/payments/stripe.service";
 import {
   RefundGateway,
   StripeRefundGateway,

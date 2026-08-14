@@ -14,6 +14,26 @@
             "date": 1786007425224,
             "name": "logs/error-2026-08-06.log",
             "hash": "63f7ee73300705b5617a6777777d461124cd289e30b249d68280dd480a4c2553"
+        },
+        {
+            "date": 1786088652581,
+            "name": "logs/error-2026-08-07.log",
+            "hash": "59ae4971e49bc5ec81391f8b3fa64d7abbd7f31d28033f0c8bf3e7c9b094aa41"
+        },
+        {
+            "date": 1786267416448,
+            "name": "logs/error-2026-08-09.log",
+            "hash": "becef286ffc7e8a66589f070167130ef926206330520684b43572e040aa64fb6"
+        },
+        {
+            "date": 1786364854851,
+            "name": "logs/error-2026-08-10.log",
+            "hash": "2585ca6993494c73567e12ddf96da6b48328e61f668fd711a129b8833c50ad3e"
+        },
+        {
+            "date": 1786699466116,
+            "name": "logs/error-2026-08-14.log",
+            "hash": "38165aa1b03f4d64097cfedca1cf91580c80fcce5553c2971c5eec73aa9d0ddf"
         }
     ],
     "hashType": "sha256"
