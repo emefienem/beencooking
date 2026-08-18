@@ -12,11 +12,15 @@ import {
   ArrowRight,
   ArrowUpRight,
   Activity,
+  AlertTriangle,
+  CheckCircle2,
+  TrendingUp,
+  ShieldCheck,
+  Twitter,
+  Linkedin,
+  Github,
 } from "lucide-react";
 import axios from "axios";
-import transactionView from "@/assets/transactions.png";
-import transactionIntelligence from "@/assets/transaction-intelli.png";
-import riskIntelligence from "@/assets/risk-intelli.png";
 
 const heroEvents = [
   {
@@ -113,24 +117,6 @@ const features = [
   },
 ];
 
-const previews = [
-  {
-    title: "Transaction view",
-    desc: "Every payment your business has ever taken, searchable and filterable.",
-    img: transactionView,
-  },
-  {
-    title: "Transaction intelligence",
-    desc: "Click into any payment and see the full story — created, scored, authorized, settled.",
-    img: transactionIntelligence,
-  },
-  {
-    title: "Risk intelligence",
-    desc: "Risk scoring built into the payment flow, not bolted on as an afterthought.",
-    img: riskIntelligence,
-  },
-];
-
 const providerOptions = [
   "Stripe",
   "Adyen",
@@ -140,6 +126,303 @@ const providerOptions = [
   "Mollie",
   "Other",
 ];
+
+const mockTransactions = [
+  {
+    id: "3fae35ce…",
+    amount: "3.000,00 €",
+    status: "SUCCEEDED" as const,
+    method: "CARD",
+    risk: 37,
+    fastTracked: false,
+  },
+  {
+    id: "702c5c39…",
+    amount: "1.000,00 €",
+    status: "SUCCEEDED" as const,
+    method: "CARD",
+    risk: 28,
+    fastTracked: true,
+  },
+  {
+    id: "18c4c7b5…",
+    amount: "500,00 €",
+    status: "FAILED" as const,
+    method: "CARD",
+    risk: 28,
+    fastTracked: true,
+  },
+  {
+    id: "d3554002…",
+    amount: "100,00 €",
+    status: "SUCCEEDED" as const,
+    method: "CARD",
+    risk: 20,
+    fastTracked: true,
+  },
+];
+
+const mockSignals = [
+  {
+    label: "ELEVATED AMOUNT",
+    detail: "Transaction amount €3000.00 is elevated",
+    severity: "high" as const,
+    score: 75,
+  },
+  {
+    label: "NEW DEVICE FOR ACTOR",
+    detail: "Device not seen before for this user",
+    severity: "high" as const,
+    score: 50,
+  },
+  {
+    label: "NO COMPLETED PAYMENTS",
+    detail: "User has no completed payments",
+    severity: "medium" as const,
+    score: 35,
+  },
+  {
+    label: "CLEAN IP",
+    detail: "IP address appears clean, no history",
+    severity: "low" as const,
+    score: 30,
+  },
+  {
+    label: "NORMAL VELOCITY",
+    detail: "Payment frequency is within normal range",
+    severity: "low" as const,
+    score: 15,
+  },
+];
+
+const mockRiskStats = [
+  {
+    label: "Average risk score",
+    value: "35",
+    suffix: "/ 100",
+    icon: TrendingUp,
+    tone: "neutral" as const,
+  },
+  {
+    label: "Low risk",
+    value: "10",
+    suffix: "50%",
+    icon: CheckCircle2,
+    tone: "success" as const,
+  },
+  {
+    label: "High risk",
+    value: "1",
+    suffix: "flagged for review",
+    icon: AlertTriangle,
+    tone: "warning" as const,
+  },
+  {
+    label: "Blocked",
+    value: "0",
+    suffix: "fraud prevented",
+    icon: ShieldCheck,
+    tone: "danger" as const,
+  },
+];
+
+const severityStyle: Record<string, { badge: string; row: string; icon: any }> =
+  {
+    high: {
+      badge: "bg-[#FDECEA] text-[#B3261E]",
+      row: "border-[#F6D9D6] bg-[#FEF6F5]",
+      icon: AlertTriangle,
+    },
+    medium: {
+      badge: "bg-[#FEF3E2] text-[#8A5A00]",
+      row: "border-[#F5E4BE] bg-[#FFFBF2]",
+      icon: AlertTriangle,
+    },
+    low: {
+      badge: "bg-[#E7F6EC] text-[#1E7A3D]",
+      row: "border-[#CFEBD9] bg-[#F5FBF7]",
+      icon: CheckCircle2,
+    },
+  };
+
+const statTone: Record<string, string> = {
+  neutral: "bg-[#EEF0F8] text-[#0B1220]",
+  success: "bg-[#E7F6EC] text-[#1E7A3D]",
+  warning: "bg-[#FEF3E2] text-[#8A5A00]",
+  danger: "bg-[#FDECEA] text-[#B3261E]",
+};
+
+function PreviewCardShell({
+  title,
+  badge,
+  children,
+}: {
+  title: string;
+  badge: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <div className="absolute -inset-1 bg-linear-to-r from-blue-600 via-purple-600 to-pink-600 rounded-3xl opacity-10 blur-xl" />
+      <div className="relative bg-white rounded-2xl border border-[#DFE3EE] shadow-xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#DFE3EE] bg-[#FAFBFD]">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[#4B5265]" />
+            <span className="font-['Space_Grotesk'] text-sm font-semibold">
+              {title}
+            </span>
+          </div>
+          <span className="font-['IBM_Plex_Mono'] text-[11px] text-[#4B5265] bg-[#EEF0F8] px-2 py-1 rounded">
+            {badge}
+          </span>
+        </div>
+        <div className="px-5 py-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function TransactionsPreviewCard() {
+  return (
+    <PreviewCardShell title="Transaction history" badge="live view">
+      <div className="space-y-2">
+        {mockTransactions.map((tx) => (
+          <div
+            key={tx.id}
+            className="flex items-center justify-between gap-3 py-2.5 border-b border-[#EEF0F8] last:border-0"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-['IBM_Plex_Mono'] text-xs text-[#0B1220]">
+                {tx.id}
+              </div>
+              <div className="flex items-center gap-1.5 mt-1">
+                {tx.status === "SUCCEEDED" ? (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#E7F6EC] text-[#1E7A3D]">
+                    SUCCEEDED
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FDECEA] text-[#B3261E]">
+                    FAILED
+                  </span>
+                )}
+                {tx.fastTracked && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#EEF0F8] text-[#4B5265]">
+                    <Zap className="w-2.5 h-2.5" />
+                    Fast-tracked
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className="font-['Space_Grotesk'] text-sm font-semibold text-[#0B1220]">
+                {tx.amount}
+              </div>
+              <div className="font-['IBM_Plex_Mono'] text-[10px] text-[#9AA1B4] mt-0.5">
+                risk {tx.risk}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </PreviewCardShell>
+  );
+}
+
+function IntelligencePreviewCard() {
+  return (
+    <PreviewCardShell title="Transaction intelligence" badge="score 37/100">
+      <div className="rounded-xl bg-[#FFFBF2] border border-[#F5E4BE] p-4 mb-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#8A5A00]" />
+            <span className="font-['Space_Grotesk'] text-sm font-semibold text-[#8A5A00]">
+              Risk level: medium
+            </span>
+          </div>
+          <span className="font-['IBM_Plex_Mono'] text-lg font-bold text-[#0B1220]">
+            37
+          </span>
+        </div>
+        <div className="mt-3 h-1.5 rounded-full bg-[#EEF0F8] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-linear-to-r from-amber-400 to-amber-500"
+            style={{ width: "37%" }}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        {mockSignals.slice(0, 3).map((s) => {
+          const style = severityStyle[s.severity];
+          const Icon = style.icon;
+          return (
+            <div
+              key={s.label}
+              className={`rounded-lg border px-3 py-2.5 ${style.row}`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Icon className="w-3.5 h-3.5" />
+                  <span className="font-['Space_Grotesk'] text-xs font-semibold text-[#0B1220]">
+                    {s.label}
+                  </span>
+                </div>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${style.badge}`}
+                >
+                  {s.score}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#4B5265] mt-1">{s.detail}</p>
+            </div>
+          );
+        })}
+      </div>
+    </PreviewCardShell>
+  );
+}
+
+function RiskIntelligencePreviewCard() {
+  return (
+    <PreviewCardShell title="Risk intelligence" badge="30d">
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        {mockRiskStats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={stat.label}
+              className="rounded-xl border border-[#EEF0F8] p-3"
+            >
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center mb-2 ${statTone[stat.tone]}`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </div>
+              <div className="font-['Space_Grotesk'] text-lg font-bold text-[#0B1220] leading-none">
+                {stat.value}
+              </div>
+              <div className="text-[10px] text-[#9AA1B4] mt-1">
+                {stat.suffix}
+              </div>
+              <div className="text-[11px] text-[#4B5265] mt-0.5">
+                {stat.label}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="rounded-lg bg-[#FDECEA] border border-[#F6D9D6] px-4 py-3">
+        <div className="font-['Space_Grotesk'] text-sm font-bold text-[#B3261E]">
+          €0 fraud prevented
+        </div>
+        <div className="text-[11px] text-[#B3261E]/80 mt-0.5">
+          0 high-risk transactions blocked
+        </div>
+      </div>
+    </PreviewCardShell>
+  );
+}
 
 const LandingPage = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -408,8 +691,6 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* PROCESS — replaces the old unverified stats band with an honest,
-          genuinely sequential explanation of how the product works */}
       <section className="py-24 px-6 bg-white border-y border-[#DFE3EE]">
         <div className="max-w-6xl mx-auto">
           <div className="max-w-xl mb-16">
@@ -448,38 +729,50 @@ const LandingPage = () => {
               See EBINUM in action
             </h2>
             <p className="text-[#4B5265] leading-relaxed">
-              Real screens from the product you'll get access to.
+              A live look at how every payment is tracked, scored, and explained
+              — the same views you'll get access to.
             </p>
           </div>
 
-          <div className="space-y-8">
-            {previews.map((p, i) => (
-              <div
-                key={i}
-                className="bg-white rounded-2xl border border-[#DFE3EE] overflow-hidden"
-              >
-                <div className="flex items-center justify-between px-6 py-4 border-b border-[#DFE3EE] bg-[#FAFBFD]">
-                  <div>
-                    <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
-                      {p.title}
-                    </h3>
-                    <p className="text-sm text-[#4B5265] mt-0.5">{p.desc}</p>
-                  </div>
-                  <div className="hidden sm:flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#E4E7F0]" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#E4E7F0]" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#E4E7F0]" />
-                  </div>
-                </div>
-                <div className="p-4 bg-[#F0F2F8]">
-                  <img
-                    src={p.img}
-                    alt={`EBINUM ${p.title}`}
-                    className="w-full rounded-lg border border-[#DFE3EE]"
-                  />
-                </div>
+          <div className="grid md:grid-cols-3 gap-8">
+            <div>
+              <TransactionsPreviewCard />
+              <div className="mt-4 px-1">
+                <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
+                  Transaction view
+                </h3>
+                <p className="text-sm text-[#4B5265] mt-1">
+                  Every payment your business has ever taken, searchable and
+                  filterable.
+                </p>
               </div>
-            ))}
+            </div>
+
+            <div>
+              <IntelligencePreviewCard />
+              <div className="mt-4 px-1">
+                <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
+                  Transaction intelligence
+                </h3>
+                <p className="text-sm text-[#4B5265] mt-1">
+                  Click into any payment and see the full story — scored,
+                  authorized, settled.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <RiskIntelligencePreviewCard />
+              <div className="mt-4 px-1">
+                <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
+                  Risk intelligence
+                </h3>
+                <p className="text-sm text-[#4B5265] mt-1">
+                  Risk scoring built into the payment flow, not bolted on as an
+                  afterthought.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -702,13 +995,155 @@ const LandingPage = () => {
 
       {/* FOOTER */}
       <footer className="bg-[#0B1220] text-[#9AA1B4] py-12 text-center">
-        <div className="text-white font-['Space_Grotesk'] font-semibold text-lg mb-3">
+        {/* <div className="text-white font-['Space_Grotesk'] font-semibold text-lg mb-3">
           EBINUM Payments
         </div>
         <p className="text-sm">
           © 2026 EBINUM Payments. Built for the next generation of payment
           infrastructure.
-        </p>
+        </p> */}
+        <div className="max-w-7xl mx-auto px-6 py-16">
+          <div className="grid md:grid-cols-[1.5fr_1fr_1fr_1fr] gap-12 mb-12">
+            <div>
+              <div className="text-white font-['Space_Grotesk'] font-semibold text-lg mb-3 text-start">
+                EBINUM Payments
+              </div>
+              <p className="text-sm leading-relaxed max-w-xs text-start">
+                Payment infrastructure built so every transaction can be
+                understood, not just processed. Starting in Europe.
+              </p>
+              <div className="flex items-center gap-3 mt-6">
+                <a
+                  href="#"
+                  aria-label="X (Twitter)"
+                  className="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
+                >
+                  <Twitter className="w-4 h-4" />
+                </a>
+                <a
+                  href="#"
+                  aria-label="LinkedIn"
+                  className="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
+                >
+                  <Linkedin className="w-4 h-4" />
+                </a>
+                <a
+                  href="#"
+                  aria-label="GitHub"
+                  className="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
+                >
+                  <Github className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-['Space_Grotesk'] text-sm font-semibold text-white mb-4">
+                Product
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a
+                    href="#features"
+                    className="hover:text-white transition-colors"
+                  >
+                    Features
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#preview"
+                    className="hover:text-white transition-colors"
+                  >
+                    Preview
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/docs"
+                    className="hover:text-white transition-colors"
+                  >
+                    Documentation
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#early-access"
+                    className="hover:text-white transition-colors"
+                  >
+                    Early access
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="font-['Space_Grotesk'] text-sm font-semibold text-white mb-4">
+                Company
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a
+                    href="/about"
+                    className="hover:text-white transition-colors"
+                  >
+                    About
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/support"
+                    className="hover:text-white transition-colors"
+                  >
+                    Support
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="mailto:hello@ebinumpay.com"
+                    className="hover:text-white transition-colors"
+                  >
+                    Contact
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="font-['Space_Grotesk'] text-sm font-semibold text-white mb-4">
+                Legal
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a
+                    href="/privacy"
+                    className="hover:text-white transition-colors"
+                  >
+                    Privacy policy
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/terms"
+                    className="hover:text-white transition-colors"
+                  >
+                    Terms of service
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-xs">
+              © {new Date().getFullYear()} EBINUM Payments. Built for the next
+              generation of payment infrastructure.
+            </p>
+            <p className="text-xs font-['IBM_Plex_Mono']">
+              Invite-only · building in Europe
+            </p>
+          </div>
+        </div>
       </footer>
     </div>
   );
