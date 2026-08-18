@@ -8,11 +8,12 @@ const logger_1 = require("@shared/logger/logger");
 const crypto_1 = __importDefault(require("crypto"));
 const encryption_service_1 = require("@shared/utils/encryption.service");
 class WebhookConfigService {
-    constructor(shardRouter) {
+    constructor(shardRouter, kafka) {
         this.shardRouter = shardRouter;
+        this.kafka = kafka;
     }
     generateSecret() {
-        return crypto_1.default.randomBytes(32).toString("hex");
+        return `whsec_${crypto_1.default.randomBytes(32).toString("hex")}`;
     }
     async configureWebhook(merchantId, userId, url, events, environment) {
         const secret = this.generateSecret();
@@ -46,6 +47,12 @@ class WebhookConfigService {
             merchantId,
             environment,
         });
+        this.kafka
+            .publishWebhookConfigured(merchantId, url, environment)
+            .catch((err) => logger_1.Logger.warn("Failed to publish webhook.configured event", {
+            merchantId,
+            error: err.message,
+        }));
         return {
             verificationToken,
             message: "Verify your webhook URL to receive the secret.",
@@ -87,6 +94,12 @@ class WebhookConfigService {
             });
         });
         logger_1.Logger.info("Webhook verified successfully", { merchantId, environment });
+        this.kafka
+            .publishWebhookVerified(merchantId, merchant[environment === "TEST" ? "webhookUrlTest" : "webhookUrlLive"], environment)
+            .catch((err) => logger_1.Logger.warn("Failed to publish webhook.verified event", {
+            merchantId,
+            error: err.message,
+        }));
         return {
             secret: newSecret,
             message: "Webhook verified. Save this secret securely. It will not be shown again.",
@@ -135,6 +148,12 @@ class WebhookConfigService {
             });
         });
         logger_1.Logger.info("Webhook secret rotated", { merchantId, environment });
+        this.kafka
+            .publishWebhookSecretRotated(merchantId, environment)
+            .catch((err) => logger_1.Logger.warn("Failed to publish webhook.secret_rotated event", {
+            merchantId,
+            error: err.message,
+        }));
         return {
             secret: newSecret,
             validForSeconds: 86400, // 24h grace handled

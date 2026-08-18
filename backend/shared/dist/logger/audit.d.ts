@@ -17,9 +17,9 @@ export declare class AuditService {
         metadata?: Record<string, any>;
     }): Promise<void>;
     getMerchantLogs(merchantId: string, environment: Environment, limit?: number): Promise<{
-        environment: import("../generated/prisma").$Enums.Environment | null;
         id: string;
         createdAt: Date;
+        environment: import("../generated/prisma").$Enums.Environment | null;
         actor: string;
         actorType: string | null;
         action: string;
@@ -38,11 +38,11 @@ export declare class AuditService {
         startDate?: Date;
         endDate?: Date;
     }, limit?: number): Promise<{
-        userId: string | null;
-        environment: import("../generated/prisma").$Enums.Environment | null;
         id: string;
-        merchantId: string | null;
+        userId: string | null;
         createdAt: Date;
+        environment: import("../generated/prisma").$Enums.Environment | null;
+        merchantId: string | null;
         actor: string;
         actorType: string | null;
         action: string;

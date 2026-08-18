@@ -8,19 +8,19 @@ exports.KafkaProducer = void 0;
 const crypto_1 = __importDefault(require("crypto"));
 const kafkajs_1 = require("kafkajs");
 const logger_1 = require("../../../../shared/src/logger/logger");
+const kafka_config_1 = require("@shared/kafka/kafka.config");
 class KafkaProducer {
     constructor() {
         this.connected = false;
         this.kafka = new kafkajs_1.Kafka({
             clientId: "payment-service",
-            brokers: (process.env.KAFKA_BROKERS || "localhost:9092").split(","),
+            ...(0, kafka_config_1.getKafkaConfig)(),
             retry: {
                 retries: 0,
             },
         });
         this.producer = this.kafka.producer({
             allowAutoTopicCreation: false,
-            transactionTimeout: 30000,
             idempotent: true,
             maxInFlightRequests: 5,
             retry: {
@@ -169,7 +169,7 @@ class KafkaProducer {
                 environment,
             },
         };
-        await this.publishEvent("payments.events", event);
+        await this.publishEvent("refunds.events", event);
     }
     // Dispute Events
     async publishDisputeCreated(disputeId, transactionId, merchantId, amount, currency, reason, environment) {
@@ -190,7 +190,7 @@ class KafkaProducer {
                 environment,
             },
         };
-        await this.publishEvent("payments.events", event);
+        await this.publishEvent("disputes.events", event);
     }
     async publishDisputeResolved(disputeId, transactionId, merchantId, outcome, environment) {
         const event = {
@@ -208,9 +208,9 @@ class KafkaProducer {
                 environment,
             },
         };
-        await this.publishEvent("payments.events", event);
+        await this.publishEvent("disputes.events", event);
     }
-    async publishPaymentIntentFinalized(paymentIntentId, subscriptionId, merchantId, merchantUserId, succeeded) {
+    async publishPaymentIntentFinalized(paymentIntentId, subscriptionId, merchantId, merchantUserId, outcome) {
         const event = {
             id: crypto_1.default.randomUUID(),
             type: "payment.intent.finalized",
@@ -223,7 +223,44 @@ class KafkaProducer {
                 subscriptionId,
                 merchantId,
                 merchantUserId,
-                succeeded,
+                outcome,
+            },
+        };
+        await this.publishEvent("payments.events", event);
+    }
+    // Payout Succeeded Event
+    async publishPayoutSucceeded(payoutId, merchantId, amount, currency, environment) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "payout.succeeded",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: payoutId,
+            data: {
+                payoutId,
+                merchantId,
+                amount,
+                currency,
+                environment,
+            },
+        };
+        await this.publishEvent("payments.events", event);
+    }
+    async publishPayoutFailed(payoutId, merchantId, amount, currency, environment) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "payout.failed",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: payoutId,
+            data: {
+                payoutId,
+                merchantId,
+                amount,
+                currency,
+                environment,
             },
         };
         await this.publishEvent("payments.events", event);

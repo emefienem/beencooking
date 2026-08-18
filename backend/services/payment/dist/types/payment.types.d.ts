@@ -16,6 +16,7 @@ export interface CreatePaymentIntentInput {
     merchantCustomerRef?: string;
     paymentType?: PaymentType;
     subscriptionId?: string;
+    productPriceId?: string;
 }
 export interface ConfirmPaymentInput {
     paymentIntentId: string;
@@ -149,3 +150,4 @@ export interface TransactionDailyStats {
     net_amount: Decimal;
     avg_risk_score: number | null;
 }
+export type PaymentFinalizationOutcome = "SUCCEEDED" | "FAILED" | "CANCELED";

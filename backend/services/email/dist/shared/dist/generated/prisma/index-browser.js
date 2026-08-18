@@ -320,8 +320,50 @@ exports.Prisma.MerchantScalarFieldEnum = {
   isVerified: 'isVerified',
   autoWithdraw: 'autoWithdraw',
   withdrawThreshold: 'withdrawThreshold',
+  displayName: 'displayName',
+  logoUrl: 'logoUrl',
+  brandColor: 'brandColor',
+  supportEmail: 'supportEmail',
+  stripeConnectedAccountId: 'stripeConnectedAccountId',
+  stripeOnboardingStatus: 'stripeOnboardingStatus',
+  stripeChargesEnabled: 'stripeChargesEnabled',
+  stripePayoutsEnabled: 'stripePayoutsEnabled',
+  stripeTransfersEnabled: 'stripeTransfersEnabled',
+  stripeDetailsSubmitted: 'stripeDetailsSubmitted',
+  stripeRequirementsDue: 'stripeRequirementsDue',
+  stripeRequirementsEventuallyDue: 'stripeRequirementsEventuallyDue',
+  stripeRequirementsErrors: 'stripeRequirementsErrors',
+  stripeDisabledReason: 'stripeDisabledReason',
+  payoutBankLast4: 'payoutBankLast4',
+  payoutBankName: 'payoutBankName',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PayoutScalarFieldEnum = {
+  id: 'id',
+  merchantId: 'merchantId',
+  amount: 'amount',
+  currency: 'currency',
+  environment: 'environment',
+  status: 'status',
+  failureReason: 'failureReason',
+  failureCode: 'failureCode',
+  stripeConnectedAccountId: 'stripeConnectedAccountId',
+  stripeTransferId: 'stripeTransferId',
+  stripePayoutId: 'stripePayoutId',
+  retryCount: 'retryCount',
+  initiatedAt: 'initiatedAt',
+  transferCompletedAt: 'transferCompletedAt',
+  completedAt: 'completedAt',
+  lastReconciledAt: 'lastReconciledAt'
+};
+
+exports.Prisma.StripeWebhookEventScalarFieldEnum = {
+  id: 'id',
+  stripeEventId: 'stripeEventId',
+  eventType: 'eventType',
+  processedAt: 'processedAt'
 };
 
 exports.Prisma.MerchantLimitScalarFieldEnum = {
@@ -411,6 +453,8 @@ exports.Prisma.PaymentIntentScalarFieldEnum = {
   id: 'id',
   merchantId: 'merchantId',
   paymentActorId: 'paymentActorId',
+  productId: 'productId',
+  productPriceId: 'productPriceId',
   merchantCustomerRef: 'merchantCustomerRef',
   amount: 'amount',
   currency: 'currency',
@@ -486,6 +530,8 @@ exports.Prisma.SubscriptionInvoiceScalarFieldEnum = {
 exports.Prisma.SubscriptionPlanScalarFieldEnum = {
   id: 'id',
   merchantId: 'merchantId',
+  productId: 'productId',
+  productPriceId: 'productPriceId',
   name: 'name',
   description: 'description',
   amount: 'amount',
@@ -540,6 +586,33 @@ exports.Prisma.TransactionScalarFieldEnum = {
   createdAt: 'createdAt',
   processedAt: 'processedAt',
   stripeChargeId: 'stripeChargeId'
+};
+
+exports.Prisma.ProductScalarFieldEnum = {
+  id: 'id',
+  merchantId: 'merchantId',
+  environment: 'environment',
+  name: 'name',
+  description: 'description',
+  imageUrl: 'imageUrl',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ProductPriceScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  merchantId: 'merchantId',
+  environment: 'environment',
+  type: 'type',
+  amount: 'amount',
+  currency: 'currency',
+  interval: 'interval',
+  trialPeriodDays: 'trialPeriodDays',
+  setupFee: 'setupFee',
+  isActive: 'isActive',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.PaymentEventScalarFieldEnum = {
@@ -757,6 +830,20 @@ exports.Prisma.ApiMetricScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.NotificationScalarFieldEnum = {
+  id: 'id',
+  merchantId: 'merchantId',
+  userId: 'userId',
+  type: 'type',
+  title: 'title',
+  body: 'body',
+  environment: 'environment',
+  metadata: 'metadata',
+  read: 'read',
+  readAt: 'readAt',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.AuditLogScalarFieldEnum = {
   id: 'id',
   environment: 'environment',
@@ -887,6 +974,27 @@ exports.MerchantTier = exports.$Enums.MerchantTier = {
   RESTRICTED: 'RESTRICTED'
 };
 
+exports.StripeOnboardingStatus = exports.$Enums.StripeOnboardingStatus = {
+  NOT_STARTED: 'NOT_STARTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RESTRICTED: 'RESTRICTED',
+  COMPLETE: 'COMPLETE'
+};
+
+exports.Environment = exports.$Enums.Environment = {
+  TEST: 'TEST',
+  LIVE: 'LIVE'
+};
+
+exports.PayoutStatus = exports.$Enums.PayoutStatus = {
+  PENDING: 'PENDING',
+  TRANSFER_PROCESSING: 'TRANSFER_PROCESSING',
+  TRANSFERRED: 'TRANSFERRED',
+  PAYOUT_PROCESSING: 'PAYOUT_PROCESSING',
+  SUCCEEDED: 'SUCCEEDED',
+  FAILED: 'FAILED'
+};
+
 exports.KYCSubmissionStatus = exports.$Enums.KYCSubmissionStatus = {
   PENDING: 'PENDING',
   UNDER_REVIEW: 'UNDER_REVIEW',
@@ -900,11 +1008,6 @@ exports.RiskLevel = exports.$Enums.RiskLevel = {
   MEDIUM: 'MEDIUM',
   HIGH: 'HIGH',
   BLOCKED: 'BLOCKED'
-};
-
-exports.Environment = exports.$Enums.Environment = {
-  TEST: 'TEST',
-  LIVE: 'LIVE'
 };
 
 exports.PaymentIntentStatus = exports.$Enums.PaymentIntentStatus = {
@@ -968,6 +1071,16 @@ exports.TransactionStatus = exports.$Enums.TransactionStatus = {
   CHARGEBACK: 'CHARGEBACK'
 };
 
+exports.ProductStatus = exports.$Enums.ProductStatus = {
+  ACTIVE: 'ACTIVE',
+  ARCHIVED: 'ARCHIVED'
+};
+
+exports.PriceType = exports.$Enums.PriceType = {
+  ONE_TIME: 'ONE_TIME',
+  RECURRING: 'RECURRING'
+};
+
 exports.PaymentEventType = exports.$Enums.PaymentEventType = {
   INTENT_CREATED: 'INTENT_CREATED',
   INTENT_CONFIRMED: 'INTENT_CONFIRMED',
@@ -977,6 +1090,7 @@ exports.PaymentEventType = exports.$Enums.PaymentEventType = {
   PROVIDER_RESPONSE: 'PROVIDER_RESPONSE',
   PAYMENT_SUCCEEDED: 'PAYMENT_SUCCEEDED',
   PAYMENT_FAILED: 'PAYMENT_FAILED',
+  PAYMENT_CANCELED: 'PAYMENT_CANCELED',
   WEBHOOK_RECEIVED: 'WEBHOOK_RECEIVED',
   WEBHOOK_PROCESSED: 'WEBHOOK_PROCESSED',
   REFUND_CREATED: 'REFUND_CREATED',
@@ -1048,6 +1162,20 @@ exports.EmailStatus = exports.$Enums.EmailStatus = {
   RETRYING: 'RETRYING'
 };
 
+exports.NotificationType = exports.$Enums.NotificationType = {
+  PAYMENT_SUCCEEDED: 'PAYMENT_SUCCEEDED',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  REFUND_CREATED: 'REFUND_CREATED',
+  DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
+  PAYOUT_SUCCEEDED: 'PAYOUT_SUCCEEDED',
+  PAYOUT_FAILED: 'PAYOUT_FAILED',
+  WEBHOOK_CONFIGURED: 'WEBHOOK_CONFIGURED',
+  WEBHOOK_VERIFIED: 'WEBHOOK_VERIFIED',
+  WEBHOOK_SECRET_ROTATED: 'WEBHOOK_SECRET_ROTATED',
+  SYSTEM: 'SYSTEM'
+};
+
 exports.RevenueLedgerEntryType = exports.$Enums.RevenueLedgerEntryType = {
   PAYMENT_FEE: 'PAYMENT_FEE',
   ADJUSTMENT: 'ADJUSTMENT'
@@ -1090,6 +1218,8 @@ exports.Prisma.ModelName = {
   PaymentActorDevice: 'PaymentActorDevice',
   PasswordReset: 'PasswordReset',
   Merchant: 'Merchant',
+  Payout: 'Payout',
+  StripeWebhookEvent: 'StripeWebhookEvent',
   MerchantLimit: 'MerchantLimit',
   MerchantVelocityLimit: 'MerchantVelocityLimit',
   KYCSubmission: 'KYCSubmission',
@@ -1101,6 +1231,8 @@ exports.Prisma.ModelName = {
   SubscriptionInvoice: 'SubscriptionInvoice',
   SubscriptionPlan: 'SubscriptionPlan',
   Transaction: 'Transaction',
+  Product: 'Product',
+  ProductPrice: 'ProductPrice',
   PaymentEvent: 'PaymentEvent',
   MpesaPaymentContext: 'MpesaPaymentContext',
   Refund: 'Refund',
@@ -1115,6 +1247,7 @@ exports.Prisma.ModelName = {
   SystemSetting: 'SystemSetting',
   EmailLog: 'EmailLog',
   ApiMetric: 'ApiMetric',
+  Notification: 'Notification',
   AuditLog: 'AuditLog',
   RevenueLedgerEntry: 'RevenueLedgerEntry',
   SupportTicket: 'SupportTicket'

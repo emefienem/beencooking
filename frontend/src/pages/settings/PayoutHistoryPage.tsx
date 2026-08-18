@@ -9,8 +9,6 @@ import {
   Landmark,
   ShieldCheck,
   ExternalLink,
-  FlaskConical,
-  Rocket,
   Info,
 } from "lucide-react";
 import api from "@/api/client";
@@ -33,9 +31,6 @@ interface Payout {
   completedAt: string | null;
 }
 
-// Non-terminal statuses — the frontend must never treat these as final,
-// matching the backend rule that only the webhook (never the synchronous
-// API response) sets SUCCEEDED.
 const NON_TERMINAL: PayoutStatus[] = [
   "PENDING",
   "TRANSFER_PROCESSING",
@@ -91,46 +86,6 @@ interface PayoutAccountStatus {
   payoutBankName: string | null;
 }
 
-// Environment banner component
-function EnvironmentBanner({ environment }: { environment: "test" | "live" }) {
-  const isTest = environment === "test";
-
-  return (
-    <div
-      className={`mb-6 flex items-center gap-3 rounded-lg p-4 ${
-        isTest
-          ? "bg-amber-50 border border-amber-200"
-          : "bg-emerald-50 border border-emerald-200"
-      }`}
-    >
-      {isTest ? (
-        <>
-          <FlaskConical className="h-5 w-5 text-amber-600" />
-          <div className="flex-1">
-            <p className="font-medium text-amber-800">Test Mode</p>
-            <p className="text-sm text-amber-700">
-              No real money moves. Payouts are simulated and complete instantly.
-              Use this to test your integration before going live.
-            </p>
-          </div>
-        </>
-      ) : (
-        <>
-          <Rocket className="h-5 w-5 text-emerald-600" />
-          <div className="flex-1">
-            <p className="font-medium text-emerald-800">Live Mode</p>
-            <p className="text-sm text-emerald-700">
-              Real money transactions. Connect your bank account to receive
-              actual payouts. Funds will be transferred to your connected Stripe
-              account.
-            </p>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 function ConnectAccountCard({ environment }: { environment: "test" | "live" }) {
   const { data: status, isLoading } = useQuery<PayoutAccountStatus>({
     queryKey: ["merchant", "payout-status", environment],
@@ -151,6 +106,22 @@ function ConnectAccountCard({ environment }: { environment: "test" | "live" }) {
       setIsRedirecting(false);
       setLinkError(
         err?.response?.data?.message ?? "Could not start bank account setup.",
+      );
+    }
+  };
+
+  const handleUpdateAccount = async () => {
+    setLinkError(null);
+    setIsRedirecting(true);
+
+    try {
+      const response = await api.createPayoutAccountUpdateLink();
+      window.location.href = response.data.url;
+    } catch (err: any) {
+      setIsRedirecting(false);
+      setLinkError(
+        err?.response?.data?.message ??
+          "Could not open your payout account settings.",
       );
     }
   };
@@ -191,6 +162,9 @@ function ConnectAccountCard({ environment }: { environment: "test" | "live" }) {
 
   const isComplete = status?.stripeOnboardingStatus === "COMPLETE";
   const isRestricted = status?.stripeOnboardingStatus === "RESTRICTED";
+  const isInProgress = status?.stripeOnboardingStatus === "IN_PROGRESS";
+  const isNotStarted =
+    !status || status.stripeOnboardingStatus === "NOT_STARTED";
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
@@ -242,7 +216,7 @@ function ConnectAccountCard({ environment }: { environment: "test" | "live" }) {
         </div>
       </div>
 
-      {!isComplete && (
+      {isNotStarted || isInProgress ? (
         <button
           onClick={handleConnect}
           disabled={isRedirecting}
@@ -250,9 +224,18 @@ function ConnectAccountCard({ environment }: { environment: "test" | "live" }) {
         >
           {isRedirecting
             ? "Redirecting…"
-            : status?.stripeOnboardingStatus === "NOT_STARTED"
+            : isNotStarted
               ? "Connect bank account"
               : "Continue onboarding"}
+          <ExternalLink className="h-3.5 w-3.5" />
+        </button>
+      ) : (
+        <button
+          onClick={handleUpdateAccount}
+          disabled={isRedirecting}
+          className="mt-4 flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground disabled:opacity-50"
+        >
+          {isRedirecting ? "Redirecting…" : "Update account"}
           <ExternalLink className="h-3.5 w-3.5" />
         </button>
       )}
@@ -263,7 +246,7 @@ function ConnectAccountCard({ environment }: { environment: "test" | "live" }) {
 }
 
 export default function PayoutsHistoryPage() {
-  const environment = api.getEnvironment(); // "test" | "live"
+  const environment = api.getEnvironment();
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState("");
 
@@ -302,11 +285,10 @@ export default function PayoutsHistoryPage() {
   const canWithdraw =
     environment === "test" || status?.stripeOnboardingStatus === "COMPLETE";
 
-  // Show a clear call-to-action if in test mode
   const isTestMode = environment === "test";
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
@@ -318,18 +300,7 @@ export default function PayoutsHistoryPage() {
               : "Connect a bank account and withdraw your available balance."}
           </p>
         </div>
-        <div
-          className={`rounded-full px-3 py-1 text-xs font-medium ${
-            isTestMode
-              ? "bg-amber-100 text-amber-700"
-              : "bg-emerald-100 text-emerald-700"
-          }`}
-        >
-          {isTestMode ? "TEST MODE" : "LIVE MODE"}
-        </div>
       </div>
-
-      <EnvironmentBanner environment={environment} />
 
       <div className="mt-6">
         <ConnectAccountCard environment={environment} />

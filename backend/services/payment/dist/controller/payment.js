@@ -9,76 +9,81 @@ const middleware_1 = require("../http/middleware");
 const environment_middleware_1 = require("@shared/middleware/environment.middleware");
 const prisma_1 = require("@shared/generated/prisma");
 const idempotency_middleware_1 = require("../middleware/idempotency.middleware");
+const payout_service_1 = require("../service/payout.service");
 class PaymentController {
-    constructor(paymentService, refundService, disputeService, subscriptionPlanService, customerSubscriptionService, stripeService, kafkaProducer, redisClient, shardRouter) {
+    constructor(kafkaProducer, redisClient, shardRouter, paymentService, refundService, disputeService, subscriptionPlanService, customerSubscriptionService, stripeService, payoutService, stripeConnectService) {
+        this.kafkaProducer = kafkaProducer;
+        this.redisClient = redisClient;
+        this.shardRouter = shardRouter;
         this.paymentService = paymentService;
         this.refundService = refundService;
         this.disputeService = disputeService;
         this.subscriptionPlanService = subscriptionPlanService;
         this.customerSubscriptionService = customerSubscriptionService;
         this.stripeService = stripeService;
-        this.kafkaProducer = kafkaProducer;
-        this.redisClient = redisClient;
-        this.shardRouter = shardRouter;
+        this.payoutService = payoutService;
+        this.stripeConnectService = stripeConnectService;
         this.router = (0, express_1.Router)();
         this.idempotency = new idempotency_middleware_1.IdempotencyMiddleware(shardRouter, redisClient);
         this.initializeRoutes();
     }
     initializeRoutes() {
-        // ==================== TEST ENVIRONMENT ROUTES ====================
-        this.router.post("/v1/test/create-intent", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createPaymentIntent.bind(this));
-        this.router.post("/v1/test/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createSubscriptionPlan.bind(this));
-        this.router.get("/v1/test/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
-        this.router.get("/v1/test/plan", environment_middleware_1.environmentRouteMiddleware, this.getPlan.bind(this));
-        this.router.patch("/v1/test/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
-        this.router.post("/v1/test/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribe.bind(this));
-        this.router.post("/v1/test/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
-        this.router.post("/v1/test/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
-        this.router.post("/v1/test/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
-        this.router.get("/v1/test/intents/:id", environment_middleware_1.environmentRouteMiddleware, this.getPayment.bind(this));
-        this.router.post("/v1/test/confirm-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.confirmPayment.bind(this));
-        this.router.post("/v1/test/cancel-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.cancelPaymentIntent.bind(this));
-        this.router.post("/v1/test/process-payment/:id", environment_middleware_1.environmentRouteMiddleware, this.processPayment.bind(this));
-        this.router.post("/v1/test/refund", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.refundPayment.bind(this));
-        this.router.get("/v1/test/get-refunds", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefunds.bind(this));
-        this.router.get("/v1/test/get-refund/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefundById.bind(this));
-        this.router.post("/v1/test/disputes/create", environment_middleware_1.environmentRouteMiddleware, this.createDispute.bind(this));
-        this.router.post("/v1/test/disputes/:id/resolve", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resolveDispute.bind(this));
-        this.router.get("/v1/test/disputes", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getDisputes.bind(this));
-        // ==================== LIVE ENVIRONMENT ROUTES ====================
-        this.router.post("/v1/live/create-intent", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createPaymentIntent.bind(this));
-        this.router.post("/v1/live/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createSubscriptionPlan.bind(this));
-        this.router.get("/v1/live/plans", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
-        this.router.get("/v1/live/plan", environment_middleware_1.environmentRouteMiddleware, this.getPlan.bind(this));
-        this.router.patch("/v1/live/plans/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
-        // Customer subscribes to a plan
-        this.router.post("/v1/live/plans/:planId/subscribe", environment_middleware_1.environmentRouteMiddleware, this.subscribe.bind(this));
-        this.router.post("/v1/live/subscriptions/:id/cancel", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
-        this.router.post("/v1/live/subscriptions/:id/pause", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
-        this.router.post("/v1/live/subscriptions/:id/resume", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
-        this.router.get("/v1/live/intents/:id", environment_middleware_1.environmentRouteMiddleware, this.getPayment.bind(this));
-        this.router.post("/v1/live/confirm-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.confirmPayment.bind(this));
-        this.router.post("/v1/live/cancel-intent/:id", environment_middleware_1.environmentRouteMiddleware, this.cancelPaymentIntent.bind(this));
-        this.router.post("/v1/live/process-payment/:id", environment_middleware_1.environmentRouteMiddleware, this.processPayment.bind(this));
-        this.router.post("/v1/live/refund", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.refundPayment.bind(this));
-        this.router.get("/v1/live/get-refunds", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefunds.bind(this));
-        this.router.get("/v1/live/get-refund/:id", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefundById.bind(this));
-        this.router.post("/v1/live/disputes/create", environment_middleware_1.environmentRouteMiddleware, this.createDispute.bind(this));
-        this.router.post("/v1/live/disputes/:id/resolve", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resolveDispute.bind(this));
-        this.router.get("/v1/live/disputes", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getDisputes.bind(this));
+        for (const env of ["test", "live"]) {
+            const route = `/v1/${env}`;
+            // Payments
+            this.router.post(`${route}/create-intent`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createPaymentIntent.bind(this));
+            this.router.get(`${route}/intents/:id`, environment_middleware_1.environmentRouteMiddleware, this.getPayment.bind(this));
+            this.router.post(`${route}/confirm-intent/:id`, environment_middleware_1.environmentRouteMiddleware, this.confirmPayment.bind(this));
+            this.router.post(`${route}/cancel-intent/:id`, environment_middleware_1.environmentRouteMiddleware, this.cancelPaymentIntent.bind(this));
+            this.router.post(`${route}/process-payment/:id`, environment_middleware_1.environmentRouteMiddleware, this.processPayment.bind(this));
+            // Subscription plans
+            this.router.post(`${route}/plans`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createSubscriptionPlan.bind(this));
+            this.router.get(`${route}/plans`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getSubscriptionPlans.bind(this));
+            this.router.get(`${route}/plan`, environment_middleware_1.environmentRouteMiddleware, this.getPlan.bind(this));
+            this.router.patch(`${route}/plans/:id`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.updateSubscriptionPlan.bind(this));
+            // Customer subscription
+            this.router.post(`${route}/plans/:planId/subscribe`, environment_middleware_1.environmentRouteMiddleware, this.subscribe.bind(this));
+            // Subscription management
+            this.router.post(`${route}/subscriptions/:id/cancel`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.cancelSubscription.bind(this));
+            this.router.post(`${route}/subscriptions/:id/pause`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.pauseSubscription.bind(this));
+            this.router.post(`${route}/subscriptions/:id/resume`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resumeSubscription.bind(this));
+            // Refunds
+            this.router.post(`${route}/refund`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.refundPayment.bind(this));
+            this.router.get(`${route}/get-refunds`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefunds.bind(this));
+            this.router.get(`${route}/get-refund/:id`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getRefundById.bind(this));
+            // Disputes
+            this.router.post(`${route}/disputes/create`, environment_middleware_1.environmentRouteMiddleware, this.createDispute.bind(this));
+            this.router.post(`${route}/disputes/:id/resolve`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.resolveDispute.bind(this));
+            this.router.get(`${route}/disputes`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getDisputes.bind(this));
+            // Payouts
+            this.router.get(`${route}/merchant/payouts`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getPayouts.bind(this));
+            this.router.post(`${route}/merchant/initiate-payouts`, environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.initiatePayout.bind(this));
+        }
+        // Live-only routes
+        this.router.get("/v1/live/merchant/payout-status", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getPayoutAccountStatus.bind(this));
+        this.router.post("/v1/live/merchant/payout-account/onboarding-link", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createOnboardingLink.bind(this));
+        this.router.post("/v1/live/merchant/payout-account/update-link", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createAccountUpdateLink.bind(this));
+    }
+    env(req) {
+        if (req.pathEnvironment === "test")
+            return prisma_1.Environment.TEST;
+        if (req.pathEnvironment === "live")
+            return prisma_1.Environment.LIVE;
+        throw new Error("Request environment was not initialized");
     }
     async createPaymentIntent(req, res) {
         if (!req.merchant || !req.user) {
             return res.status(403).json({ error: "Merchant access required" });
         }
         const merchantId = req.merchant.id;
-        const pathEnv = req.pathEnvironment;
-        const environment = pathEnv === "live" ? "LIVE" : "TEST";
+        // const pathEnv = req.pathEnvironment;
+        // const environment: Environment = pathEnv === "live" ? "LIVE" : "TEST";
+        const environment = this.env(req);
         const ipAddress = req.headers["x-forwarded-for"]?.split(",")[0] ||
             req.socket.remoteAddress ||
             "";
         const rateIpKey = `rate:ip:create-intent:${ipAddress}`;
-        const rateMerchantKey = `rate:merchant:${merchantId}:${pathEnv}:create-intent`;
+        const rateMerchantKey = `rate:merchant:${merchantId}:${environment}:create-intent`;
         // layer 1 - IP protection
         const ipAllowed = await this.redisClient.checkRateLimit(rateIpKey, 300, 60);
         if (!ipAllowed) {
@@ -123,7 +128,7 @@ class PaymentController {
             logger_1.PaymentLogger.intentCreated(merchantId, result.id, Number(result.amount));
             res.status(201).json({
                 success: true,
-                environment: pathEnv,
+                environment,
                 data: {
                     paymentIntentId: result.id,
                     amount: result.amount,
@@ -137,7 +142,7 @@ class PaymentController {
             logger_1.Logger.error("Failed to create payment intent", {
                 error: error.message,
                 merchantId,
-                environment: pathEnv,
+                environment,
             });
             res.status(400).json({
                 success: false,
@@ -716,6 +721,122 @@ class PaymentController {
                 environment: pathEnv,
                 error: error.message,
             });
+        }
+    }
+    async getPayoutAccountStatus(req, res) {
+        const merchantId = req.merchant?.id;
+        const userId = req.user?.userId;
+        const pathEnv = req.pathEnvironment;
+        if (!userId || !merchantId)
+            throw new Error("Merchant and User access required");
+        if (pathEnv !== "live") {
+            return res.status(400).json({
+                error: "Stripe Connect account status is only available in live mode.",
+            });
+        }
+        try {
+            return res.json(await this.stripeConnectService.getConnectStatus(userId, merchantId));
+        }
+        catch (err) {
+            return res.status(400).json({ message: err.message });
+        }
+    }
+    async createOnboardingLink(req, res) {
+        const merchantId = req.merchant?.id;
+        const userId = req.user?.userId;
+        const pathEnv = req.pathEnvironment;
+        if (!userId || !merchantId)
+            throw new Error("Merchant and User access required");
+        if (pathEnv !== "live") {
+            return res.status(400).json({
+                error: "Stripe Connect onboarding is only available in live mode.",
+            });
+        }
+        try {
+            const url = await this.stripeConnectService.createOnboardingLink(userId, merchantId);
+            return res.json({ url });
+        }
+        catch (err) {
+            logger_1.Logger.error("createOnboardingLink failed", {
+                merchantId,
+                error: err.message,
+            });
+            return res.status(400).json({ message: err.message });
+        }
+    }
+    async createAccountUpdateLink(req, res) {
+        const merchantId = req.merchant?.id;
+        const userId = req.user?.userId;
+        const pathEnv = req.pathEnvironment;
+        if (!userId || !merchantId) {
+            throw new Error("Merchant and User access required");
+        }
+        if (pathEnv !== "live") {
+            return res.status(400).json({
+                error: "Stripe Connect account management is only available in live mode.",
+            });
+        }
+        try {
+            const url = await this.stripeConnectService.createAccountUpdateLink(userId, merchantId);
+            return res.json({ url });
+        }
+        catch (err) {
+            logger_1.Logger.error("createAccountUpdateLink failed", {
+                merchantId,
+                error: err.message,
+            });
+            return res.status(400).json({
+                message: err.message,
+            });
+        }
+    }
+    async getPayouts(req, res) {
+        const merchantId = req.merchant?.id;
+        const userId = req.user?.userId;
+        const pathEnv = req.pathEnvironment;
+        if (!userId || !merchantId)
+            throw new Error("Merchant and User access required");
+        try {
+            return res.json(await this.payoutService.getPayouts(userId, merchantId, pathEnv));
+        }
+        catch (err) {
+            logger_1.Logger.error("getPayouts failed", { merchantId, error: err.message });
+            return res.status(400).json({ message: err.message });
+        }
+    }
+    async initiatePayout(req, res) {
+        const merchantId = req.merchant?.id;
+        const userId = req.user?.userId;
+        if (!userId || !merchantId)
+            throw new Error("Merchant and User access required");
+        const pathEnv = req.pathEnvironment;
+        const { amount } = req.body;
+        if (amount === undefined || amount === null || amount === "") {
+            return res.status(400).json({ message: "amount is required" });
+        }
+        try {
+            const environment = pathEnv === "live" ? prisma_1.Environment.LIVE : prisma_1.Environment.TEST;
+            const result = await this.payoutService.initiatePayout(userId, merchantId, {
+                amount,
+                environment,
+            });
+            return res.status(201).json(result);
+        }
+        catch (err) {
+            logger_1.Logger.error("initiatePayout failed", { merchantId, error: err.message });
+            if (err instanceof payout_service_1.PayoutOnboardingIncompleteError) {
+                return res.status(422).json({
+                    message: err.message,
+                    code: "ONBOARDING_INCOMPLETE",
+                });
+            }
+            if (err instanceof payout_service_1.InsufficientBalanceError) {
+                return res.status(422).json({
+                    message: err.message,
+                    code: "INSUFFICIENT_BALANCE",
+                });
+            }
+            return res.status(409).json({ message: err.message });
         }
     }
 }

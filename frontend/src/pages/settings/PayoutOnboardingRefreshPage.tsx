@@ -15,7 +15,7 @@ export default function PayoutOnboardingRefreshPage() {
 
         if (!cancelled) {
           // Leave the app and return to Stripe's hosted onboarding flow.
-          window.location.href = response.data.data.url;
+          window.location.href = response.data.url;
         }
       } catch (err: any) {
         if (!cancelled) {

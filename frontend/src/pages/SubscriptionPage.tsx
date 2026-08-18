@@ -150,7 +150,7 @@ const SubscriptionPlansPage = () => {
           onClick={() => {
             window.location.href = "/dashboard/payment-link";
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white"
         >
           <Plus className="w-4 h-4" />
           Create plan

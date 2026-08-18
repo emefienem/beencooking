@@ -7,9 +7,10 @@ const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
 const domain_events_1 = require("@shared/domain/events/domain.events");
 class MerchantService {
-    constructor(shardRouter, cacheService) {
+    constructor(shardRouter, cacheService, redis) {
         this.shardRouter = shardRouter;
         this.cacheService = cacheService;
+        this.redis = redis;
     }
     async updateMerchant(userId, merchantId, data) {
         return this.shardRouter.executeScoped(userId, async (db) => {
@@ -122,6 +123,69 @@ class MerchantService {
     }
     async invalidateMerchantCache(merchantId) {
         await this.cacheService.invalidateMerchantCache(merchantId);
+    }
+    /** TODO: create a payout/withdrawal execution code then add this:
+     if (merchant.payoutsHeld) {
+    throw new Error(`Payouts are held for this merchant: ${merchant.payoutsHeldReason}`);
+  }
+     */
+    isValidHexColor(value) {
+        return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(value);
+    }
+    isValidEmail(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    }
+    async getBranding(userId, merchantId) {
+        const merchant = await this.shardRouter.executeScoped(userId, (db) => db.merchant.findUnique({
+            where: { id: merchantId },
+            select: {
+                displayName: true,
+                logoUrl: true,
+                brandColor: true,
+                supportEmail: true,
+            },
+        }));
+        if (!merchant)
+            throw new Error("Merchant not found");
+        return merchant;
+    }
+    async updateBranding(userId, merchantId, data) {
+        if (data.brandColor && !this.isValidHexColor(data.brandColor)) {
+            throw new Error("brandColor must be a valid hex color (e.g. #6366F1)");
+        }
+        if (data.supportEmail && !this.isValidEmail(data.supportEmail)) {
+            throw new Error("supportEmail is not a valid email address");
+        }
+        const normalized = {
+            ...(data.displayName !== undefined && {
+                displayName: data.displayName.trim(),
+            }),
+            ...(data.logoUrl !== undefined && { logoUrl: data.logoUrl.trim() }),
+            ...(data.brandColor !== undefined && { brandColor: data.brandColor }),
+            ...(data.supportEmail !== undefined && {
+                supportEmail: data.supportEmail.trim().toLowerCase(),
+            }),
+        };
+        const updated = await this.shardRouter.executeScoped(userId, (db) => db.merchant.update({
+            where: { id: merchantId },
+            data: normalized,
+            select: {
+                id: true,
+                displayName: true,
+                logoUrl: true,
+                brandColor: true,
+                supportEmail: true,
+            },
+        }));
+        logger_1.AuditLogger.audit("merchant.branding.updated", {
+            actor: "merchant",
+            actorType: "MERCHANT",
+            merchantId,
+            resource: "merchant",
+            resourceId: merchantId,
+        });
+        await this.invalidateMerchantCache(merchantId);
+        return updated;
     }
 }
 exports.MerchantService = MerchantService;

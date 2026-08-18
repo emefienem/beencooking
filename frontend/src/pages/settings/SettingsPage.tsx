@@ -36,7 +36,7 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full">
       <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
         Settings
       </h1>

@@ -26,6 +26,9 @@ import { SupportController } from "./controller/support";
 import { SupportService } from "./service/support.service";
 import { KafkaProducer } from "./kafka/producer";
 import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
+import { NotificationEventConsumer } from "./kafka/consumer";
+import { NotificationService } from "./service/notification.service";
+import { NotificationController } from "./controller/notification";
 
 // load environment variables
 dotenv.config();
@@ -42,6 +45,8 @@ let auditService: AuditService;
 let kycService: KYCService;
 let documentService: DocumentService;
 let cacheService: CacheService;
+let eventConsumer: NotificationEventConsumer;
+let notificationService: NotificationService;
 
 async function initializeService() {
   try {
@@ -85,7 +90,27 @@ async function initializeService() {
     auditService = new AuditService(shardRouter);
     kycService = new KYCService(shardRouter);
     documentService = new DocumentService(shardRouter);
+    notificationService = new NotificationService(shardRouter);
     configureAuditLogger(auditService);
+
+    if (ENABLE_KAFKA) {
+      eventConsumer = new NotificationEventConsumer(
+        shardRouter,
+        notificationService,
+      );
+
+      const kafkaConnected = await eventConsumer.connect();
+
+      if (kafkaConnected) {
+        await eventConsumer.subscribeToEvents();
+
+        Logger.info("Kafka consumer connected and subscribed to events");
+      } else {
+        Logger.warn(
+          "Kafka unavailable — webhook service running in degraded mode",
+        );
+      }
+    }
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
@@ -121,8 +146,12 @@ async function initializeService() {
     );
     const supportService = new SupportService(shardRouter, kafkaProducer);
     const supportController = new SupportController(supportService);
+    const notificationController = new NotificationController(
+      notificationService,
+    );
     app.use("/support", supportController.router);
     app.use("/api/merchant", merchantController.router);
+    app.use("/api/merchant", notificationController.router);
 
     try {
       registerEventHandlers(merchantService);

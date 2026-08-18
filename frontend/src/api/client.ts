@@ -18,6 +18,12 @@ import type {
   PrepareSubscriptionResponse,
   PaymentEvent,
   Payout,
+  Price,
+  CreatePriceData,
+  UpdateProductData,
+  Product,
+  CreateProductData,
+  AppNotification,
 } from "../types/index.types";
 import { hardLogout } from "./hardLogout";
 import type { KYCStatusResponse, SubmitKYCInput } from "@/types/kyc";
@@ -543,6 +549,57 @@ class ApiClient {
     );
   };
 
+  // ==================== PRODUCTS ====================
+  getProducts = async (includeArchived = false) => {
+    return this.axiosInstance.get<{
+      data: Product[];
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/get-products`, {
+      params: {
+        includeArchived,
+      },
+    });
+  };
+
+  createProduct = async (data: CreateProductData) => {
+    return this.axiosInstance.post<{
+      data: Product;
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/products`, data);
+  };
+
+  getProduct = async (productId: string) => {
+    return this.axiosInstance.get<{
+      data: Product;
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/products/${productId}`);
+  };
+
+  updateProduct = async (productId: string, data: UpdateProductData) => {
+    return this.axiosInstance.patch<{
+      data: Product;
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/products/${productId}`, data);
+  };
+
+  archiveProduct = async (productId: string) => {
+    return this.axiosInstance.post<{
+      data: Product;
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/products/${productId}/archive`);
+  };
+
+  // ==================== PRICES ====================
+  createPrice = async (productId: string, data: CreatePriceData) => {
+    return this.axiosInstance.post<{
+      data: Price;
+    }>(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/products/${productId}/prices`,
+      data,
+    );
+  };
+
+  deactivatePrice = async (priceId: string) => {
+    return this.axiosInstance.post<{
+      data: Price;
+    }>(`${PAYMENT_URL}${this.getEnvPrefix()}/prices/${priceId}/deactivate`);
+  };
+
   // ================= REFUNDS =================
   createRefund = async (data: {
     transactionId: string;
@@ -624,7 +681,7 @@ class ApiClient {
   // ================= PAYOUTS =================
   getPayoutStatus = async () => {
     const response = await this.axiosInstance.get(
-      `${PAYMENT_URL}${this.getEnvPrefix()}/merchant/payout-status`,
+      `${PAYMENT_URL}/live/merchant/payout-status`,
     );
 
     return response.data.data;
@@ -649,7 +706,13 @@ class ApiClient {
 
   createPayoutOnboardingLink = async () => {
     return this.axiosInstance.post(
-      `${PAYMENT_URL}${this.getEnvPrefix()}/merchant/payout-account/onboarding-link`,
+      `${PAYMENT_URL}/live/merchant/payout-account/onboarding-link`,
+    );
+  };
+
+  createPayoutAccountUpdateLink = async () => {
+    return this.axiosInstance.post(
+      `${PAYMENT_URL}/live/merchant/payout-account/update-link`,
     );
   };
 
@@ -773,6 +836,34 @@ class ApiClient {
     return this.axiosInstance.post(
       `${WEBHOOK_URL}${this.getEnvPrefix()}/deliveries/${id}/retry`,
     );
+  };
+
+  getNotifications = async (params?: {
+    unreadOnly?: boolean;
+    limit?: number;
+    offset?: number;
+  }) => {
+    return this.axiosInstance
+      .get(`${MERCHANT_URL}/v1/notifications`, { params })
+      .then((r) => r.data.data as AppNotification[]);
+  };
+
+  getUnreadNotificationCount = async () => {
+    return this.axiosInstance
+      .get(`${MERCHANT_URL}/v1/notifications/unread-count`)
+      .then((r) => r.data.data.count as number);
+  };
+
+  markNotificationRead = async (id: string) => {
+    return this.axiosInstance
+      .post(`${MERCHANT_URL}/v1/notifications/${id}/read`)
+      .then((r) => r.data.data);
+  };
+
+  markAllNotificationsRead = async () => {
+    return this.axiosInstance
+      .post(`${MERCHANT_URL}/v1/notifications/read-all`)
+      .then((r) => r.data.data);
   };
 }
 

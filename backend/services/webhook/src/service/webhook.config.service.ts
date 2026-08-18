@@ -4,9 +4,13 @@ import { Logger } from "@shared/logger/logger";
 import crypto from "crypto";
 import { EncryptionService } from "@shared/utils/encryption.service";
 import { Environment } from "@shared/generated/prisma";
+import { KafkaProducer } from "../kafka/producer";
 
 export class WebhookConfigService {
-  constructor(private readonly shardRouter: ShardRouter) {}
+  constructor(
+    private readonly shardRouter: ShardRouter,
+    private readonly kafka: KafkaProducer,
+  ) {}
 
   private generateSecret(): string {
     return `whsec_${crypto.randomBytes(32).toString("hex")}`;
@@ -54,6 +58,15 @@ export class WebhookConfigService {
       merchantId,
       environment,
     });
+
+    this.kafka
+      .publishWebhookConfigured(merchantId, url, environment)
+      .catch((err) =>
+        Logger.warn("Failed to publish webhook.configured event", {
+          merchantId,
+          error: err.message,
+        }),
+      );
 
     return {
       verificationToken,
@@ -115,6 +128,19 @@ export class WebhookConfigService {
     });
 
     Logger.info("Webhook verified successfully", { merchantId, environment });
+
+    this.kafka
+      .publishWebhookVerified(
+        merchantId,
+        merchant[environment === "TEST" ? "webhookUrlTest" : "webhookUrlLive"],
+        environment,
+      )
+      .catch((err) =>
+        Logger.warn("Failed to publish webhook.verified event", {
+          merchantId,
+          error: err.message,
+        }),
+      );
 
     return {
       secret: newSecret,
@@ -183,6 +209,15 @@ export class WebhookConfigService {
     });
 
     Logger.info("Webhook secret rotated", { merchantId, environment });
+
+    this.kafka
+      .publishWebhookSecretRotated(merchantId, environment)
+      .catch((err) =>
+        Logger.warn("Failed to publish webhook.secret_rotated event", {
+          merchantId,
+          error: err.message,
+        }),
+      );
 
     return {
       secret: newSecret,

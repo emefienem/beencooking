@@ -50,6 +50,223 @@ export class RefundService {
     return environment === "LIVE" ? this.liveGateway : this.testGateway;
   }
 
+  // async createRefund(
+  //   input: RefundPaymentInput,
+  //   pathEnvironment: "test" | "live",
+  // ) {
+  //   const { transactionId, amount, reason, notes } = input;
+
+  //   const lockKey = `refund:create:${transactionId}`;
+  //   const lock = await this.redis.acquireLock(lockKey, 60);
+  //   if (!lock) throw new Error("Refund already in progress");
+
+  //   try {
+  //     const transaction = await this.shardRouter.executeGlobal(async (db) => {
+  //       return db.transaction.findUnique({
+  //         where: { id: transactionId },
+  //         include: { merchant: true },
+  //       });
+  //     });
+
+  //     if (!transaction) throw new Error("Transaction not found");
+
+  //     const txnEnv = transaction.environment === "LIVE" ? "live" : "test";
+  //     if (txnEnv !== pathEnvironment)
+  //       throw new Error(
+  //         `Cannot refund ${
+  //           transaction.environment
+  //         }, transaction in ${pathEnvironment.toUpperCase()} environment`,
+  //       );
+
+  //     if (
+  //       transaction.status !== "SUCCEEDED" &&
+  //       transaction.status !== "PARTIALLY_REFUNDED"
+  //     ) {
+  //       throw new Error("Can only refund succeeded transactions");
+  //     }
+
+  //     const merchantUserId = transaction.merchant.userId;
+  //     const balanceField = this.getBalanceField(transaction.environment);
+  //     const refundAmount = amount || parseFloat(transaction.amount.toString());
+
+  //     const existingRefunds = await this.shardRouter.executeScoped(
+  //       merchantUserId,
+  //       (db) =>
+  //         db.refund.findMany({
+  //           where: {
+  //             transactionId,
+  //             status: { in: ["PENDING", "SUCCEEDED"] },
+  //           },
+  //         }),
+  //     );
+  //     const totalRefunded = existingRefunds.reduce(
+  //       (sum, r) => sum + parseFloat(r.amount.toString()),
+  //       0,
+  //     );
+  //     if (
+  //       totalRefunded + refundAmount >
+  //       parseFloat(transaction.amount.toString())
+  //     )
+  //       throw new Error("Total refunds would exceed transaction amount");
+
+  //     const internalRefundId = crypto.randomUUID();
+  //     const gateway = this.getGateway(transaction.environment);
+
+  //     this.eventService
+  //       .record(merchantUserId, {
+  //         transactionId,
+  //         merchantId: transaction.merchantId,
+  //         type: PaymentEventType.PROVIDER_REQUEST,
+  //         source: PaymentEventSource.GATEWAY,
+  //         provider: "STRIPE",
+  //         message: "refund",
+  //         metadata: { amount: refundAmount },
+  //       })
+  //       .catch(() => {});
+
+  //     const gatewayResult = await gateway.createRefund({
+  //       chargeId: transaction.stripeChargeId ?? "",
+  //       amount: refundAmount,
+  //       currency: transaction.currency,
+  //       internalRefundId,
+  //       reason,
+  //     });
+
+  //     this.eventService
+  //       .record(merchantUserId, {
+  //         transactionId,
+  //         merchantId: transaction.merchantId,
+  //         type: PaymentEventType.PROVIDER_RESPONSE,
+  //         source: PaymentEventSource.GATEWAY,
+  //         provider: "STRIPE",
+  //         providerRequestId: gatewayResult.gatewayRefundId ?? undefined,
+  //         status: gatewayResult.status,
+  //         message: "refund",
+  //         metadata: { failureReason: gatewayResult.failureReason },
+  //       })
+  //       .catch(() => {});
+
+  //     if (!gatewayResult.success && gatewayResult.status === "failed") {
+  //       throw new Error(
+  //         gatewayResult.failureReason ||
+  //           "Refund was rejected by the payment gateway",
+  //       );
+  //     }
+  //     const refundStatus: RefundStatus =
+  //       gatewayResult.status === "succeeded" ? "SUCCEEDED" : "PENDING";
+
+  //     const balanceHelper = new BalanceHelper(this.shardRouter);
+
+  //     const createdRefund = await this.shardRouter.executeScoped(
+  //       merchantUserId,
+  //       async (db) => {
+  //         return db.$transaction(async (tx) => {
+  //           const txn = await tx.transaction.findUnique({
+  //             where: { id: transactionId },
+  //           });
+  //           if (!txn) throw new Error("Transaction not found");
+  //           if (
+  //             txn.status !== "SUCCEEDED" &&
+  //             txn.status !== "PARTIALLY_REFUNDED"
+  //           ) {
+  //             throw new Error("Can only refund succeeded transactions");
+  //           }
+
+  //           const refund = await tx.refund.create({
+  //             data: {
+  //               id: internalRefundId,
+  //               transactionId,
+  //               merchantId: txn.merchantId,
+  //               amount: new Decimal(refundAmount),
+  //               environment: txn.environment,
+  //               reason,
+  //               notes,
+  //               status: refundStatus,
+  //               stripeRefundId: gatewayResult.gatewayRefundId || null,
+  //               processedAt: refundStatus === "SUCCEEDED" ? new Date() : null,
+  //             },
+  //           });
+  //           await this.eventService.recordInTx(tx, {
+  //             transactionId,
+  //             paymentIntentId: undefined,
+  //             merchantId: txn.merchantId,
+  //             type: PaymentEventType.REFUND_CREATED,
+  //             source: PaymentEventSource.API,
+  //             status: refundStatus,
+  //             metadata: { refundId: refund.id, amount: refundAmount },
+  //           });
+
+  //           if (refundStatus === "SUCCEEDED") {
+  //             await balanceHelper.adjustBalanceOnTx(
+  //               tx,
+  //               merchantUserId,
+  //               balanceField,
+  //               refundAmount,
+  //               {
+  //                 hold: false,
+  //                 reason: `REFUND for transaction ${transactionId}`,
+  //                 metadata: { refundId: refund.id },
+  //               },
+  //             );
+  //             await this.eventService.recordInTx(tx, {
+  //               transactionId,
+  //               merchantId: txn.merchantId,
+  //               type: PaymentEventType.REFUND_SUCCEEDED,
+  //               source: PaymentEventSource.SYSTEM,
+  //               metadata: { refundId: refund.id, amount: refundAmount },
+  //             });
+
+  //             const newTotalRefunded = totalRefunded + refundAmount;
+  //             const newStatus =
+  //               newTotalRefunded >= parseFloat(txn.amount.toString())
+  //                 ? "REFUNDED"
+  //                 : "PARTIALLY_REFUNDED";
+
+  //             await tx.transaction.update({
+  //               where: { id: transactionId },
+  //               data: {
+  //                 refundedAmount: { increment: refundAmount },
+  //                 status: newStatus,
+  //               },
+  //             });
+  //           }
+
+  //           return refund;
+  //         });
+  //       },
+  //     );
+
+  //     AuditLogger.audit("payment.refunded", {
+  //       actor: "merchant",
+  //       actorType: "MERCHANT",
+  //       merchantId: transaction.merchantId,
+  //       refundId: createdRefund.id,
+  //       environment: transaction.environment,
+  //       status: refundStatus,
+  //     });
+
+  //     if (refundStatus === "SUCCEEDED") {
+  //       await this.publishRefundCreatedEvent(
+  //         createdRefund.id,
+  //         transactionId,
+  //         transaction.merchantId,
+  //         refundAmount,
+  //         transaction.currency,
+  //         reason,
+  //         transaction.environment,
+  //       );
+  //     }
+
+  //     return {
+  //       refund: createdRefund,
+  //       refundAmount: parseFloat(createdRefund.amount.toString()),
+  //       status: refundStatus,
+  //     };
+  //   } finally {
+  //     await this.redis.releaseLock(lockKey, lock);
+  //   }
+  // }
+
   async createRefund(
     input: RefundPaymentInput,
     pathEnvironment: "test" | "live",
@@ -75,7 +292,7 @@ export class RefundService {
         throw new Error(
           `Cannot refund ${
             transaction.environment
-          }, transaction in ${pathEnvironment.toUpperCase()} environment`,
+          } transaction in ${pathEnvironment.toUpperCase()} environment`,
         );
 
       if (
@@ -87,16 +304,8 @@ export class RefundService {
 
       const merchantUserId = transaction.merchant.userId;
       const balanceField = this.getBalanceField(transaction.environment);
-      // refundAmount defaults to the full gross transaction amount (not netAmount).
-      // This is intentional: EBINUM does not reverse its fee on refund — the
-      // merchant is credited netAmount at payment time and debited the full
-      // gross amount on refund, so the fee is effectively retained as revenue.
-      // See RevenueLedgerEntry (PAYMENT_FEE) — no corresponding reversal entry
-      // exists or is needed under this policy
       const refundAmount = amount || parseFloat(transaction.amount.toString());
 
-      // Pre-flight check against cumulative refunds BEFORE calling the
-      // gateway — no point asking Stripe to move money we'd reject locally.
       const existingRefunds = await this.shardRouter.executeScoped(
         merchantUserId,
         (db) =>
@@ -120,7 +329,7 @@ export class RefundService {
       const internalRefundId = crypto.randomUUID();
       const gateway = this.getGateway(transaction.environment);
 
-      this.eventService
+      await this.eventService
         .record(merchantUserId, {
           transactionId,
           merchantId: transaction.merchantId,
@@ -140,7 +349,7 @@ export class RefundService {
         reason,
       });
 
-      this.eventService
+      await this.eventService
         .record(merchantUserId, {
           transactionId,
           merchantId: transaction.merchantId,
@@ -161,92 +370,125 @@ export class RefundService {
         );
       }
 
-      // A "pending" gateway result (uncommon for card refunds, more likely
-      // for other rails) gets a PENDING row with no balance movement yet —
-      // finalizeRefund() settles it once the `refund.updated` webhook arrives.
       const refundStatus: RefundStatus =
         gatewayResult.status === "succeeded" ? "SUCCEEDED" : "PENDING";
-
-      const balanceHelper = new BalanceHelper(this.shardRouter);
 
       const createdRefund = await this.shardRouter.executeScoped(
         merchantUserId,
         async (db) => {
-          return db.$transaction(async (tx) => {
-            const txn = await tx.transaction.findUnique({
-              where: { id: transactionId },
-            });
-            if (!txn) throw new Error("Transaction not found");
-            if (
-              txn.status !== "SUCCEEDED" &&
-              txn.status !== "PARTIALLY_REFUNDED"
-            ) {
-              throw new Error("Can only refund succeeded transactions");
-            }
-
-            const refund = await tx.refund.create({
-              data: {
-                id: internalRefundId,
-                transactionId,
-                merchantId: txn.merchantId,
-                amount: new Decimal(refundAmount),
-                environment: txn.environment,
-                reason,
-                notes,
-                status: refundStatus,
-                stripeRefundId: gatewayResult.gatewayRefundId || null,
-                processedAt: refundStatus === "SUCCEEDED" ? new Date() : null,
-              },
-            });
-            await this.eventService.recordInTx(tx, {
-              transactionId,
-              paymentIntentId: undefined,
-              merchantId: txn.merchantId,
-              type: PaymentEventType.REFUND_CREATED,
-              source: PaymentEventSource.API,
-              status: refundStatus,
-              metadata: { refundId: refund.id, amount: refundAmount },
-            });
-
-            if (refundStatus === "SUCCEEDED") {
-              await balanceHelper.adjustBalanceOnTx(
-                tx,
-                merchantUserId,
-                balanceField,
-                refundAmount,
-                {
-                  hold: false,
-                  reason: `REFUND for transaction ${transactionId}`,
-                  metadata: { refundId: refund.id },
-                },
-              );
-              await this.eventService.recordInTx(tx, {
-                transactionId,
-                merchantId: txn.merchantId,
-                type: PaymentEventType.REFUND_SUCCEEDED,
-                source: PaymentEventSource.SYSTEM,
-                metadata: { refundId: refund.id, amount: refundAmount },
-              });
-
-              const newTotalRefunded = totalRefunded + refundAmount;
-              const newStatus =
-                newTotalRefunded >= parseFloat(txn.amount.toString())
-                  ? "REFUNDED"
-                  : "PARTIALLY_REFUNDED";
-
-              await tx.transaction.update({
+          return db.$transaction(
+            async (tx) => {
+              const txn = await tx.transaction.findUnique({
                 where: { id: transactionId },
+              });
+              if (!txn) throw new Error("Transaction not found");
+              if (
+                txn.status !== "SUCCEEDED" &&
+                txn.status !== "PARTIALLY_REFUNDED"
+              ) {
+                throw new Error("Can only refund succeeded transactions");
+              }
+
+              // Create refund record
+              const refund = await tx.refund.create({
                 data: {
-                  refundedAmount: { increment: refundAmount },
-                  status: newStatus,
+                  id: internalRefundId,
+                  transactionId,
+                  merchantId: txn.merchantId,
+                  amount: new Decimal(refundAmount),
+                  environment: txn.environment,
+                  reason,
+                  notes,
+                  status: refundStatus,
+                  stripeRefundId: gatewayResult.gatewayRefundId || null,
+                  processedAt: refundStatus === "SUCCEEDED" ? new Date() : null,
                 },
               });
-            }
 
-            return refund;
-          });
+              if (refundStatus === "SUCCEEDED") {
+                const merchant = await tx.merchant.findUnique({
+                  where: { userId: merchantUserId },
+                });
+
+                if (!merchant) throw new Error("Merchant not found");
+
+                const currentBalance = parseFloat(
+                  merchant[balanceField].toString(),
+                );
+                if (currentBalance < refundAmount) {
+                  throw new Error("Insufficient balance for refund");
+                }
+
+                const newBalance = currentBalance - refundAmount;
+
+                // Update merchant balance
+                await tx.merchant.update({
+                  where: { id: merchant.id },
+                  data: {
+                    [balanceField]: new Decimal(newBalance),
+                  },
+                });
+
+                // Log balance change
+                await tx.balanceLog.create({
+                  data: {
+                    merchantId: merchant.id,
+                    amount: new Decimal(-refundAmount),
+                    balanceBefore: new Decimal(currentBalance),
+                    balanceAfter: new Decimal(newBalance),
+                    environment: transaction.environment,
+                    reason: `REFUND for transaction ${transactionId}`,
+                    metadata: { refundId: refund.id },
+                  },
+                });
+
+                const newTotalRefunded = totalRefunded + refundAmount;
+                const newStatus =
+                  newTotalRefunded >= parseFloat(txn.amount.toString())
+                    ? "REFUNDED"
+                    : "PARTIALLY_REFUNDED";
+
+                await tx.transaction.update({
+                  where: { id: transactionId },
+                  data: {
+                    refundedAmount: { increment: refundAmount },
+                    status: newStatus,
+                  },
+                });
+              }
+
+              return refund;
+            },
+            {
+              maxWait: 5000,
+              timeout: 15000,
+            },
+          );
         },
       );
+
+      await this.eventService
+        .record(merchantUserId, {
+          transactionId,
+          merchantId: transaction.merchantId,
+          type: PaymentEventType.REFUND_CREATED,
+          source: PaymentEventSource.API,
+          status: refundStatus,
+          metadata: { refundId: createdRefund.id, amount: refundAmount },
+        })
+        .catch(() => {});
+
+      if (refundStatus === "SUCCEEDED") {
+        await this.eventService
+          .record(merchantUserId, {
+            transactionId,
+            merchantId: transaction.merchantId,
+            type: PaymentEventType.REFUND_SUCCEEDED,
+            source: PaymentEventSource.SYSTEM,
+            metadata: { refundId: createdRefund.id, amount: refundAmount },
+          })
+          .catch(() => {});
+      }
 
       AuditLogger.audit("payment.refunded", {
         actor: "merchant",
@@ -257,8 +499,6 @@ export class RefundService {
         status: refundStatus,
       });
 
-      // Only publish now if we already know the outcome. A PENDING refund
-      // publishes once finalizeRefund() confirms it via webhook.
       if (refundStatus === "SUCCEEDED") {
         await this.publishRefundCreatedEvent(
           createdRefund.id,

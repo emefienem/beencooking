@@ -11,6 +11,7 @@ import {
   Shield,
   DollarSign,
   Activity,
+  Box,
 } from "lucide-react";
 import { useMerchant } from "@/context/AuthContext";
 import { useAuthQuery } from "@/queries/useAuthQuery";
@@ -20,6 +21,7 @@ import { VerificationBanner } from "./VerificationBanner";
 import { OnboardingTour } from "./onboarding/OnboardingTour";
 import { dashboardTourSteps } from "./onboarding/TourSteps";
 import { useOnboardingTour } from "@/hooks/use-onboarding-tour";
+import { NotificationBell } from "./NotificationBell";
 
 function DashboardLayout() {
   const merchant = useMerchant();
@@ -41,6 +43,7 @@ function DashboardLayout() {
     { path: "", name: "Dashboard", icon: Home },
     { path: "transactions", name: "Transactions", icon: Receipt },
     { path: "analytics", name: "Analytics", icon: BarChart3 },
+    { path: "products", name: "Product Catalog", icon: Box },
     { path: "payment-link", name: "Create Payment", icon: CreditCard },
     { path: "subscriptions", name: "Subscriptions", icon: CreditCard },
     { path: "risk-intelligence", name: "Risk Intelligence", icon: Shield },
@@ -71,6 +74,7 @@ function DashboardLayout() {
                 {navigation.find((n) => n.path === currentPath)?.name}
               </h2>
               <div className="flex items-center space-x-4">
+                <NotificationBell />
                 <span className="text-sm text-gray-600 hidden md:block">
                   {merchant?.businessName}
                 </span>

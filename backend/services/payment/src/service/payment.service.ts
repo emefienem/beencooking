@@ -45,6 +45,7 @@ import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { StripeService } from "@shared/domain/payments/stripe.service";
 import { Stripe } from "stripe/cjs/stripe.core";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
+import { ProductService } from "./product.service";
 
 export class PaymentService {
   private static readonly FEE_PERCENTAGE = 0.029;
@@ -59,6 +60,7 @@ export class PaymentService {
     private kafka: KafkaProducer,
     private stripeService: StripeService,
     private eventService: PaymentEventService,
+    private productService: ProductService,
   ) {
     this.cacheService = new CacheService(redis, shardRouter);
     this.actorService = new PaymentActorService(shardRouter, redis);
@@ -237,8 +239,27 @@ export class PaymentService {
       metadata,
       paymentType,
       subscriptionId,
+      productPriceId,
       isInitialSubscriptionPayment,
     } = input;
+
+    let resolvedAmount = amount;
+    let resolvedDescription = description;
+    let resolvedCurrency: Currency | undefined;
+    let resolvedProductId: string | undefined;
+
+    if (input.productPriceId) {
+      const price = await this.productService.resolvePriceForUse(
+        input.productPriceId,
+        merchantId,
+        environment,
+        "ONE_TIME",
+      );
+      resolvedAmount = Number(price.amount);
+      resolvedCurrency = price.currency;
+      resolvedDescription = resolvedDescription || price.product.name;
+      resolvedProductId = price.productId;
+    }
 
     // --- perf instrumentation ---
     const start = performance.now();
@@ -361,15 +382,17 @@ export class PaymentService {
             merchantId,
             paymentActorId,
             merchantCustomerRef,
-            amount: new Decimal(amount),
-            currency,
-            description: description || "",
+            amount: resolvedAmount,
+            currency: resolvedCurrency,
+            description: resolvedDescription,
             metadata: metadata ?? {},
             status: PaymentIntentStatus.REQUIRES_CONFIRMATION,
             environment,
             expiresAt,
             paymentType: paymentType ?? PaymentType.ONE_TIME,
             subscriptionId: subscriptionId ?? null,
+            productId: resolvedProductId ?? null,
+            productPriceId: input.productPriceId ?? null,
             isInitialSubscriptionPayment: isInitialSubscriptionPayment ?? false,
           },
         });
@@ -1102,6 +1125,7 @@ export class PaymentService {
       await this.redis.releaseLock(lockKey, lock);
     }
   }
+
   async processPayment(
     input: {
       paymentIntentId: string;

@@ -125,7 +125,7 @@ export class PayoutService {
           if (input.environment === "LIVE") {
             if (
               !merchant.stripeConnectedAccountId ||
-              !!merchant.stripeTransfersEnabled ||
+              !merchant.stripeTransfersEnabled ||
               !merchant.stripePayoutsEnabled
             ) {
               throw new PayoutOnboardingIncompleteError(
@@ -582,16 +582,30 @@ export class PayoutService {
     outcome: "succeeded" | "failed",
   ) {
     if (!SystemFlagGuard.isWebhooksEnabled() || !this.kafka) return;
+
     try {
-      await (this.kafka as any)[
-        outcome === "succeeded"
-          ? "publishPayoutSucceeded"
-          : "publishPayoutFailed"
-      ]?.(payoutId, merchantId, amount, currency, environment);
+      if (outcome === "succeeded") {
+        await this.kafka.publishPayoutSucceeded(
+          payoutId,
+          merchantId,
+          amount,
+          currency,
+          environment,
+        );
+      } else {
+        await this.kafka.publishPayoutFailed(
+          payoutId,
+          merchantId,
+          amount,
+          currency,
+          environment,
+        );
+      }
     } catch (err: any) {
       Logger.error("Failed to publish payout event", {
         error: err.message,
         payoutId,
+        outcome,
       });
     }
   }

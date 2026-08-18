@@ -15,8 +15,15 @@ const whitelist: Array<string> = [
 ];
 
 // add from environment variable
+// if (process.env.ALLOWED_ORIGINS) {
+//   whitelist.push(...process.env.ALLOWED_ORIGINS.split(","));
+// }
 if (process.env.ALLOWED_ORIGINS) {
-  whitelist.push(...process.env.ALLOWED_ORIGINS.split(","));
+  whitelist.push(
+    ...process.env.ALLOWED_ORIGINS.split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
 }
 
 export const corsOptions: CorsOptions = {

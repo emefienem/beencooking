@@ -3,14 +3,14 @@ import { RedisClient } from "@shared/database/redis";
 import { ShardRouter } from "@shared/database/shard-router";
 import { LoginInput, RegisterInput, TokenPayload } from "../types/auth.types";
 export declare class AuthService {
-    private kafkaProducer;
+    private kafka;
     private redisClient;
     private shardRouter;
     private static readonly ACCESS_TOKEN_EXPIRY;
     private static readonly REFRESH_TOKEN_EXPIRY_DAYS;
     private static readonly RESET_TOKEN_EXPIRY;
     private static readonly JWT_SECRET;
-    constructor(kafkaProducer: KafkaProducer, redisClient: RedisClient, shardRouter: ShardRouter);
+    constructor(kafka: KafkaProducer, redisClient: RedisClient, shardRouter: ShardRouter);
     register(input: RegisterInput, correlationId: string): Promise<{
         userId: `${string}-${string}-${string}-${string}-${string}`;
         email: string;
@@ -32,13 +32,13 @@ export declare class AuthService {
             email: string;
             role: import("@shared/generated/prisma").$Enums.UserRole;
             merchant: {
+                businessName: string;
+                businessType: string | null;
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
                 userId: string;
-                businessName: string;
                 businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
-                businessType: string | null;
                 businessEmail: string | null;
                 businessPhone: string | null;
                 limitedLive: boolean;
@@ -78,15 +78,31 @@ export declare class AuthService {
                 isVerified: boolean;
                 autoWithdraw: boolean;
                 withdrawThreshold: import("@shared/generated/prisma/runtime/library").Decimal | null;
+                displayName: string | null;
+                logoUrl: string | null;
+                brandColor: string | null;
+                supportEmail: string | null;
+                stripeConnectedAccountId: string | null;
+                stripeOnboardingStatus: import("@shared/generated/prisma").$Enums.StripeOnboardingStatus;
+                stripeChargesEnabled: boolean;
+                stripePayoutsEnabled: boolean;
+                stripeTransfersEnabled: boolean;
+                stripeDetailsSubmitted: boolean;
+                stripeRequirementsDue: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+                stripeRequirementsEventuallyDue: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+                stripeRequirementsErrors: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+                stripeDisabledReason: string | null;
+                payoutBankLast4: string | null;
+                payoutBankName: string | null;
             } | null;
             customer: {
                 email: string | null;
+                firstName: string | null;
+                lastName: string | null;
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
                 userId: string;
-                firstName: string | null;
-                lastName: string | null;
                 phone: string | null;
                 linkedPaymentActorId: string | null;
             } | null;

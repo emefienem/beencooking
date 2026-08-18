@@ -498,3 +498,62 @@ export interface Payout {
   initiatedAt: string;
   completedAt: string | null;
 }
+
+export interface Product {
+  id: string;
+  merchantId: string;
+  name: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  archived?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  prices: Price[];
+}
+
+export interface Price {
+  id: string;
+  productId: string;
+  type: "ONE_TIME" | "RECURRING";
+  amount: number;
+  currency: string;
+  interval?: string | null;
+  trialPeriodDays?: number | null;
+  setupFee?: number | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProductData {
+  name: string;
+  description?: string;
+  imageUrl?: string;
+}
+
+export interface UpdateProductData {
+  name?: string;
+  description?: string;
+  imageUrl?: string;
+}
+
+export interface CreatePriceData {
+  type: "ONE_TIME" | "RECURRING";
+  amount: number;
+  currency?: string;
+  interval?: string;
+  trialPeriodDays?: number;
+  setupFee?: number;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  environment: "TEST" | "LIVE" | null;
+  metadata: Record<string, any> | null;
+  read: boolean;
+  readAt: string | null;
+  createdAt: string;
+}

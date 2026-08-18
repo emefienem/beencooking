@@ -19,11 +19,12 @@ import { WebhookConfigService } from "./service/webhook.config.service";
 import { WebhookController } from "./controller/webhook.controller";
 import { WebhookIngressController } from "./controller/webhook.ingress";
 import { RedisClient } from "@shared/database/redis";
-import { WebhookEventConsumer } from "./consumer/webhook.consumer";
+import { WebhookEventConsumer } from "./kafka/webhook.consumer";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { WebhookService } from "./service/webhook.service";
 import { AuditService } from "@shared/logger/audit";
 import { WebhookJobScheduler } from "./jobs/scheduler";
+import { KafkaProducer } from "./kafka/producer";
 
 const prisma = new PrismaClient();
 
@@ -37,6 +38,8 @@ const PORT = process.env.WEBHOOKPORT || 3003;
 let eventConsumer: WebhookEventConsumer;
 let shardRouter: ShardRouter;
 let redisClient: RedisClient;
+let kafkaProducer: KafkaProducer;
+
 async function initializeService() {
   try {
     // initialize database shards
@@ -52,15 +55,36 @@ async function initializeService() {
     } else {
       Logger.warn("Redis unavailable — service starting without Redis");
     }
+
+    // ==================== KAFKA ====================
+    const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
+
+    if (ENABLE_KAFKA) {
+      kafkaProducer = new KafkaProducer();
+
+      try {
+        await kafkaProducer.connect();
+        Logger.info("Kafka producer connected");
+      } catch (err) {
+        Logger.warn("Kafka producer unavailable — running in degraded mode", {
+          error: err,
+        });
+      }
+    } else {
+      Logger.warn("Kafka disabled — running in degraded mode");
+    }
+
     const webhookService = new WebhookService(shardRouter, redisClient);
-    const webhookConfigService = new WebhookConfigService(shardRouter);
+    const webhookConfigService = new WebhookConfigService(
+      shardRouter,
+      kafkaProducer,
+    );
     const merchantWebhookController = new WebhookController(
       webhookConfigService,
       shardRouter,
       redisClient,
       webhookService,
     );
-    const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
 
     if (ENABLE_KAFKA) {
       eventConsumer = new WebhookEventConsumer(

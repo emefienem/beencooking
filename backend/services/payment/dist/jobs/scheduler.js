@@ -9,8 +9,9 @@ const node_cron_1 = __importDefault(require("node-cron"));
 const logger_1 = require("@shared/logger/logger");
 const recover_stuck_intents_1 = require("./recover.stuck.intents");
 class PaymentJobScheduler {
-    constructor(shardRouter, customerSubscriptionService) {
+    constructor(shardRouter, customerSubscriptionService, payoutService) {
         this.customerSubscriptionService = customerSubscriptionService;
+        this.payoutService = payoutService;
         this.shardRouter = shardRouter;
     }
     start() {
@@ -42,11 +43,22 @@ class PaymentJobScheduler {
         // retry failed payments every 6 hour
         node_cron_1.default.schedule("0 */6 * * *", async () => {
             try {
-                logger_1.Logger.info("Running payment retry processor");
+                logger_1.Logger.info("Running failed-payment retry processor");
                 await this.customerSubscriptionService.retryFailedPayments();
             }
             catch (error) {
-                logger_1.Logger.error("Subscription processor failed", {
+                logger_1.Logger.error("Retring failed payment processor failed", {
+                    error: error.message,
+                });
+            }
+        });
+        node_cron_1.default.schedule("0 */6 * * *", async () => {
+            try {
+                logger_1.Logger.info("Running payout retry processor");
+                await this.payoutService.reconcileStuckPayouts();
+            }
+            catch (error) {
+                logger_1.Logger.error("Payout processor failed", {
                     error: error.message,
                 });
             }

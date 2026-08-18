@@ -42,6 +42,7 @@ export class WebhookService {
 
   public readonly EVENTS = {
     PAYMENT_INTENT_CREATED: "payment.intent.created",
+    PAYMENT_INTENT_FINALIZED: "payment.intent.finalized",
     PAYMENT_SUCCEEDED: "payment.succeeded",
     PAYMENT_FAILED: "payment.failed",
     PAYMENT_CANCELLED: "payment.cancelled",
@@ -49,6 +50,8 @@ export class WebhookService {
     DISPUTED_WON: "dispute.won",
     DISPUTED_LOST: "dispute.lost",
     REFUND_CREATED: "payment.refunded",
+    PAYOUT_SUCCEEDED: "payout.succeeded",
+    PAYOUT_FAILED: "payout.failed",
   };
 
   async sendWebhook(

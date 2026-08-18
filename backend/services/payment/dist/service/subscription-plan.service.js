@@ -6,9 +6,10 @@ const prisma_1 = require("@shared/generated/prisma");
 const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
 class SubscriptionPlanService {
-    constructor(shardRouter, redis) {
+    constructor(shardRouter, redis, productService) {
         this.shardRouter = shardRouter;
         this.redis = redis;
+        this.productService = productService;
         this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
     }
     async resolveMerchantUserId(merchantId) {
@@ -18,11 +19,30 @@ class SubscriptionPlanService {
         return merchantUserId;
     }
     async createPlan(input) {
-        if (input.amount < 0)
+        let resolved = {
+            amount: input.amount,
+            currency: input.currency,
+            interval: input.interval,
+            trialPeriodDays: input.trialPeriodDays,
+            setupFee: input.setupFee,
+            productId: undefined,
+        };
+        if (input.productPriceId) {
+            const price = await this.productService.resolvePriceForUse(input.productPriceId, input.merchantId, input.environment, "RECURRING");
+            resolved = {
+                amount: Number(price.amount),
+                currency: price.currency,
+                interval: price.interval,
+                trialPeriodDays: price.trialPeriodDays ?? undefined,
+                setupFee: price.setupFee ? Number(price.setupFee) : undefined,
+                productId: price.productId,
+            };
+        }
+        if (resolved.amount < 0)
             throw new Error("Plan amount cannot be negative");
-        if (input.setupFee !== undefined && input.setupFee < 0)
+        if (resolved.setupFee !== undefined && resolved.setupFee < 0)
             throw new Error("Setup fee cannot be negative");
-        if (input.trialPeriodDays !== undefined && input.trialPeriodDays < 0)
+        if (resolved.trialPeriodDays !== undefined && resolved.trialPeriodDays < 0)
             throw new Error("Trial period cannot be negative");
         const merchantUserId = await this.resolveMerchantUserId(input.merchantId);
         return this.shardRouter.executeScoped(merchantUserId, async (db) => {
@@ -40,6 +60,8 @@ class SubscriptionPlanService {
                     metadata: input.metadata || {},
                     status: prisma_1.SubscriptionPlanStatus.ACTIVE,
                     environment: input.environment,
+                    productId: resolved.productId ?? null,
+                    productPriceId: input.productPriceId ?? null,
                 },
             });
             logger_1.Logger.info("Subscription plan created", {

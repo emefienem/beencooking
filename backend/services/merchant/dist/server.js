@@ -18,6 +18,12 @@ const kycService_1 = __importDefault(require("./service/kycService"));
 const document_service_1 = require("./service/document.service");
 const merchant_service_1 = require("./service/merchant.service");
 const cache_service_1 = require("@shared/database/cache-service");
+const support_1 = require("./controller/support");
+const support_service_1 = require("./service/support.service");
+const producer_1 = require("./kafka/producer");
+const consumer_1 = require("./kafka/consumer");
+const notification_service_1 = require("./service/notification.service");
+const notification_1 = require("./controller/notification");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -25,11 +31,14 @@ const app = (0, express_1.default)();
 const PORT = process.env.MERCHPORT || 3004;
 let redisClient;
 let shardRouter;
+let kafkaProducer;
 let merchantService;
 let auditService;
 let kycService;
 let documentService;
 let cacheService;
+let eventConsumer;
+let notificationService;
 async function initializeService() {
     try {
         // initialize database shards
@@ -44,12 +53,40 @@ async function initializeService() {
         else {
             logger_1.Logger.warn("Redis unavailable — service starting without Redis");
         }
+        const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
+        if (ENABLE_KAFKA) {
+            kafkaProducer = new producer_1.KafkaProducer();
+            try {
+                await kafkaProducer.connect();
+                logger_1.Logger.info("Kafka producer connected");
+            }
+            catch (err) {
+                logger_1.Logger.warn("Kafka producer unavailable — running in degraded mode", {
+                    error: err,
+                });
+            }
+        }
+        else {
+            logger_1.Logger.warn("Kafka disabled — running in degraded mode");
+        }
         cacheService = new cache_service_1.CacheService(redisClient, shardRouter);
-        merchantService = new merchant_service_1.MerchantService(shardRouter, cacheService);
+        merchantService = new merchant_service_1.MerchantService(shardRouter, cacheService, redisClient);
         auditService = new audit_1.AuditService(shardRouter);
         kycService = new kycService_1.default(shardRouter);
         documentService = new document_service_1.DocumentService(shardRouter);
+        notificationService = new notification_service_1.NotificationService(shardRouter);
         (0, logger_1.configureAuditLogger)(auditService);
+        if (ENABLE_KAFKA) {
+            eventConsumer = new consumer_1.NotificationEventConsumer(shardRouter, notificationService);
+            const kafkaConnected = await eventConsumer.connect();
+            if (kafkaConnected) {
+                await eventConsumer.subscribeToEvents();
+                logger_1.Logger.info("Kafka consumer connected and subscribed to events");
+            }
+            else {
+                logger_1.Logger.warn("Kafka unavailable — webhook service running in degraded mode");
+            }
+        }
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
@@ -71,7 +108,12 @@ async function initializeService() {
         });
         // routes
         const merchantController = new merchant_1.MerchantController(redisClient, shardRouter, merchantService, kycService, auditService, documentService);
+        const supportService = new support_service_1.SupportService(shardRouter, kafkaProducer);
+        const supportController = new support_1.SupportController(supportService);
+        const notificationController = new notification_1.NotificationController(notificationService);
+        app.use("/support", supportController.router);
         app.use("/api/merchant", merchantController.router);
+        app.use("/api/merchant", notificationController.router);
         try {
             (0, handler_1.registerEventHandlers)(merchantService);
             logger_1.Logger.info("Domain event handlers registered");

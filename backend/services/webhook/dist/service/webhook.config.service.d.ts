@@ -1,8 +1,10 @@
 import { ShardRouter } from "@shared/database/shard-router";
 import { Environment } from "@shared/generated/prisma";
+import { KafkaProducer } from "../kafka/producer";
 export declare class WebhookConfigService {
     private readonly shardRouter;
-    constructor(shardRouter: ShardRouter);
+    private readonly kafka;
+    constructor(shardRouter: ShardRouter, kafka: KafkaProducer);
     private generateSecret;
     configureWebhook(merchantId: string, userId: string, url: string, events: string[], environment: Environment): Promise<{
         verificationToken: string;

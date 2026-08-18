@@ -46,7 +46,7 @@ class KafkaConsumer {
         }
         catch (error) {
             this.connected = false;
-            logger_1.Logger.warn("Kafka not available - webhook service running in degraded mode", { error });
+            logger_1.Logger.warn("Kafka not available", { error });
             return false;
         }
     }

@@ -9,17 +9,22 @@ import {
   Cell,
   XAxis,
   YAxis,
-  //   CartesianGrid,
+  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Legend,
 } from "recharts";
 import api from "../api/client";
 import type { Analytics } from "@/types/index.types";
-import { RefreshCw } from "lucide-react";
+import {
+  RefreshCw,
+  TrendingUp,
+  Receipt,
+  Gauge,
+  ShieldAlert,
+} from "lucide-react";
 import { useMerchant } from "@/context/AuthContext";
 import { formatMoney } from "@/utils/helper";
-// import { formatMoney } from "@/utils/helper";
 
 const AnalyticsPage = () => {
   const merchant = useMerchant();
@@ -48,14 +53,6 @@ const AnalyticsPage = () => {
   const isLoading =
     analyticsLoading || volumeLoading || revenueLoading || riskLoading;
 
-  if (isLoading) {
-    return (
-      <div className="p-10 flex justify-center">
-        <RefreshCw className="animate-spin w-6 h-6 text-blue-600" />
-      </div>
-    );
-  }
-
   const stats: Analytics["summary"] = analytics?.summary || {
     totalRevenue: 0,
     totalFees: 0,
@@ -67,7 +64,10 @@ const AnalyticsPage = () => {
   const dailyData =
     analytics?.daily?.map((d: any) => ({
       ...d,
-      date: new Date(d.date).toLocaleDateString(),
+      date: new Date(d.date).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      }),
     })) ?? [];
 
   const volumeData = volumeStats ?? [];
@@ -85,132 +85,320 @@ const AnalyticsPage = () => {
       avgScore: r.avgScore,
     })) ?? [];
 
-  // const formatCurrency = (value = 0) =>
-  //   new Intl.NumberFormat("en-NG", {
-  //     style: "currency",
-  //     currency: "NGN",
-  //     maximumFractionDigits: 0,
-  //   }).format(value);
+  // Uses the CSS custom properties already defined for chart colors —
+  // keeps the palette consistent with the rest of the app instead of
+  // hardcoded hex values.
+  const CHART_COLORS = [
+    "var(--chart-1)",
+    "var(--chart-2)",
+    "var(--chart-3)",
+    "var(--chart-4)",
+    "var(--chart-5)",
+  ];
 
-  const COLORS = ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981"];
-
-  /* ============================
-     UI
-     ============================ */
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-24">
+        <RefreshCw className="h-6 w-6 animate-spin text-secondary" />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900">
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Header */}
-        <h1 className="text-4xl font-bold text-white mb-8">
-          Analytics Dashboard
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+          Analytics
         </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Performance over the last 30 days.
+        </p>
+      </div>
 
-        {/* Stat Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Stat title="Total Revenue" value={stats.totalRevenue || 0} />
-          <Stat title="Net Revenue" value={stats.netRevenue} />
-          <Stat title="Transactions" value={stats.transactionCount} />
-          <Stat
-            title="Avg Transaction"
-            value={formatMoney(merchant.currency, stats.avgTransactionAmount)}
-          />
-        </div>
+      {/* Stat cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat
+          title="Total revenue"
+          value={formatMoney(merchant.currency, stats.totalRevenue || 0)}
+          icon={TrendingUp}
+          accent="success"
+        />
+        <Stat
+          title="Net revenue"
+          value={formatMoney(merchant.currency, stats.netRevenue || 0)}
+          icon={TrendingUp}
+          accent="primary"
+        />
+        <Stat
+          title="Transactions"
+          value={(stats.transactionCount || 0).toLocaleString()}
+          icon={Receipt}
+          accent="secondary"
+        />
+        <Stat
+          title="Avg. transaction"
+          value={formatMoney(
+            merchant.currency,
+            stats.avgTransactionAmount || 0,
+          )}
+          icon={Gauge}
+          accent="primary"
+        />
+      </div>
 
-        {/* Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Revenue Trend */}
-          <ChartCard title="Revenue Trend">
-            <ResponsiveContainer width="100%" height={300}>
+      {/* Charts */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ChartCard title="Revenue trend" subtitle="Daily gross revenue">
+          {dailyData.length === 0 ? (
+            <EmptyChart />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
               <LineChart data={dailyData}>
-                <XAxis dataKey="date" />
-                <YAxis />
-                <Tooltip />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
+                />
                 <Line
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#6366f1"
-                  strokeWidth={3}
+                  stroke="var(--secondary)"
+                  strokeWidth={2.5}
+                  dot={false}
+                  activeDot={{ r: 4 }}
                 />
               </LineChart>
             </ResponsiveContainer>
-          </ChartCard>
+          )}
+        </ChartCard>
 
-          {/* Transaction Volume */}
-          <ChartCard title="Transaction Volume">
-            <ResponsiveContainer width="100%" height={300}>
+        <ChartCard
+          title="Transaction volume"
+          subtitle="Successful vs. failed, daily"
+        >
+          {volumeData.length === 0 ? (
+            <EmptyChart />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
               <BarChart data={volumeData}>
-                <XAxis dataKey="time_bucket" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="successful" fill="#10b981" />
-                <Bar dataKey="failed" fill="#ef4444" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="time_bucket"
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar
+                  dataKey="successful"
+                  fill="var(--success)"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="failed"
+                  fill="var(--destructive)"
+                  radius={[4, 4, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
-          </ChartCard>
+          )}
+        </ChartCard>
 
-          {/* Revenue by Method */}
-          <ChartCard title="Revenue by Payment Method">
-            <ResponsiveContainer width="100%" height={300}>
+        <ChartCard
+          title="Revenue by payment method"
+          subtitle="Share of gross revenue"
+        >
+          {revenueByMethod.length === 0 ? (
+            <EmptyChart />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
               <PieChart>
                 <Pie
                   data={revenueByMethod}
                   dataKey="amount"
                   nameKey="paymentMethod"
-                  outerRadius={100}
-                  label
+                  outerRadius={95}
+                  innerRadius={55}
+                  paddingAngle={2}
+                  label={{ fontSize: 12, fill: "var(--muted-foreground)" }}
                 >
-                  {revenueByMethod.map((_: any, i: any) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                  {revenueByMethod.map((_: any, i: number) => (
+                    <Cell
+                      key={i}
+                      fill={CHART_COLORS[i % CHART_COLORS.length]}
+                    />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
-          </ChartCard>
+          )}
+        </ChartCard>
 
-          {/* Risk Distribution */}
-          <ChartCard title="Risk Distribution">
-            <ResponsiveContainer width="100%" height={300}>
+        <ChartCard
+          title="Risk distribution"
+          subtitle="Transactions by risk level"
+          icon={ShieldAlert}
+        >
+          {riskData.length === 0 ? (
+            <EmptyChart />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
               <BarChart data={riskData} layout="vertical">
-                <XAxis type="number" />
-                <YAxis type="category" dataKey="level" />
-                <Tooltip />
-                <Bar dataKey="count" fill="#f59e0b" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                  horizontal={false}
+                />
+                <XAxis
+                  type="number"
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="level"
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={70}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
+                />
+                <Bar
+                  dataKey="count"
+                  fill="var(--warning)"
+                  radius={[0, 4, 4, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
-          </ChartCard>
-        </div>
+          )}
+        </ChartCard>
       </div>
     </div>
   );
 };
 
-/* ============================
-   SMALL COMPONENTS
-   ============================ */
-
-function Stat({ title, value }: { title: string; value: any }) {
+function Stat({
+  title,
+  value,
+  icon: Icon,
+  accent,
+}: {
+  title: string;
+  value: string | number;
+  icon: React.ComponentType<{ className?: string }>;
+  accent: "primary" | "secondary" | "success";
+}) {
+  const accents = {
+    primary: "bg-primary/8 text-primary",
+    secondary: "bg-secondary/12 text-secondary",
+    success: "bg-success/12 text-success",
+  };
   return (
-    <div className="bg-slate-900/50 border border-indigo-500/20 rounded-xl p-6">
-      <p className="text-indigo-300/60 text-sm">{title}</p>
-      <p className="text-2xl font-bold text-white">{value}</p>
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground">{title}</p>
+          <p className="mt-1.5 font-display text-xl font-bold tabular-nums text-foreground">
+            {value}
+          </p>
+        </div>
+        <div
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${accents[accent]}`}
+        >
+          <Icon className="h-4.5 w-4.5" />
+        </div>
+      </div>
     </div>
   );
 }
 
 function ChartCard({
   title,
+  subtitle,
+  icon: Icon,
   children,
 }: {
   title: string;
+  subtitle?: string;
+  icon?: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-slate-900/50 border border-indigo-500/20 rounded-xl p-6">
-      <h3 className="text-white font-semibold mb-4">{title}</h3>
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="mb-4 flex items-center gap-2">
+        {Icon && (
+          <div className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-accent-foreground">
+            <Icon className="h-3.5 w-3.5" />
+          </div>
+        )}
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          {subtitle && (
+            <p className="text-xs text-muted-foreground">{subtitle}</p>
+          )}
+        </div>
+      </div>
       {children}
+    </div>
+  );
+}
+
+function EmptyChart() {
+  return (
+    <div className="flex h-70 items-center justify-center">
+      <p className="text-sm text-muted-foreground">Not enough data yet</p>
     </div>
   );
 }

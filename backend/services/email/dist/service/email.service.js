@@ -13,7 +13,7 @@ const dispute_opened_email_1 = require("../templates/dispute.opened.email");
 const password_reset_email_1 = require("../templates/password.reset.email");
 const transactional_1 = require("../templates/transactional");
 const security_1 = require("../templates/security");
-const support_1 = require("src/templates/support");
+const support_1 = require("../templates/support");
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000]; // 1m, 5m, 30m
 function formatMoney(amount, currency) {
     return new Intl.NumberFormat("en-IE", {
@@ -524,8 +524,8 @@ class EmailService {
     async sendSignUpConfirmationEmail(params) {
         const dashboardUrl = params.dashboardUrl ??
             process.env.DASHBOARD_URL ??
-            "https://app.ebinum.com";
-        const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+            "http://localhost:5173/dashboard";
+        const supportUrl = process.env.SUPPORT_URL ?? "http://localhost:5173/support";
         await this.dispatch({
             to: params.email,
             recipientType: "ADMIN",
@@ -539,7 +539,7 @@ class EmailService {
         });
     }
     async sendLoginAlert(params) {
-        const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+        const supportUrl = process.env.SUPPORT_URL ?? "http://localhost:5173/support";
         await this.dispatch({
             to: params.email,
             recipientType: "ADMIN",
@@ -553,8 +553,8 @@ class EmailService {
         });
     }
     async sendPasswordResetEmail(params) {
-        const dashboardUrl = process.env.DASHBOARD_URL ?? "https://app.ebinum.com";
-        const resetUrl = `${dashboardUrl}/reset-password?token=${params.resetToken}`;
+        const appUrl = process.env.APP_URL ?? "http://localhost:5173";
+        const resetUrl = `${appUrl}/reset-password?token=${params.resetToken}`;
         const expiresInMinutes = params.expiresInMinutes ?? 30;
         await this.dispatch({
             to: params.email,
@@ -569,7 +569,7 @@ class EmailService {
         });
     }
     async sendPasswordChangedEmail(params) {
-        const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+        const supportUrl = process.env.SUPPORT_URL ?? "http://localhost:5173/support";
         await this.dispatch({
             to: params.email,
             recipientType: "ADMIN",
@@ -583,7 +583,7 @@ class EmailService {
         });
     }
     async sendTwoFactorToggledEmail(params) {
-        const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+        const supportUrl = process.env.SUPPORT_URL ?? "http://localhost:5173/support";
         await this.dispatch({
             to: params.email,
             recipientType: "ADMIN",
@@ -597,7 +597,7 @@ class EmailService {
         });
     }
     async sendSupportTicketCreatedEmail(params) {
-        const supportUrl = process.env.SUPPORT_URL ?? "https://ebinum.com/support";
+        const supportUrl = process.env.SUPPORT_URL ?? "http://localhost:5173/support";
         await this.dispatch({
             to: params.email,
             recipientType: "ADMIN",

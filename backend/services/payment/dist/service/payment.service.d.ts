@@ -4,21 +4,23 @@ import { RedisClient } from "@shared/database/redis";
 import { KafkaProducer } from "../kafka/producer";
 import { CreatePaymentIntentInput, PaymentFailureCode, PublicPaymentIntentDTO } from "../types/payment.types";
 import { SupportedCountry } from "@shared/domain/country/country.config";
-import { StripeService } from "src/gateway/stripe.service";
+import { StripeService } from "@shared/domain/payments/stripe.service";
 import { Stripe } from "stripe/cjs/stripe.core";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
+import { ProductService } from "./product.service";
 export declare class PaymentService {
     private shardRouter;
     private redis;
     private kafka;
     private stripeService;
     private eventService;
+    private productService;
     private static readonly FEE_PERCENTAGE;
     private static readonly FEE_FIXED;
     private static readonly INTENT_EXPIRY_MINUTES;
     private cacheService;
     private actorService;
-    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService, eventService: PaymentEventService);
+    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService, eventService: PaymentEventService, productService: ProductService);
     private getMerchantCurrency;
     /** get balance for specific environment */
     private getBalanceField;

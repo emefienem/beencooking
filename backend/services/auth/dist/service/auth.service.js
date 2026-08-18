@@ -15,8 +15,8 @@ const country_config_1 = require("@shared/domain/country/country.config");
 const helper_1 = require("@shared/utils/helper");
 const prisma_1 = require("@shared/generated/prisma");
 class AuthService {
-    constructor(kafkaProducer, redisClient, shardRouter) {
-        this.kafkaProducer = kafkaProducer;
+    constructor(kafka, redisClient, shardRouter) {
+        this.kafka = kafka;
         this.redisClient = redisClient;
         this.shardRouter = shardRouter;
     }
@@ -103,6 +103,15 @@ class AuthService {
                 environment: prisma_1.Environment.TEST, // registration is always in test initially
                 correlationId,
             });
+            this.kafka
+                .publishUserSignUp({
+                userId,
+                email,
+            })
+                .catch((err) => logger_1.Logger.warn("Failed to publish user.login event", {
+                userId,
+                error: err.message,
+            }));
             return { userId, email, role, country, currency: defaultCurrency };
         }
         catch (error) {
@@ -247,6 +256,18 @@ class AuthService {
                 deviceId: device?.id,
                 correlationId,
             });
+            this.kafka
+                .publishUserLogin({
+                userId: user.id,
+                email: globalUser.email,
+                timestamp: new Date().toISOString(),
+                ipAddress,
+                device: deviceName || "Unknown device",
+            })
+                .catch((err) => logger_1.Logger.warn("Failed to publish user.login event", {
+                userId: user.id,
+                error: err.message,
+            }));
             return {
                 accessToken,
                 refreshToken,
@@ -380,6 +401,17 @@ class AuthService {
                 email,
                 correlationId,
             });
+            this.kafka
+                .publishPasswordResetRequested({
+                userId: globalUser.id,
+                email,
+                resetToken: token,
+                expiresInMinutes: 60,
+            })
+                .catch((err) => logger_1.Logger.warn("Failed to publish password.reset.requested event", {
+                userId: globalUser.id,
+                error: err.message,
+            }));
             return { success: true, token };
         }
         catch (error) {
@@ -413,6 +445,13 @@ class AuthService {
             if (!result)
                 throw new Error("Invalid or expired reset token");
             const { resetRecord, db } = result;
+            const globalUser = await global_prisma_1.GlobalPrisma.globalUser.findUnique({
+                where: {
+                    id: resetRecord.userId,
+                },
+            });
+            if (!globalUser)
+                throw new Error("User not found");
             const passwordHash = await bcrypt_1.default.hash(newPassword, 12);
             // update password in GlobalUser
             await global_prisma_1.GlobalPrisma.globalUser.update({
@@ -437,6 +476,16 @@ class AuthService {
                 userId: resetRecord.userId,
                 correlationId,
             });
+            this.kafka
+                .publishPasswordChanged({
+                userId: resetRecord.userId,
+                email: globalUser.email,
+                timestamp: new Date().toISOString(),
+            })
+                .catch((err) => logger_1.Logger.warn("Failed to publish password.changed event", {
+                userId: resetRecord.userId,
+                error: err.message,
+            }));
             return { success: true };
         }
         catch (error) {
@@ -501,6 +550,17 @@ class AuthService {
                 userId,
                 correlationId,
             });
+            this.kafka
+                .publishTwoFactorToggled({
+                userId,
+                email: globalUser.email,
+                enabled: true,
+                timestamp: new Date().toISOString(),
+            })
+                .catch((err) => logger_1.Logger.warn("Failed to publish 2fa.toggled event", {
+                userId,
+                error: err.message,
+            }));
             return { success: true };
         }
         catch (error) {
@@ -542,6 +602,17 @@ class AuthService {
                 userId,
                 correlationId,
             });
+            this.kafka
+                .publishTwoFactorToggled({
+                userId,
+                email: globalUser.email,
+                enabled: false,
+                timestamp: new Date().toISOString(),
+            })
+                .catch((err) => logger_1.Logger.warn("Failed to publish 2fa.toggled event", {
+                userId,
+                error: err.message,
+            }));
             return { success: true };
         }
         catch (error) {

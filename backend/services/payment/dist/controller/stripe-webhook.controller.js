@@ -4,18 +4,24 @@ exports.StripeWebhookController = void 0;
 const express_1 = require("express");
 const logger_1 = require("@shared/logger/logger");
 class StripeWebhookController {
-    constructor(stripeService, paymentService, refundService, disputeService, webhookSecret) {
+    constructor(stripeService, paymentService, refundService, disputeService, webhookSecret, payoutService, stripeConnectService) {
         this.stripeService = stripeService;
         this.paymentService = paymentService;
         this.refundService = refundService;
         this.disputeService = disputeService;
         this.webhookSecret = webhookSecret;
+        this.payoutService = payoutService;
+        this.stripeConnectService = stripeConnectService;
         this.handlers = {
-            "payment_intent.succeeded": this.handlePaymentIntentEvent.bind(this),
-            "payment_intent.payment_failed": this.handlePaymentIntentEvent.bind(this),
+            "payment_intent.succeeded": this.handlePaymentIntentWebhook.bind(this),
+            "payment_intent.payment_failed": this.handlePaymentIntentWebhook.bind(this),
+            "payment_intent.canceled": this.handlePaymentIntentWebhook.bind(this),
             "refund.updated": this.handleRefundUpdated.bind(this),
             "charge.dispute.created": this.handleDisputeCreated.bind(this),
             "charge.dispute.closed": this.handleDisputeClosed.bind(this),
+            "payout.paid": this.handlePayoutWebhook.bind(this),
+            "payout.failed": this.handlePayoutWebhook.bind(this),
+            "account.updated": this.handleAccountUpdated.bind(this),
         };
         this.router = (0, express_1.Router)();
         // NOTE: this route must receive the RAW body, not JSON-parsed
@@ -61,7 +67,7 @@ class StripeWebhookController {
     /** payment_intent.succeeded / payment_intent.payment_failed — completes a
      *  payment that returned "requires_action" (3DS challenge) from
      *  processPayment and is now finalized asynchronously. */
-    async handlePaymentIntentEvent(event) {
+    async handlePaymentIntentWebhook(event) {
         await this.paymentService.handleStripeWebhookEvent(event);
     }
     /** refund.updated — settles a refund that createRefund() left PENDING. */
@@ -82,6 +88,15 @@ class StripeWebhookController {
     async handleDisputeClosed(event) {
         const dispute = event.data.object;
         await this.disputeService.resolveDisputeFromStripeEvent(dispute);
+    }
+    async handlePayoutWebhook(event) {
+        const payout = event.data.object;
+        const connectedAccountId = event.account;
+        await this.payoutService.finalizePayoutFromWebhook(event.id, payout, connectedAccountId);
+    }
+    async handleAccountUpdated(event) {
+        const account = event.data.object;
+        await this.stripeConnectService.syncAccountStatus(account);
     }
 }
 exports.StripeWebhookController = StripeWebhookController;

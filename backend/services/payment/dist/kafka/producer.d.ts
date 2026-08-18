@@ -1,3 +1,4 @@
+import { PaymentFinalizationOutcome } from "src/types/payment.types";
 export interface PaymentEvent {
     id: string;
     type: string;
@@ -23,6 +24,7 @@ export declare class KafkaProducer {
     }): Promise<void>;
     publishPaymentSucceeded(transactionId: string, paymentIntentId: string, merchantId: string, additionalData?: {
         amount?: number;
+        netAmount?: number;
         currency?: string;
         paymentMethod?: string;
         merchantCustomerRef: string | null;
@@ -44,5 +46,7 @@ export declare class KafkaProducer {
     publishRefundCreated(refundId: string, transactionId: string, merchantId: string, amount: number, currency: string, reason: string, environment: string): Promise<void>;
     publishDisputeCreated(disputeId: string, transactionId: string, merchantId: string, amount: number, currency: string, reason: string, environment: string): Promise<void>;
     publishDisputeResolved(disputeId: string, transactionId: string, merchantId: string, outcome: string, environment: string): Promise<void>;
-    publishPaymentIntentFinalized(paymentIntentId: string, subscriptionId: string, merchantId: string, merchantUserId: string, succeeded: boolean): Promise<void>;
+    publishPaymentIntentFinalized(paymentIntentId: string, subscriptionId: string, merchantId: string, merchantUserId: string, outcome: PaymentFinalizationOutcome): Promise<void>;
+    publishPayoutSucceeded(payoutId: string, merchantId: string, amount: number, currency: string, environment: string): Promise<void>;
+    publishPayoutFailed(payoutId: string, merchantId: string, amount: number, currency: string, environment: string): Promise<void>;
 }

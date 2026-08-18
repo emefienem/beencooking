@@ -1,4 +1,12 @@
-import { AuthEvent } from "../../src/types/auth.types";
+export interface AuthEvent {
+    id: string;
+    type: string;
+    timestamp: string;
+    version: string;
+    source: string;
+    correlation_id: string;
+    data: Record<string, any>;
+}
 export declare class KafkaProducer {
     private kafka;
     private producer;
@@ -7,7 +15,33 @@ export declare class KafkaProducer {
     connect(): Promise<void>;
     disconnect(): Promise<void>;
     publishEvent(topic: string, event: AuthEvent): Promise<void>;
-    publishUserRegistered(userId: string, email: string, role: string, correlationId: string): Promise<void>;
-    publishUserLoggedIn(userId: string, email: string, ipAddress: string, deviceId: string, correlationId: string): Promise<void>;
-    publish2FAEnabled(userId: string, correlationId: string): Promise<void>;
+    publishUserSignUp(data: {
+        userId: string;
+        email: string;
+    }): Promise<void>;
+    publishUserLogin(data: {
+        userId: string;
+        email: string;
+        timestamp: string;
+        ipAddress?: string;
+        location?: string;
+        device?: string;
+    }): Promise<void>;
+    publishPasswordResetRequested(data: {
+        userId: string;
+        email: string;
+        resetToken: string;
+        expiresInMinutes: number;
+    }): Promise<void>;
+    publishPasswordChanged(data: {
+        userId: string;
+        email: string;
+        timestamp: string;
+    }): Promise<void>;
+    publishTwoFactorToggled(data: {
+        userId: string;
+        email: string;
+        enabled: boolean;
+        timestamp: string;
+    }): Promise<void>;
 }

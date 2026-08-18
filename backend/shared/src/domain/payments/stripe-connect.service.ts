@@ -75,6 +75,26 @@ export class StripeConnectService {
       accountId: connectedAccountId,
       refreshUrl: `${this.appBaseUrl}/dashboard/settings/payouts/refresh`,
       returnUrl: `${this.appBaseUrl}/dashboard/settings/payouts/complete`,
+      type: "account_onboarding",
+    });
+
+    return link.url;
+  }
+
+  async createAccountUpdateLink(
+    userId: string,
+    merchantId: string,
+  ): Promise<string> {
+    const connectedAccountId = await this.ensureConnectedAccount(
+      userId,
+      merchantId,
+    );
+
+    const link = await this.stripeService.createAccountLink({
+      accountId: connectedAccountId,
+      refreshUrl: `${this.appBaseUrl}/dashboard/settings/payouts/refresh`,
+      returnUrl: `${this.appBaseUrl}/dashboard/settings/payouts/complete`,
+      type: "account_update",
     });
 
     return link.url;
@@ -103,7 +123,7 @@ export class StripeConnectService {
     const transfersEnabled = transfersStatus === "active";
     const payoutsEnabled = account.payouts_enabled === true;
     const detailsSubmitted = account.details_submitted === true;
-
+    const chargesEnabled = account.charges_enabled === true;
     let status: StripeOnboardingStatus;
     if (
       transfersEnabled &&
@@ -132,7 +152,7 @@ export class StripeConnectService {
         where: { id: merchant.id },
         data: {
           stripeOnboardingStatus: status,
-          stripeChargesEnabled: false,
+          stripeChargesEnabled: chargesEnabled,
           stripeTransfersEnabled: transfersEnabled,
           stripePayoutsEnabled: payoutsEnabled,
           stripeDetailsSubmitted: detailsSubmitted,

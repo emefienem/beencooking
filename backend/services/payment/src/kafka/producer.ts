@@ -241,7 +241,7 @@ export class KafkaProducer {
         environment,
       },
     };
-    await this.publishEvent("payments.events", event);
+    await this.publishEvent("refunds.events", event);
   }
 
   // Dispute Events
@@ -271,7 +271,7 @@ export class KafkaProducer {
         environment,
       },
     };
-    await this.publishEvent("payments.events", event);
+    await this.publishEvent("disputes.events", event);
   }
 
   async publishDisputeResolved(
@@ -296,7 +296,7 @@ export class KafkaProducer {
         environment,
       },
     };
-    await this.publishEvent("payments.events", event);
+    await this.publishEvent("disputes.events", event);
   }
 
   async publishPaymentIntentFinalized(
@@ -319,6 +319,59 @@ export class KafkaProducer {
         merchantId,
         merchantUserId,
         outcome,
+      },
+    };
+
+    await this.publishEvent("payments.events", event);
+  }
+
+  // Payout Succeeded Event
+  async publishPayoutSucceeded(
+    payoutId: string,
+    merchantId: string,
+    amount: number,
+    currency: string,
+    environment: string,
+  ): Promise<void> {
+    const event: PaymentEvent = {
+      id: crypto.randomUUID(),
+      type: "payout.succeeded",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "payment-service",
+      correlation_id: payoutId,
+      data: {
+        payoutId,
+        merchantId,
+        amount,
+        currency,
+        environment,
+      },
+    };
+
+    await this.publishEvent("payments.events", event);
+  }
+
+  async publishPayoutFailed(
+    payoutId: string,
+    merchantId: string,
+    amount: number,
+    currency: string,
+    environment: string,
+  ): Promise<void> {
+    const event: PaymentEvent = {
+      id: crypto.randomUUID(),
+      type: "payout.failed",
+      timestamp: new Date().toISOString(),
+      version: "1.0",
+      source: "payment-service",
+      correlation_id: payoutId,
+      data: {
+        payoutId,
+        merchantId,
+        amount,
+        currency,
+        environment,
       },
     };
 

@@ -64,7 +64,7 @@ const statusStyle: Record<string, string> = {
 };
 
 function LedgerTicker() {
-  const rows = [...LEDGER_ROWS, ...LEDGER_ROWS]; // seamless loop
+  const rows = [...LEDGER_ROWS, ...LEDGER_ROWS];
   return (
     <div className="relative h-full overflow-hidden mask-[linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]">
       <div className="ebinum-ledger-track flex flex-col gap-2.5">

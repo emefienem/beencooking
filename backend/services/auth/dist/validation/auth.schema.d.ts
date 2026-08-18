@@ -3,8 +3,8 @@ export declare const registerSchema: z.ZodObject<{
     email: z.ZodString;
     password: z.ZodString;
     role: z.ZodEnum<{
-        MERCHANT: "MERCHANT";
         CUSTOMER: "CUSTOMER";
+        MERCHANT: "MERCHANT";
     }>;
     country: z.ZodEnum<{
         DE: "DE";

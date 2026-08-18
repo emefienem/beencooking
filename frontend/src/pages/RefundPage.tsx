@@ -1,27 +1,50 @@
 import { useEffect, useState } from "react";
-import {
-  RefreshCw,
-  Search,
-  Filter,
-  CheckCircle,
-  Clock,
-  XCircle,
-  AlertCircle,
-  ArrowLeft,
-} from "lucide-react";
+import { Search, Filter, ArrowLeft, Receipt } from "lucide-react";
+import { toast } from "sonner";
 import api from "@/api/client";
 import type {
   Refund,
   RefundListResponse,
   RefundStatus,
 } from "@/types/index.types";
-// import clsx from "clsx";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SlideOver } from "@/components/SlideOver";
 
-const RefundsPage = () => {
+const STATUS_BADGE: Record<RefundStatus, string> = {
+  SUCCEEDED: "bg-success/12 text-success",
+  PENDING: "bg-warning/15 text-warning-foreground",
+  FAILED: "bg-destructive/12 text-destructive",
+};
+
+function formatCurrency(amount: number, currency = "EUR") {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+  }).format(amount);
+}
+
+export default function RefundsPage() {
   const [refunds, setRefunds] = useState<Refund[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRefund, setSelectedRefund] = useState<Refund | null>(null);
-  // const [currentEnv, setCurrentEnv] = useState<string>("test");
   const [showFilters, setShowFilters] = useState(false);
 
   const [pagination, setPagination] = useState({
@@ -29,7 +52,6 @@ const RefundsPage = () => {
     limit: 50,
     offset: 0,
   });
-
   const [filters, setFilters] = useState({
     status: "",
     transactionId: "",
@@ -39,31 +61,18 @@ const RefundsPage = () => {
 
   useEffect(() => {
     loadRefunds();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadRefunds = async (newFilters = filters, offset = 0) => {
     try {
       setLoading(true);
-
-      const params: any = {
-        ...newFilters,
-        limit: pagination.limit,
-        offset,
-      };
-
+      const params: any = { ...newFilters, limit: pagination.limit, offset };
       Object.keys(params).forEach((k) => {
         if (!params[k]) delete params[k];
       });
 
       const response = await api.getRefunds(params);
-
-      /**
-       * response = {
-       *  success,
-       *  environment,
-       *  data: { refunds, total, limit, offset }
-       * }
-       */
       const data: RefundListResponse = response.data;
 
       setRefunds(data.refunds);
@@ -72,9 +81,8 @@ const RefundsPage = () => {
         limit: data.limit,
         offset: data.offset,
       });
-      // setCurrentEnv(response.environment);
     } catch (err) {
-      console.error("Failed to load refunds", err);
+      toast.error("Failed to load refunds");
     } finally {
       setLoading(false);
     }
@@ -84,266 +92,255 @@ const RefundsPage = () => {
     try {
       const response = await api.getRefundById(id);
       setSelectedRefund(response.data);
-      // setCurrentEnv(response.environment);
-    } catch (err) {
-      console.error("Failed to fetch refund", err);
+    } catch {
+      toast.error("Failed to fetch refund details");
     }
   };
 
-  const formatCurrency = (amount: number, currency = "USD") =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency,
-    }).format(amount);
-
-  const formatDate = (date: string) => new Date(date).toLocaleString();
-
-  const getStatusIcon = (status: RefundStatus) => {
-    switch (status) {
-      case "SUCCEEDED":
-        return <CheckCircle className="w-5 h-5 text-green-600" />;
-      case "PENDING":
-        return <Clock className="w-5 h-5 text-yellow-600" />;
-      case "FAILED":
-        return <XCircle className="w-5 h-5 text-red-600" />;
-      default:
-        return <AlertCircle className="w-5 h-5 text-gray-400" />;
-    }
-  };
-
-  const getStatusBadge = (status: RefundStatus) => {
-    const map = {
-      SUCCEEDED: "bg-green-100 text-green-800",
-      PENDING: "bg-yellow-100 text-yellow-800",
-      FAILED: "bg-red-100 text-red-800",
-    };
-    return map[status] ?? "bg-gray-100 text-gray-700";
-  };
-
-  if (selectedRefund) {
-    return (
-      <RefundDetailsView
-        refund={selectedRefund}
-        onBack={() => setSelectedRefund(null)}
-      />
-    );
-  }
+  const canPrev = pagination.offset > 0;
+  const canNext = pagination.offset + pagination.limit < pagination.total;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex justify-between mb-6">
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
             Refunds
           </h1>
-          {/* <div
-            className={clsx(
-              "inline-flex items-center gap-2 px-4 py-2 rounded-lg mb-6",
-              currentEnv === "live"
-                ? "bg-green-100 text-green-800"
-                : "bg-blue-100 text-blue-800"
-            )}
-          >
-            <div
-              className={clsx(
-                "w-2 h-2 rounded-full",
-                currentEnv === "live" ? "bg-green-600" : "bg-blue-600"
-              )}
-            />
-            {currentEnv === "live" ? "Live Mode" : "Test Mode"}
-          </div> */}
-        </div>
-
-        {/* Filters */}
-        <div className="bg-white border rounded-lg p-4 mb-6">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <Search className="w-4 h-4 text-gray-400" />
-              <input
-                className="text-sm outline-none"
-                placeholder="Transaction ID"
-                value={filters.transactionId}
-                onChange={(e) =>
-                  setFilters({ ...filters, transactionId: e.target.value })
-                }
-                onKeyDown={(e) => e.key === "Enter" && loadRefunds()}
-              />
-            </div>
-
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 text-sm border px-3 py-1 rounded-lg"
-            >
-              <Filter className="w-4 h-4" /> Filters
-            </button>
-          </div>
-
-          {showFilters && (
-            <div className="grid md:grid-cols-3 gap-4 mt-4">
-              <select
-                className="border rounded-lg px-3 py-2 text-sm"
-                value={filters.status}
-                onChange={(e) =>
-                  setFilters({ ...filters, status: e.target.value })
-                }
-              >
-                <option value="">All Status</option>
-                <option value="SUCCEEDED">Succeeded</option>
-                <option value="PENDING">Pending</option>
-                <option value="FAILED">Failed</option>
-              </select>
-
-              <input
-                type="date"
-                className="border rounded-lg px-3 py-2 text-sm"
-                onChange={(e) =>
-                  setFilters({ ...filters, startDate: e.target.value })
-                }
-              />
-
-              <input
-                type="date"
-                className="border rounded-lg px-3 py-2 text-sm"
-                onChange={(e) =>
-                  setFilters({ ...filters, endDate: e.target.value })
-                }
-              />
-
-              <button
-                onClick={() => loadRefunds(filters, 0)}
-                className="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm"
-              >
-                Apply
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Table */}
-        <div className="bg-white border rounded-lg overflow-hidden">
-          {loading ? (
-            <div className="p-10 flex justify-center">
-              <RefreshCw className="animate-spin w-6 h-6 text-blue-600" />
-            </div>
-          ) : refunds.length === 0 ? (
-            <div className="p-10 text-center text-gray-500">
-              No refunds found
-            </div>
-          ) : (
-            <table className="w-full">
-              <thead className="bg-gray-50 text-xs text-gray-500">
-                <tr>
-                  <th className="px-6 py-3 text-left">Refund</th>
-                  <th className="px-6 py-3 text-left">Transaction</th>
-                  <th className="px-6 py-3 text-left">Amount</th>
-                  <th className="px-6 py-3 text-left">Status</th>
-                  <th className="px-6 py-3 text-left">Date</th>
-                  <th className="px-6 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y">
-                {refunds.map((r) => (
-                  <tr key={r.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 font-mono flex items-center gap-2">
-                      {getStatusIcon(r.status)} {r.id}
-                    </td>
-                    <td className="px-6 py-4 font-mono">{r.transactionId}</td>
-                    <td className="px-6 py-4">
-                      {formatCurrency(r.amount, r.currency)}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`text-xs px-2 py-1 rounded-full ${getStatusBadge(
-                          r.status
-                        )}`}
-                      >
-                        {r.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">{formatDate(r.createdAt)}</td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => handleViewDetails(r.id)}
-                        className="text-blue-600 text-sm font-medium"
-                      >
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Track and review every refund issued to customers.
+          </p>
         </div>
       </div>
-    </div>
-  );
-};
 
-/* =======================
-   Details View
-======================= */
-
-const RefundDetailsView = ({
-  refund,
-  onBack,
-}: {
-  refund: Refund;
-  onBack: () => void;
-}) => {
-  return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <button
-        onClick={onBack}
-        className="flex items-center gap-2 mb-4 text-sm text-gray-600"
-      >
-        <ArrowLeft className="w-4 h-4" /> Back
-      </button>
-
-      <div className="bg-white border rounded-lg p-6">
-        <h2 className="text-xl font-bold mb-2">Refund Details</h2>
-        <p className="font-mono text-gray-500 mb-4">{refund.id}</p>
-
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="text-gray-500">Amount</span>
-            <p className="font-semibold">
-              {refund.amount} {refund.currency}
-            </p>
+      {/* Filters */}
+      <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search by transaction ID"
+              value={filters.transactionId}
+              onChange={(e) =>
+                setFilters({ ...filters, transactionId: e.target.value })
+              }
+              onKeyDown={(e) => e.key === "Enter" && loadRefunds()}
+              className="pl-9"
+            />
           </div>
 
-          <div>
-            <span className="text-gray-500">Status</span>
-            <p>{refund.status}</p>
-          </div>
-
-          <div>
-            <span className="text-gray-500">Transaction</span>
-            <p className="font-mono">{refund.transactionId}</p>
-          </div>
-
-          <div>
-            <span className="text-gray-500">Created</span>
-            <p>{new Date(refund.createdAt).toLocaleString()}</p>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <Filter className="mr-2 h-3.5 w-3.5" />
+            Filters
+          </Button>
         </div>
 
-        <div className="mt-4">
-          <span className="text-gray-500 text-sm">Reason</span>
-          <p>{refund.reason}</p>
-        </div>
+        {showFilters && (
+          <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-4">
+            <Select
+              value={filters.status || "ALL"}
+              onValueChange={(v) =>
+                setFilters({ ...filters, status: v === "ALL" ? "" : v })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All status</SelectItem>
+                <SelectItem value="SUCCEEDED">Succeeded</SelectItem>
+                <SelectItem value="PENDING">Pending</SelectItem>
+                <SelectItem value="FAILED">Failed</SelectItem>
+              </SelectContent>
+            </Select>
 
-        {refund.notes && (
-          <div className="mt-4">
-            <span className="text-gray-500 text-sm">Notes</span>
-            <p>{refund.notes}</p>
+            <Input
+              type="date"
+              onChange={(e) =>
+                setFilters({ ...filters, startDate: e.target.value })
+              }
+            />
+            <Input
+              type="date"
+              onChange={(e) =>
+                setFilters({ ...filters, endDate: e.target.value })
+              }
+            />
+
+            <Button onClick={() => loadRefunds(filters, 0)}>
+              Apply filters
+            </Button>
           </div>
         )}
       </div>
+
+      {/* Table */}
+      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
+        {loading ? (
+          <div className="space-y-3 p-6">
+            {[...Array(5)].map((_, i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </div>
+        ) : refunds.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-muted text-muted-foreground">
+              <Receipt className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-medium text-foreground">
+              No refunds found
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Adjust your filters or check back later.
+            </p>
+          </div>
+        ) : (
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Refund</TableHead>
+                  <TableHead>Transaction</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {refunds.map((r) => (
+                  <TableRow key={r.id} className="hover:bg-accent/40">
+                    <TableCell className="font-mono text-xs text-foreground">
+                      {r.id}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {r.transactionId}
+                    </TableCell>
+                    <TableCell className="font-medium tabular-nums text-foreground">
+                      {formatCurrency(r.amount, r.currency)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        className={`${STATUS_BADGE[r.status]} hover:${STATUS_BADGE[r.status]}`}
+                      >
+                        {r.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {new Date(r.createdAt).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="link"
+                        size="sm"
+                        onClick={() => handleViewDetails(r.id)}
+                      >
+                        View
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <div className="flex items-center justify-between border-t border-border px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                Showing {pagination.offset + 1}–
+                {Math.min(
+                  pagination.offset + pagination.limit,
+                  pagination.total,
+                )}{" "}
+                of {pagination.total}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!canPrev}
+                  onClick={() =>
+                    loadRefunds(filters, pagination.offset - pagination.limit)
+                  }
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!canNext}
+                  onClick={() =>
+                    loadRefunds(filters, pagination.offset + pagination.limit)
+                  }
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Details */}
+      <SlideOver
+        open={!!selectedRefund}
+        onClose={() => setSelectedRefund(null)}
+        title="Refund details"
+        subtitle={selectedRefund?.id}
+        icon={ArrowLeft}
+      >
+        {selectedRefund && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="mb-1 text-xs text-muted-foreground">Amount</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {formatCurrency(
+                    selectedRefund.amount,
+                    selectedRefund.currency,
+                  )}
+                </p>
+              </div>
+              <div>
+                <p className="mb-1 text-xs text-muted-foreground">Status</p>
+                <Badge className={STATUS_BADGE[selectedRefund.status]}>
+                  {selectedRefund.status}
+                </Badge>
+              </div>
+              <div>
+                <p className="mb-1 text-xs text-muted-foreground">
+                  Transaction
+                </p>
+                <p className="font-mono text-sm text-foreground">
+                  {selectedRefund.transactionId}
+                </p>
+              </div>
+              <div>
+                <p className="mb-1 text-xs text-muted-foreground">Created</p>
+                <p className="text-sm text-foreground">
+                  {new Date(selectedRefund.createdAt).toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">Reason</p>
+              <p className="text-sm text-foreground">{selectedRefund.reason}</p>
+            </div>
+
+            {selectedRefund.notes && (
+              <div>
+                <p className="mb-1 text-xs text-muted-foreground">Notes</p>
+                <p className="text-sm text-foreground">
+                  {selectedRefund.notes}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </SlideOver>
     </div>
   );
-};
-
-export default RefundsPage;
+}

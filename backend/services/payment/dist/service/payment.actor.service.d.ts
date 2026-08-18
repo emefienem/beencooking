@@ -64,56 +64,58 @@ export declare class PaymentActorService {
     /** get actor's payment history for risk analysis */
     getActorHistory(actorId: string): Promise<({
         paymentIntents: {
-            merchantId: string;
+            id: string;
+            status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
             amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            merchantId: string;
             currency: import("@shared/generated/prisma").$Enums.Currency;
             environment: import("@shared/generated/prisma").$Enums.Environment;
-            subscriptionId: string | null;
-            id: string;
-            stripePaymentIntentId: string | null;
-            paymentActorId: string | null;
-            merchantCustomerRef: string | null;
-            description: string | null;
             metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-            status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
+            createdAt: Date;
+            paymentActorId: string | null;
+            productId: string | null;
+            productPriceId: string | null;
+            description: string | null;
             paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod | null;
+            merchantCustomerRef: string | null;
             paymentType: import("@shared/generated/prisma").$Enums.PaymentType;
+            subscriptionId: string | null;
+            isInitialSubscriptionPayment: boolean;
+            stripePaymentIntentId: string | null;
             stripeClientSecret: string | null;
             riskSnapshot: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             expiresAt: Date;
             confirmedAt: Date | null;
             processingStartedAt: Date | null;
             capturedAt: Date | null;
-            createdAt: Date;
             cancelledAt: Date | null;
-            isInitialSubscriptionPayment: boolean;
         }[];
     } & {
-        country: string | null;
         id: string;
         createdAt: Date;
+        updatedAt: Date;
         riskScore: number;
-        deviceFingerprint: string | null;
+        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         ipAddress: string | null;
+        userAgent: string | null;
+        deviceFingerprint: string | null;
         bankAccountHash: string | null;
         senderNameHash: string | null;
-        userAgent: string | null;
+        country: string | null;
         totalPaid: import("@shared/generated/prisma/runtime/library").Decimal;
         transactionCount: number;
-        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         firstSeenAt: Date;
         lastSeenAt: Date;
         isBlocked: boolean;
         blockReason: string | null;
-        updatedAt: Date;
     }) | null>;
     /** get actor's risk summary */
     getActorRiskSummary(actorId: string): Promise<{
         id: string;
         riskScore: number;
+        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         totalPaid: import("@shared/generated/prisma/runtime/library").Decimal;
         transactionCount: number;
-        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         firstSeenAt: Date;
         lastSeenAt: Date;
         isBlocked: boolean;

@@ -56,7 +56,7 @@ export default function KYCPage() {
     status?.kycStatus === "NOT_STARTED" || status?.kycStatus === "REJECTED";
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
+    <div className="w-full px-6 py-10">
       <h1 className="text-2xl font-semibold text-slate-900">
         Business verification
       </h1>

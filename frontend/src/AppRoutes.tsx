@@ -1,15 +1,16 @@
 import { Routes, Route } from "react-router-dom";
-import PrivateRoute from "./components/PrivateRoute";
+import PrivateRoute from "./components/auth/PrivateRoute";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/auth/LoginPage";
 import React, { Suspense } from "react";
-import { RefreshCw } from "lucide-react";
 import SubscriptionCheckout from "./pages/payments/SubscriptionCheckout";
 import NotFoundPage from "./pages/NotFoundPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPassword";
 import SupportPage from "./pages/SupportPage";
 import ResetPasswordPage from "./pages/auth/ResetPassword";
-import PayoutsHistoryPage from "./pages/settings/PayoutHistoryPage";
+import PaymentCompletePage from "./pages/payments/PaymentComplete";
+import ProductsPage from "./pages/payments/ProductPage";
+import { DashboardShellSkeleton } from "./components/dashboard/DashboardShellSkeleton";
 
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout"),
@@ -40,6 +41,9 @@ const ProfilePage = React.lazy(() => import("./pages/settings/ProfilePage"));
 const DocsPage = React.lazy(() => import("./pages/DocsPage"));
 const SubscriptionsPage = React.lazy(() => import("./pages/SubscriptionPage"));
 const SettingsPage = React.lazy(() => import("./pages/settings/SettingsPage"));
+const PayoutsHistoryPage = React.lazy(
+  () => import("./pages/settings/PayoutHistoryPage"),
+);
 const SecurityPage = React.lazy(() => import("./pages/settings/SecurityPage"));
 const PayoutOnboardingCompletePage = React.lazy(
   () => import("./pages/settings/PayoutOnboardingCompletePage"),
@@ -53,28 +57,25 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/docs" element={<DocsPage />} />
-      <Route path="/loginttoebinum" element={<LoginPage />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+
       <Route path="/pay/:env/:paymentIntentId" element={<PaymentCheckout />} />
+      <Route path="/payouts/complete" element={<PaymentCompletePage />} />
+
       <Route
         path="/subscribe/:env/:planId"
         element={<SubscriptionCheckout />}
       />
 
       <Route path="/report-dispute" element={<ReportDisputePage />} />
-      <Route path="/supportr" element={<SupportPage />} />
+      <Route path="/support" element={<SupportPage />} />
 
       <Route
         path="/dashboard/*"
         element={
-          <Suspense
-            fallback={
-              <div className="p-10 flex justify-center">
-                <RefreshCw className="animate-spin w-6 h-6 text-indigo-600" />
-              </div>
-            }
-          >
+          <Suspense fallback={<DashboardShellSkeleton />}>
             <PrivateRoute>
               <DashboardLayout />
             </PrivateRoute>
@@ -85,6 +86,7 @@ export default function AppRoutes() {
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="payment-link" element={<CreatePaymentPage />} />
+        <Route path="products" element={<ProductsPage />} />
         <Route path="risk-intelligence" element={<RiskIntelligencePage />} />
         <Route path="savings" element={<SavingsDashboard />} />
         <Route path="refunds" element={<RefundsPage />} />

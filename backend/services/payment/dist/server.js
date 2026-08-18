@@ -20,7 +20,7 @@ const scheduler_1 = require("./jobs/scheduler");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
 const risk_service_1 = require("./risk/risk.service");
 const stripe_webhook_controller_1 = require("./controller/stripe-webhook.controller");
-const stripe_service_1 = require("./gateway/stripe.service");
+const stripe_service_1 = require("@shared/domain/payments/stripe.service");
 const payment_service_1 = require("./service/payment.service");
 const refund_service_1 = require("./service/refund.service");
 const dispute_service_1 = require("./service/dispute.service");
@@ -29,6 +29,10 @@ const subscription_plan_service_1 = require("./service/subscription-plan.service
 const customer_subscription_service_1 = require("./service/customer-subscription.service");
 const subscription_consumer_1 = require("./kafka/subscription.consumer");
 const payment_event_service_1 = require("@shared/domain/payments/payment.event.service");
+const payout_service_1 = require("./service/payout.service");
+const stripe_connect_service_1 = require("@shared/domain/payments/stripe-connect.service");
+const product_service_1 = require("./service/product.service");
+const product_1 = require("./controller/product");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -41,10 +45,9 @@ let redisClient;
 let shardRouter;
 async function initializeService() {
     try {
-        // initialize database shards
         shardRouter = new shard_router_1.ShardRouter();
         logger_1.Logger.info("Database shards initialized");
-        // initialize Redis
+        // ==================== REDIS ====================
         redisClient = new redis_1.RedisClient();
         const redisAvailable = await redisClient.connect();
         if (redisAvailable) {
@@ -53,15 +56,7 @@ async function initializeService() {
         else {
             logger_1.Logger.warn("Redis unavailable — service starting without Redis");
         }
-        const stripeService = new stripe_service_1.StripeService(process.env.STRIPE_SECRET_KEY);
-        const eventService = new payment_event_service_1.PaymentEventService(shardRouter);
-        const paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
-        const refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
-        const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, kafkaProducer, eventService);
-        const customerSubscriptionService = new customer_subscription_service_1.CustomerSubscriptionService(shardRouter, redisClient, paymentService);
-        const subscriptionPlanService = new subscription_plan_service_1.SubscriptionPlanService(shardRouter, redisClient);
-        const paymentController = new payment_1.PaymentController(paymentService, refundService, disputeService, subscriptionPlanService, customerSubscriptionService, stripeService, kafkaProducer, redisClient, shardRouter);
-        // initialize Kafka
+        // ==================== KAFKA ====================
         const ENABLE_KAFKA = process.env.ENABLE_KAFKA === "true";
         if (ENABLE_KAFKA) {
             kafkaProducer = new producer_1.KafkaProducer();
@@ -70,12 +65,27 @@ async function initializeService() {
                 logger_1.Logger.info("Kafka producer connected");
             }
             catch (err) {
-                console.warn("Kafka not available — running in degraded mode");
+                logger_1.Logger.warn("Kafka producer unavailable — running in degraded mode", {
+                    error: err,
+                });
             }
         }
         else {
-            console.warn("Kafka disabled — running in degraded mode");
+            logger_1.Logger.warn("Kafka disabled — running in degraded mode");
         }
+        // ==================== STRIPE ====================
+        const stripeService = new stripe_service_1.StripeService(process.env.STRIPE_SECRET_KEY);
+        // ==================== DOMAIN SERVICES ====================
+        const eventService = new payment_event_service_1.PaymentEventService(shardRouter);
+        const productService = new product_service_1.ProductService(shardRouter, redisClient);
+        const paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer, stripeService, eventService, productService);
+        const refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
+        const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, kafkaProducer, eventService);
+        const customerSubscriptionService = new customer_subscription_service_1.CustomerSubscriptionService(shardRouter, redisClient, paymentService);
+        const subscriptionPlanService = new subscription_plan_service_1.SubscriptionPlanService(shardRouter, redisClient, productService);
+        const payoutService = new payout_service_1.PayoutService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
+        const stripeConnectService = new stripe_connect_service_1.StripeConnectService(stripeService, shardRouter, process.env.APP_URL);
+        // ==================== KAFKA CONSUMERS ====================
         if (ENABLE_KAFKA) {
             kafkaConsumer = new consumer_1.KafkaConsumer(shardRouter, redisClient);
             subscriptionConsumer = new subscription_consumer_1.SubscriptionEventConsumer(customerSubscriptionService);
@@ -84,28 +94,27 @@ async function initializeService() {
                 logger_1.Logger.info("Kafka consumer connected");
             }
             else {
-                logger_1.Logger.warn("Kafka unavailable — running in degraded mode");
+                logger_1.Logger.warn("Kafka consumer unavailable — running in degraded mode");
             }
         }
-        const stripeWebhookController = new stripe_webhook_controller_1.StripeWebhookController(stripeService, paymentService, refundService, disputeService, process.env.STRIPE_WEBHOOK_SECRET);
+        // ==================== CONTROLLERS ====================
+        const paymentController = new payment_1.PaymentController(kafkaProducer, redisClient, shardRouter, paymentService, refundService, disputeService, subscriptionPlanService, customerSubscriptionService, stripeService, payoutService, stripeConnectService);
+        const stripeWebhookController = new stripe_webhook_controller_1.StripeWebhookController(stripeService, paymentService, refundService, disputeService, process.env.STRIPE_WEBHOOK_SECRET, payoutService, stripeConnectService);
+        const productController = new product_1.ProductController(productService);
         const auditService = new audit_1.AuditService(shardRouter);
         (0, logger_1.configureAuditLogger)(auditService);
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
-        // request ID tracking
-        // CORS - Whitelist origins
         app.use((0, cors_1.default)(security_middleware_1.corsOptions));
+        app.use(security_middleware_1.requestTracing);
         app.use("/api/stripe/webhook", express_1.default.raw({ type: "application/json" }), stripeWebhookController.router);
         // body parsing with size limits (prevent DOS)
         app.use(express_1.default.json({ limit: "10kb" }));
         app.use(express_1.default.urlencoded({ extended: true, limit: "10kb" }));
-        app.use(security_middleware_1.requestTracing);
         app.use(maintenance_middleware_1.maintenanceMiddleware);
         app.use((0, distributed_lock_1.distributedLock)(redisClient));
-        // prevent card data from being logged
         app.use(security_middleware_1.preventCardLogging);
-        // request logging
         app.use(logger_1.requestLogger);
         // health check
         app.get("/health", (req, res) => {
@@ -119,6 +128,7 @@ async function initializeService() {
         risk_service_1.RiskScoringService.initialize(shardRouter, redisClient);
         // routes
         app.use("/api/payments", paymentController.router);
+        app.use("/api/payments", productController.router);
         // ==================== ERROR HANDLER ====================
         app.use(logger_1.errorLogger);
         // Start server
@@ -127,7 +137,7 @@ async function initializeService() {
             logger_1.Logger.info(`📝 Environment: ${process.env.NODE_ENV || "development"}`);
             logger_1.Logger.info(`🔒 Security: CORS, Helmet enabled`);
         });
-        const jobScheduler = new scheduler_1.PaymentJobScheduler(shardRouter, customerSubscriptionService);
+        const jobScheduler = new scheduler_1.PaymentJobScheduler(shardRouter, customerSubscriptionService, payoutService);
         jobScheduler.start();
     }
     catch (error) {

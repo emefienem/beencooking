@@ -37,6 +37,8 @@ import { SubscriptionEventConsumer } from "./kafka/subscription.consumer";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 import { PayoutService } from "./service/payout.service";
 import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
+import { ProductService } from "./service/product.service";
+import { ProductController } from "./controller/product";
 // load environment variables
 dotenv.config();
 
@@ -90,12 +92,15 @@ async function initializeService() {
     // ==================== DOMAIN SERVICES ====================
     const eventService = new PaymentEventService(shardRouter);
 
+    const productService = new ProductService(shardRouter, redisClient);
+
     const paymentService = new PaymentService(
       shardRouter,
       redisClient,
       kafkaProducer,
       stripeService,
       eventService,
+      productService,
     );
 
     const refundService = new RefundService(
@@ -122,6 +127,7 @@ async function initializeService() {
     const subscriptionPlanService = new SubscriptionPlanService(
       shardRouter,
       redisClient,
+      productService,
     );
 
     const payoutService = new PayoutService(
@@ -179,34 +185,32 @@ async function initializeService() {
       stripeConnectService,
     );
 
+    const productController = new ProductController(productService);
+
     const auditService = new AuditService(shardRouter);
 
     configureAuditLogger(auditService);
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
-
-    // request ID tracking
-
-    // CORS - Whitelist origins
     app.use(cors(corsOptions));
+
+    app.use(requestTracing);
 
     app.use(
       "/api/stripe/webhook",
       express.raw({ type: "application/json" }),
       stripeWebhookController.router,
     );
+
     // body parsing with size limits (prevent DOS)
     app.use(express.json({ limit: "10kb" }));
     app.use(express.urlencoded({ extended: true, limit: "10kb" }));
-    app.use(requestTracing);
+
     app.use(maintenanceMiddleware);
     app.use(distributedLock(redisClient));
 
-    // prevent card data from being logged
     app.use(preventCardLogging);
-
-    // request logging
     app.use(requestLogger);
 
     // health check
@@ -223,7 +227,7 @@ async function initializeService() {
 
     // routes
     app.use("/api/payments", paymentController.router);
-
+    app.use("/api/payments", productController.router);
     // ==================== ERROR HANDLER ====================
     app.use(errorLogger);
 
@@ -236,6 +240,7 @@ async function initializeService() {
     const jobScheduler = new PaymentJobScheduler(
       shardRouter,
       customerSubscriptionService,
+      payoutService,
     );
     jobScheduler.start();
   } catch (error: any) {

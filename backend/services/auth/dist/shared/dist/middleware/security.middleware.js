@@ -17,10 +17,16 @@ const whitelist = [
     "http://localhost:5173",
     "http://localhost:5174",
     "https://ebinum.vercel.app",
+    "https://www.ebinumpay.com",
 ];
 // add from environment variable
+// if (process.env.ALLOWED_ORIGINS) {
+//   whitelist.push(...process.env.ALLOWED_ORIGINS.split(","));
+// }
 if (process.env.ALLOWED_ORIGINS) {
-    whitelist.push(...process.env.ALLOWED_ORIGINS.split(","));
+    whitelist.push(...process.env.ALLOWED_ORIGINS.split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean));
 }
 exports.corsOptions = {
     origin: (origin, callback) => {

@@ -305,10 +305,11 @@ export class StripeService {
     accountId: string;
     refreshUrl: string;
     returnUrl: string;
+    type: Stripe.AccountLinkCreateParams.Type;
   }): Promise<Stripe.AccountLink> {
     return this.stripe.accountLinks.create({
       account: params.accountId,
-      type: "account_onboarding",
+      type: params.type,
       refresh_url: params.refreshUrl,
       return_url: params.returnUrl,
     });

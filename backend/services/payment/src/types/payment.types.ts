@@ -30,6 +30,7 @@ export interface CreatePaymentIntentInput {
   merchantCustomerRef?: string;
   paymentType?: PaymentType;
   subscriptionId?: string;
+  productPriceId?: string;
 }
 
 export interface ConfirmPaymentInput {

@@ -9,6 +9,7 @@ import {
 } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { Logger } from "@shared/logger/logger";
+import { ProductService } from "./product.service";
 
 export class SubscriptionPlanService {
   private cacheService: CacheService;
@@ -16,6 +17,7 @@ export class SubscriptionPlanService {
   constructor(
     private shardRouter: ShardRouter,
     private redis: RedisClient,
+    private productService: ProductService,
   ) {
     this.cacheService = new CacheService(redis, shardRouter);
   }
@@ -41,13 +43,39 @@ export class SubscriptionPlanService {
     setupFee?: number;
     features?: string[];
     metadata?: Record<string, any>;
+    productPriceId?: string;
   }) {
-    if (input.amount < 0) throw new Error("Plan amount cannot be negative");
+    let resolved = {
+      amount: input.amount,
+      currency: input.currency,
+      interval: input.interval,
+      trialPeriodDays: input.trialPeriodDays,
+      setupFee: input.setupFee,
+      productId: undefined as string | undefined,
+    };
 
-    if (input.setupFee !== undefined && input.setupFee < 0)
+    if (input.productPriceId) {
+      const price = await this.productService.resolvePriceForUse(
+        input.productPriceId,
+        input.merchantId,
+        input.environment,
+        "RECURRING",
+      );
+      resolved = {
+        amount: Number(price.amount),
+        currency: price.currency,
+        interval: price.interval!,
+        trialPeriodDays: price.trialPeriodDays ?? undefined,
+        setupFee: price.setupFee ? Number(price.setupFee) : undefined,
+        productId: price.productId,
+      };
+    }
+    if (resolved.amount < 0) throw new Error("Plan amount cannot be negative");
+
+    if (resolved.setupFee !== undefined && resolved.setupFee < 0)
       throw new Error("Setup fee cannot be negative");
 
-    if (input.trialPeriodDays !== undefined && input.trialPeriodDays < 0)
+    if (resolved.trialPeriodDays !== undefined && resolved.trialPeriodDays < 0)
       throw new Error("Trial period cannot be negative");
 
     const merchantUserId = await this.resolveMerchantUserId(input.merchantId);
@@ -68,6 +96,8 @@ export class SubscriptionPlanService {
           metadata: input.metadata || {},
           status: SubscriptionPlanStatus.ACTIVE,
           environment: input.environment,
+          productId: resolved.productId ?? null,
+          productPriceId: input.productPriceId ?? null,
         },
       });
 

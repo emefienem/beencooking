@@ -4,6 +4,7 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { Logger } from "@shared/logger/logger";
 import { recoverStuckPaymentIntents } from "./recover.stuck.intents";
 import { CustomerSubscriptionService } from "src/service/customer-subscription.service";
+import { PayoutService } from "src/service/payout.service";
 
 export class PaymentJobScheduler {
   private shardRouter: ShardRouter;
@@ -11,6 +12,7 @@ export class PaymentJobScheduler {
   constructor(
     shardRouter: ShardRouter,
     private customerSubscriptionService: CustomerSubscriptionService,
+    private payoutService: PayoutService,
   ) {
     this.shardRouter = shardRouter;
   }
@@ -44,10 +46,21 @@ export class PaymentJobScheduler {
     // retry failed payments every 6 hour
     cron.schedule("0 */6 * * *", async () => {
       try {
-        Logger.info("Running payment retry processor");
+        Logger.info("Running failed-payment retry processor");
         await this.customerSubscriptionService.retryFailedPayments();
       } catch (error: any) {
-        Logger.error("Subscription processor failed", {
+        Logger.error("Retring failed payment processor failed", {
+          error: error.message,
+        });
+      }
+    });
+
+    cron.schedule("0 */6 * * *", async () => {
+      try {
+        Logger.info("Running payout retry processor");
+        await this.payoutService.reconcileStuckPayouts();
+      } catch (error: any) {
+        Logger.error("Payout processor failed", {
           error: error.message,
         });
       }

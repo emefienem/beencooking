@@ -1,5 +1,5 @@
 import { ShardRouter } from "@shared/database/shard-router";
-import { EmailService } from "src/service/email.service";
+import { EmailService } from "../service/email.service";
 export declare class EmailJobScheduler {
     private emailService;
     private shardRouter;

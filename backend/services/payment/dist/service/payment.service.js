@@ -9,7 +9,6 @@ const prisma_1 = require("@shared/generated/prisma");
 const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
 const risk_service_1 = require("../risk/risk.service");
-// import { WebhookService } from "@shared/domain/webhook/webhook.service";
 const velocity_check_1 = require("@shared/database/velocity-check");
 const cache_service_1 = require("@shared/database/cache-service");
 const payment_actor_service_1 = require("./payment.actor.service");
@@ -23,12 +22,13 @@ const country_config_1 = require("@shared/domain/country/country.config");
 const helper_1 = require("@shared/utils/helper");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
 class PaymentService {
-    constructor(shardRouter, redis, kafka, stripeService, eventService) {
+    constructor(shardRouter, redis, kafka, stripeService, eventService, productService) {
         this.shardRouter = shardRouter;
         this.redis = redis;
         this.kafka = kafka;
         this.stripeService = stripeService;
         this.eventService = eventService;
+        this.productService = productService;
         this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
         this.actorService = new payment_actor_service_1.PaymentActorService(shardRouter, redis);
     }
@@ -158,7 +158,18 @@ class PaymentService {
     }
     // ================= CREATE PAYMENT INTENT =================
     async createPaymentIntent(input, environment) {
-        const { merchantId, amount, description, ipAddress, deviceFingerprint, userAgent, bankAccountNumber, senderName, merchantCustomerRef, metadata, paymentType, subscriptionId, isInitialSubscriptionPayment, } = input;
+        const { merchantId, amount, description, ipAddress, deviceFingerprint, userAgent, bankAccountNumber, senderName, merchantCustomerRef, metadata, paymentType, subscriptionId, productPriceId, isInitialSubscriptionPayment, } = input;
+        let resolvedAmount = amount;
+        let resolvedDescription = description;
+        let resolvedCurrency;
+        let resolvedProductId;
+        if (input.productPriceId) {
+            const price = await this.productService.resolvePriceForUse(input.productPriceId, merchantId, environment, "ONE_TIME");
+            resolvedAmount = Number(price.amount);
+            resolvedCurrency = price.currency;
+            resolvedDescription = resolvedDescription || price.product.name;
+            resolvedProductId = price.productId;
+        }
         // --- perf instrumentation ---
         const start = performance.now();
         await system_flag_guard_1.SystemFlagGuard.checkFlags(["maintenance", "payments"]);
@@ -227,15 +238,17 @@ class PaymentService {
                     merchantId,
                     paymentActorId,
                     merchantCustomerRef,
-                    amount: new library_1.Decimal(amount),
-                    currency,
-                    description: description || "",
+                    amount: resolvedAmount,
+                    currency: resolvedCurrency,
+                    description: resolvedDescription,
                     metadata: metadata ?? {},
                     status: prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
                     environment,
                     expiresAt,
                     paymentType: paymentType ?? prisma_1.PaymentType.ONE_TIME,
                     subscriptionId: subscriptionId ?? null,
+                    productId: resolvedProductId ?? null,
+                    productPriceId: input.productPriceId ?? null,
                     isInitialSubscriptionPayment: isInitialSubscriptionPayment ?? false,
                 },
             });
@@ -618,77 +631,114 @@ class PaymentService {
             await this.redis.releaseLock(lockKey, lock);
         }
     }
+    // ================= PROCESS PAYMENT =================
     async cancelPaymentIntent(paymentIntentId, pathEnvironment) {
-        const lockKey = `intent:cancel:${paymentIntentId}`;
+        const lockKey = `payment:${paymentIntentId}`;
         const lock = await this.redis.acquireLock(lockKey, 30);
         if (!lock)
             throw new Error("Cancellation in progress");
         try {
-            // global lookup
             const intent = await this.shardRouter.executeGlobal(async (db) => {
                 const found = await db.paymentIntent.findUnique({
                     where: { id: paymentIntentId },
-                    include: { merchant: true },
+                    select: {
+                        id: true,
+                        status: true,
+                        environment: true,
+                        merchantId: true,
+                        paymentActorId: true,
+                        amount: true,
+                        currency: true,
+                        riskSnapshot: true,
+                        stripePaymentIntentId: true,
+                        merchant: { select: { id: true, userId: true } },
+                    },
                 });
-                if (!found)
-                    return null;
-                return {
-                    id: found.id,
-                    status: found.status,
-                    environment: found.environment,
-                    merchantId: found.merchantId,
-                    merchantUserId: found.merchant.userId,
-                };
+                return found ?? null;
             });
             if (!intent)
                 throw new Error("Payment intent not found");
-            // environment validation
             const intentEnv = intent.environment === "LIVE" ? "live" : "test";
             if (intentEnv !== pathEnvironment)
                 throw new Error("Environment mismatch");
-            // status check
-            if (!["REQUIRES_CONFIRMATION", "PROCESSING"].includes(intent.status)) {
+            const cancellableStatuses = [
+                prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
+                prisma_1.PaymentIntentStatus.PROCESSING,
+            ];
+            if (!cancellableStatuses.includes(intent.status)) {
                 throw new Error(`Cannot cancel payment intent in status ${intent.status}`);
             }
-            // scoped cancellation update
-            await this.shardRouter.executeScoped(intent.merchantUserId, async (db) => {
-                await db.paymentIntent.update({
-                    where: { id: paymentIntentId },
-                    data: {
-                        status: prisma_1.PaymentIntentStatus.CANCELLED,
-                        cancelledAt: new Date(),
-                    },
-                });
-            });
-            logger_1.AuditLogger.audit("payment.intent.cancelled", {
-                actor: "customer", // Or get from request context
-                actorType: "CUSTOMER",
-                paymentIntentId,
-                merchantId: intent.merchantId,
-                status: intent.status,
-            });
-            // PUBLISH EVENT INSTEAD OF DIRECT WEBHOOK CALL
-            const shouldPublishEvents = system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled();
-            if (shouldPublishEvents) {
+            if (intent.environment === prisma_1.Environment.LIVE &&
+                intent.stripePaymentIntentId) {
                 try {
-                    await this.kafka.publishPaymentCancelled(paymentIntentId, intent.merchantId, {
-                        environment: intent.environment,
-                    });
-                    logger_1.Logger.info("Payment intent cancelled event published", {
-                        paymentIntentId: paymentIntentId,
+                    const stripeIntent = await this.stripeService.cancelPaymentIntent(intent.stripePaymentIntentId, "requested_by_customer");
+                    if (stripeIntent.status !== "canceled") {
+                        logger_1.Logger.error("Stripe PaymentIntent cancellation did not finalize", {
+                            paymentIntentId,
+                            stripePaymentIntentId: intent.stripePaymentIntentId,
+                            stripeStatus: stripeIntent.status,
+                        });
+                        throw new Error(`Stripe PaymentIntent could not be canceled; current status is ${stripeIntent.status}`);
+                    }
+                    logger_1.Logger.info("Stripe PaymentIntent canceled", {
+                        paymentIntentId,
+                        stripePaymentIntentId: intent.stripePaymentIntentId,
+                        stripeStatus: stripeIntent.status,
                     });
                 }
-                catch (kafkaError) {
-                    logger_1.Logger.error("Failed to publish cancel payment intent event", {
-                        error: kafkaError.message,
-                        paymentIntentId: paymentIntentId,
+                catch (error) {
+                    logger_1.Logger.error("Failed to cancel Stripe PaymentIntent", {
+                        paymentIntentId,
+                        stripePaymentIntentId: intent.stripePaymentIntentId,
+                        error: error.message,
+                        code: error.code,
+                        type: error.type,
                     });
+                    throw new Error("Unable to cancel the live payment at the payment provider");
                 }
             }
-            else {
-                logger_1.Logger.info("Event publishing disabled - skipping", {
-                    paymentIntentId: paymentIntentId,
-                });
+            const finalRisk = intent.riskSnapshot ?? {
+                score: 0,
+                level: prisma_1.RiskLevel.LOW,
+                recommendation: "APPROVE",
+                signals: [],
+                summary: {},
+                rulesTriggered: [],
+            };
+            // amount/fee/netAmount aren't persisted for CANCELED (no Transaction
+            // row is created for that outcome) — fee/netAmount are just placeholders
+            // to satisfy the shared function signature.
+            const result = await this.finalizePaymentOutcome({
+                paymentIntentId,
+                merchantUserId: intent.merchant.userId,
+                merchantId: intent.merchantId,
+                paymentActorId: intent.paymentActorId,
+                amount: Number(intent.amount),
+                fee: 0,
+                netAmount: 0,
+                currency: intent.currency,
+                environment: intent.environment,
+                outcome: "CANCELED",
+                finalRisk,
+                stripePaymentIntentId: intent.stripePaymentIntentId ?? undefined,
+                actor: "customer",
+                actorType: "CUSTOMER",
+            });
+            if (result.alreadyFinalized) {
+                // Lost a race — most likely a Stripe webhook finalized it first.
+                // Re-read for an accurate response instead of a generic error.
+                const currentIntent = await this.shardRouter.executeGlobal((db) => db.paymentIntent.findUnique({
+                    where: { id: paymentIntentId },
+                    select: { status: true, environment: true },
+                }));
+                if (!currentIntent)
+                    throw new Error("Payment intent not found");
+                if (currentIntent.environment !== intent.environment)
+                    throw new Error("Environment mismatch");
+                if (currentIntent.status === prisma_1.PaymentIntentStatus.CANCELLED) {
+                    return { status: prisma_1.PaymentIntentStatus.CANCELLED };
+                }
+                throw new Error(`Payment intent could not be canceled because it is now ${currentIntent.status}`);
             }
             return { status: prisma_1.PaymentIntentStatus.CANCELLED };
         }
@@ -696,7 +746,6 @@ class PaymentService {
             await this.redis.releaseLock(lockKey, lock);
         }
     }
-    // ================= PROCESS PAYMENT =================
     async processPayment(input, pathEnvironment) {
         const { paymentIntentId, paymentMethod, cardToken, cardLast4, cardBrand, senderBankName, senderAccountLast4, ipAddress, userAgent, simulation, deviceFingerprint, } = input;
         const t0 = performance.now();
@@ -932,6 +981,26 @@ class PaymentService {
                     metadata: { amount, currency },
                 })
                     .catch(() => { });
+                const processGuard = await this.shardRouter.executeScoped(merchantUserId, async (db) => {
+                    return db.paymentIntent.updateMany({
+                        where: {
+                            id: paymentIntentId,
+                            environment: prisma_1.Environment.LIVE,
+                            status: {
+                                in: [
+                                    prisma_1.PaymentIntentStatus.REQUIRES_CONFIRMATION,
+                                    prisma_1.PaymentIntentStatus.PROCESSING,
+                                ],
+                            },
+                        },
+                        data: {
+                            status: prisma_1.PaymentIntentStatus.PROCESSING,
+                        },
+                    });
+                });
+                if (processGuard.count === 0) {
+                    throw new Error("Payment intent is no longer available for processing");
+                }
                 const stripeResult = await this.stripeService.createAndConfirmPaymentIntent({
                     amount,
                     currency,
@@ -1278,6 +1347,7 @@ class PaymentService {
             if (gateway.success) {
                 await this.kafka.publishPaymentSucceeded(result.transactionId, paymentIntentId, merchantId, {
                     amount: result.amount,
+                    netAmount: result.netAmount,
                     currency,
                     paymentMethod,
                     merchantCustomerRef,
@@ -1310,13 +1380,16 @@ class PaymentService {
         }
     }
     async finalizePaymentOutcome(params) {
-        const { paymentIntentId, merchantUserId, merchantId, paymentActorId, amount, fee, netAmount, currency, environment, paymentMethod, gatewaySucceeded, finalRisk, stripeChargeId, failureReason, failureCode, } = params;
-        const transactionId = crypto_1.default.randomUUID();
-        const finalStatus = gatewaySucceeded
+        const { paymentIntentId, merchantUserId, merchantId, paymentActorId, amount, fee, netAmount, currency, environment, paymentMethod, outcome, finalRisk, stripeChargeId, stripePaymentIntentId, failureReason, failureCode, clearRiskSnapshot = true, actor = "system", actorType = "SYSTEM", } = params;
+        const transactionId = outcome === "CANCELED" ? null : crypto_1.default.randomUUID();
+        const gatewaySucceeded = outcome === "SUCCEEDED";
+        const finalStatus = outcome === "SUCCEEDED"
             ? prisma_1.PaymentIntentStatus.SUCCEEDED
-            : prisma_1.PaymentIntentStatus.FAILED;
+            : outcome === "CANCELED"
+                ? prisma_1.PaymentIntentStatus.CANCELLED
+                : prisma_1.PaymentIntentStatus.FAILED;
         const now = new Date();
-        return this.shardRouter.executeScoped(merchantUserId, (db) => db.$transaction(async (tx) => {
+        const result = await this.shardRouter.executeScoped(merchantUserId, (db) => db.$transaction(async (tx) => {
             const introUpdate = await tx.paymentIntent.updateMany({
                 where: {
                     id: paymentIntentId,
@@ -1329,42 +1402,47 @@ class PaymentService {
                 },
                 data: {
                     status: finalStatus,
-                    paymentMethod,
+                    ...(paymentMethod ? { paymentMethod } : {}),
                     capturedAt: gatewaySucceeded ? now : null,
-                    riskSnapshot: prisma_1.Prisma.JsonNull,
+                    ...(clearRiskSnapshot ? { riskSnapshot: prisma_1.Prisma.JsonNull } : {}),
                     stripeClientSecret: null,
+                    ...(outcome === "CANCELED" ? { cancelledAt: now } : {}),
                 },
             });
             if (introUpdate.count === 0) {
                 // already finalized — expected on a duplicate webhook delivery
                 return { alreadyFinalized: true };
             }
-            await tx.transaction.create({
-                data: {
-                    id: transactionId,
-                    paymentIntentId,
-                    merchantId,
-                    paymentActorId,
-                    amount,
-                    fee,
-                    netAmount,
-                    currency,
-                    environment,
-                    status: finalStatus,
-                    paymentMethod,
-                    stripeChargeId: stripeChargeId ?? null,
-                    failureReason: gatewaySucceeded ? null : (failureReason ?? null),
-                    failureCode: gatewaySucceeded ? null : (failureCode ?? null),
-                    riskScore: finalRisk.score ?? 0,
-                    riskLevel: finalRisk.level,
-                    metadata: {
-                        riskSignals: finalRisk.signals,
-                        riskSummary: finalRisk.summary,
+            if (outcome !== "CANCELED") {
+                await tx.transaction.create({
+                    data: {
+                        id: transactionId,
+                        paymentIntentId,
+                        merchantId,
+                        paymentActorId,
+                        amount,
+                        fee,
+                        netAmount,
+                        currency,
+                        environment,
+                        status: outcome === "SUCCEEDED"
+                            ? prisma_1.TransactionStatus.SUCCEEDED
+                            : prisma_1.TransactionStatus.FAILED,
+                        paymentMethod: paymentMethod,
+                        stripeChargeId: stripeChargeId ?? null,
+                        failureReason: outcome === "FAILED" ? (failureReason ?? null) : null,
+                        failureCode: outcome === "FAILED" ? (failureCode ?? null) : null,
+                        riskScore: finalRisk.score ?? 0,
+                        riskLevel: finalRisk.level,
+                        metadata: {
+                            riskSignals: finalRisk.signals,
+                            riskSummary: finalRisk.summary,
+                        },
+                        createdAt: now,
+                        processedAt: now,
                     },
-                    createdAt: now,
-                    processedAt: now,
-                },
-            });
+                });
+            }
             if (gatewaySucceeded) {
                 const balanceField = this.getBalanceField(environment);
                 const updatedMerchant = await tx.merchant.update({
@@ -1387,7 +1465,7 @@ class PaymentService {
                 await tx.revenueLedgerEntry.create({
                     data: {
                         merchantId,
-                        transactionId,
+                        transactionId: transactionId,
                         paymentIntentId,
                         environment,
                         currency,
@@ -1403,22 +1481,25 @@ class PaymentService {
                 });
                 await this.eventService.recordInTx(tx, {
                     paymentIntentId,
-                    transactionId,
+                    transactionId: transactionId,
                     merchantId,
                     type: prisma_1.PaymentEventType.BALANCE_UPDATED,
                     source: prisma_1.PaymentEventSource.SYSTEM,
                     metadata: { netAmount, balanceAfter },
                 });
             }
+            const eventType = outcome === "SUCCEEDED"
+                ? prisma_1.PaymentEventType.PAYMENT_SUCCEEDED
+                : outcome === "CANCELED"
+                    ? prisma_1.PaymentEventType.PAYMENT_CANCELED
+                    : prisma_1.PaymentEventType.PAYMENT_FAILED;
             await this.eventService.recordInTx(tx, {
                 paymentIntentId,
-                transactionId,
+                ...(transactionId ? { transactionId } : {}),
                 merchantId,
-                type: gatewaySucceeded
-                    ? prisma_1.PaymentEventType.PAYMENT_SUCCEEDED
-                    : prisma_1.PaymentEventType.PAYMENT_FAILED,
-                source: prisma_1.PaymentEventSource.SYSTEM,
+                type: eventType,
                 status: finalStatus,
+                source: prisma_1.PaymentEventSource.API,
                 metadata: gatewaySucceeded
                     ? undefined
                     : { failureReason, failureCode },
@@ -1429,11 +1510,53 @@ class PaymentService {
                 status: finalStatus,
             };
         }));
+        if (!result.alreadyFinalized && outcome === "CANCELED") {
+            logger_1.AuditLogger.audit("payment.intent.cancelled", {
+                actor,
+                actorType,
+                paymentIntentId,
+                merchantId,
+                environment,
+                ...(stripePaymentIntentId ? { stripePaymentIntentId } : {}),
+            });
+            if (system_flag_guard_1.SystemFlagGuard.isWebhooksEnabled() && this.kafka) {
+                try {
+                    await this.kafka.publishPaymentCancelled(paymentIntentId, merchantId, {
+                        environment,
+                    });
+                    logger_1.Logger.info("Payment intent cancelled event published", {
+                        paymentIntentId,
+                    });
+                }
+                catch (kafkaError) {
+                    logger_1.Logger.error("Failed to publish cancel payment intent event", {
+                        error: kafkaError.message,
+                        paymentIntentId,
+                    });
+                }
+            }
+            else {
+                logger_1.Logger.info("Event publishing disabled - skipping", {
+                    paymentIntentId,
+                });
+            }
+        }
+        return result;
     }
     async handleStripeWebhookEvent(event) {
         if (event.type !== "payment_intent.succeeded" &&
-            event.type !== "payment_intent.payment_failed") {
+            event.type !== "payment_intent.payment_failed" &&
+            event.type !== "payment_intent.canceled") {
             return; // ignore other event types for now — see notes below
+        }
+        const claimKey = `webhook:stripe:event:${event.id}`;
+        const claimed = await this.redis.acquireLock(claimKey, 60 * 60 * 24);
+        if (!claimed) {
+            logger_1.Logger.info("Duplicate Stripe webhook event, already processed/claimed", {
+                stripeEventId: event.id,
+                eventType: event.type,
+            });
+            return;
         }
         const pi = event.data.object;
         const internalId = pi.metadata?.ebinumPaymentIntentId;
@@ -1465,16 +1588,34 @@ class PaymentService {
             status: event.type,
         })
             .catch(() => { });
-        const succeeded = event.type === "payment_intent.succeeded";
         const charge = pi.latest_charge;
+        const outcome = event.type === "payment_intent.succeeded"
+            ? "SUCCEEDED"
+            : event.type === "payment_intent.canceled"
+                ? "CANCELED"
+                : "FAILED";
+        const riskSnapshotMissing = intent.riskSnapshot == null;
         const finalRisk = intent.riskSnapshot ?? {
             score: 50,
             level: prisma_1.RiskLevel.MEDIUM,
             recommendation: "REVIEW",
             signals: [],
             summary: {},
-            rulesTriggered: [],
+            rulesTriggered: ["RISK_SNAPSHOT_MISSING"],
         };
+        if (riskSnapshotMissing) {
+            logger_1.Logger.warn("Finalizing payment webhook with no persisted risk snapshot — using fallback score, not a real assessment", {
+                paymentIntentId: intent.id,
+                stripeEventId: event.id,
+                eventType: event.type,
+            });
+            logger_1.AuditLogger.audit("payment.webhook.risk_snapshot_missing", {
+                actor: "stripe_webhook",
+                actorType: "SYSTEM",
+                paymentIntentId: intent.id,
+                environment: intent.environment,
+            });
+        }
         const amount = Number(intent.amount);
         const fee = amount * PaymentService.FEE_PERCENTAGE + PaymentService.FEE_FIXED;
         const netAmount = amount - fee;
@@ -1490,23 +1631,26 @@ class PaymentService {
             currency: intent.currency,
             environment: intent.environment,
             paymentMethod: prisma_1.PaymentMethod.CARD,
-            gatewaySucceeded: succeeded,
+            outcome,
             finalRisk,
             stripeChargeId: typeof charge === "string" ? charge : charge?.id,
-            failureReason: pi.last_payment_error?.message,
-            failureCode: succeeded ? undefined : payment_types_1.PaymentFailureCode.GATEWAY_ERROR,
+            stripePaymentIntentId: pi.id,
+            failureReason: outcome === "FAILED" ? pi.last_payment_error?.message : null,
+            failureCode: outcome === "FAILED" ? payment_types_1.PaymentFailureCode.GATEWAY_ERROR : null,
+            actor: "stripe_webhook",
+            actorType: "SYSTEM",
         });
-        if (!result.alreadyFinalized) {
+        if (!result.alreadyFinalized && outcome !== "CANCELED") {
             logger_1.AuditLogger.audit("payment.processed.webhook", {
                 actor: "stripe_webhook",
                 actorType: "SYSTEM",
                 paymentIntentId: intent.id,
-                status: succeeded ? "SUCCEEDED" : "FAILED",
+                status: outcome,
             });
         }
         if (intent.subscriptionId && this.kafka) {
             this.kafka
-                .publishPaymentIntentFinalized(intent.id, intent.subscriptionId, intent.merchant.id, intent.merchant.userId, succeeded)
+                .publishPaymentIntentFinalized(intent.id, intent.subscriptionId, intent.merchant.id, intent.merchant.userId, outcome)
                 .catch((err) => logger_1.Logger.error("Failed to publish payment.intent.finalized", {
                 error: err.message,
                 paymentIntentId: intent.id,

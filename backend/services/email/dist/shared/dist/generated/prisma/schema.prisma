@@ -199,6 +199,7 @@ enum PaymentEventType {
   PROVIDER_RESPONSE
   PAYMENT_SUCCEEDED
   PAYMENT_FAILED
+  PAYMENT_CANCELED
   WEBHOOK_RECEIVED // inbound: Stripe -> EBINUM
   WEBHOOK_PROCESSED // inbound: Stripe -> EBINUM
   REFUND_CREATED
@@ -263,6 +264,53 @@ enum SupportTicketPriority {
   NORMAL
   HIGH
   URGENT
+}
+
+enum BankAccountVerificationStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  REQUIRES_REVIEW
+}
+
+enum PayoutStatus {
+  PENDING
+  TRANSFER_PROCESSING
+  TRANSFERRED
+  PAYOUT_PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+enum StripeOnboardingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  RESTRICTED
+  COMPLETE
+}
+
+enum ProductStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum PriceType {
+  ONE_TIME
+  RECURRING
+}
+
+enum NotificationType {
+  PAYMENT_SUCCEEDED
+  PAYMENT_FAILED
+  REFUND_CREATED
+  DISPUTE_OPENED
+  DISPUTE_RESOLVED
+  PAYOUT_SUCCEEDED
+  PAYOUT_FAILED
+  WEBHOOK_CONFIGURED
+  WEBHOOK_VERIFIED
+  WEBHOOK_SECRET_ROTATED
+  SYSTEM
 }
 
 model EarlyAccessRequest {
@@ -580,7 +628,26 @@ model Merchant {
   autoWithdraw      Boolean  @default(false) @map("auto_withdraw")
   withdrawThreshold Decimal? @map("withdraw_threshold") @db.Decimal(18, 2)
 
+  displayName  String? @map("display_name")
+  logoUrl      String? @map("logo_url")
+  brandColor   String? @map("brand_color")
+  supportEmail String? @map("support_email")
+
+  stripeConnectedAccountId        String?                @unique @map("stripe_connected_account_id")
+  stripeOnboardingStatus          StripeOnboardingStatus @default(NOT_STARTED) @map("stripe_onboarding_status")
+  stripeChargesEnabled            Boolean                @default(false) @map("stripe_charges_enabled")
+  stripePayoutsEnabled            Boolean                @default(false) @map("stripe_payouts_enabled")
+  stripeTransfersEnabled          Boolean                @default(false) @map("stripe_transfers_enabled")
+  stripeDetailsSubmitted          Boolean                @default(false) @map("stripe_details_submitted")
+  stripeRequirementsDue           Json?                  @map("stripe_requirements_due")
+  stripeRequirementsEventuallyDue Json?                  @map("stripe_requirements_eventually_due")
+  stripeRequirementsErrors        Json?                  @map("stripe_requirements_errors")
+  stripeDisabledReason            String?                @map("stripe_disabled_reason")
+  payoutBankLast4                 String?                @map("payout_bank_last4")
+  payoutBankName                  String?                @map("payout_bank_name")
+
   createdAt DateTime @default(now()) @map("created_at")
+
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -596,8 +663,49 @@ model Merchant {
   dispute          Dispute[]
   documents        MerchantDocument[]
   invoice          SubscriptionInvoice[]
+  payouts          Payout[]
+  products         Product[]
+  notifications    Notification[]
 
   @@map("merchants")
+}
+
+model Payout {
+  id         String @id @default(uuid())
+  merchantId String @map("merchant_id")
+
+  amount        Decimal      @db.Decimal(18, 2)
+  currency      Currency
+  environment   Environment
+  status        PayoutStatus @default(PENDING)
+  failureReason String?      @map("failure_reason")
+  failureCode   String?      @map("failure_code")
+
+  stripeConnectedAccountId String? @map("stripe_connected_account_id")
+  stripeTransferId         String? @unique @map("stripe_transfer_id")
+  stripePayoutId           String? @unique @map("stripe_payout_id")
+
+  retryCount Int @default(0) @map("retry_count")
+
+  initiatedAt         DateTime  @default(now()) @map("initiated_at")
+  transferCompletedAt DateTime? @map("transfer_completed_at")
+  completedAt         DateTime? @map("completed_at")
+  lastReconciledAt    DateTime? @map("last_reconciled_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId, status])
+  @@index([status, lastReconciledAt])
+  @@map("payouts")
+}
+
+model StripeWebhookEvent {
+  id            String   @id @default(cuid())
+  stripeEventId String   @unique @map("stripe_event_id")
+  eventType     String   @map("event_type")
+  processedAt   DateTime @default(now()) @map("processed_at")
+
+  @@map("stripe_webhook_events")
 }
 
 model MerchantLimit {
@@ -757,6 +865,8 @@ model PaymentIntent {
   id             String  @id @default(uuid())
   merchantId     String  @map("merchant_id")
   paymentActorId String? @map("payment_actor_id")
+  productId      String? @map("product_id")
+  productPriceId String? @map("product_price_id")
 
   merchantCustomerRef String? @map("merchant_customer_ref")
 
@@ -792,6 +902,8 @@ model PaymentIntent {
   transaction  Transaction?
   riskScore    RiskScore?
   invoice      SubscriptionInvoice?
+  product      Product?              @relation(fields: [productId], references: [id])
+  productPrice ProductPrice?         @relation(fields: [productPriceId], references: [id])
 
   @@index([merchantId, status, createdAt])
   @@index([merchantId, environment])
@@ -801,6 +913,7 @@ model PaymentIntent {
   @@index([status])
   @@index([createdAt])
   @@index([subscriptionId])
+  @@index([productId])
   @@map("payment_intents")
 }
 
@@ -901,8 +1014,10 @@ model SubscriptionInvoice {
 }
 
 model SubscriptionPlan {
-  id         String @id @default(uuid())
-  merchantId String @map("merchant_id")
+  id             String  @id @default(uuid())
+  merchantId     String  @map("merchant_id")
+  productId      String? @map("product_id")
+  productPriceId String? @map("product_price_id")
 
   name        String // "Netflix Monthly", "Premium Plan"
   description String?
@@ -928,10 +1043,13 @@ model SubscriptionPlan {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  product       Product?               @relation(fields: [productId], references: [id])
+  productPrice  ProductPrice?          @relation(fields: [productPriceId], references: [id])
   merchant      Merchant               @relation(fields: [merchantId], references: [id])
   subscriptions CustomerSubscription[]
 
   @@index([merchantId, status])
+  @@index([productId])
   @@map("subscription_plans")
 }
 
@@ -998,6 +1116,56 @@ model Transaction {
   @@index([status])
   @@index([createdAt])
   @@map("transactions")
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  merchantId  String      @map("merchant_id")
+  environment Environment
+
+  name        String
+  description String?
+  imageUrl    String?       @map("image_url")
+  status      ProductStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  merchant          Merchant           @relation(fields: [merchantId], references: [id])
+  prices            ProductPrice[]
+  paymentIntents    PaymentIntent[]
+  subscriptionPlans SubscriptionPlan[]
+
+  @@index([merchantId, environment, status])
+  @@map("products")
+}
+
+model ProductPrice {
+  id          String      @id @default(uuid())
+  productId   String      @map("product_id")
+  merchantId  String      @map("merchant_id")
+  environment Environment
+
+  type     PriceType
+  amount   Decimal   @db.Decimal(18, 2)
+  currency Currency
+
+  // RECURRING only — null for ONE_TIME
+  interval        BillingInterval?
+  trialPeriodDays Int?
+  setupFee        Decimal?         @db.Decimal(18, 2)
+
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  paymentIntents    PaymentIntent[]
+  subscriptionPlans SubscriptionPlan[]
+
+  @@index([productId, isActive])
+  @@index([merchantId, environment])
+  @@map("product_prices")
 }
 
 model PaymentEvent {
@@ -1337,6 +1505,29 @@ model ApiMetric {
 
   @@index([createdAt])
   @@map("api_metrics")
+}
+
+model Notification {
+  id         String @id @default(cuid())
+  merchantId String @map("merchant_id")
+  userId     String @map("user_id") // GlobalUser id — shard key
+
+  type        NotificationType
+  title       String
+  body        String
+  environment Environment?
+  metadata    Json?            @db.JsonB
+
+  read   Boolean   @default(false)
+  readAt DateTime? @map("read_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId, read, createdAt])
+  @@index([userId, read, createdAt])
+  @@map("notifications")
 }
 
 model AuditLog {

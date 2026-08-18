@@ -40,4 +40,6 @@ export declare class MerchantController {
     private revokeApiKey;
     private getMyAuditLogs;
     private submitEarlyAccess;
+    private getBranding;
+    private updateBranding;
 }

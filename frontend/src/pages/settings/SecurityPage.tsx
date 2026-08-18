@@ -104,7 +104,7 @@ function SecurityPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link
         to="/dashboard/settings"
         className="mb-6 flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"

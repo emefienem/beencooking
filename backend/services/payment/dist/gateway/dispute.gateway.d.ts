@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { StripeService } from "./stripe.service";
+import { StripeService } from "@shared/domain/payments/stripe.service";
 export interface DisputeGateway {
     retrieveDispute(gatewayDisputeId: string): Promise<Stripe.Dispute>;
 }
