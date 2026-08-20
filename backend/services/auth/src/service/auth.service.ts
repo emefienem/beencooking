@@ -225,6 +225,7 @@ export class AuthService {
 
       // device management
       let device: any;
+      let isNewDevice = false;
       if (deviceFingerprint) {
         device = await this.shardRouter.executeScoped(user.id, async (db) => {
           const existingDevice = await db.device.findFirst({
@@ -240,17 +241,18 @@ export class AuthService {
               data: { lastUsedAt: new Date() },
             });
             return existingDevice;
-          } else {
-            return await db.device.create({
-              data: {
-                userId: user.id,
-                deviceName,
-                deviceType: inferDeviceType(userAgent),
-                fingerprint: deviceFingerprint,
-                lastUsedAt: new Date(),
-              },
-            });
           }
+          isNewDevice = true;
+
+          return db.device.create({
+            data: {
+              userId: user.id,
+              deviceName,
+              deviceType: inferDeviceType(userAgent),
+              fingerprint: deviceFingerprint,
+              lastUsedAt: new Date(),
+            },
+          });
         });
       }
 
@@ -315,20 +317,23 @@ export class AuthService {
         correlationId,
       });
 
-      this.kafka
-        .publishUserLogin({
-          userId: user.id,
-          email: globalUser.email,
-          timestamp: new Date().toISOString(),
-          ipAddress,
-          device: deviceName || "Unknown device",
-        })
-        .catch((err) =>
-          Logger.warn("Failed to publish user.login event", {
+      if (isNewDevice) {
+        this.kafka
+          .publishSuspiciousLogin({
             userId: user.id,
-            error: err.message,
-          }),
-        );
+            email: globalUser.email,
+            timestamp: new Date().toISOString(),
+            ipAddress,
+            device: deviceName || "Unknown device",
+            reason: "NEW_DEVICE",
+          })
+          .catch((err) =>
+            Logger.warn("Failed to publish suspicious login event", {
+              userId: user.id,
+              error: err.message,
+            }),
+          );
+      }
 
       return {
         accessToken,

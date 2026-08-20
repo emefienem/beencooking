@@ -110,13 +110,14 @@ export class KafkaProducer {
     await this.publishEvent("auth.events", event);
   }
 
-  async publishUserLogin(data: {
+  async publishSuspiciousLogin(data: {
     userId: string;
     email: string;
     timestamp: string;
     ipAddress?: string;
     location?: string;
     device?: string;
+    reason?: string;
   }): Promise<void> {
     const event: AuthEvent = {
       id: crypto.randomUUID(),

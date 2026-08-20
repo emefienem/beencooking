@@ -39,7 +39,7 @@ export const EmailLayout = ({ children }: EmailLayoutProps) => (
           <Text style={footerText}>
             EBINUM Payments— intelligent payment infrastructure.
             <Link href={process.env.APP_URL} style={footerLink}>
-              ebinum.com
+              ebinumpay.com
             </Link>
           </Text>
         </Section>

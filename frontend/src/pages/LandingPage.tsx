@@ -21,7 +21,37 @@ import {
   Github,
 } from "lucide-react";
 import axios from "axios";
+import { AnimatePresence, motion, type Variants } from "motion/react";
 
+const fadeUpTransition = {
+  duration: 0.6,
+  ease: [0.22, 1, 0.36, 1] as const,
+};
+
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: fadeUpTransition,
+  },
+};
+
+const staggerContainer: Variants = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: 0.1, delayChildren: 0.05 },
+  },
+};
+
+const staggerItem: Variants = {
+  hidden: { opacity: 0, y: 16 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+  },
+};
 const heroEvents = [
   {
     t: "14:32:01",
@@ -511,7 +541,10 @@ const LandingPage = () => {
       `}</style>
 
       {/* NAV */}
-      <nav
+      <motion.nav
+        initial={{ y: -80, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className={`fixed top-0 w-full z-50 transition-all duration-300 border-b ${
           scrolled
             ? "bg-[#F6F7FB]/90 backdrop-blur-xl border-[#DFE3EE]"
@@ -559,66 +592,90 @@ const LandingPage = () => {
             {mobileMenuOpen ? <X /> : <Menu />}
           </button>
         </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden bg-[#F6F7FB]/95 backdrop-blur-xl border-t border-[#DFE3EE]">
-            <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
-              <a
-                href="/docs"
-                className="text-[#4B5265]"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Docs
-              </a>
-              <a
-                href="#features"
-                className="text-[#4B5265]"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Features
-              </a>
-              <a
-                href="#preview"
-                className="text-[#4B5265]"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Preview
-              </a>
-              <a
-                href="#early-access"
-                className="inline-flex justify-center px-6 py-3 bg-[#0B1220] text-white rounded-full font-semibold"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Get early access
-              </a>
-            </div>
-          </div>
-        )}
-      </nav>
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="md:hidden bg-[#F6F7FB]/95 backdrop-blur-xl border-t border-[#DFE3EE] overflow-hidden"
+            >
+              <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
+                <a
+                  href="/docs"
+                  className="text-[#4B5265]"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Docs
+                </a>
+                <a
+                  href="#features"
+                  className="text-[#4B5265]"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Features
+                </a>
+                <a
+                  href="#preview"
+                  className="text-[#4B5265]"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Preview
+                </a>
+                <a
+                  href="#early-access"
+                  className="inline-flex justify-center px-6 py-3 bg-[#0B1220] text-white rounded-full font-semibold"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Get early access
+                </a>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.nav>
 
       {/* HERO */}
       <section className="pt-40 pb-28 px-6">
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+        <motion.div
+          initial="hidden"
+          animate="show"
+          variants={staggerContainer}
+          className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center"
+        >
           {/* Left: thesis */}
-          <div>
-            <div className="inline-flex items-center gap-2 bg-white text-[#4B5265] px-4 py-2 rounded-full mb-8 border border-[#DFE3EE] text-sm">
+          <motion.div variants={staggerItem}>
+            <motion.div
+              variants={staggerItem}
+              className="inline-flex items-center gap-2 bg-white text-[#4B5265] px-4 py-2 rounded-full mb-8 border border-[#DFE3EE] text-sm"
+            >
               <Lock className="w-3.5 h-3.5" />
               <span>Invite-only · building in Europe</span>
-            </div>
+            </motion.div>
 
-            <h1 className="font-['Space_Grotesk'] text-5xl md:text-6xl font-semibold leading-[1.05] mb-7 tracking-tight">
+            <motion.h1
+              variants={staggerItem}
+              className="font-['Space_Grotesk'] text-5xl md:text-6xl font-semibold leading-[1.05] mb-7 tracking-tight"
+            >
               Payments that
               <br />
               explain themselves
-            </h1>
+            </motion.h1>
 
-            <p className="text-lg text-[#4B5265] mb-10 max-w-lg leading-relaxed">
+            <motion.p
+              variants={staggerItem}
+              className="text-lg text-[#4B5265] mb-10 max-w-lg leading-relaxed"
+            >
               EBINUM is payment infrastructure for Europe's most complex
               checkout environments — built so every transaction can be
               understood, not just processed.
-            </p>
+            </motion.p>
 
-            <div className="flex flex-wrap items-center gap-4">
+            <motion.div
+              variants={staggerItem}
+              className="flex flex-wrap items-center gap-4"
+            >
               <button
                 onClick={() =>
                   document
@@ -637,11 +694,25 @@ const LandingPage = () => {
                 See the product
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
 
-          {/* Right: signature — live-looking payment timeline card */}
-          <div className="relative">
+          {/* Right: signature card */}
+          <motion.div
+            variants={{
+              hidden: { opacity: 0, x: 40 },
+              show: {
+                opacity: 1,
+                x: 0,
+                transition: {
+                  duration: 0.7,
+                  ease: [0.22, 1, 0.36, 1],
+                  delay: 0.2,
+                },
+              },
+            }}
+            className="relative"
+          >
             <div className="absolute -inset-1 bg-linear-to-r from-blue-600 via-purple-600 to-pink-600 rounded-3xl opacity-20 blur-xl" />
             <div className="relative bg-white rounded-2xl border border-[#DFE3EE] shadow-xl overflow-hidden">
               <div className="flex items-center justify-between px-5 py-4 border-b border-[#DFE3EE] bg-[#FAFBFD]">
@@ -658,7 +729,17 @@ const LandingPage = () => {
 
               <div className="px-5 py-5 space-y-4">
                 {heroEvents.map((ev, i) => (
-                  <div key={i} className="flex items-start gap-3">
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: 0.4,
+                      delay: 0.6 + i * 0.15,
+                      ease: "easeOut",
+                    }}
+                    className="flex items-start gap-3"
+                  >
                     <div className="flex flex-col items-center pt-1">
                       <span
                         className={`w-2 h-2 rounded-full ${toneDot[ev.tone]}`}
@@ -683,17 +764,24 @@ const LandingPage = () => {
                         {ev.detail}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
+      {/* HOW IT WORKS */}
       <section className="py-24 px-6 bg-white border-y border-[#DFE3EE]">
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-xl mb-16">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={fadeUp}
+            className="max-w-xl mb-16"
+          >
             <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
               How it works
             </h2>
@@ -701,11 +789,17 @@ const LandingPage = () => {
               No black box. Every step in a payment's life is a record you can
               read, not a status you have to trust.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-10">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={staggerContainer}
+            className="grid md:grid-cols-3 gap-10"
+          >
             {processSteps.map((step) => (
-              <div key={step.n}>
+              <motion.div key={step.n} variants={staggerItem}>
                 <div className="font-['IBM_Plex_Mono'] text-sm text-[#9AA1B4] mb-3">
                   {step.n}
                 </div>
@@ -715,16 +809,22 @@ const LandingPage = () => {
                 <p className="text-sm text-[#4B5265] leading-relaxed">
                   {step.body}
                 </p>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* PRODUCT PREVIEW */}
       <section id="preview" className="py-28 px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-xl mb-16">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={fadeUp}
+            className="max-w-xl mb-16"
+          >
             <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
               See EBINUM in action
             </h2>
@@ -732,10 +832,16 @@ const LandingPage = () => {
               A live look at how every payment is tracked, scored, and explained
               — the same views you'll get access to.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            <div>
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={staggerContainer}
+            className="grid md:grid-cols-3 gap-8"
+          >
+            <motion.div variants={staggerItem}>
               <TransactionsPreviewCard />
               <div className="mt-4 px-1">
                 <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
@@ -746,9 +852,9 @@ const LandingPage = () => {
                   filterable.
                 </p>
               </div>
-            </div>
+            </motion.div>
 
-            <div>
+            <motion.div variants={staggerItem}>
               <IntelligencePreviewCard />
               <div className="mt-4 px-1">
                 <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
@@ -759,9 +865,9 @@ const LandingPage = () => {
                   authorized, settled.
                 </p>
               </div>
-            </div>
+            </motion.div>
 
-            <div>
+            <motion.div variants={staggerItem}>
               <RiskIntelligencePreviewCard />
               <div className="mt-4 px-1">
                 <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
@@ -772,8 +878,8 @@ const LandingPage = () => {
                   afterthought.
                 </p>
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         </div>
       </section>
 
@@ -783,7 +889,13 @@ const LandingPage = () => {
         className="py-28 px-6 bg-white border-y border-[#DFE3EE]"
       >
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-xl mb-16">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={fadeUp}
+            className="max-w-xl mb-16"
+          >
             <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
               Why EBINUM
             </h2>
@@ -791,13 +903,24 @@ const LandingPage = () => {
               Built for regulated, high-performance payment systems — starting
               in Europe, built to expand.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#DFE3EE] rounded-2xl overflow-hidden border border-[#DFE3EE]">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={staggerContainer}
+            className="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#DFE3EE] rounded-2xl overflow-hidden border border-[#DFE3EE]"
+          >
             {features.map((f, i) => {
               const Icon = f.icon;
               return (
-                <div key={i} className="bg-white p-8">
+                <motion.div
+                  key={i}
+                  variants={staggerItem}
+                  whileHover={{ backgroundColor: "#FAFBFD" }}
+                  className="bg-white p-8"
+                >
                   <div className="flex items-center justify-between mb-5">
                     <div className="w-10 h-10 rounded-xl bg-[#EEF0F8] flex items-center justify-center">
                       <Icon className="w-4.5 h-4.5 text-[#0B1220]" />
@@ -812,17 +935,23 @@ const LandingPage = () => {
                   <p className="text-sm text-[#4B5265] leading-relaxed">
                     {f.desc}
                   </p>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* EARLY ACCESS */}
       <section id="early-access" className="py-28 px-6">
         <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-12">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={fadeUp}
+            className="text-center mb-12"
+          >
             <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
               Request early access
             </h2>
@@ -830,9 +959,24 @@ const LandingPage = () => {
               Join the private waitlist and help shape EBINUM before public
               launch.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="bg-white p-8 rounded-2xl border border-[#DFE3EE] space-y-4">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={{
+              ...fadeUp,
+              show: {
+                ...fadeUp.show,
+                transition: {
+                  ...fadeUpTransition,
+                  delay: 0.15,
+                },
+              },
+            }}
+            className="bg-white p-8 rounded-2xl border border-[#DFE3EE] space-y-4"
+          >
             <input
               type="email"
               name="email"
@@ -985,7 +1129,7 @@ const LandingPage = () => {
             >
               {isSubmitting ? "Submitting..." : "Join the early access list"}
             </button>
-          </div>
+          </motion.div>
 
           <p className="mt-6 text-sm text-[#9AA1B4] text-center">
             No spam. We respect your privacy. Early access is invite-only.
@@ -994,14 +1138,13 @@ const LandingPage = () => {
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-[#0B1220] text-[#9AA1B4] py-12 text-center">
-        {/* <div className="text-white font-['Space_Grotesk'] font-semibold text-lg mb-3">
-          EBINUM Payments
-        </div>
-        <p className="text-sm">
-          © 2026 EBINUM Payments. Built for the next generation of payment
-          infrastructure.
-        </p> */}
+      <motion.footer
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true, margin: "-50px" }}
+        transition={{ duration: 0.6 }}
+        className="bg-[#0B1220] text-[#9AA1B4]"
+      >
         <div className="max-w-7xl mx-auto px-6 py-16">
           <div className="grid md:grid-cols-[1.5fr_1fr_1fr_1fr] gap-12 mb-12">
             <div>
@@ -1144,7 +1287,7 @@ const LandingPage = () => {
             </p>
           </div>
         </div>
-      </footer>
+      </motion.footer>
     </div>
   );
 };
