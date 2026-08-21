@@ -15,6 +15,7 @@ import {
 import api from "@/api/client";
 import type { WebhookDelivery, WebhookStatus } from "@/types/index.types";
 import { SlideOver } from "@/components/SlideOver";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const AVAILABLE_EVENTS = [
   { value: "payment.intent.created", label: "Payment Intent Created" },
@@ -25,6 +26,8 @@ const AVAILABLE_EVENTS = [
   { value: "dispute.opened", label: "Dispute Opened" },
   { value: "dispute.won", label: "Dispute Won" },
   { value: "dispute.lost", label: "Dispute Lost" },
+  { value: "payout.succeeded", label: "Payout Succeeded" },
+  { value: "payout.failed", label: "Payout Failed" },
 ];
 
 const EVENT_LABELS: Record<string, string> = Object.fromEntries(
@@ -376,18 +379,18 @@ const WebhookManagement = () => {
                   <label className="mb-2 block text-sm font-medium text-foreground">
                     Events to subscribe
                   </label>
+
                   <div className="grid grid-cols-2 gap-3">
                     {AVAILABLE_EVENTS.map((event) => (
                       <label
                         key={event.value}
                         className="flex cursor-pointer items-center gap-2"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={selectedEvents.includes(event.value)}
-                          onChange={() => toggleEvent(event.value)}
-                          className="h-4 w-4 rounded border-border text-primary focus:ring-ring"
+                          onCheckedChange={() => toggleEvent(event.value)}
                         />
+
                         <span className="text-sm text-foreground">
                           {event.label}
                         </span>
