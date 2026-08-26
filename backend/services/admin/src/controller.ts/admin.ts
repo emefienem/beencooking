@@ -13,13 +13,18 @@ import { AuditLogger, Logger } from "@shared/logger/logger";
 import {
   AdminRole,
   Currency,
+  DisputeStatus,
   SupportedCountry,
 } from "@shared/generated/prisma";
 import { AdminEnvironmentFilter } from "../types/admin.types";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 
 export class AdminController {
   public router: Router;
   private adminService: AdminService;
+  private disputeService: DisputeService;
+  private eventService: PaymentEventService;
   private adminAuthService: AdminAuthService;
   private adminAuthMiddleware: any;
   private requirePermission: any;
@@ -28,7 +33,17 @@ export class AdminController {
     private redisClient: RedisClient,
   ) {
     this.router = Router();
-    this.adminService = new AdminService(shardRouter, redisClient);
+    this.eventService = new PaymentEventService(shardRouter);
+    this.disputeService = new DisputeService(
+      shardRouter,
+      redisClient,
+      this.eventService,
+    );
+    this.adminService = new AdminService(
+      shardRouter,
+      redisClient,
+      this.disputeService,
+    );
     this.adminAuthService = new AdminAuthService(redisClient);
     this.adminAuthMiddleware = createAdminAuthMiddleware(redisClient);
     this.requirePermission = createRequirePermission(redisClient);
@@ -146,6 +161,30 @@ export class AdminController {
       this.adminAuthMiddleware,
       this.requirePermission("canModifyMerchants"),
       this.setPayoutHold.bind(this),
+    );
+    this.router.get(
+      "/disputes/queue",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getDisputeQueue.bind(this),
+    );
+    this.router.get(
+      "/disputes/:disputeId",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getDisputeDetails.bind(this),
+    );
+    this.router.post(
+      "/disputes/:disputeId/start-review",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyRiskEngine"),
+      this.startDisputeReview.bind(this),
+    );
+    this.router.post(
+      "/disputes/:disputeId/resolve",
+      this.adminAuthMiddleware,
+      this.requirePermission("canModifyRiskEngine"),
+      this.resolveDisputeAdmin.bind(this),
     );
     this.router.post(
       "/merchants/:merchantId/kyc/approve",
@@ -514,6 +553,7 @@ export class AdminController {
       return res.status(500).json({ error: error.message });
     }
   }
+
   private async login(req: Request, res: Response) {
     try {
       const { email, password } = req.body;
@@ -1005,6 +1045,76 @@ export class AdminController {
       return res.json(result);
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getDisputeQueue(req: Request, res: Response) {
+    try {
+      const status = req.query.status as
+        "OPEN" | "RESPONSE_SUBMITTED" | "UNDER_REVIEW" | undefined;
+
+      const environment = req.query.environment as "LIVE" | "TEST";
+
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const result = await this.adminService.getDisputeQueue({
+        status,
+        environment,
+        limit,
+        offset,
+      });
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getDisputeDetails(req: Request, res: Response) {
+    try {
+      const result = await this.adminService.getDisputeDetails(
+        req.params.disputeId,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(404).json({ error: error.message });
+    }
+  }
+
+  private async startDisputeReview(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const result = await this.adminService.startDisputeReview(
+        req.params.disputeId,
+        admin.adminId,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(400).json({ error: error.message });
+    }
+  }
+
+  private async resolveDisputeAdmin(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const { outcome } = req.body;
+
+      if (
+        !outcome ||
+        ![DisputeStatus.MERCHANT_WON, DisputeStatus.CUSTOMER_WON].includes(
+          outcome,
+        )
+      ) {
+        return res.status(400).json({ error: "Valid outcome is required" });
+      }
+
+      const result = await this.adminService.resolveDispute(
+        req.params.disputeId,
+        outcome,
+        admin.adminId,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(400).json({ error: error.message });
     }
   }
 

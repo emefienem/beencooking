@@ -17,11 +17,11 @@ export declare class KafkaProducer {
     private publishEvent;
     publishSupportTicketCreated(data: {
         ticketId: string;
-        userId: string;
-        merchantId?: string;
+        userId: string | null;
+        merchantId?: string | null;
+        requesterEmail?: string | null;
         category: string;
         subject: string;
-        message: string;
         createdAt: string;
     }): Promise<void>;
 }

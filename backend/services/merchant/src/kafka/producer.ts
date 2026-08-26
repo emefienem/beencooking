@@ -99,11 +99,11 @@ export class KafkaProducer {
 
   async publishSupportTicketCreated(data: {
     ticketId: string;
-    userId: string;
-    merchantId?: string;
+    userId: string | null;
+    merchantId?: string | null;
+    requesterEmail?: string | null;
     category: string;
     subject: string;
-    message: string;
     createdAt: string;
   }) {
     const event: MerchantEvent = {
@@ -113,7 +113,15 @@ export class KafkaProducer {
       version: "1.0",
       source: "merchant-service",
       correlation_id: crypto.randomUUID(),
-      data,
+      data: {
+        ticketId: data.ticketId,
+        userId: data.userId,
+        merchantId: data.merchantId ?? null,
+        requesterEmail: data.requesterEmail ?? null,
+        category: data.category,
+        subject: data.subject,
+        createdAt: data.createdAt,
+      },
     };
 
     await this.publishEvent("merchant.events", event);

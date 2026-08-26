@@ -210,7 +210,14 @@ export interface Dispute {
   amount?: number;
   environment: "TEST" | "LIVE";
   reason: string;
-  status: "OPEN" | "MERCHANT_WON" | "CUSTOMER_WON";
+  status:
+    | "OPEN"
+    | "RESPONSE_SUBMITTED"
+    | "UNDER_REVIEW"
+    | "MERCHANT_WON"
+    | "CUSTOMER_WON";
+  merchantResponse?: string | null;
+  evidenceIds: string[];
   createdAt: string;
   resolvedAt?: string;
   evidence?: string[];

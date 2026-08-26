@@ -84,7 +84,15 @@ class KafkaProducer {
             version: "1.0",
             source: "merchant-service",
             correlation_id: crypto_1.default.randomUUID(),
-            data,
+            data: {
+                ticketId: data.ticketId,
+                userId: data.userId,
+                merchantId: data.merchantId ?? null,
+                requesterEmail: data.requesterEmail ?? null,
+                category: data.category,
+                subject: data.subject,
+                createdAt: data.createdAt,
+            },
         };
         await this.publishEvent("merchant.events", event);
     }

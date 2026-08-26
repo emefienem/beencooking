@@ -58,6 +58,12 @@ export const AdminDashboard = () => {
       path: "/admin/merchants",
     },
     {
+      id: "disputes",
+      name: "Disputes",
+      icon: Users,
+      path: "/admin/disputes",
+    },
+    {
       id: "compliance",
       name: "Compliance",
       icon: Users,

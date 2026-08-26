@@ -52,13 +52,24 @@ class PaymentJobScheduler {
                 });
             }
         });
-        node_cron_1.default.schedule("0 */6 * * *", async () => {
+        node_cron_1.default.schedule("*/5 * * * *", async () => {
             try {
-                logger_1.Logger.info("Running payout retry processor");
+                logger_1.Logger.info("Running payout reconciliation");
                 await this.payoutService.reconcileStuckPayouts();
             }
             catch (error) {
-                logger_1.Logger.error("Payout processor failed", {
+                logger_1.Logger.error("Payout reconciliation failed", {
+                    error: error.message,
+                });
+            }
+        });
+        node_cron_1.default.schedule("*/5 * * * *", async () => {
+            try {
+                logger_1.Logger.info("Running transferred payout retry processor");
+                await this.payoutService.retryTransferredPayouts();
+            }
+            catch (error) {
+                logger_1.Logger.error("Transferred payout retry processor failed", {
                     error: error.message,
                 });
             }

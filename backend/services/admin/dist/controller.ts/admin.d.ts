@@ -6,6 +6,8 @@ export declare class AdminController {
     private redisClient;
     router: Router;
     private adminService;
+    private disputeService;
+    private eventService;
     private adminAuthService;
     private adminAuthMiddleware;
     private requirePermission;
@@ -42,6 +44,10 @@ export declare class AdminController {
     private flagMerchantHighRisk;
     private unflagMerchantHighRisk;
     private setPayoutHold;
+    private getDisputeQueue;
+    private getDisputeDetails;
+    private startDisputeReview;
+    private resolveDisputeAdmin;
     private getComplianceOverview;
     private getRestrictedMerchants;
     private searchTransactions;
@@ -61,4 +67,5 @@ export declare class AdminController {
     private getKYCQueue;
     private getKYCSubmissionDetails;
     private getAuditLogs;
+    private getPlatformRevenue;
 }

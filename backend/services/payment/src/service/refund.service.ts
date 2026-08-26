@@ -13,7 +13,7 @@ import { KafkaProducer } from "../kafka/producer";
 import { AuditLogger, Logger } from "@shared/logger/logger";
 import { CacheService } from "@shared/database/cache-service";
 import { RefundPaymentInput } from "../types/payment.types";
-import { BalanceHelper } from "../utils/balanceHelper";
+import { BalanceHelper } from "@shared/utils/balance.helper";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { StripeService } from "@shared/domain/payments/stripe.service";
 import {

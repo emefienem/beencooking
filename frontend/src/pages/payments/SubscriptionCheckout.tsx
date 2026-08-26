@@ -1,11 +1,13 @@
 import { Toaster } from "react-hot-toast";
 import { ArrowLeft, Loader2, XCircle } from "lucide-react";
 import { useParams } from "react-router-dom";
+
 import { SubscriptionPaymentForm } from "@/components/payment/SubscriptionPaymentForm";
 import { SubscriptionSummary } from "@/components/payment/SubscriptionSummary";
 import { useSubscriptionCheckout } from "@/hooks/use-subscription-checkout";
+import { StripeProvider } from "@/components/payment/StripeProvider";
 
-function SubscriptionCheckout() {
+function SubscriptionCheckoutInner() {
   const { env, planId } = useParams<{
     env: string;
     planId: string;
@@ -46,7 +48,6 @@ function SubscriptionCheckout() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex items-center gap-3">
           <Loader2 className="w-6 h-6 animate-spin text-secondary" />
-
           <span className="text-[15px] text-muted-foreground">
             Loading subscription…
           </span>
@@ -110,6 +111,16 @@ function SubscriptionCheckout() {
         </div>
       </div>
     </div>
+  );
+}
+
+function SubscriptionCheckout() {
+  const { env } = useParams<{ env: string }>();
+
+  return (
+    <StripeProvider env={env}>
+      <SubscriptionCheckoutInner />
+    </StripeProvider>
   );
 }
 

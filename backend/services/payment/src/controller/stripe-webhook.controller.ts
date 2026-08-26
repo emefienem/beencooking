@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { StripeService } from "@shared/domain/payments/stripe.service";
 import { PaymentService } from "../service/payment.service";
 import { RefundService } from "../service/refund.service";
-import { DisputeService } from "../service/dispute.service";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
 import { Logger } from "@shared/logger/logger";
 import { PayoutService } from "../service/payout.service";
 import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";

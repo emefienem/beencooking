@@ -145,11 +145,14 @@ async function initializeService() {
       documentService,
     );
     const supportService = new SupportService(shardRouter, kafkaProducer);
-    const supportController = new SupportController(supportService);
+    const supportController = new SupportController(
+      supportService,
+      redisClient,
+    );
     const notificationController = new NotificationController(
       notificationService,
     );
-    app.use("/support", supportController.router);
+    app.use("/api/merchant", supportController.router);
     app.use("/api/merchant", merchantController.router);
     app.use("/api/merchant", notificationController.router);
 

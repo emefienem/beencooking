@@ -11,6 +11,7 @@ import ResetPasswordPage from "./pages/auth/ResetPassword";
 import PaymentCompletePage from "./pages/payments/PaymentComplete";
 import ProductsPage from "./pages/payments/ProductPage";
 import { DashboardShellSkeleton } from "./components/dashboard/DashboardShellSkeleton";
+import EarlyAccessPage from "./pages/EarlyAccessPage";
 
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout"),
@@ -56,6 +57,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/early-access" element={<EarlyAccessPage />} />
       <Route path="/docs" element={<DocsPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

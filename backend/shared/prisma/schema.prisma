@@ -97,7 +97,8 @@ enum RefundStatus {
 
 enum DisputeStatus {
   OPEN
-
+  RESPONSE_SUBMITTED
+  UNDER_REVIEW
   MERCHANT_WON
   CUSTOMER_WON
 }
@@ -210,6 +211,8 @@ enum PaymentEventType {
   REFUND_SUCCEEDED                           
   REFUND_FAILED         
   DISPUTE_OPENED
+  DISPUTE_RESPONSE_SUBMITTED
+  DISPUTE_REVIEW_STARTED
   DISPUTE_RESOLVED
   // (distinct from WEBHOOK_RECEIVED/PROCESSED, which are inbound from Stripe)
   MERCHANT_WEBHOOK_QUEUED
@@ -309,6 +312,7 @@ enum NotificationType {
   PAYMENT_FAILED
   REFUND_CREATED
   DISPUTE_OPENED
+  DISPUTE_RESPONSE_SUBMITTED
   DISPUTE_RESOLVED
   PAYOUT_SUCCEEDED
   PAYOUT_FAILED
@@ -316,6 +320,12 @@ enum NotificationType {
   WEBHOOK_VERIFIED
   WEBHOOK_SECRET_ROTATED
   SYSTEM
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
 }
 
 model EarlyAccessRequest {
@@ -382,6 +392,7 @@ model User {
   devices    Device[]
   passwordResets PasswordReset[]
   auditLogs      AuditLog[]
+  supportTickets SupportTicket[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -677,7 +688,7 @@ model Merchant {
   payouts       Payout[]
   products Product[]
   notifications Notification[]
-  
+  supportTickets SupportTicket[]
   @@map("merchants")
 }
 
@@ -940,7 +951,7 @@ model CustomerSubscription {
   paymentActorId  String?  @map("payment_actor_id")
   paymentActor    PaymentActor? @relation(fields: [paymentActorId], references: [id])
   customerRef     String?  @map("customer_ref") // Merchant's internal customer ID
-
+  customerEmail   String?  @map("customer_email")
   amount          Decimal  @db.Decimal(18, 2) 
   currency        Currency @default(EUR)
   interval        BillingInterval 
@@ -978,7 +989,7 @@ model CustomerSubscription {
   updatedAt       DateTime @updatedAt
 
   invoices        SubscriptionInvoice[]
-  paymentIntents  PaymentIntent[] // Direct reference for initial payment
+  paymentIntents  PaymentIntent[] 
 
   @@index([merchantId, status])
   @@index([merchantId, environment])
@@ -987,6 +998,7 @@ model CustomerSubscription {
   @@index([planId])
   @@index([merchantId, nextBillingDate, status])
   @@index([status, nextRetryAt])
+  @@index([merchantId, customerEmail]) 
   @@map("customer_subscriptions")
 }
 
@@ -1234,7 +1246,6 @@ model MpesaPaymentContext {
 }
 
 // ==================== REFUNDS ====================
-
 model Refund {
   id            String       @id @default(uuid())
   transactionId String       @map("transaction_id")
@@ -1272,6 +1283,14 @@ model Dispute {
   status        DisputeStatus
 
   stripeDisputeId String? @unique
+
+  merchantResponse String?   @db.Text
+  evidenceIds      String[]  @default([])
+  respondedAt      DateTime?
+
+  reviewStartedAt DateTime?
+  reviewStartedBy String?
+
   createdAt     DateTime @default(now())
   resolvedAt    DateTime?
 
@@ -1281,21 +1300,21 @@ model Dispute {
   @@index([merchantId, environment])
   @@index([transactionId])
   @@index([merchantId])
+  @@index([status])
+  @@map("disputes")
 }
 
 // ==================== AI RISK SCORING ====================
-
 model RiskScore {
   id              String   @id @default(uuid())
   paymentIntentId String   @unique @map("payment_intent_id")
   paymentActorId   String?  @map("payment_actor_id")
   
-  phase           RiskPhase // INTENT | TRANSACTION | REFUND
+  phase           RiskPhase 
   context         Json?  
   score           Int      
   level           RiskLevel
   
-  // component scores
   amountScore     Int      @map("amount_score")
   velocityScore   Int      @map("velocity_score")
   deviceScore     Int      @map("device_score")
@@ -1303,12 +1322,10 @@ model RiskScore {
   locationScore   Int      @map("location_score")
   actorHistoryScore Int?    @map("actor_history_score")
   merchantScore     Int?    @map("merchant_score")
-  
-  // rules triggered
+
   rulesTriggered  String[] @map("rules_triggered")
   signals Json @map("signals")
 
-  // context
   ipAddress       String?  @map("ip_address")
   country         String?
   deviceFingerprint String? @map("device_fingerprint")
@@ -1344,7 +1361,6 @@ model RiskScoreHistory {
   actorHistoryScore Int?
   merchantScore     Int? 
 
-  // rules triggered
   rulesTriggered  String[]
   signals         Json
 
@@ -1365,8 +1381,8 @@ model RiskEngineConfig {
   id         String   @id @default(cuid())
   enabled    Boolean  @default(true)
   mode       String   @default("heuristic") // "heuristic" | "ml"
-  thresholds Json     // { low, medium, high, block }
-  signals    Json     // { vpn, deviceMismatch, velocity, etc }
+  thresholds Json     
+  signals    Json    
   updatedBy  String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -1608,21 +1624,50 @@ model RevenueLedgerEntry {
 
 model SupportTicket {
   id             String              @id @default(cuid())
-  userId         String
+  userId         String?
   merchantId     String?
+
+  requesterEmail String?               @map("requester_email")
+  requesterName  String?               @map("requester_name")
+
   category       String
   subject        String
   message        String
   status         SupportTicketStatus @default(OPEN)
   priority       SupportTicketPriority @default(NORMAL)
 
+  ipAddress       String?               @map("ip_address")
+  userAgent       String?               @map("user_agent")
+  
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
-
   resolvedAt     DateTime?
+
+  user            User?                 @relation(fields: [userId], references: [id])
+  merchant        Merchant?             @relation(fields: [merchantId], references: [id])
 
   @@index([userId])
   @@index([merchantId])
   @@index([status])
   @@index([createdAt])
+  @@index([requesterEmail])
+  @@map("support_tickets")
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid())
+  type          String      
+  aggregateId   String       @map("aggregate_id")
+  aggregateType String       @map("aggregate_type") 
+  topic         String       // "disputes.events"
+  payload       Json         @db.JsonB
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  lastError     String?      @map("last_error")
+  publishedAt   DateTime?    @map("published_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([aggregateType, aggregateId])
+  @@map("outbox_events")
 }

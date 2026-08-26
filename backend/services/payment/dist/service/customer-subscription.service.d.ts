@@ -17,6 +17,7 @@ export declare class CustomerSubscriptionService {
         merchantUserId: string;
         paymentActorId?: string;
         customerRef?: string;
+        customerEmail?: string;
         paymentMethod: PaymentMethod;
         paymentDetails: {
             cardToken?: string;
@@ -40,6 +41,7 @@ export declare class CustomerSubscriptionService {
             environment: import("@shared/generated/prisma").$Enums.Environment;
             trialEndDate: Date | null;
             customerRef: string | null;
+            customerEmail: string | null;
             interval: import("@shared/generated/prisma").$Enums.BillingInterval;
             stripeCustomerId: string | null;
             stripePaymentMethodId: string | null;
@@ -77,6 +79,7 @@ export declare class CustomerSubscriptionService {
             environment: import("@shared/generated/prisma").$Enums.Environment;
             trialEndDate: Date | null;
             customerRef: string | null;
+            customerEmail: string | null;
             interval: import("@shared/generated/prisma").$Enums.BillingInterval;
             stripeCustomerId: string | null;
             stripePaymentMethodId: string | null;
@@ -131,6 +134,7 @@ export declare class CustomerSubscriptionService {
             environment: import("@shared/generated/prisma").$Enums.Environment;
             trialEndDate: Date | null;
             customerRef: string | null;
+            customerEmail: string | null;
             interval: import("@shared/generated/prisma").$Enums.BillingInterval;
             stripeCustomerId: string | null;
             stripePaymentMethodId: string | null;

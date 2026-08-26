@@ -5,29 +5,26 @@ import { queryClient } from "./queryClient";
 import AppRoutes from "./AppRoutes";
 import { useEffect } from "react";
 import { setNavigateRef } from "./api/hardLogout";
+import { AuthProvider } from "./context/AuthProvider";
 
 function AppWithNavigate() {
   const navigate = useNavigate();
 
-  // Set navigate reference for hardLogout to use
   useEffect(() => {
     setNavigateRef(navigate);
   }, [navigate]);
 
-  return (
-    <>
-      {/* <Toaster position="top-right" /> */}
-      <AppRoutes />
-    </>
-  );
+  return <AppRoutes />;
 }
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Toaster />
-        <AppWithNavigate />
+        <AuthProvider>
+          <Toaster />
+          <AppWithNavigate />
+        </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );

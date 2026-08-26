@@ -12,12 +12,16 @@ const admin_auth_middleware_1 = require("../middleware/admin.auth.middleware");
 const global_prisma_1 = require("@shared/database/global-prisma");
 const logger_1 = require("@shared/logger/logger");
 const prisma_1 = require("@shared/generated/prisma");
+const dispute_service_1 = require("@shared/domain/payments/dispute.service");
+const payment_event_service_1 = require("@shared/domain/payments/payment.event.service");
 class AdminController {
     constructor(shardRouter, redisClient) {
         this.shardRouter = shardRouter;
         this.redisClient = redisClient;
         this.router = (0, express_1.Router)();
-        this.adminService = new admin_1.AdminService(shardRouter, redisClient);
+        this.eventService = new payment_event_service_1.PaymentEventService(shardRouter);
+        this.disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, this.eventService);
+        this.adminService = new admin_1.AdminService(shardRouter, redisClient, this.disputeService);
         this.adminAuthService = new admin_auth_service_1.AdminAuthService(redisClient);
         this.adminAuthMiddleware = (0, admin_auth_middleware_1.createAdminAuthMiddleware)(redisClient);
         this.requirePermission = (0, admin_auth_middleware_1.createRequirePermission)(redisClient);
@@ -47,6 +51,10 @@ class AdminController {
         this.router.post("/merchants/:merchantId/flag-high-risk", this.adminAuthMiddleware, this.requirePermission("canModifyRiskEngine"), this.flagMerchantHighRisk.bind(this));
         this.router.post("/merchants/:merchantId/unflag-high-risk", this.adminAuthMiddleware, this.requirePermission("canModifyRiskEngine"), this.unflagMerchantHighRisk.bind(this));
         this.router.post("/merchants/:merchantId/payouts/hold", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.setPayoutHold.bind(this));
+        this.router.get("/disputes/queue", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getDisputeQueue.bind(this));
+        this.router.get("/disputes/:disputeId", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getDisputeDetails.bind(this));
+        this.router.post("/disputes/:disputeId/start-review", this.adminAuthMiddleware, this.requirePermission("canModifyRiskEngine"), this.startDisputeReview.bind(this));
+        this.router.post("/disputes/:disputeId/resolve", this.adminAuthMiddleware, this.requirePermission("canModifyRiskEngine"), this.resolveDisputeAdmin.bind(this));
         this.router.post("/merchants/:merchantId/kyc/approve", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.approveKYC.bind(this));
         this.router.post("/merchants/:merchantId/kyc/reject", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.rejectKYC.bind(this));
         this.router.post("/merchants/:merchantId/kyc/revoke", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.revokeKYC.bind(this));
@@ -72,6 +80,9 @@ class AdminController {
         this.router.post("/webhooks/merchants/:merchantId/pause", this.adminAuthMiddleware, this.requirePermission("canModifyMerchants"), this.pauseMerchantWebhooks.bind(this));
         // ==================== AUDIT LOGS ====================
         this.router.get("/audit-logs", this.adminAuthMiddleware, this.requirePermission("canViewAuditLogs"), this.getAuditLogs.bind(this));
+        // ==================== FEE REVENUE ====================
+        this.router.get("/revenue/summary", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), // same note as before re: dedicated permission
+        this.getPlatformRevenue.bind(this));
         // ==================== ADMIN MANAGEMENT ====================
         this.router.get("/admins", this.adminAuthMiddleware, this.requirePermission("canManageAdmins"), this.getAllAdmins.bind(this));
         this.router.post("/admins", this.adminAuthMiddleware, this.requirePermission("canManageAdmins"), this.createAdmin.bind(this));
@@ -615,6 +626,58 @@ class AdminController {
             return res.status(500).json({ error: error.message });
         }
     }
+    async getDisputeQueue(req, res) {
+        try {
+            const status = req.query.status;
+            const environment = req.query.environment;
+            const limit = parseInt(req.query.limit) || 50;
+            const offset = parseInt(req.query.offset) || 0;
+            const result = await this.adminService.getDisputeQueue({
+                status,
+                environment,
+                limit,
+                offset,
+            });
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getDisputeDetails(req, res) {
+        try {
+            const result = await this.adminService.getDisputeDetails(req.params.disputeId);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(404).json({ error: error.message });
+        }
+    }
+    async startDisputeReview(req, res) {
+        try {
+            const admin = req.admin;
+            const result = await this.adminService.startDisputeReview(req.params.disputeId, admin.adminId);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(400).json({ error: error.message });
+        }
+    }
+    async resolveDisputeAdmin(req, res) {
+        try {
+            const admin = req.admin;
+            const { outcome } = req.body;
+            if (!outcome ||
+                ![prisma_1.DisputeStatus.MERCHANT_WON, prisma_1.DisputeStatus.CUSTOMER_WON].includes(outcome)) {
+                return res.status(400).json({ error: "Valid outcome is required" });
+            }
+            const result = await this.adminService.resolveDispute(req.params.disputeId, outcome, admin.adminId);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(400).json({ error: error.message });
+        }
+    }
     async getComplianceOverview(req, res) {
         try {
             const overview = await this.adminService.getComplianceOverview();
@@ -881,6 +944,27 @@ class AdminController {
                 offset: parseInt(req.query.offset) || 0,
             };
             const result = await this.adminService.getAuditLogs(filters);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    // ==================== FEE REVENUE ====================
+    async getPlatformRevenue(req, res) {
+        try {
+            const rawEnv = req.query.environment?.toUpperCase();
+            const environment = rawEnv === "LIVE" || rawEnv === "TEST" ? rawEnv : undefined;
+            const filters = {
+                environment: environment,
+                startDate: req.query.startDate
+                    ? new Date(req.query.startDate)
+                    : undefined,
+                endDate: req.query.endDate
+                    ? new Date(req.query.endDate)
+                    : undefined,
+            };
+            const result = await this.adminService.getPlatformRevenue(filters);
             return res.json(result);
         }
         catch (error) {

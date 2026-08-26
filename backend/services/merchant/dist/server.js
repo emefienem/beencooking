@@ -109,9 +109,9 @@ async function initializeService() {
         // routes
         const merchantController = new merchant_1.MerchantController(redisClient, shardRouter, merchantService, kycService, auditService, documentService);
         const supportService = new support_service_1.SupportService(shardRouter, kafkaProducer);
-        const supportController = new support_1.SupportController(supportService);
+        const supportController = new support_1.SupportController(supportService, redisClient);
         const notificationController = new notification_1.NotificationController(notificationService);
-        app.use("/support", supportController.router);
+        app.use("/api/merchant", supportController.router);
         app.use("/api/merchant", merchantController.router);
         app.use("/api/merchant", notificationController.router);
         try {

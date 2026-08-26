@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "@/components/auth/AuthLayout";
+import { useAuth } from "@/context/AuthContext";
 
 function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -21,6 +22,7 @@ function LoginPage() {
   const [activeCountries, setActiveCountries] = useState<any[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
+  const { setHasToken } = useAuth();
 
   useEffect(() => {
     const fetchCountries = async () => {
@@ -72,6 +74,7 @@ function LoginPage() {
         const res = await api.login(formData.email, formData.password);
         localStorage.setItem("access_token", res.data.data.accessToken);
         localStorage.setItem("user", JSON.stringify(res.data.data.user));
+        setHasToken(true);
         toast.success("Login successful!");
         navigate("/dashboard");
       } else {

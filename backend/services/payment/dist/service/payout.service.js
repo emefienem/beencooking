@@ -446,14 +446,6 @@ class PayoutService {
         }
     }
     // -------------------- RECONCILIATION  --------------------
-    /**
-     * Finds payouts stuck in a non-terminal state for longer than the given
-     * threshold and asks Stripe directly what actually happened, rather than
-     * waiting indefinitely for a webhook that may have been lost, delayed,
-     * or never sent because the process crashed before the API call
-     * completed. Call this from a scheduled job (cron/BullMQ/whatever your
-     * infra uses) — e.g. every 2–5 minutes.
-     */
     async reconcileStuckPayouts(olderThanMinutes = 5) {
         const cutoff = new Date(Date.now() - olderThanMinutes * 60_000);
         let reconciled = 0;

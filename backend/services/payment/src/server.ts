@@ -28,7 +28,7 @@ import { StripeWebhookController } from "./controller/stripe-webhook.controller"
 import { StripeService } from "@shared/domain/payments/stripe.service";
 import { PaymentService } from "./service/payment.service";
 import { RefundService } from "./service/refund.service";
-import { DisputeService } from "./service/dispute.service";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
 import { AuditService } from "@shared/logger/audit";
 import { SubscriptionPlanService } from "./service/subscription-plan.service";
 import { CustomerSubscriptionService } from "./service/customer-subscription.service";
@@ -39,6 +39,7 @@ import { PayoutService } from "./service/payout.service";
 import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
 import { ProductService } from "./service/product.service";
 import { ProductController } from "./controller/product";
+import { OutboxWorker } from "./jobs/outbox.worker";
 // load environment variables
 dotenv.config();
 
@@ -114,7 +115,6 @@ async function initializeService() {
     const disputeService = new DisputeService(
       shardRouter,
       redisClient,
-      kafkaProducer,
       eventService,
     );
 
@@ -243,6 +243,10 @@ async function initializeService() {
       payoutService,
     );
     jobScheduler.start();
+    if (ENABLE_KAFKA && kafkaProducer) {
+      const outboxWorker = new OutboxWorker(shardRouter, kafkaProducer);
+      outboxWorker.start();
+    }
   } catch (error: any) {
     Logger.error(error);
     process.exit(1);

@@ -12,9 +12,10 @@ import {
   DollarSign,
   Activity,
   Box,
+  CircleHelp,
 } from "lucide-react";
-import { useMerchant } from "@/context/AuthContext";
-import { useAuthQuery } from "@/queries/useAuthQuery";
+import { useAuth } from "@/context/AuthContext";
+// import { useAuthQuery } from "@/queries/useAuthQuery";
 import { Outlet, useLocation } from "react-router-dom";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { VerificationBanner } from "./VerificationBanner";
@@ -24,8 +25,7 @@ import { useOnboardingTour } from "@/hooks/use-onboarding-tour";
 import { NotificationBell } from "./NotificationBell";
 
 function DashboardLayout() {
-  const merchant = useMerchant();
-  const { isLoading } = useAuthQuery();
+  const { merchant, isLoading } = useAuth();
   const location = useLocation();
   const { showTour, completeTour } = useOnboardingTour(merchant?.id);
 
@@ -40,7 +40,7 @@ function DashboardLayout() {
   }
 
   const navigation = [
-    { path: "", name: "Dashboard", icon: Home },
+    { path: "", name: "Overview", icon: Home },
     { path: "transactions", name: "Transactions", icon: Receipt },
     { path: "analytics", name: "Analytics", icon: BarChart3 },
     { path: "products", name: "Product Catalog", icon: Box },
@@ -56,7 +56,10 @@ function DashboardLayout() {
     { path: "settings", name: "Settings", icon: Settings },
   ];
 
-  const currentPath = location.pathname.split("/").pop();
+  const currentPath =
+    location.pathname === "/dashboard"
+      ? ""
+      : (location.pathname.split("/").pop() ?? "");
   const kycStatus = merchant?.kycStatus || "NOT_STARTED";
   const isVerified = merchant?.isVerified || false;
 
@@ -74,6 +77,7 @@ function DashboardLayout() {
                 {navigation.find((n) => n.path === currentPath)?.name}
               </h2>
               <div className="flex items-center space-x-4">
+                <CircleHelp />
                 <NotificationBell />
                 <span className="text-sm text-gray-600 hidden md:block">
                   {merchant?.businessName}

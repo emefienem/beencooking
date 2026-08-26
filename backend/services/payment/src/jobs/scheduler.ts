@@ -55,12 +55,24 @@ export class PaymentJobScheduler {
       }
     });
 
-    cron.schedule("0 */6 * * *", async () => {
+    cron.schedule("*/5 * * * *", async () => {
       try {
-        Logger.info("Running payout retry processor");
+        Logger.info("Running payout reconciliation");
         await this.payoutService.reconcileStuckPayouts();
       } catch (error: any) {
-        Logger.error("Payout processor failed", {
+        Logger.error("Payout reconciliation failed", {
+          error: error.message,
+        });
+      }
+    });
+
+    cron.schedule("*/5 * * * *", async () => {
+      try {
+        Logger.info("Running transferred payout retry processor");
+
+        await this.payoutService.retryTransferredPayouts();
+      } catch (error: any) {
+        Logger.error("Transferred payout retry processor failed", {
           error: error.message,
         });
       }

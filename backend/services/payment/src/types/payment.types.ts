@@ -128,35 +128,6 @@ export interface RefundPaymentInput {
   notes?: string;
 }
 
-export interface CreateDisputeInput {
-  transactionId: string;
-  amount?: number;
-  reason: string;
-}
-
-export interface Dispute {
-  id: string;
-  transactionId: string;
-  merchantId: string;
-  amount: number;
-  reason: string;
-  environment: "TEST" | "LIVE";
-  status: "OPEN" | "WON" | "LOST";
-  createdAt: Date;
-  resolvedAt?: Date | null;
-  transaction?: {
-    id: string;
-    amount: number;
-    refundedAmount: number;
-    status: string;
-  };
-  merchant?: {
-    id: string;
-    userId: string;
-    // add balance fields if needed (idk yet)
-  };
-}
-
 export interface PaymentIntentWithMerchant {
   id: string;
   merchant_id: string;

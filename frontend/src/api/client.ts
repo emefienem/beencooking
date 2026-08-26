@@ -659,8 +659,24 @@ class ApiClient {
     );
   };
 
+  submitDisputeResponse = async (
+    id: string,
+    data: { response: string; evidenceIds?: string[] },
+  ) => {
+    const response = this.axiosInstance.post(
+      `${PAYMENT_URL}${this.getEnvPrefix()}/disputes/${id}/respond`,
+      data,
+    );
+    return (await response).data.data;
+  };
   getDisputes = async (
-    status: "OPEN" | "MERCHANT_WON" | "CUSTOMER_WON" | "ALL" = "ALL",
+    status:
+      | "OPEN"
+      | "RESPONSE_SUBMITTED"
+      | "UNDER_REVIEW"
+      | "MERCHANT_WON"
+      | "CUSTOMER_WON"
+      | "ALL" = "ALL",
   ): Promise<Dispute[]> => {
     const params = status === "ALL" ? {} : { status };
     const response = await this.axiosInstance.get(
@@ -864,6 +880,28 @@ class ApiClient {
     return this.axiosInstance
       .post(`${MERCHANT_URL}/v1/notifications/read-all`)
       .then((r) => r.data.data);
+  };
+
+  submitSupportTicket = async (input: {
+    category: string;
+    subject: string;
+    message: string;
+  }) => {
+    return this.axiosInstance
+      .post(`${MERCHANT_URL}/support/tickets`, input)
+      .then((res) => res.data);
+  };
+
+  submitPublicSupportTicket = async (input: {
+    name?: string;
+    email: string;
+    category: string;
+    subject: string;
+    message: string;
+  }) => {
+    return this.axiosInstance
+      .post(`${MERCHANT_URL}/public/support/tickets`, input)
+      .then((res) => res.data);
   };
 }
 

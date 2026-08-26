@@ -1,10 +1,12 @@
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
 import { MerchantSearchFilters, RiskEngineConfig, SystemHealthMetrics, TransactionFilters } from "../types/admin.types";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
 export declare class AdminService {
     private shardRouter;
     private redis;
-    constructor(shardRouter: ShardRouter, redis: RedisClient);
+    private disputeService;
+    constructor(shardRouter: ShardRouter, redis: RedisClient, disputeService: DisputeService);
     private initializeDefaultFlags;
     private getSystemFlag;
     private setSystemFlag;
@@ -89,7 +91,7 @@ export declare class AdminService {
         transactionCount: number;
         paymentIntentCount: number;
         createdAt: Date;
-    }[] | null>;
+    }[]>;
     getMerchantProfile(merchantId: string): Promise<{
         id: string;
         userId: string;
@@ -166,6 +168,203 @@ export declare class AdminService {
         success: boolean;
         payoutsHeld: boolean;
     }>;
+    getDisputeQueue(filters: {
+        status?: "OPEN" | "RESPONSE_SUBMITTED" | "UNDER_REVIEW";
+        environment?: "LIVE" | "TEST";
+        limit?: number;
+        offset?: number;
+    }): Promise<{
+        data: ({
+            merchant: {
+                id: string;
+                businessName: string;
+            };
+            transaction: {
+                id: string;
+                amount: import("@shared/generated/prisma/runtime/library").Decimal;
+                currency: import("@shared/generated/prisma").$Enums.Currency;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            transactionId: string;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            reason: string;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            stripeDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
+            resolvedAt: Date | null;
+        })[];
+        total: number;
+        limit: number;
+        offset: number;
+    }>;
+    getDisputeDetails(disputeId: string): Promise<{
+        merchant: {
+            id: string;
+            userId: string;
+            businessName: string;
+        };
+        transaction: {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel | null;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            status: import("@shared/generated/prisma").$Enums.TransactionStatus;
+            paymentIntentId: string;
+            paymentActorId: string | null;
+            fee: import("@shared/generated/prisma/runtime/library").Decimal;
+            netAmount: import("@shared/generated/prisma/runtime/library").Decimal;
+            currency: import("@shared/generated/prisma").$Enums.Currency;
+            refundedAmount: import("@shared/generated/prisma/runtime/library").Decimal;
+            originalAmount: import("@shared/generated/prisma/runtime/library").Decimal | null;
+            originalCurrency: import("@shared/generated/prisma").$Enums.Currency | null;
+            exchangeRate: import("@shared/generated/prisma/runtime/library").Decimal | null;
+            paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
+            paymentType: import("@shared/generated/prisma").$Enums.PaymentType;
+            cardLast4: string | null;
+            cardBrand: string | null;
+            cardToken: string | null;
+            senderBankName: string | null;
+            senderAccountMasked: string | null;
+            isFraud: boolean | null;
+            fraudLabeledAt: Date | null;
+            fraudLabeledBy: string | null;
+            riskScore: number | null;
+            failureReason: string | null;
+            failureCode: string | null;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            ipAddress: string | null;
+            userAgent: string | null;
+            processedAt: Date | null;
+            stripeChargeId: string | null;
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        merchantId: string;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        transactionId: string;
+        amount: import("@shared/generated/prisma/runtime/library").Decimal;
+        reason: string;
+        status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+        stripeDisputeId: string | null;
+        merchantResponse: string | null;
+        evidenceIds: string[];
+        respondedAt: Date | null;
+        reviewStartedAt: Date | null;
+        reviewStartedBy: string | null;
+        resolvedAt: Date | null;
+    }>;
+    startDisputeReview(disputeId: string, adminId: string): Promise<{
+        data: {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            transactionId: string;
+            reason: string;
+            stripeDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
+            resolvedAt: Date | null;
+        };
+        message: string;
+    }>;
+    resolveDispute(disputeId: string, outcome: "MERCHANT_WON" | "CUSTOMER_WON", adminId: string): Promise<{
+        data: {
+            merchant: {
+                userId: string;
+            };
+            transaction: {
+                id: string;
+                createdAt: Date;
+                paymentIntentId: string;
+                merchantId: string;
+                paymentActorId: string | null;
+                amount: import("@shared/generated/prisma/runtime/library").Decimal;
+                fee: import("@shared/generated/prisma/runtime/library").Decimal;
+                netAmount: import("@shared/generated/prisma/runtime/library").Decimal;
+                currency: import("@shared/generated/prisma").$Enums.Currency;
+                refundedAmount: import("@shared/generated/prisma/runtime/library").Decimal;
+                originalAmount: import("@shared/generated/prisma/runtime/library").Decimal | null;
+                originalCurrency: import("@shared/generated/prisma").$Enums.Currency | null;
+                exchangeRate: import("@shared/generated/prisma/runtime/library").Decimal | null;
+                environment: import("@shared/generated/prisma").$Enums.Environment;
+                status: import("@shared/generated/prisma").$Enums.TransactionStatus;
+                paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
+                paymentType: import("@shared/generated/prisma").$Enums.PaymentType;
+                cardLast4: string | null;
+                cardBrand: string | null;
+                cardToken: string | null;
+                senderBankName: string | null;
+                senderAccountMasked: string | null;
+                isFraud: boolean | null;
+                fraudLabeledAt: Date | null;
+                fraudLabeledBy: string | null;
+                riskScore: number | null;
+                riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel | null;
+                failureReason: string | null;
+                failureCode: string | null;
+                metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+                ipAddress: string | null;
+                userAgent: string | null;
+                processedAt: Date | null;
+                stripeChargeId: string | null;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            transactionId: string;
+            reason: string;
+            stripeDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
+            resolvedAt: Date | null;
+        };
+        message: string;
+        alreadyResolved: true;
+    } | {
+        data: {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            transactionId: string;
+            reason: string;
+            stripeDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
+            resolvedAt: Date | null;
+        };
+        message: string;
+        alreadyResolved: false;
+    }>;
     getComplianceOverview(): Promise<{
         totalMerchants: number;
         restrictedMerchants: number;
@@ -174,7 +373,7 @@ export declare class AdminService {
         recentlyFlagged: number;
         merchantsWithOpenDisputes: number;
         merchantsWithChargebacks: number;
-    } | null>;
+    }>;
     getRestrictedMerchants(filters: {
         limit?: number;
         offset?: number;
@@ -200,7 +399,7 @@ export declare class AdminService {
         total: number;
         limit: number;
         offset: number;
-    } | null>;
+    }>;
     approveKYC(merchantId: string, adminId: string, limitedLive: boolean, reviewNotes?: string): Promise<{
         success: boolean;
         message: string;
@@ -228,7 +427,7 @@ export declare class AdminService {
         total: number;
         limit: number;
         offset: number;
-    } | null>;
+    }>;
     getKYCSubmissionDetails(merchantId: string): Promise<{
         merchantId: string;
         businessName: string;
@@ -280,7 +479,7 @@ export declare class AdminService {
         total: number;
         limit: number;
         offset: number;
-    } | null>;
+    }>;
     getTransactionDetails(transactionId: string): Promise<{
         id: string;
         paymentIntentId: string;
@@ -340,6 +539,11 @@ export declare class AdminService {
             reason: string;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
             stripeDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
             resolvedAt: Date | null;
         }[];
         createdAt: Date;
@@ -374,7 +578,7 @@ export declare class AdminService {
         medium: number;
         high: number;
         blocked: number;
-    } | null>;
+    }>;
     getTopRiskSignals(days?: number): Promise<{
         signal: string;
         count: number;
@@ -385,7 +589,7 @@ export declare class AdminService {
         pending: number;
         succeeded: number;
         failed: number;
-    } | null>;
+    }>;
     retryWebhook(webhookId: string, adminId: string): Promise<{
         success: boolean;
         webhookId: string;
@@ -423,7 +627,20 @@ export declare class AdminService {
         total: number;
         limit: number;
         offset: number;
-    } | null>;
+    }>;
+    getPlatformRevenue(filters: {
+        environment?: "LIVE" | "TEST";
+        startDate?: Date;
+        endDate?: Date;
+    }): Promise<{
+        totalGross: number;
+        totalFeeRevenue: number;
+        totalNet: number;
+        entryCount: number;
+        shardsQueried: number;
+        shardsFailed: number;
+        partial: boolean;
+    }>;
     private tryRedisSet;
     private tryRedisGet;
     private safeParse;

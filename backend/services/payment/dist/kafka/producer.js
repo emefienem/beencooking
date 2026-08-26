@@ -69,11 +69,12 @@ class KafkaProducer {
                 },
             ],
         };
-        await this.producer.send(message);
+        const result = await this.producer.send(message);
         logger_1.Logger.info("Payment event published", {
             topic,
             eventType: event.type,
             eventId: event.id,
+            result,
         });
     }
     // Payment Intent Events
@@ -205,6 +206,25 @@ class KafkaProducer {
                 transactionId,
                 merchantId,
                 outcome,
+                environment,
+            },
+        };
+        await this.publishEvent("disputes.events", event);
+    }
+    async publishDisputeResponseSubmitted(disputeId, transactionId, merchantId, response, evidenceIds, environment) {
+        const event = {
+            id: crypto_1.default.randomUUID(),
+            type: "dispute.response.submitted",
+            timestamp: new Date().toISOString(),
+            version: "1.0",
+            source: "payment-service",
+            correlation_id: crypto_1.default.randomUUID(),
+            data: {
+                disputeId,
+                transactionId,
+                merchantId,
+                response,
+                evidenceIds,
                 environment,
             },
         };

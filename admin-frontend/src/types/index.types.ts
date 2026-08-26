@@ -73,3 +73,27 @@ export interface EarlyAccessResponse {
   limit: number;
   offset: number;
 }
+
+export interface AdminDispute {
+  id: string;
+  transactionId: string;
+  merchantId: string;
+  merchant: { id: string; businessName: string };
+  transaction: { id: string; amount: number; currency: string };
+  amount: number;
+  reason: string;
+  environment: "TEST" | "LIVE";
+  status:
+    | "OPEN"
+    | "RESPONSE_SUBMITTED"
+    | "UNDER_REVIEW"
+    | "MERCHANT_WON"
+    | "CUSTOMER_WON";
+  merchantResponse?: string | null;
+  evidenceIds: string[];
+  respondedAt?: string | null;
+  reviewStartedAt?: string | null;
+  reviewStartedBy?: string | null;
+  createdAt: string;
+  resolvedAt?: string | null;
+}

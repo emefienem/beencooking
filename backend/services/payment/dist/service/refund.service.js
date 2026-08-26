@@ -10,7 +10,7 @@ const prisma_1 = require("@shared/generated/prisma");
 const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
 const cache_service_1 = require("@shared/database/cache-service");
-const balanceHelper_1 = require("../utils/balanceHelper");
+const balance_helper_1 = require("@shared/utils/balance.helper");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
 const refund_gateway_1 = require("../gateway/refund.gateway");
 class RefundService {
@@ -448,7 +448,7 @@ class RefundService {
             const merchantUserId = refund.merchant.userId;
             const balanceField = this.getBalanceField(refund.environment);
             const refundAmount = parseFloat(refund.amount.toString());
-            const balanceHelper = new balanceHelper_1.BalanceHelper(this.shardRouter);
+            const balanceHelper = new balance_helper_1.BalanceHelper(this.shardRouter);
             await this.shardRouter.executeScoped(merchantUserId, async (db) => {
                 await db.$transaction(async (tx) => {
                     const updated = await tx.refund.updateMany({

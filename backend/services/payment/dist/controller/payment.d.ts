@@ -4,7 +4,7 @@ import { KafkaProducer } from "../kafka/producer";
 import { RedisClient } from "@shared/database/redis";
 import { ShardRouter } from "@shared/database/shard-router";
 import { RefundService } from "../service/refund.service";
-import { DisputeService } from "../service/dispute.service";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
 import { StripeService } from "@shared/domain/payments/stripe.service";
 import { SubscriptionPlanService } from "../service/subscription-plan.service";
 import { CustomerSubscriptionService } from "../service/customer-subscription.service";
@@ -60,7 +60,7 @@ export declare class PaymentController {
     private getRefunds;
     private getRefundById;
     private createDispute;
-    private resolveDispute;
+    private submitDisputeResponse;
     private getDisputes;
     private getPayoutAccountStatus;
     private createOnboardingLink;

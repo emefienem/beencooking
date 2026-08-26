@@ -1,9 +1,0 @@
-{"error":{"code":"ETIMEDOUT","message":"read ETIMEDOUT"},"level":"error","message":"Redis error during operation","timestamp":"2026-08-09T09:22:53.988Z"}
-{"error":{"correlationId":"4415dc08-3793-4898-9c0f-ae192130efd9","email":"michael.emefienem@gmail.com","error":"Invalid credentials","ipAddress":"::1"},"level":"error","message":"Login failed","timestamp":"2026-08-09T09:26:26.588Z"}
-{"error":{"correlationId":"4415dc08-3793-4898-9c0f-ae192130efd9","error":{}},"level":"error","message":"Login failed","timestamp":"2026-08-09T09:26:26.588Z"}
-{"error":{"correlationId":"dcc314f5-afc4-4ded-9706-2ef9a1f32edc","email":"michael.emefienem@gmail.com","error":"Email already registered"},"level":"error","message":"Registration failed","timestamp":"2026-08-09T09:31:16.416Z"}
-{"error":{"correlationId":"dcc314f5-afc4-4ded-9706-2ef9a1f32edc","error":{}},"level":"error","message":"Registration failed","timestamp":"2026-08-09T09:31:16.417Z"}
-{"error":{"correlationId":"8bd0173f-f420-4cdd-97af-1db978cd9665","error":"Invalid or expired refresh token"},"level":"error","message":"Token refresh failed","timestamp":"2026-08-09T09:44:31.788Z"}
-{"error":{"correlationId":"8bd0173f-f420-4cdd-97af-1db978cd9665","error":{}},"level":"error","message":"Token refresh failed","timestamp":"2026-08-09T09:44:31.788Z"}
-{"error":{"correlationId":"ef1cbe86-730b-401b-944c-594669190007","email":"michael.emefienem@gmail.com","error":"Invalid credentials","ipAddress":"::1"},"level":"error","message":"Login failed","timestamp":"2026-08-09T09:54:47.038Z"}
-{"error":{"correlationId":"ef1cbe86-730b-401b-944c-594669190007","error":{}},"level":"error","message":"Login failed","timestamp":"2026-08-09T09:54:47.039Z"}

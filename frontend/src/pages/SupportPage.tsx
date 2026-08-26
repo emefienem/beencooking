@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
-// import api from "../api/client";
+import api from "../api/client";
 import {
   Activity,
   BookOpen,
@@ -11,13 +11,17 @@ import {
   Search,
   Send,
   CheckCircle2,
+  X,
+  Menu,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 const CATEGORIES = [
   "Payments",
   "Payouts & settlements",
   "Webhooks & API",
   "Business verification",
+  "Account access",
   "Billing",
   "Something else",
 ] as const;
@@ -69,11 +73,17 @@ const FAQS: { category: (typeof CATEGORIES)[number]; q: string; a: string }[] =
 type Stage = "idle" | "submitting" | "sent";
 
 function SupportPage() {
+  const { merchant } = useAuth();
+  const isAuthenticated = !!merchant;
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const [form, setForm] = useState({
+    name: "",
+    email: "",
     category: CATEGORIES[0] as string,
     subject: "",
     message: "",
@@ -100,6 +110,10 @@ function SupportPage() {
 
   const handleSubmit = async () => {
     const next: Record<string, string> = {};
+    if (!isAuthenticated) {
+      if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
+        next.email = "Enter a valid email so we can reply";
+    }
     if (!form.subject.trim())
       next.subject = "Give your request a short subject";
     if (!form.message.trim() || form.message.trim().length < 20)
@@ -109,8 +123,21 @@ function SupportPage() {
 
     setStage("submitting");
     try {
-      // POST /support/tickets  { category, subject, message }
-      //   await api.submitSupportTicket(form);
+      if (isAuthenticated) {
+        await api.submitSupportTicket({
+          category: form.category,
+          subject: form.subject.trim(),
+          message: form.message.trim(),
+        });
+      } else {
+        await api.submitPublicSupportTicket({
+          name: form.name.trim() || undefined,
+          email: form.email.trim(),
+          category: form.category,
+          subject: form.subject.trim(),
+          message: form.message.trim(),
+        });
+      }
       setStage("sent");
     } catch (err: any) {
       toast.error(
@@ -123,14 +150,41 @@ function SupportPage() {
   };
 
   const resetForm = () => {
-    setForm({ category: CATEGORIES[0], subject: "", message: "" });
+    setForm({
+      name: "",
+      email: "",
+      category: CATEGORIES[0],
+      subject: "",
+      message: "",
+    });
     setStage("idle");
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="w-full px-8">
+      <header className="sticky top-0 z-40 h-16 border-b border-slate-200 bg-white/90 backdrop-blur-xl">
+        <div className="h-full px-4 md:px-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              className="lg:hidden p-2 -ml-2"
+              onClick={() => setMobileNavOpen(!mobileNavOpen)}
+              aria-label="Toggle navigation"
+            >
+              {mobileNavOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
+            </button>
+            <a href="/" className="flex items-center gap-2">
+              <img src="/ebinum-logo.svg" alt="EBINUM" className="h-6" />
+              <span className="text-slate-300">/</span>
+              <span className="font-semibold text-slate-700">Support</span>
+            </a>
+          </div>
+        </div>
+      </header>
+      <div className="flex flex-wrap items-start justify-between gap-4 mt-5">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
             Support
@@ -198,7 +252,6 @@ function SupportPage() {
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_380px]">
-        {/* FAQ */}
         <div>
           <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
             Frequently asked questions
@@ -286,7 +339,6 @@ function SupportPage() {
           </div>
         </div>
 
-        {/* Contact form */}
         <div className="h-fit rounded-2xl border border-border bg-card p-6">
           {stage === "sent" ? (
             <div className="py-4 text-center">
@@ -297,8 +349,10 @@ function SupportPage() {
                 Message sent
               </h3>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
-                We usually reply within one business day. You'll hear from us at
-                your account email.
+                We usually reply within one business day.{" "}
+                {isAuthenticated
+                  ? "You'll hear from us at your account email."
+                  : "You'll hear from us at the email you provided."}
               </p>
               <button
                 onClick={resetForm}
@@ -316,10 +370,54 @@ function SupportPage() {
                 </h2>
               </div>
               <p className="mt-1.5 text-[13px] text-muted-foreground">
-                Can't find what you need? Tell us what's going on.
+                {isAuthenticated
+                  ? "Can't find what you need? Tell us what's going on."
+                  : "Having trouble accessing your account, or have a question before signing up? Tell us what's going on."}
               </p>
 
               <div className="mt-5 space-y-4">
+                {!isAuthenticated && (
+                  <>
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-foreground">
+                        Name (optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.name}
+                        onChange={(e) => handleChange("name", e.target.value)}
+                        disabled={stage === "submitting"}
+                        placeholder="Your name"
+                        className="w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-foreground">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => handleChange("email", e.target.value)}
+                        disabled={stage === "submitting"}
+                        placeholder="you@example.com"
+                        aria-invalid={!!errors.email}
+                        className={`w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60 ${
+                          errors.email
+                            ? "border-destructive focus:ring-destructive"
+                            : "border-input"
+                        }`}
+                      />
+                      {errors.email && (
+                        <p className="mt-1.5 text-[12.5px] text-destructive">
+                          {errors.email}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-foreground">
                     Category

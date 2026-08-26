@@ -21,8 +21,11 @@ export class NotificationEventConsumer {
       retry: { retries: 0 },
     });
 
+    const environment =
+      process.env.NODE_ENV === "production" ? "production" : "development";
+
     this.consumer = this.kafka.consumer({
-      groupId: "notification-service-group",
+      groupId: `notification-service-${environment}`,
       sessionTimeout: 30000,
       heartbeatInterval: 3000,
     });
@@ -156,6 +159,15 @@ export class NotificationEventConsumer {
             disputeId: data.disputeId,
             transactionId: data.transactionId,
           },
+        });
+        break;
+
+      case "dispute.response.submitted":
+        await this.notify(data.merchantId, data.environment, {
+          type: NotificationType.DISPUTE_RESPONSE_SUBMITTED,
+          title: "Dispute response submitted",
+          body: `Dispute response ${data.disputeId} was submitted`,
+          metadata: { disputeId: data.disputeId },
         });
         break;
 

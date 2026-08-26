@@ -17,10 +17,16 @@ const whitelist = [
     "http://localhost:5173",
     "http://localhost:5174",
     "https://ebinum.vercel.app",
+    "https://www.ebinumpay.com",
 ];
 // add from environment variable
+// if (process.env.ALLOWED_ORIGINS) {
+//   whitelist.push(...process.env.ALLOWED_ORIGINS.split(","));
+// }
 if (process.env.ALLOWED_ORIGINS) {
-    whitelist.push(...process.env.ALLOWED_ORIGINS.split(","));
+    whitelist.push(...process.env.ALLOWED_ORIGINS.split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean));
 }
 exports.corsOptions = {
     origin: (origin, callback) => {
@@ -137,11 +143,14 @@ function preventCardLogging(req, res, next) {
 }
 // ==================== REQUEST ID TRACKING ====================
 function requestTracing(req, res, next) {
-    // preserve IDs from upstream (API Gateway, Load Balancer, etc.)
-    const correlationId = req.headers["x-correlation-id"] ?? crypto_1.default.randomUUID();
-    const requestId = req.headers["x-request-id"] ?? crypto_1.default.randomUUID();
-    req.headers["x-correlation-id"] = correlationId;
-    req.headers["x-request-id"] = requestId;
+    const correlationId = typeof req.headers["x-correlation-id"] === "string"
+        ? req.headers["x-correlation-id"]
+        : crypto_1.default.randomUUID();
+    const requestId = typeof req.headers["x-request-id"] === "string"
+        ? req.headers["x-request-id"]
+        : crypto_1.default.randomUUID();
+    req.correlationId = correlationId;
+    req.requestId = requestId;
     res.setHeader("X-Correlation-ID", correlationId);
     res.setHeader("X-Request-ID", requestId);
     const start = Date.now();

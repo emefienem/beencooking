@@ -483,6 +483,7 @@ exports.Prisma.CustomerSubscriptionScalarFieldEnum = {
   merchantId: 'merchantId',
   paymentActorId: 'paymentActorId',
   customerRef: 'customerRef',
+  customerEmail: 'customerEmail',
   amount: 'amount',
   currency: 'currency',
   interval: 'interval',
@@ -672,6 +673,11 @@ exports.Prisma.DisputeScalarFieldEnum = {
   environment: 'environment',
   status: 'status',
   stripeDisputeId: 'stripeDisputeId',
+  merchantResponse: 'merchantResponse',
+  evidenceIds: 'evidenceIds',
+  respondedAt: 'respondedAt',
+  reviewStartedAt: 'reviewStartedAt',
+  reviewStartedBy: 'reviewStartedBy',
   createdAt: 'createdAt',
   resolvedAt: 'resolvedAt'
 };
@@ -882,14 +888,32 @@ exports.Prisma.SupportTicketScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   merchantId: 'merchantId',
+  requesterEmail: 'requesterEmail',
+  requesterName: 'requesterName',
   category: 'category',
   subject: 'subject',
   message: 'message',
   status: 'status',
   priority: 'priority',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   resolvedAt: 'resolvedAt'
+};
+
+exports.Prisma.OutboxEventScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  aggregateId: 'aggregateId',
+  aggregateType: 'aggregateType',
+  topic: 'topic',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  lastError: 'lastError',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.SortOrder = {
@@ -1097,6 +1121,8 @@ exports.PaymentEventType = exports.$Enums.PaymentEventType = {
   REFUND_SUCCEEDED: 'REFUND_SUCCEEDED',
   REFUND_FAILED: 'REFUND_FAILED',
   DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESPONSE_SUBMITTED: 'DISPUTE_RESPONSE_SUBMITTED',
+  DISPUTE_REVIEW_STARTED: 'DISPUTE_REVIEW_STARTED',
   DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
   MERCHANT_WEBHOOK_QUEUED: 'MERCHANT_WEBHOOK_QUEUED',
   MERCHANT_WEBHOOK_DELIVERED: 'MERCHANT_WEBHOOK_DELIVERED',
@@ -1120,6 +1146,8 @@ exports.RefundStatus = exports.$Enums.RefundStatus = {
 
 exports.DisputeStatus = exports.$Enums.DisputeStatus = {
   OPEN: 'OPEN',
+  RESPONSE_SUBMITTED: 'RESPONSE_SUBMITTED',
+  UNDER_REVIEW: 'UNDER_REVIEW',
   MERCHANT_WON: 'MERCHANT_WON',
   CUSTOMER_WON: 'CUSTOMER_WON'
 };
@@ -1167,6 +1195,7 @@ exports.NotificationType = exports.$Enums.NotificationType = {
   PAYMENT_FAILED: 'PAYMENT_FAILED',
   REFUND_CREATED: 'REFUND_CREATED',
   DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESPONSE_SUBMITTED: 'DISPUTE_RESPONSE_SUBMITTED',
   DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
   PAYOUT_SUCCEEDED: 'PAYOUT_SUCCEEDED',
   PAYOUT_FAILED: 'PAYOUT_FAILED',
@@ -1199,6 +1228,12 @@ exports.SupportTicketPriority = exports.$Enums.SupportTicketPriority = {
   NORMAL: 'NORMAL',
   HIGH: 'HIGH',
   URGENT: 'URGENT'
+};
+
+exports.OutboxStatus = exports.$Enums.OutboxStatus = {
+  PENDING: 'PENDING',
+  PUBLISHED: 'PUBLISHED',
+  FAILED: 'FAILED'
 };
 
 exports.Prisma.ModelName = {
@@ -1250,7 +1285,8 @@ exports.Prisma.ModelName = {
   Notification: 'Notification',
   AuditLog: 'AuditLog',
   RevenueLedgerEntry: 'RevenueLedgerEntry',
-  SupportTicket: 'SupportTicket'
+  SupportTicket: 'SupportTicket',
+  OutboxEvent: 'OutboxEvent'
 };
 
 /**

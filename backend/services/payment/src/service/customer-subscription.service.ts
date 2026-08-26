@@ -47,6 +47,7 @@ export class CustomerSubscriptionService {
     merchantUserId: string;
     paymentActorId?: string;
     customerRef?: string;
+    customerEmail?: string;
     paymentMethod: PaymentMethod;
     paymentDetails: {
       cardToken?: string;
@@ -68,6 +69,23 @@ export class CustomerSubscriptionService {
       paymentDetails,
       environment,
     } = input;
+
+    const normalizedEmail =
+      input.customerEmail?.trim().toLowerCase() || undefined;
+    const customerRef = input.customerRef?.trim() || undefined;
+
+    if (!customerRef && !normalizedEmail) {
+      throw new Error(
+        "Either customerRef or customerEmail is required to create a subscription",
+      );
+    }
+
+    if (
+      normalizedEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
+      throw new Error("customerEmail is not a valid email address");
+    }
 
     return this.shardRouter.executeScoped(merchantUserId, async (db) => {
       const plan = await db.subscriptionPlan.findFirst({
@@ -93,29 +111,29 @@ export class CustomerSubscriptionService {
         throw new Error("You are not authorized to subscribe to this plan");
       }
 
-      if (input.customerRef) {
-        const existingSubscription = await db.customerSubscription.findFirst({
-          where: {
-            merchantId: plan.merchantId,
-            planId: plan.id,
-            environment,
-            customerRef: input.customerRef,
-            status: {
-              in: [
-                SubscriptionStatus.TRIALING,
-                SubscriptionStatus.ACTIVE,
-                SubscriptionStatus.INCOMPLETE,
-                SubscriptionStatus.PAST_DUE,
-              ],
-            },
-          },
-        });
+      const activeStatuses = [
+        SubscriptionStatus.TRIALING,
+        SubscriptionStatus.ACTIVE,
+        SubscriptionStatus.INCOMPLETE,
+        SubscriptionStatus.PAST_DUE,
+      ];
 
-        if (existingSubscription) {
-          throw new Error(
-            "Customer already has an active subscription to this plan",
-          );
-        }
+      const existingSubscription = await db.customerSubscription.findFirst({
+        where: {
+          merchantId: plan.merchantId,
+          environment,
+          status: { in: activeStatuses },
+          OR: [
+            ...(customerRef ? [{ customerRef }] : []),
+            ...(normalizedEmail ? [{ customerEmail: normalizedEmail }] : []),
+          ],
+        },
+      });
+
+      if (existingSubscription) {
+        throw new Error(
+          "This customer already has an active subscription. Cancel or change the existing plan instead of creating a new one.",
+        );
       }
 
       if (
@@ -136,7 +154,7 @@ export class CustomerSubscriptionService {
             deviceFingerprint: input.deviceFingerprint,
             ipAddress: input.ipAddress,
             bankAccountNumber: paymentDetails.bankAccountHash,
-            senderName: input.customerRef,
+            senderName: normalizedEmail ?? customerRef,
             userAgent: input.userAgent,
           },
           merchantUserId,
@@ -156,37 +174,51 @@ export class CustomerSubscriptionService {
         ? new Date(startDate.getTime() + trialDays * 24 * 60 * 60 * 1000)
         : null;
 
-      const subscription = await db.customerSubscription.create({
-        data: {
-          planId: plan.id,
-          merchantId: plan.merchantId,
-          paymentActorId,
-          customerRef: input.customerRef,
-          amount: plan.amount,
-          currency: plan.currency,
-          interval: plan.interval,
-          environment,
-          status: isTrial
-            ? SubscriptionStatus.TRIALING
-            : SubscriptionStatus.INCOMPLETE,
-          billingAnchor: startDate,
-          nextBillingDate:
-            trialEndDate ??
-            this.calculateNextBillingDate(startDate, plan.interval),
-          trialStartDate: isTrial ? startDate : null,
-          trialEndDate,
-          maxRetries: 3,
-          stripePaymentMethodId:
-            environment === Environment.LIVE
-              ? paymentDetails.stripePaymentMethodId
-              : null,
-          metadata: {
-            planName: plan.name,
-            subscribedAt: now.toISOString(),
-            paymentMethod,
+      let subscription;
+      try {
+        subscription = await db.customerSubscription.create({
+          data: {
+            planId: plan.id,
+            merchantId: plan.merchantId,
+            paymentActorId,
+            customerRef,
+            customerEmail: normalizedEmail,
+            amount: plan.amount,
+            currency: plan.currency,
+            interval: plan.interval,
+            environment,
+            status: isTrial
+              ? SubscriptionStatus.TRIALING
+              : SubscriptionStatus.INCOMPLETE,
+            billingAnchor: startDate,
+            nextBillingDate:
+              trialEndDate ??
+              this.calculateNextBillingDate(startDate, plan.interval),
+            trialStartDate: isTrial ? startDate : null,
+            trialEndDate,
+            maxRetries: 3,
+            stripePaymentMethodId:
+              environment === Environment.LIVE
+                ? paymentDetails.stripePaymentMethodId
+                : null,
+            metadata: {
+              planName: plan.name,
+              subscribedAt: now.toISOString(),
+              paymentMethod,
+            },
           },
-        },
-      });
+        });
+      } catch (err: any) {
+        // NEW: catches the race the app-level check above can't — two
+        // concurrent requests for the same customer both pass the findFirst
+        // check, then one of these two inserts loses to the DB constraint.
+        if (err.code === "P2002") {
+          throw new Error(
+            "This customer already has an active subscription. Cancel or change the existing plan instead of creating a new one.",
+          );
+        }
+        throw err;
+      }
 
       const invoice = await this.createInvoice(db, {
         merchantId: plan.merchantId,
@@ -300,6 +332,7 @@ export class CustomerSubscriptionService {
     merchantUserId: string;
     paymentActorId?: string;
     customerRef?: string;
+    customerEmail?: string;
     paymentMethod: PaymentMethod;
     paymentDetails: {
       cardToken?: string;

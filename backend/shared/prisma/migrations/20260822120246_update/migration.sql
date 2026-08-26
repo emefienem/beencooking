@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "NotificationType" ADD VALUE 'DISPUTE_RESPONSE_SUBMITTED';

@@ -23,7 +23,7 @@ const stripe_webhook_controller_1 = require("./controller/stripe-webhook.control
 const stripe_service_1 = require("@shared/domain/payments/stripe.service");
 const payment_service_1 = require("./service/payment.service");
 const refund_service_1 = require("./service/refund.service");
-const dispute_service_1 = require("./service/dispute.service");
+const dispute_service_1 = require("@shared/domain/payments/dispute.service");
 const audit_1 = require("@shared/logger/audit");
 const subscription_plan_service_1 = require("./service/subscription-plan.service");
 const customer_subscription_service_1 = require("./service/customer-subscription.service");
@@ -33,6 +33,7 @@ const payout_service_1 = require("./service/payout.service");
 const stripe_connect_service_1 = require("@shared/domain/payments/stripe-connect.service");
 const product_service_1 = require("./service/product.service");
 const product_1 = require("./controller/product");
+const outbox_worker_1 = require("./jobs/outbox.worker");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -80,7 +81,7 @@ async function initializeService() {
         const productService = new product_service_1.ProductService(shardRouter, redisClient);
         const paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer, stripeService, eventService, productService);
         const refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
-        const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, kafkaProducer, eventService);
+        const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, eventService);
         const customerSubscriptionService = new customer_subscription_service_1.CustomerSubscriptionService(shardRouter, redisClient, paymentService);
         const subscriptionPlanService = new subscription_plan_service_1.SubscriptionPlanService(shardRouter, redisClient, productService);
         const payoutService = new payout_service_1.PayoutService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
@@ -139,6 +140,10 @@ async function initializeService() {
         });
         const jobScheduler = new scheduler_1.PaymentJobScheduler(shardRouter, customerSubscriptionService, payoutService);
         jobScheduler.start();
+        if (ENABLE_KAFKA && kafkaProducer) {
+            const outboxWorker = new outbox_worker_1.OutboxWorker(shardRouter, kafkaProducer);
+            outboxWorker.start();
+        }
     }
     catch (error) {
         logger_1.Logger.error(error);

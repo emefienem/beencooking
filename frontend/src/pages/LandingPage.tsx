@@ -20,8 +20,19 @@ import {
   Linkedin,
   Github,
 } from "lucide-react";
-import axios from "axios";
-import { AnimatePresence, motion, type Variants } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  // useTransform,
+  type Variants,
+} from "motion/react";
+import { PaymentFlowDiagram } from "@/components/landing/PaymentFlowDiagram";
+import { DashboardTour } from "@/components/landing/DashboardTour";
+import { HeroCard } from "@/components/landing/HeroCard";
+import { ScrollShrinkContainer } from "@/components/landing/ScrollShrinkContainer";
+import { HeroVideoBackground } from "@/components/landing/HeroVideoBackground";
 
 const fadeUpTransition = {
   duration: 0.6,
@@ -52,43 +63,44 @@ const staggerItem: Variants = {
     transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
   },
 };
-const heroEvents = [
-  {
-    t: "14:32:01",
-    type: "INTENT_CREATED",
-    detail: "€128.00 · card",
-    tone: "neutral",
-  },
-  {
-    t: "14:32:01",
-    type: "RISK_COMPLETED",
-    detail: "score 12 · LOW",
-    tone: "success",
-  },
-  {
-    t: "14:32:02",
-    type: "PROVIDER_RESPONSE",
-    detail: "stripe · succeeded",
-    tone: "success",
-  },
-  {
-    t: "14:32:02",
-    type: "PAYMENT_SUCCEEDED",
-    detail: "net €124.29",
-    tone: "success",
-  },
-  {
-    t: "14:32:03",
-    type: "MERCHANT_WEBHOOK_DELIVERED",
-    detail: "200 OK",
-    tone: "success",
-  },
-];
 
-const toneDot: Record<string, string> = {
-  neutral: "bg-slate-400",
-  success: "bg-emerald-500",
-};
+// const heroEvents = [
+//   {
+//     t: "14:32:01",
+//     type: "INTENT_CREATED",
+//     detail: "€128.00 · card",
+//     tone: "neutral",
+//   },
+//   {
+//     t: "14:32:01",
+//     type: "RISK_COMPLETED",
+//     detail: "score 12 · LOW",
+//     tone: "success",
+//   },
+//   {
+//     t: "14:32:02",
+//     type: "PROVIDER_RESPONSE",
+//     detail: "stripe · succeeded",
+//     tone: "success",
+//   },
+//   {
+//     t: "14:32:02",
+//     type: "PAYMENT_SUCCEEDED",
+//     detail: "net €124.29",
+//     tone: "success",
+//   },
+//   {
+//     t: "14:32:03",
+//     type: "MERCHANT_WEBHOOK_DELIVERED",
+//     detail: "200 OK",
+//     tone: "success",
+//   },
+// ];
+
+// const toneDot: Record<string, string> = {
+//   neutral: "bg-slate-400",
+//   success: "bg-emerald-500",
+// };
 
 const processSteps = [
   {
@@ -145,16 +157,6 @@ const features = [
     title: "Future-ready",
     desc: "Payments now. Automation and intelligence layer on next.",
   },
-];
-
-const providerOptions = [
-  "Stripe",
-  "Adyen",
-  "Checkout.com",
-  "PayPal",
-  "Braintree",
-  "Mollie",
-  "Other",
 ];
 
 const mockTransactions = [
@@ -282,6 +284,71 @@ const statTone: Record<string, string> = {
   danger: "bg-[#FDECEA] text-[#B3261E]",
 };
 
+function GradientMesh() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <motion.div
+        className="absolute -top-32 -left-40 h-130 w-130 rounded-full opacity-[0.18] blur-[110px]"
+        style={{
+          background: "radial-gradient(circle, #2563eb 0%, transparent 70%)",
+        }}
+        animate={{
+          x: [0, 60, -20, 0],
+          y: [0, 40, -30, 0],
+        }}
+        transition={{
+          duration: 22,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+      <motion.div
+        className="absolute top-10 -right-40 h-120 w-120 rounded-full opacity-[0.15] blur-[110px]"
+        style={{
+          background: "radial-gradient(circle, #9333ea 0%, transparent 70%)",
+        }}
+        animate={{
+          x: [0, -50, 30, 0],
+          y: [0, 50, -20, 0],
+        }}
+        transition={{
+          duration: 26,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+      <motion.div
+        className="absolute -bottom-50 left-1/3 h-100 w-100 rounded-full opacity-[0.12] blur-[100px]"
+        style={{
+          background: "radial-gradient(circle, #db2777 0%, transparent 70%)",
+        }}
+        animate={{
+          x: [0, 40, -40, 0],
+          y: [0, -30, 20, 0],
+        }}
+        transition={{
+          duration: 24,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+      {/* faint grid to give the mesh something to sit on top of */}
+      <div
+        className="absolute inset-0 opacity-[0.35]"
+        style={{
+          backgroundImage:
+            "linear-gradient(#DFE3EE 1px, transparent 1px), linear-gradient(90deg, #DFE3EE 1px, transparent 1px)",
+          backgroundSize: "56px 56px",
+          maskImage:
+            "radial-gradient(ellipse 60% 50% at 50% 0%, black 40%, transparent 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 60% 50% at 50% 0%, black 40%, transparent 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
 function PreviewCardShell({
   title,
   badge,
@@ -374,9 +441,12 @@ function IntelligencePreviewCard() {
           </span>
         </div>
         <div className="mt-3 h-1.5 rounded-full bg-[#EEF0F8] overflow-hidden">
-          <div
+          <motion.div
             className="h-full rounded-full bg-linear-to-r from-amber-400 to-amber-500"
-            style={{ width: "37%" }}
+            initial={{ width: 0 }}
+            whileInView={{ width: "37%" }}
+            viewport={{ once: true }}
+            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
           />
         </div>
       </div>
@@ -458,22 +528,12 @@ const LandingPage = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  const [formData, setFormData] = useState({
-    email: "",
-    companyName: "",
-    role: "",
-    industry: "",
-    country: "",
-    currentPaymentProvider: "",
-    biggestPaymentChallenge: "",
-    monthlyPaymentVolume: "",
-    message: "",
+  const { scrollYProgress } = useScroll();
+  const progressWidth = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 24,
+    restDelta: 0.001,
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<{
-    type: "success" | "error" | null;
-    message: string;
-  }>({ type: null, message: "" });
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -481,64 +541,17 @@ const LandingPage = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const MERCHANT_URL = import.meta.env.VITE_MERCHANT_URL;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setSubmitStatus({ type: null, message: "" });
-
-    try {
-      const response = await axios.post(
-        `${MERCHANT_URL}/v1/early-access`,
-        formData,
-        { headers: { "Content-Type": "application/json" } },
-      );
-
-      setSubmitStatus({ type: "success", message: response.data.message });
-      setFormData({
-        email: "",
-        companyName: "",
-        role: "",
-        industry: "",
-        country: "",
-        currentPaymentProvider: "",
-        biggestPaymentChallenge: "",
-        monthlyPaymentVolume: "",
-        message: "",
-      });
-    } catch (error: any) {
-      setSubmitStatus({
-        type: "error",
-        message:
-          error.response?.data?.error ||
-          "Something went wrong. Please try again.",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const isMerchant = formData.role === "Merchant";
-  const isFounder = formData.role === "Founder";
-  const isBusinessUser = isMerchant || isFounder;
-
   return (
     <div className="min-h-screen bg-[#F6F7FB] text-[#0B1220] font-['Manrope']">
-      {/* Fonts — move to index.html <head> for production, kept inline here
-          for drop-in convenience */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
       `}</style>
+
+      {/* Scroll progress bar */}
+      <motion.div
+        className="fixed top-0 left-0 right-0 h-0.5 origin-left z-60 bg-linear-to-r from-blue-300 via-secondary to-primary"
+        style={{ scaleX: progressWidth }}
+      />
 
       {/* NAV */}
       <motion.nav
@@ -553,35 +566,46 @@ const LandingPage = () => {
       >
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center">
-            <img src="/logo.png" alt="EBINUM" className="h-18 md:h-16 w-20" />
+            <img
+              src="/ebinum-favicon.svg"
+              alt="EBINUM"
+              className="h-18 md:h-16 w-20"
+            />
           </div>
 
           <div className="hidden md:flex items-center space-x-8">
-            <a
-              href="/docs"
-              className="text-sm text-[#4B5265] hover:text-[#0B1220] transition-colors"
-            >
-              Docs
-            </a>
-            <a
-              href="#features"
-              className="text-sm text-[#4B5265] hover:text-[#0B1220] transition-colors"
-            >
-              Features
-            </a>
-            <a
-              href="#preview"
-              className="text-sm text-[#4B5265] hover:text-[#0B1220] transition-colors"
-            >
-              Preview
-            </a>
-            <a
-              href="#early-access"
+            {[
+              { href: "/docs", label: "Docs" },
+              { href: "#features", label: "Features" },
+              { href: "#preview", label: "Preview" },
+            ].map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                className={`relative text-sm transition-colors group ${
+                  scrolled
+                    ? "text-[#4B5265] hover:text-[#0B1220]"
+                    : "text-white/85 hover:text-white"
+                }`}
+              >
+                {link.label}
+                <span
+                  className={`absolute left-0 -bottom-1 h-px w-0 transition-all duration-300 group-hover:w-full ${
+                    scrolled ? "bg-[#0B1220]" : "bg-white"
+                  }`}
+                />
+              </a>
+            ))}
+            <motion.a
+              href="/early-access"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 400, damping: 17 }}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#0B1220] text-white rounded-full text-sm font-semibold hover:bg-[#1A2340] transition-colors"
             >
               Get early access
               <ArrowRight className="w-3.5 h-3.5" />
-            </a>
+            </motion.a>
           </div>
 
           <button
@@ -624,7 +648,7 @@ const LandingPage = () => {
                   Preview
                 </a>
                 <a
-                  href="#early-access"
+                  href="/early-access"
                   className="inline-flex justify-center px-6 py-3 bg-[#0B1220] text-white rounded-full font-semibold"
                   onClick={() => setMobileMenuOpen(false)}
                 >
@@ -637,139 +661,157 @@ const LandingPage = () => {
       </motion.nav>
 
       {/* HERO */}
-      <section className="pt-40 pb-28 px-6">
-        <motion.div
-          initial="hidden"
-          animate="show"
-          variants={staggerContainer}
-          className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center"
-        >
-          {/* Left: thesis */}
-          <motion.div variants={staggerItem}>
-            <motion.div
-              variants={staggerItem}
-              className="inline-flex items-center gap-2 bg-white text-[#4B5265] px-4 py-2 rounded-full mb-8 border border-[#DFE3EE] text-sm"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Invite-only · building in Europe</span>
+      <ScrollShrinkContainer scrollRoomVh={55} minScale={0.92} maxRadius={32}>
+        <HeroVideoBackground
+          // TODO: replace with real footage
+          sources={[]}
+        />
+
+        <div className="relative z-10 h-full w-full flex items-center px-6 pt-16">
+          <motion.div
+            initial="hidden"
+            animate="show"
+            variants={staggerContainer}
+            className="max-w-7xl mx-auto w-full grid lg:grid-cols-2 gap-16 items-center"
+          >
+            {/* Left: thesis */}
+            <motion.div variants={staggerItem}>
+              <motion.div
+                variants={staggerItem}
+                className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md text-white/90 px-4 py-2 rounded-full mb-8 border border-white/15 text-sm"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Invite-only · building in Europe</span>
+              </motion.div>
+
+              <motion.h1
+                variants={staggerItem}
+                className="font-['Space_Grotesk'] text-5xl md:text-6xl xl:text-7xl font-semibold leading-[1.03] mb-7 tracking-tight text-white"
+              >
+                Payments that
+                <br />
+                <motion.span
+                  className="inline-block bg-clip-text text-transparent bg-linear-to-r from-blue-300 via-secondary to-primary"
+                  style={{ backgroundSize: "200% 100%" }}
+                  animate={{
+                    backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
+                  }}
+                  transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+                >
+                  explain themselves
+                </motion.span>
+              </motion.h1>
+
+              <motion.p
+                variants={staggerItem}
+                className="text-lg text-white/75 mb-10 max-w-lg leading-relaxed"
+              >
+                EBINUM is payment infrastructure for Europe's most complex
+                checkout environments, built so every transaction can be
+                understood, not just processed.
+              </motion.p>
+
+              <motion.div
+                variants={staggerItem}
+                className="flex flex-wrap items-center gap-4"
+              >
+                <motion.a
+                  href="/early-access"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                  className="group relative inline-flex items-center gap-2 px-7 py-3.5 bg-linear-to-r from-blue-300 via-secondary to-primary text-white rounded-full font-semibold overflow-hidden"
+                >
+                  <motion.span
+                    className="absolute inset-0 bg-white/20"
+                    initial={{ x: "-100%" }}
+                    whileHover={{ x: "100%" }}
+                    transition={{ duration: 0.6, ease: "easeInOut" }}
+                  />
+                  <span className="relative">Request early access</span>
+                  <ArrowRight className="relative w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </motion.a>
+                <a
+                  href="#preview"
+                  className="inline-flex items-center gap-1.5 px-5 py-3.5 text-sm font-medium text-white/90 hover:text-white transition-colors"
+                >
+                  See the product
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              </motion.div>
             </motion.div>
 
-            <motion.h1
-              variants={staggerItem}
-              className="font-['Space_Grotesk'] text-5xl md:text-6xl font-semibold leading-[1.05] mb-7 tracking-tight"
-            >
-              Payments that
-              <br />
-              explain themselves
-            </motion.h1>
-
-            <motion.p
-              variants={staggerItem}
-              className="text-lg text-[#4B5265] mb-10 max-w-lg leading-relaxed"
-            >
-              EBINUM is payment infrastructure for Europe's most complex
-              checkout environments — built so every transaction can be
-              understood, not just processed.
-            </motion.p>
-
+            {/* Right: interactive signature card */}
             <motion.div
-              variants={staggerItem}
-              className="flex flex-wrap items-center gap-4"
+              variants={{
+                hidden: { opacity: 0 },
+                show: { opacity: 1, transition: { delay: 0.1 } },
+              }}
+              className="relative flex justify-center lg:justify-end px-4 sm:px-8"
             >
-              <button
-                onClick={() =>
-                  document
-                    .getElementById("early-access")
-                    ?.scrollIntoView({ behavior: "smooth" })
-                }
-                className="inline-flex items-center gap-2 px-7 py-3.5 bg-linear-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-full font-semibold hover:opacity-90 transition-opacity"
-              >
-                Request early access
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <a
-                href="#preview"
-                className="inline-flex items-center gap-1.5 px-5 py-3.5 text-sm font-medium text-[#0B1220] hover:text-[#4B5265] transition-colors"
-              >
-                See the product
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
+              <HeroCard />
             </motion.div>
           </motion.div>
+        </div>
 
-          {/* Right: signature card */}
+        {/* scroll cue — pinned to the bottom of the full-screen hero itself */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.8, duration: 0.6 }}
+          className="absolute bottom-8 inset-x-0 hidden md:flex justify-center z-10"
+        >
           <motion.div
-            variants={{
-              hidden: { opacity: 0, x: 40 },
-              show: {
-                opacity: 1,
-                x: 0,
-                transition: {
-                  duration: 0.7,
-                  ease: [0.22, 1, 0.36, 1],
-                  delay: 0.2,
-                },
-              },
-            }}
-            className="relative"
+            animate={{ y: [0, 8, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+            className="flex flex-col items-center gap-2 text-white/60"
           >
-            <div className="absolute -inset-1 bg-linear-to-r from-blue-600 via-purple-600 to-pink-600 rounded-3xl opacity-20 blur-xl" />
-            <div className="relative bg-white rounded-2xl border border-[#DFE3EE] shadow-xl overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-4 border-b border-[#DFE3EE] bg-[#FAFBFD]">
-                <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#4B5265]" />
-                  <span className="font-['Space_Grotesk'] text-sm font-semibold">
-                    Payment event timeline
-                  </span>
-                </div>
-                <span className="font-['IBM_Plex_Mono'] text-[11px] text-[#4B5265] bg-[#EEF0F8] px-2 py-1 rounded">
-                  txn_8f21c4
-                </span>
-              </div>
-
-              <div className="px-5 py-5 space-y-4">
-                {heroEvents.map((ev, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{
-                      duration: 0.4,
-                      delay: 0.6 + i * 0.15,
-                      ease: "easeOut",
-                    }}
-                    className="flex items-start gap-3"
-                  >
-                    <div className="flex flex-col items-center pt-1">
-                      <span
-                        className={`w-2 h-2 rounded-full ${toneDot[ev.tone]}`}
-                      />
-                      {i < heroEvents.length - 1 && (
-                        <span
-                          className="w-px flex-1 bg-[#E4E7F0] mt-1"
-                          style={{ minHeight: 18 }}
-                        />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-['IBM_Plex_Mono'] text-xs font-medium text-[#0B1220]">
-                          {ev.type}
-                        </span>
-                        <span className="font-['IBM_Plex_Mono'] text-[11px] text-[#9AA1B4] shrink-0">
-                          {ev.t}
-                        </span>
-                      </div>
-                      <div className="text-xs text-[#4B5265] mt-0.5">
-                        {ev.detail}
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
+            <span className="text-[11px] font-['IBM_Plex_Mono'] tracking-wide">
+              SCROLL
+            </span>
+            <div className="w-5 h-8 rounded-full border border-white/25 flex items-start justify-center p-1.5">
+              <motion.div
+                animate={{ y: [0, 8, 0], opacity: [1, 0, 1] }}
+                transition={{
+                  duration: 1.8,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="w-1 h-1 rounded-full bg-white/60"
+              />
             </div>
           </motion.div>
         </motion.div>
+      </ScrollShrinkContainer>
+
+      {/* PRODUCT TOUR */}
+      <section className="py-24 px-6">
+        <div className="max-w-6xl mx-auto">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={fadeUp}
+            className="max-w-xl mb-12"
+          >
+            <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
+              This is what you'll see
+            </h2>
+            <p className="text-[#4B5265] leading-relaxed">
+              Not a mockup of a mockup, this is the actual dashboard shape,
+              rendering live data the moment a payment happens.
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={fadeUp}
+          >
+            <DashboardTour />
+          </motion.div>
+        </div>
       </section>
 
       {/* HOW IT WORKS */}
@@ -780,7 +822,7 @@ const LandingPage = () => {
             whileInView="show"
             viewport={{ once: true, margin: "-100px" }}
             variants={fadeUp}
-            className="max-w-xl mb-16"
+            className="mt-16"
           >
             <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
               How it works
@@ -789,6 +831,7 @@ const LandingPage = () => {
               No black box. Every step in a payment's life is a record you can
               read, not a status you have to trust.
             </p>
+            <PaymentFlowDiagram />
           </motion.div>
 
           <motion.div
@@ -796,8 +839,16 @@ const LandingPage = () => {
             whileInView="show"
             viewport={{ once: true, margin: "-100px" }}
             variants={staggerContainer}
-            className="grid md:grid-cols-3 gap-10"
+            className="relative grid md:grid-cols-3 gap-10"
           >
+            {/* connecting line, drawn on scroll */}
+            <motion.div
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true, margin: "-100px" }}
+              transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+              className="hidden md:block absolute top-2.5 left-[8%] right-[8%] h-px bg-[#DFE3EE] origin-left"
+            />
             {processSteps.map((step) => (
               <motion.div key={step.n} variants={staggerItem}>
                 <div className="font-['IBM_Plex_Mono'] text-sm text-[#9AA1B4] mb-3">
@@ -841,7 +892,11 @@ const LandingPage = () => {
             variants={staggerContainer}
             className="grid md:grid-cols-3 gap-8"
           >
-            <motion.div variants={staggerItem}>
+            <motion.div
+              variants={staggerItem}
+              whileHover={{ y: -6 }}
+              transition={{ type: "spring", stiffness: 300, damping: 22 }}
+            >
               <TransactionsPreviewCard />
               <div className="mt-4 px-1">
                 <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
@@ -854,7 +909,11 @@ const LandingPage = () => {
               </div>
             </motion.div>
 
-            <motion.div variants={staggerItem}>
+            <motion.div
+              variants={staggerItem}
+              whileHover={{ y: -6 }}
+              transition={{ type: "spring", stiffness: 300, damping: 22 }}
+            >
               <IntelligencePreviewCard />
               <div className="mt-4 px-1">
                 <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
@@ -867,7 +926,11 @@ const LandingPage = () => {
               </div>
             </motion.div>
 
-            <motion.div variants={staggerItem}>
+            <motion.div
+              variants={staggerItem}
+              whileHover={{ y: -6 }}
+              transition={{ type: "spring", stiffness: 300, damping: 22 }}
+            >
               <RiskIntelligencePreviewCard />
               <div className="mt-4 px-1">
                 <h3 className="font-['Space_Grotesk'] font-semibold text-[#0B1220]">
@@ -918,7 +981,8 @@ const LandingPage = () => {
                 <motion.div
                   key={i}
                   variants={staggerItem}
-                  whileHover={{ backgroundColor: "#FAFBFD" }}
+                  whileHover={{ backgroundColor: "#FAFBFD", y: -2 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 22 }}
                   className="bg-white p-8"
                 >
                   <div className="flex items-center justify-between mb-5">
@@ -942,199 +1006,38 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* EARLY ACCESS */}
-      <section id="early-access" className="py-28 px-6">
-        <div className="max-w-2xl mx-auto">
-          <motion.div
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={fadeUp}
-            className="text-center mb-12"
-          >
-            <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
-              Request early access
+      {/* CTA BANNER */}
+      <section className="py-24 px-6">
+        <motion.div
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={fadeUp}
+          className="relative max-w-5xl mx-auto rounded-3xl overflow-hidden bg-[#0B1220] px-8 py-16 text-center"
+        >
+          <div className="pointer-events-none absolute inset-0 opacity-40">
+            <GradientMesh />
+          </div>
+          <div className="relative">
+            <h2 className="font-['Space_Grotesk'] text-3xl md:text-4xl font-semibold text-white mb-4 tracking-tight">
+              Ready to see it for yourself?
             </h2>
-            <p className="text-[#4B5265]">
-              Join the private waitlist and help shape EBINUM before public
-              launch.
+            <p className="text-[#9AA1B4] mb-8 max-w-md mx-auto leading-relaxed">
+              Request early access and we'll reach out as spots open up for your
+              industry.
             </p>
-          </motion.div>
-
-          <motion.div
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={{
-              ...fadeUp,
-              show: {
-                ...fadeUp.show,
-                transition: {
-                  ...fadeUpTransition,
-                  delay: 0.15,
-                },
-              },
-            }}
-            className="bg-white p-8 rounded-2xl border border-[#DFE3EE] space-y-4"
-          >
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              placeholder="Email address"
-              className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl focus:border-[#0B1220] focus:outline-none transition-colors"
-              required
-            />
-
-            <select
-              name="role"
-              value={formData.role}
-              onChange={handleInputChange}
-              className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl bg-white"
-              required
+            <motion.a
+              href="/early-access"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 400, damping: 17 }}
+              className="inline-flex items-center gap-2 px-7 py-3.5 bg-white text-[#0B1220] rounded-full font-semibold hover:bg-[#F6F7FB] transition-colors"
             >
-              <option value="">I am a...</option>
-              <option value="Merchant">Merchant</option>
-              <option value="Founder">Founder</option>
-              <option value="Developer">Developer/Engineer</option>
-              <option value="Individual">Individual / Other</option>
-            </select>
-
-            {isBusinessUser && (
-              <>
-                <input
-                  type="text"
-                  name="companyName"
-                  value={formData.companyName}
-                  onChange={handleInputChange}
-                  placeholder="Company name"
-                  className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl"
-                  required
-                />
-
-                <select
-                  name="industry"
-                  value={formData.industry}
-                  onChange={handleInputChange}
-                  className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl bg-white"
-                  required
-                >
-                  <option value="">Industry</option>
-                  <option>E-commerce</option>
-                  <option>Marketplace</option>
-                  <option>SaaS</option>
-                  <option>Fintech</option>
-                  <option>Travel</option>
-                  <option>Gaming</option>
-                  <option>Subscription Business</option>
-                  <option>Retail</option>
-                  <option>Digital Services</option>
-                  <option>Other</option>
-                </select>
-
-                <select
-                  name="monthlyPaymentVolume"
-                  value={formData.monthlyPaymentVolume}
-                  onChange={handleInputChange}
-                  className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl bg-white"
-                >
-                  <option value="">Monthly payment volume (optional)</option>
-                  <option>&lt;$10k</option>
-                  <option>$10k-50k</option>
-                  <option>$50k-250k</option>
-                  <option>$250k-1M</option>
-                  <option>&gt;$1M</option>
-                </select>
-              </>
-            )}
-
-            <select
-              name="country"
-              value={formData.country}
-              onChange={handleInputChange}
-              className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl bg-white"
-              required
-            >
-              <option value="">Select your country</option>
-              <option value="DE">🇩🇪 Germany</option>
-              <option value="FR">🇫🇷 France</option>
-              <option value="IT">🇮🇹 Italy</option>
-              <option value="ES">🇪🇸 Spain</option>
-              <option value="NL">🇳🇱 Netherlands</option>
-              <option value="BE">🇧🇪 Belgium</option>
-              <option value="AT">🇦🇹 Austria</option>
-              <option value="IE">🇮🇪 Ireland</option>
-              <option value="PT">🇵🇹 Portugal</option>
-              <option value="other">Other</option>
-            </select>
-
-            {isMerchant && (
-              <select
-                name="currentPaymentProvider"
-                value={formData.currentPaymentProvider}
-                onChange={handleInputChange}
-                className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl bg-white"
-              >
-                <option value="">Current payment provider (optional)</option>
-                {providerOptions.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            )}
-
-            <textarea
-              name="biggestPaymentChallenge"
-              value={formData.biggestPaymentChallenge}
-              onChange={handleInputChange}
-              rows={3}
-              placeholder={
-                isBusinessUser
-                  ? "What's your biggest payment challenge today?"
-                  : "What interests you most about payment infrastructure?"
-              }
-              className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl resize-none"
-              required
-            />
-
-            <textarea
-              name="message"
-              value={formData.message}
-              onChange={handleInputChange}
-              placeholder="Tell us about your payment needs (optional)"
-              rows={3}
-              className="w-full px-5 py-3.5 border border-[#DFE3EE] rounded-xl resize-none"
-            />
-
-            {submitStatus.type && (
-              <div
-                className={`p-4 rounded-xl text-sm ${
-                  submitStatus.type === "success"
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                    : "bg-red-50 text-red-700 border border-red-200"
-                }`}
-              >
-                {submitStatus.message}
-              </div>
-            )}
-
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className={`w-full py-3.5 bg-linear-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-xl font-semibold transition-opacity ${
-                isSubmitting
-                  ? "opacity-50 cursor-not-allowed"
-                  : "hover:opacity-90 cursor-pointer"
-              }`}
-            >
-              {isSubmitting ? "Submitting..." : "Join the early access list"}
-            </button>
-          </motion.div>
-
-          <p className="mt-6 text-sm text-[#9AA1B4] text-center">
-            No spam. We respect your privacy. Early access is invite-only.
-          </p>
-        </div>
+              Request early access
+              <ArrowRight className="w-4 h-4" />
+            </motion.a>
+          </div>
+        </motion.div>
       </section>
 
       {/* FOOTER */}
@@ -1211,7 +1114,7 @@ const LandingPage = () => {
                 </li>
                 <li>
                   <a
-                    href="#early-access"
+                    href="/early-access"
                     className="hover:text-white transition-colors"
                   >
                     Early access

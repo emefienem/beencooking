@@ -1,16 +1,19 @@
 type Handler = (payload: any) => Promise<void>;
-/**
- * DOMAIN EVENT BUS
- * Decouples services via events
- */
 export declare class DomainEvents {
     private static handlers;
-    /** register event handler*/
+    private static publisher;
+    private static subscriber;
+    private static connectPromise;
+    private static subscribedChannels;
+    private static ensureConnected;
     static on(event: string, handler: Handler): void;
-    /** emit domain event */
+    private static subscribeToChannelOnce;
     static emit(event: string, payload: any): Promise<void>;
-    /** clear all handlers (for testing) */
+    private static dispatchLocal;
+    private static safeParse;
     static clear(): void;
+    /** Call on graceful shutdown. */
+    static disconnect(): Promise<void>;
 }
 export {};
 //# sourceMappingURL=domain.events.d.ts.map

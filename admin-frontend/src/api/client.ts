@@ -4,6 +4,7 @@ import axios, {
   type AxiosInstance,
 } from "axios";
 import type {
+  AdminDispute,
   AdminLoginResponse,
   AdminProfile,
   EarlyAccessResponse,
@@ -158,10 +159,49 @@ class AdminApiClient {
       holdPayouts,
     });
   }
+
   unflagMerchantHighRisk(merchantId: string, reason: string) {
     return this.client.post(`/merchants/${merchantId}/unflag-high-risk`, {
       reason,
     });
+  }
+
+  async getDisputeQueue(params: {
+    status?: "OPEN" | "RESPONSE_SUBMITTED" | "UNDER_REVIEW";
+    environment?: "LIVE" | "TEST";
+    limit?: number;
+    offset?: number;
+  }) {
+    const response = await this.client.get("/disputes/queue", {
+      params,
+    });
+
+    return response.data as AdminDispute[];
+  }
+
+  async getDisputeDetails(disputeId: string): Promise<AdminDispute> {
+    const response = await this.client.get(`/disputes/${disputeId}`);
+
+    return response.data as AdminDispute;
+  }
+
+  async startDisputeReview(disputeId: string): Promise<AdminDispute> {
+    const response = await this.client.post(
+      `/disputes/${disputeId}/start-review`,
+    );
+
+    return response.data.data as AdminDispute;
+  }
+
+  async resolveDispute(
+    disputeId: string,
+    outcome: "MERCHANT_WON" | "CUSTOMER_WON",
+  ): Promise<AdminDispute> {
+    const response = await this.client.post(`/disputes/${disputeId}/resolve`, {
+      outcome,
+    });
+
+    return response.data.data as AdminDispute;
   }
 
   getComplianceOverview() {
@@ -196,6 +236,7 @@ class AdminApiClient {
       `/kyc/${merchantId}/details`,
     )) as unknown as KYCSubmissionDetails;
   }
+
   approveKyc(merchantId: string, limitedLive: boolean, reviewNotes?: string) {
     return this.client.post(`/merchants/${merchantId}/kyc/approve`, {
       limitedLive,

@@ -19,10 +19,13 @@ import {
 } from "../types/admin.types";
 import { EnvironmentResolver } from "@shared/domain/environment/environment.resolver";
 import { DomainEvents } from "@shared/domain/events/domain.events";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
+
 export class AdminService {
   constructor(
     private shardRouter: ShardRouter,
     private redis: RedisClient,
+    private disputeService: DisputeService,
   ) {
     // Initialize default flags on service start
     this.initializeDefaultFlags().catch((err) => {
@@ -1138,8 +1141,79 @@ export class AdminService {
     return { success: true, payoutsHeld: held };
   }
 
-  // ==================== COMPLIANCE ====================
+  // // ==================== DISPUTE MANAGEMENT ====================
+  async getDisputeQueue(filters: {
+    status?: "OPEN" | "RESPONSE_SUBMITTED" | "UNDER_REVIEW";
+    environment?: "LIVE" | "TEST";
+    limit?: number;
+    offset?: number;
+  }) {
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
 
+    const shardResults = await this.shardRouter.executeAcrossShards(
+      async (db) => {
+        return db.dispute.findMany({
+          where: {
+            status: filters.status ?? {
+              in: [
+                DisputeStatus.OPEN,
+                DisputeStatus.RESPONSE_SUBMITTED,
+                DisputeStatus.UNDER_REVIEW,
+              ],
+            },
+            ...(filters.environment
+              ? { environment: filters.environment }
+              : {}),
+          },
+          include: {
+            merchant: { select: { id: true, businessName: true } },
+            transaction: { select: { id: true, amount: true, currency: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        });
+      },
+    );
+
+    const all = shardResults.flat();
+    all.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    const total = all.length;
+
+    return {
+      data: all.slice(offset, offset + limit),
+      total,
+      limit,
+      offset,
+    };
+  }
+
+  async getDisputeDetails(disputeId: string) {
+    const dispute = await this.shardRouter.executeGlobal((db) =>
+      db.dispute.findUnique({
+        where: { id: disputeId },
+        include: {
+          merchant: { select: { id: true, businessName: true, userId: true } },
+          transaction: true,
+        },
+      }),
+    );
+    if (!dispute) throw new Error("Dispute not found");
+    return dispute;
+  }
+
+  async startDisputeReview(disputeId: string, adminId: string) {
+    return this.disputeService.startDisputeReview(disputeId, adminId);
+  }
+
+  async resolveDispute(
+    disputeId: string,
+    outcome: "MERCHANT_WON" | "CUSTOMER_WON",
+    adminId: string,
+  ) {
+    return this.disputeService.resolveDispute(disputeId, outcome, adminId);
+  }
+
+  // ==================== COMPLIANCE ====================
   async getComplianceOverview() {
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);

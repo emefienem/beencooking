@@ -10,7 +10,6 @@ import {
   PriceType,
 } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
-import { Logger } from "@shared/logger/logger";
 
 export class ProductService {
   private cacheService: CacheService;

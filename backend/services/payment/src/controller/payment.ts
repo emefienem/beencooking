@@ -11,7 +11,7 @@ import { environmentRouteMiddleware } from "@shared/middleware/environment.middl
 import { Environment } from "@shared/generated/prisma";
 import { IdempotencyMiddleware } from "../middleware/idempotency.middleware";
 import { RefundService } from "../service/refund.service";
-import { DisputeService } from "../service/dispute.service";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
 import { StripeService } from "@shared/domain/payments/stripe.service";
 import { SubscriptionPlanService } from "../service/subscription-plan.service";
 import { CustomerSubscriptionService } from "../service/customer-subscription.service";
@@ -168,10 +168,10 @@ export class PaymentController {
       );
 
       this.router.post(
-        `${route}/disputes/:id/resolve`,
+        `${route}/disputes/:id/respond`,
         environmentRouteMiddleware,
         authenticate,
-        this.resolveDispute.bind(this),
+        this.submitDisputeResponse.bind(this),
       );
 
       this.router.get(
@@ -484,7 +484,8 @@ export class PaymentController {
   private async subscribe(req: Request, res: Response) {
     const { planId } = req.params;
 
-    const { paymentMethod, customerRef, paymentDetails } = req.body;
+    const { paymentMethod, customerRef, customerEmail, paymentDetails } =
+      req.body;
 
     const pathEnv = req.pathEnvironment;
 
@@ -534,6 +535,7 @@ export class PaymentController {
             planId,
             merchantUserId: planLocator.merchantUserId,
             customerRef,
+            customerEmail,
             paymentMethod,
             paymentDetails,
             environment,
@@ -849,9 +851,6 @@ export class PaymentController {
   }
 
   private async getPayment(req: Request, res: Response) {
-    // if (!req.merchant) {
-    //   return res.status(403).json({ error: "Merchant access required" });
-    // }
     const pathEnv = req.pathEnvironment;
     try {
       const result = await this.paymentService.getPublicPaymentIntent(
@@ -1036,7 +1035,7 @@ export class PaymentController {
     }
   }
 
-  private async resolveDispute(req: Request, res: Response) {
+  private async submitDisputeResponse(req: Request, res: Response) {
     if (!req.merchant) {
       return res.status(403).json({ error: "Merchant access required" });
     }
@@ -1044,25 +1043,20 @@ export class PaymentController {
     const pathEnv = req.pathEnvironment;
     try {
       const disputeId = req.params.id;
-      const { outcome } = req.body;
+      const { response, evidenceIds } = req.body;
 
-      if (
-        !disputeId ||
-        !outcome ||
-        !["MERCHANT_WON", "CUSTOMER_WON"].includes(outcome)
-      ) {
-        return res
-          .status(400)
-          .json({ error: "Valid disputeId and outcome are required" });
+      if (!response) {
+        return res.status(400).json({ error: "response is required" });
       }
 
-      const result = await this.disputeService.resolveDispute(
+      const result = await this.disputeService.submitDisputeResponse(
         disputeId,
-        outcome,
+        req.merchant.id,
+        { response, evidenceIds },
         pathEnv,
       );
 
-      res.json({
+      res.status(200).json({
         success: true,
         environment: pathEnv,
         data: result,
