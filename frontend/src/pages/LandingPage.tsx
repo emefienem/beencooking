@@ -569,7 +569,7 @@ const LandingPage = () => {
             <img
               src="/ebinum-favicon.svg"
               alt="EBINUM"
-              className="h-18 md:h-16 w-20"
+              className="h-14 md:h-16 w-auto"
             />
           </div>
 
@@ -609,7 +609,9 @@ const LandingPage = () => {
           </div>
 
           <button
-            className="md:hidden p-2"
+            className={`md:hidden p-2 ${
+              scrolled ? "text-[#0B1220]" : "text-white"
+            }`}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
           >
@@ -670,12 +672,12 @@ const LandingPage = () => {
           ]}
         />
 
-        <div className="relative z-10 h-full w-full flex items-center px-6 pt-16">
+        <div className="relative z-10 min-h-screen w-full flex items-start lg:items-center px-5 sm:px-6 pt-28 pb-16 lg:pt-16 lg:pb-0">
           <motion.div
             initial="hidden"
             animate="show"
             variants={staggerContainer}
-            className="max-w-7xl mx-auto w-full grid lg:grid-cols-2 gap-16 items-center"
+            className="max-w-7xl mx-auto w-full grid lg:grid-cols-2 gap-10 lg:gap-16 items-start lg:items-center"
           >
             {/* Left: thesis */}
             <motion.div variants={staggerItem}>
@@ -689,7 +691,7 @@ const LandingPage = () => {
 
               <motion.h1
                 variants={staggerItem}
-                className="font-['Space_Grotesk'] text-5xl md:text-6xl xl:text-7xl font-semibold leading-[1.03] mb-7 tracking-tight text-white"
+                className="font-['Space_Grotesk'] text-[2.7rem] sm:text-5xl md:text-6xl xl:text-7xl font-semibold leading-[1.03] mb-6 sm:mb-7 tracking-tight text-white"
               >
                 Payments that
                 <br />
@@ -707,7 +709,7 @@ const LandingPage = () => {
 
               <motion.p
                 variants={staggerItem}
-                className="text-lg text-white/75 mb-10 max-w-lg leading-relaxed"
+                className="text-base sm:text-lg text-white/75 mb-8 sm:mb-10 max-w-lg leading-relaxed"
               >
                 EBINUM is payment infrastructure for Europe's most complex
                 checkout environments, built so every transaction can be
@@ -750,7 +752,7 @@ const LandingPage = () => {
                 hidden: { opacity: 0 },
                 show: { opacity: 1, transition: { delay: 0.1 } },
               }}
-              className="relative flex justify-center lg:justify-end px-4 sm:px-8"
+              className="relative flex justify-center lg:justify-end px-0 sm:px-8 mt-6 lg:mt-0 *:w-full *:max-w-90 sm:*:max-w-105 lg:*:max-w-none"
             >
               <HeroCard />
             </motion.div>

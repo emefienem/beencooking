@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   motion,
   useScroll,
@@ -9,10 +9,10 @@ import {
 
 interface ScrollShrinkContainerProps {
   children: ReactNode;
-  /** Extra scroll distance (in vh) the shrink animates over, after the initial 100vh */
   scrollRoomVh?: number;
   minScale?: number;
   maxRadius?: number;
+  disableOnMobile?: boolean;
 }
 
 export function ScrollShrinkContainer({
@@ -20,9 +20,32 @@ export function ScrollShrinkContainer({
   scrollRoomVh = 55,
   minScale = 0.92,
   maxRadius = 32,
+  disableOnMobile = false,
 }: ScrollShrinkContainerProps) {
+  const [isMobile, setIsMobile] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!disableOnMobile) {
+      setIsMobile(false);
+      return;
+    }
+
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+
+    const handleChange = () => {
+      setIsMobile(mediaQuery.matches);
+    };
+
+    handleChange();
+
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, [disableOnMobile]);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -31,26 +54,31 @@ export function ScrollShrinkContainer({
 
   const pinFraction = scrollRoomVh / (100 + scrollRoomVh);
 
+  const shouldAnimate = !prefersReducedMotion && !(disableOnMobile && isMobile);
+
   const rawScale = useTransform(
     scrollYProgress,
     [0, pinFraction],
-    [1, prefersReducedMotion ? 1 : minScale],
+    [1, shouldAnimate ? minScale : 1],
     { clamp: true },
   );
   const rawRadius = useTransform(
     scrollYProgress,
     [0, pinFraction],
-    [0, prefersReducedMotion ? 0 : maxRadius],
+    [0, shouldAnimate ? maxRadius : 0],
     { clamp: true },
   );
 
   const scale = useSpring(rawScale, { stiffness: 220, damping: 32 });
   const radius = useSpring(rawRadius, { stiffness: 220, damping: 32 });
 
+  const containerHeight =
+    disableOnMobile && isMobile ? "100vh" : `${100 + scrollRoomVh}vh`;
+
   return (
     <div
       ref={containerRef}
-      style={{ height: `${100 + scrollRoomVh}vh` }}
+      style={{ height: containerHeight }}
       className="relative"
     >
       <motion.div
