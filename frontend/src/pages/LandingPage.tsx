@@ -663,8 +663,11 @@ const LandingPage = () => {
       {/* HERO */}
       <ScrollShrinkContainer scrollRoomVh={55} minScale={0.92} maxRadius={32}>
         <HeroVideoBackground
-          // TODO: replace with real footage
-          sources={[]}
+          sources={[
+            {
+              src: "https://res.cloudinary.com/dae0yevj1/video/upload/v1787750761/16542392_1080_1920_25fps_zlhjxz.mp4",
+            },
+          ]}
         />
 
         <div className="relative z-10 h-full w-full flex items-center px-6 pt-16">
