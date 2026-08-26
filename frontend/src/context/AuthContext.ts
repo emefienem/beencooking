@@ -22,5 +22,12 @@ export function useAuth() {
 }
 
 export function useMerchant() {
-  return useAuth().merchant;
+  const merchant = useAuth().merchant;
+
+  if (!merchant) {
+    throw new Error(
+      "useMerchant must be used when a merchant is authenticated",
+    );
+  }
+  return merchant;
 }
