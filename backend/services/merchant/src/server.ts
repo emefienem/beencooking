@@ -28,6 +28,7 @@ import { KafkaProducer } from "./kafka/producer";
 import { NotificationEventConsumer } from "./kafka/consumer";
 import { NotificationService } from "./service/notification.service";
 import { NotificationController } from "./controller/notification";
+import "@shared/types";
 
 // load environment variables
 dotenv.config();

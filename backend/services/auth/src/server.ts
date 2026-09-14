@@ -21,6 +21,7 @@ import {
 import { ShardRouter } from "@shared/database/shard-router";
 import { AuditService } from "@shared/logger/audit";
 import "@shared/types";
+
 // load environment variables
 dotenv.config();
 

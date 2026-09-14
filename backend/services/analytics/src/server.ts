@@ -11,6 +11,7 @@ import {
   requestTracing,
 } from "@shared/middleware/security.middleware";
 import { ShardRouter } from "@shared/database/shard-router";
+import "@shared/types";
 
 const prisma = new PrismaClient();
 

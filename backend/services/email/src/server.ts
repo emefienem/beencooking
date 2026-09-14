@@ -18,6 +18,7 @@ import { AuditService } from "@shared/logger/audit";
 import { ResendEmailProvider } from "./service/email.provider";
 import { EmailService } from "./service/email.service";
 import { EmailEventConsumer } from "./consumer/email.consumer";
+import "@shared/types";
 
 // load environment variables
 dotenv.config();

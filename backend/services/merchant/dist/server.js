@@ -24,6 +24,7 @@ const producer_1 = require("./kafka/producer");
 const consumer_1 = require("./kafka/consumer");
 const notification_service_1 = require("./service/notification.service");
 const notification_1 = require("./controller/notification");
+require("@shared/types");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================

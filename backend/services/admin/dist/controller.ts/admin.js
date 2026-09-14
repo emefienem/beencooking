@@ -6,23 +6,20 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminController = void 0;
 const express_1 = require("express");
 const bcrypt_1 = __importDefault(require("bcrypt"));
-const admin_1 = require("../service/admin");
-const admin_auth_service_1 = require("../service/admin.auth.service");
 const admin_auth_middleware_1 = require("../middleware/admin.auth.middleware");
 const global_prisma_1 = require("@shared/database/global-prisma");
 const logger_1 = require("@shared/logger/logger");
 const prisma_1 = require("@shared/generated/prisma");
-const dispute_service_1 = require("@shared/domain/payments/dispute.service");
-const payment_event_service_1 = require("@shared/domain/payments/payment.event.service");
 class AdminController {
-    constructor(shardRouter, redisClient) {
+    constructor(shardRouter, redisClient, adminService, disputeService, eventService, adminAuthService, providerRegistry) {
         this.shardRouter = shardRouter;
         this.redisClient = redisClient;
+        this.adminService = adminService;
+        this.disputeService = disputeService;
+        this.eventService = eventService;
+        this.adminAuthService = adminAuthService;
+        this.providerRegistry = providerRegistry;
         this.router = (0, express_1.Router)();
-        this.eventService = new payment_event_service_1.PaymentEventService(shardRouter);
-        this.disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, this.eventService);
-        this.adminService = new admin_1.AdminService(shardRouter, redisClient, this.disputeService);
-        this.adminAuthService = new admin_auth_service_1.AdminAuthService(redisClient);
         this.adminAuthMiddleware = (0, admin_auth_middleware_1.createAdminAuthMiddleware)(redisClient);
         this.requirePermission = (0, admin_auth_middleware_1.createRequirePermission)(redisClient);
         this.initializeRoutes();
@@ -41,6 +38,8 @@ class AdminController {
         this.router.post("/system/payments", this.adminAuthMiddleware, this.requirePermission("canToggleSystemFeatures"), this.togglePayments.bind(this));
         this.router.post("/system/risk-engine", this.adminAuthMiddleware, this.requirePermission("canToggleSystemFeatures"), this.toggleRiskEngine.bind(this));
         this.router.post("/system/webhooks", this.adminAuthMiddleware, this.requirePermission("canToggleSystemFeatures"), this.toggleWebhooks.bind(this));
+        this.router.get("/system/providers", this.adminAuthMiddleware, this.requirePermission("canToggleSystemFeatures"), this.getProviderStatus.bind(this));
+        this.router.post("/system/providers/:provider/toggle", this.adminAuthMiddleware, this.requirePermission("canToggleSystemFeatures"), this.toggleProvider.bind(this));
         // ==================== MERCHANT MANAGEMENT ====================
         this.router.get("/merchants", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.searchMerchants.bind(this));
         this.router.get("/merchants/:merchantId/profile", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getMerchantProfile.bind(this));
@@ -103,6 +102,8 @@ class AdminController {
         this.router.get("/v1/early-access", this.adminAuthMiddleware, this.getEarlyAccessRequests.bind(this));
         this.router.get("/v1/early-access/stats", this.adminAuthMiddleware, this.getEarlyAccessStats.bind(this));
         this.router.get("/v1/early-access/export", this.adminAuthMiddleware, this.exportEarlyAccessRequests.bind(this));
+        this.router.get("/disputes/adyen-emergency-refunds", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getAdyenEmergencyRefunds.bind(this));
+        this.router.get("/refunds/stuck", this.adminAuthMiddleware, this.requirePermission("canViewTransactions"), this.getStuckProviderRefunds.bind(this));
     }
     // ==================== ADMIN AUTH SERVICE ====================
     async getAllAdmins(req, res) {
@@ -495,6 +496,33 @@ class AdminController {
             const admin = req.admin;
             const { enabled } = req.body;
             const result = await this.adminService.toggleWebhooks(enabled, admin.adminId);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getProviderStatus(req, res) {
+        try {
+            const result = await this.adminService.getProviderStatus();
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async toggleProvider(req, res) {
+        try {
+            const admin = req.admin;
+            const provider = req.params.provider?.toUpperCase();
+            const { enabled } = req.body;
+            if (!["STRIPE", "ADYEN"].includes(provider)) {
+                return res.status(400).json({ error: "Unknown provider" });
+            }
+            if (typeof enabled !== "boolean") {
+                return res.status(400).json({ error: "enabled must be boolean" });
+            }
+            const result = await this.adminService.toggleProvider(provider, enabled, admin.adminId);
             return res.json(result);
         }
         catch (error) {
@@ -965,6 +993,35 @@ class AdminController {
                     : undefined,
             };
             const result = await this.adminService.getPlatformRevenue(filters);
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getAdyenEmergencyRefunds(req, res) {
+        try {
+            const result = await this.adminService.getAdyenEmergencyRefunds({
+                limit: parseInt(req.query.limit) || 50,
+                offset: parseInt(req.query.offset) || 0,
+            });
+            return res.json(result);
+        }
+        catch (error) {
+            return res.status(500).json({ error: error.message });
+        }
+    }
+    async getStuckProviderRefunds(req, res) {
+        try {
+            const result = await this.adminService.getStuckProviderRefunds({
+                provider: req.query.provider,
+                olderThanMinutes: req.query.olderThanMinutes
+                    ? parseInt(req.query.olderThanMinutes)
+                    : undefined,
+                limit: req.query.limit
+                    ? parseInt(req.query.limit)
+                    : undefined,
+            });
             return res.json(result);
         }
         catch (error) {

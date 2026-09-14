@@ -15,6 +15,7 @@ const logger_1 = require("@shared/logger/logger");
 const security_middleware_1 = require("@shared/middleware/security.middleware");
 const shard_router_1 = require("@shared/database/shard-router");
 const audit_1 = require("@shared/logger/audit");
+require("@shared/types");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================

@@ -1,17 +1,23 @@
 import { Router } from "express";
+import { AdminService } from "../service/admin";
+import { AdminAuthService } from "../service/admin.auth.service";
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
+import { PaymentProviderRegistry } from "@shared/domain/payments/providers/payment-provider.registry";
 export declare class AdminController {
     private shardRouter;
     private redisClient;
-    router: Router;
     private adminService;
     private disputeService;
     private eventService;
     private adminAuthService;
+    private providerRegistry;
+    router: Router;
     private adminAuthMiddleware;
     private requirePermission;
-    constructor(shardRouter: ShardRouter, redisClient: RedisClient);
+    constructor(shardRouter: ShardRouter, redisClient: RedisClient, adminService: AdminService, disputeService: DisputeService, eventService: PaymentEventService, adminAuthService: AdminAuthService, providerRegistry: PaymentProviderRegistry);
     private initializeRoutes;
     private getAllAdmins;
     private createAdmin;
@@ -35,6 +41,8 @@ export declare class AdminController {
     private togglePayments;
     private toggleRiskEngine;
     private toggleWebhooks;
+    private getProviderStatus;
+    private toggleProvider;
     private searchMerchants;
     private getMerchantProfile;
     private suspendMerchant;
@@ -68,4 +76,6 @@ export declare class AdminController {
     private getKYCSubmissionDetails;
     private getAuditLogs;
     private getPlatformRevenue;
+    private getAdyenEmergencyRefunds;
+    private getStuckProviderRefunds;
 }

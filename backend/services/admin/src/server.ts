@@ -23,6 +23,7 @@ import { DisputeService } from "@shared/domain/payments/dispute.service";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 import { PaymentProviderRegistry } from "@shared/domain/payments/providers/payment-provider.registry";
 import { AdminAuthService } from "./service/admin.auth.service";
+import "@shared/types";
 
 // load environment variables
 dotenv.config();

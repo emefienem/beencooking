@@ -144,6 +144,8 @@ exports.Prisma.GlobalUserScalarFieldEnum = {
   defaultCurrency: 'defaultCurrency',
   isActive: 'isActive',
   emailVerified: 'emailVerified',
+  isDemo: 'isDemo',
+  demoExpiresAt: 'demoExpiresAt',
   twoFactorSecret: 'twoFactorSecret',
   twoFactorEnabled: 'twoFactorEnabled',
   resetToken: 'resetToken',
@@ -324,6 +326,9 @@ exports.Prisma.MerchantScalarFieldEnum = {
   logoUrl: 'logoUrl',
   brandColor: 'brandColor',
   supportEmail: 'supportEmail',
+  providerRoutingMode: 'providerRoutingMode',
+  preferredProvider: 'preferredProvider',
+  enabledProviders: 'enabledProviders',
   stripeConnectedAccountId: 'stripeConnectedAccountId',
   stripeOnboardingStatus: 'stripeOnboardingStatus',
   stripeChargesEnabled: 'stripeChargesEnabled',
@@ -334,8 +339,10 @@ exports.Prisma.MerchantScalarFieldEnum = {
   stripeRequirementsEventuallyDue: 'stripeRequirementsEventuallyDue',
   stripeRequirementsErrors: 'stripeRequirementsErrors',
   stripeDisabledReason: 'stripeDisabledReason',
+  adyenMerchantAccount: 'adyenMerchantAccount',
   payoutBankLast4: 'payoutBankLast4',
   payoutBankName: 'payoutBankName',
+  isDemo: 'isDemo',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -467,6 +474,7 @@ exports.Prisma.PaymentIntentScalarFieldEnum = {
   subscriptionId: 'subscriptionId',
   stripePaymentIntentId: 'stripePaymentIntentId',
   stripeClientSecret: 'stripeClientSecret',
+  adyenPspReference: 'adyenPspReference',
   riskSnapshot: 'riskSnapshot',
   expiresAt: 'expiresAt',
   confirmedAt: 'confirmedAt',
@@ -586,7 +594,9 @@ exports.Prisma.TransactionScalarFieldEnum = {
   userAgent: 'userAgent',
   createdAt: 'createdAt',
   processedAt: 'processedAt',
-  stripeChargeId: 'stripeChargeId'
+  stripeChargeId: 'stripeChargeId',
+  provider: 'provider',
+  providerChargeId: 'providerChargeId'
 };
 
 exports.Prisma.ProductScalarFieldEnum = {
@@ -659,6 +669,8 @@ exports.Prisma.RefundScalarFieldEnum = {
   notes: 'notes',
   environment: 'environment',
   status: 'status',
+  provider: 'provider',
+  providerRefundId: 'providerRefundId',
   stripeRefundId: 'stripeRefundId',
   processedAt: 'processedAt',
   createdAt: 'createdAt'
@@ -673,6 +685,8 @@ exports.Prisma.DisputeScalarFieldEnum = {
   environment: 'environment',
   status: 'status',
   stripeDisputeId: 'stripeDisputeId',
+  provider: 'provider',
+  providerDisputeId: 'providerDisputeId',
   merchantResponse: 'merchantResponse',
   evidenceIds: 'evidenceIds',
   respondedAt: 'respondedAt',
@@ -916,6 +930,19 @@ exports.Prisma.OutboxEventScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.AdyenEmergencyRefundScalarFieldEnum = {
+  id: 'id',
+  paymentIntentId: 'paymentIntentId',
+  merchantId: 'merchantId',
+  pspReference: 'pspReference',
+  amount: 'amount',
+  currency: 'currency',
+  refundSuccess: 'refundSuccess',
+  providerRefundId: 'providerRefundId',
+  failureReason: 'failureReason',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -996,6 +1023,16 @@ exports.MerchantTier = exports.$Enums.MerchantTier = {
   VERIFIED: 'VERIFIED',
   ENTERPRISE: 'ENTERPRISE',
   RESTRICTED: 'RESTRICTED'
+};
+
+exports.RoutingMode = exports.$Enums.RoutingMode = {
+  AUTOMATIC: 'AUTOMATIC',
+  MANUAL: 'MANUAL'
+};
+
+exports.PaymentProvider = exports.$Enums.PaymentProvider = {
+  STRIPE: 'STRIPE',
+  ADYEN: 'ADYEN'
 };
 
 exports.StripeOnboardingStatus = exports.$Enums.StripeOnboardingStatus = {
@@ -1286,7 +1323,8 @@ exports.Prisma.ModelName = {
   AuditLog: 'AuditLog',
   RevenueLedgerEntry: 'RevenueLedgerEntry',
   SupportTicket: 'SupportTicket',
-  OutboxEvent: 'OutboxEvent'
+  OutboxEvent: 'OutboxEvent',
+  AdyenEmergencyRefund: 'AdyenEmergencyRefund'
 };
 
 /**

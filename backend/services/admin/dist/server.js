@@ -14,6 +14,12 @@ const shard_router_1 = require("@shared/database/shard-router");
 const admin_1 = require("./controller.ts/admin");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
 const audit_1 = require("@shared/logger/audit");
+const admin_2 = require("./service/admin");
+const dispute_service_1 = require("@shared/domain/payments/dispute.service");
+const payment_event_service_1 = require("@shared/domain/payments/payment.event.service");
+const payment_provider_registry_1 = require("@shared/domain/payments/providers/payment-provider.registry");
+const admin_auth_service_1 = require("./service/admin.auth.service");
+require("@shared/types");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -38,6 +44,11 @@ async function initializeService() {
         system_flag_guard_1.SystemFlagGuard.initialize();
         const auditService = new audit_1.AuditService(shardRouter);
         (0, logger_1.configureAuditLogger)(auditService);
+        const eventService = new payment_event_service_1.PaymentEventService(shardRouter);
+        const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, eventService);
+        const providerRegistry = new payment_provider_registry_1.PaymentProviderRegistry();
+        const adminService = new admin_2.AdminService(shardRouter, redisClient, disputeService, providerRegistry);
+        const adminAuthService = new admin_auth_service_1.AdminAuthService(redisClient);
         // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
         // helmet - Security headers
         app.use(security_middleware_1.helmetConfig);
@@ -58,7 +69,7 @@ async function initializeService() {
             });
         });
         // Routes
-        const adminController = new admin_1.AdminController(shardRouter, redisClient);
+        const adminController = new admin_1.AdminController(shardRouter, redisClient, adminService, disputeService, eventService, adminAuthService, providerRegistry);
         app.use("/api/admin", adminController.router);
         // ==================== ERROR HANDLER ====================
         app.use(logger_1.errorLogger);

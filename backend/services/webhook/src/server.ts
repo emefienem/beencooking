@@ -25,6 +25,7 @@ import { WebhookService } from "./service/webhook.service";
 import { AuditService } from "@shared/logger/audit";
 import { WebhookJobScheduler } from "./jobs/scheduler";
 import { KafkaProducer } from "./kafka/producer";
+import "@shared/types";
 
 const prisma = new PrismaClient();
 

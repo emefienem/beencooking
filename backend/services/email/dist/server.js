@@ -14,6 +14,7 @@ const audit_1 = require("@shared/logger/audit");
 const email_provider_1 = require("./service/email.provider");
 const email_service_1 = require("./service/email.service");
 const email_consumer_1 = require("./consumer/email.consumer");
+require("@shared/types");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================

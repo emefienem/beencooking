@@ -12,6 +12,7 @@ const logger_1 = require("@shared/logger/logger");
 const prisma_1 = require("@shared/generated/prisma");
 const security_middleware_1 = require("@shared/middleware/security.middleware");
 const shard_router_1 = require("@shared/database/shard-router");
+require("@shared/types");
 const prisma = new prisma_1.PrismaClient();
 // load environment variables
 dotenv_1.default.config();

@@ -21,6 +21,7 @@ const webhook_service_1 = require("./service/webhook.service");
 const audit_1 = require("@shared/logger/audit");
 const scheduler_1 = require("./jobs/scheduler");
 const producer_1 = require("./kafka/producer");
+require("@shared/types");
 const prisma = new prisma_1.PrismaClient();
 // load environment variables
 dotenv_1.default.config();

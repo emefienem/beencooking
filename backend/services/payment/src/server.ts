@@ -46,6 +46,7 @@ import { AdyenPaymentGateway } from "@shared/domain/payments/providers/adyen.gat
 import { AdyenService } from "@shared/domain/payments/adyen.service";
 import { AdyenWebhookController } from "./controller/adyen-webhook.controller";
 import { DomainEvents } from "@shared/domain/events/domain.events";
+import "@shared/types";
 
 // load environment variables
 dotenv.config();

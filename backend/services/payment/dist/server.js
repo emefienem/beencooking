@@ -40,6 +40,7 @@ const adyen_gateway_1 = require("@shared/domain/payments/providers/adyen.gateway
 const adyen_service_1 = require("@shared/domain/payments/adyen.service");
 const adyen_webhook_controller_1 = require("./controller/adyen-webhook.controller");
 const domain_events_1 = require("@shared/domain/events/domain.events");
+require("@shared/types");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
