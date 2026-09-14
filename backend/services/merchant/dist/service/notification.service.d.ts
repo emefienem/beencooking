@@ -14,16 +14,16 @@ export declare class NotificationService {
     constructor(shardRouter: ShardRouter);
     create(input: CreateNotificationInput): Promise<{
         id: string;
-        merchantId: string;
         userId: string;
+        createdAt: Date;
+        environment: import("@shared/generated/prisma").$Enums.Environment | null;
+        merchantId: string;
         type: import("@shared/generated/prisma").$Enums.NotificationType;
         title: string;
         body: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment | null;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         read: boolean;
         readAt: Date | null;
-        createdAt: Date;
     }>;
     list(merchantId: string, userId: string, opts?: {
         unreadOnly?: boolean;
@@ -31,30 +31,30 @@ export declare class NotificationService {
         offset?: number;
     }): Promise<{
         id: string;
-        merchantId: string;
         userId: string;
+        createdAt: Date;
+        environment: import("@shared/generated/prisma").$Enums.Environment | null;
+        merchantId: string;
         type: import("@shared/generated/prisma").$Enums.NotificationType;
         title: string;
         body: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment | null;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         read: boolean;
         readAt: Date | null;
-        createdAt: Date;
     }[]>;
     unreadCount(merchantId: string, userId: string): Promise<number>;
     markRead(notificationId: string, merchantId: string, userId: string): Promise<{
         id: string;
-        merchantId: string;
         userId: string;
+        createdAt: Date;
+        environment: import("@shared/generated/prisma").$Enums.Environment | null;
+        merchantId: string;
         type: import("@shared/generated/prisma").$Enums.NotificationType;
         title: string;
         body: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment | null;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         read: boolean;
         readAt: Date | null;
-        createdAt: Date;
     }>;
     markAllRead(merchantId: string, userId: string): Promise<import("@shared/generated/prisma").Prisma.BatchPayload>;
 }

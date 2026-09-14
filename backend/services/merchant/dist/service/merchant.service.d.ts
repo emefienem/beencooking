@@ -22,13 +22,11 @@ export declare class MerchantService {
     private cacheService;
     constructor(shardRouter: ShardRouter, redis: RedisClient, cacheService: CacheService);
     updateMerchant(userId: string, merchantId: string, data: any): Promise<{
-        id: string;
-        userId: string;
-        createdAt: Date;
-        updatedAt: Date;
         kycStatus: import("@shared/generated/prisma").$Enums.KYCStatus;
         isVerified: boolean;
         verifiedAt: Date | null;
+        id: string;
+        userId: string;
         stripeConnectedAccountId: string | null;
         businessName: string;
         businessCountry: import("@shared/generated/prisma").$Enums.SupportedCountry;
@@ -89,6 +87,8 @@ export declare class MerchantService {
         payoutBankLast4: string | null;
         payoutBankName: string | null;
         isDemo: boolean;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     updateMerchantTier(userId: string, merchantId: string): Promise<void>;
     pauseWebhooks(userId: string, merchantId: string, reason: string): Promise<number>;
