@@ -20,6 +20,131 @@ class AuthService {
         this.redisClient = redisClient;
         this.shardRouter = shardRouter;
     }
+    async enterDemo(correlationId, ipAddress, userAgent) {
+        const userId = crypto_1.default.randomUUID();
+        try {
+            const country = "ES";
+            const defaultCurrency = "EUR";
+            // Internal-only email.
+            // The visitor never needs to know this.
+            const email = `demo-${userId}@demo.ebinum.local`;
+            // Random password because the visitor will never
+            // authenticate through normal login.
+            const passwordHash = await bcrypt_1.default.hash(crypto_1.default.randomBytes(32).toString("hex"), 12);
+            // Demo lives for 2 hours.
+            const demoExpiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+            await global_prisma_1.GlobalPrisma.globalUser.create({
+                data: {
+                    id: userId,
+                    email,
+                    passwordHash,
+                    role: "MERCHANT",
+                    country,
+                    defaultCurrency,
+                    shardKey: userId,
+                    isActive: true,
+                    emailVerified: true,
+                    isDemo: true,
+                    demoExpiresAt,
+                },
+            });
+            try {
+                await this.shardRouter.executeScoped(userId, async (db) => {
+                    return db.user.create({
+                        data: {
+                            id: userId,
+                            role: "MERCHANT",
+                            merchant: {
+                                create: {
+                                    businessName: "EBINUM Demo Merchant",
+                                    businessCountry: country,
+                                    testBalance: 632.49,
+                                    heldBalance: 78.0,
+                                    liveBalance: 0,
+                                    testCurrency: defaultCurrency,
+                                    liveCurrency: defaultCurrency,
+                                    kycStatus: "APPROVED",
+                                    isVerified: true,
+                                    tier: "VERIFIED",
+                                    isDemo: true,
+                                    limitedLive: false,
+                                    providerRoutingMode: "AUTOMATIC",
+                                    enabledProviders: ["STRIPE", "ADYEN"],
+                                },
+                            },
+                        },
+                    });
+                });
+            }
+            catch (shardError) {
+                await global_prisma_1.GlobalPrisma.globalUser.delete({
+                    where: { id: userId },
+                });
+                throw shardError;
+            }
+            await this.seedDemoMerchant(userId);
+            const refreshToken = crypto_1.default.randomBytes(40).toString("hex");
+            const refreshTokenExpiry = new Date(demoExpiresAt);
+            await Promise.all([
+                this.redisClient.setSession(userId, refreshToken, {
+                    userId,
+                    email,
+                    role: "MERCHANT",
+                    ipAddress,
+                    userAgent,
+                    isDemo: true,
+                    demoExpiresAt: demoExpiresAt.toISOString(),
+                }, 2 * 60 * 60),
+                this.shardRouter.executeScoped(userId, async (db) => {
+                    return db.session.create({
+                        data: {
+                            userId,
+                            refreshToken,
+                            expiresAt: refreshTokenExpiry,
+                            ipAddress,
+                            userAgent,
+                        },
+                    });
+                }),
+            ]);
+            const accessToken = this.generateAccessToken({
+                userId,
+                email,
+                role: "MERCHANT",
+                isDemo: true,
+                demoExpiresAt: demoExpiresAt.toISOString(),
+            });
+            logger_1.AuditLogger.audit("demo.entered", {
+                actor: "anonymous",
+                actorType: "SYSTEM",
+                userId,
+                email,
+                environment: prisma_1.Environment.TEST,
+                correlationId,
+            });
+            return {
+                accessToken,
+                refreshToken,
+                user: {
+                    userId,
+                    email,
+                    role: "MERCHANT",
+                    isDemo: true,
+                },
+                redirectUrl: "/dashboard",
+                isDemo: true,
+                environment: prisma_1.Environment.TEST,
+                demoExpiresAt: demoExpiresAt.toISOString(),
+            };
+        }
+        catch (error) {
+            logger_1.Logger.error("Demo entry failed", {
+                error: error.message,
+                correlationId,
+            });
+            throw error;
+        }
+    }
     // ==================== REGISTER ====================
     async register(input, correlationId) {
         const { email, password, role, country, businessName, firstName, lastName, } = input;
@@ -180,6 +305,7 @@ class AuthService {
             const { deviceName } = (0, helper_1.extractDeviceName)(userAgent);
             // device management
             let device;
+            let isNewDevice = false;
             if (deviceFingerprint) {
                 device = await this.shardRouter.executeScoped(user.id, async (db) => {
                     const existingDevice = await db.device.findFirst({
@@ -195,17 +321,16 @@ class AuthService {
                         });
                         return existingDevice;
                     }
-                    else {
-                        return await db.device.create({
-                            data: {
-                                userId: user.id,
-                                deviceName,
-                                deviceType: (0, helper_1.inferDeviceType)(userAgent),
-                                fingerprint: deviceFingerprint,
-                                lastUsedAt: new Date(),
-                            },
-                        });
-                    }
+                    isNewDevice = true;
+                    return db.device.create({
+                        data: {
+                            userId: user.id,
+                            deviceName,
+                            deviceType: (0, helper_1.inferDeviceType)(userAgent),
+                            fingerprint: deviceFingerprint,
+                            lastUsedAt: new Date(),
+                        },
+                    });
                 });
             }
             // generate tokens
@@ -256,18 +381,21 @@ class AuthService {
                 deviceId: device?.id,
                 correlationId,
             });
-            this.kafka
-                .publishUserLogin({
-                userId: user.id,
-                email: globalUser.email,
-                timestamp: new Date().toISOString(),
-                ipAddress,
-                device: deviceName || "Unknown device",
-            })
-                .catch((err) => logger_1.Logger.warn("Failed to publish user.login event", {
-                userId: user.id,
-                error: err.message,
-            }));
+            if (isNewDevice) {
+                this.kafka
+                    .publishSuspiciousLogin({
+                    userId: user.id,
+                    email: globalUser.email,
+                    timestamp: new Date().toISOString(),
+                    ipAddress,
+                    device: deviceName || "Unknown device",
+                    reason: "NEW_DEVICE",
+                })
+                    .catch((err) => logger_1.Logger.warn("Failed to publish suspicious login event", {
+                    userId: user.id,
+                    error: err.message,
+                }));
+            }
             return {
                 accessToken,
                 refreshToken,
@@ -329,10 +457,22 @@ class AuthService {
             const { session, db } = result;
             const globalUser = await global_prisma_1.GlobalPrisma.globalUser.findUnique({
                 where: { id: session.userId },
-                select: { email: true, role: true },
+                select: {
+                    email: true,
+                    role: true,
+                    isDemo: true,
+                    demoExpiresAt: true,
+                    isActive: true,
+                },
             });
-            if (!globalUser)
+            if (!globalUser || !globalUser.isActive)
                 throw new Error("User not found");
+            if (globalUser.isDemo) {
+                if (!globalUser.demoExpiresAt ||
+                    globalUser.demoExpiresAt <= new Date()) {
+                    throw new Error("Demo session expired");
+                }
+            }
             // rotate tokens
             const newRefreshToken = crypto_1.default.randomBytes(40).toString("hex");
             const newExpiry = new Date();
@@ -351,12 +491,19 @@ class AuthService {
                     },
                 }),
             ]);
+            const accessToken = this.generateAccessToken({
+                userId: session.id,
+                email: globalUser.email,
+                role: globalUser.role,
+                ...(globalUser.isDemo
+                    ? {
+                        isDemo: true,
+                        demoExpiresAt: globalUser.demoExpiresAt?.toISOString(),
+                    }
+                    : {}),
+            });
             return {
-                accessToken: this.generateAccessToken({
-                    userId: session.userId,
-                    email: globalUser.email,
-                    role: globalUser.role,
-                }),
+                accessToken: accessToken,
                 refreshToken: newRefreshToken,
             };
         }
@@ -752,6 +899,695 @@ class AuthService {
         }
     }
     // ==================== UTILITIES ====================
+    async seedDemoMerchant(userId) {
+        await this.shardRouter.executeScoped(userId, async (db) => {
+            const merchant = await db.merchant.findUnique({
+                where: {
+                    userId,
+                },
+            });
+            if (!merchant)
+                throw new Error("Demo merchant not found");
+            const now = new Date();
+            const actor1 = await db.paymentActor.create({
+                data: {
+                    deviceFingerprint: "demo-device-001",
+                    ipAddress: "81.17.42.10",
+                    country: "GB",
+                    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+                    totalPaid: 125.0,
+                    transactionCount: 1,
+                    riskScore: 12,
+                    riskLevel: "LOW",
+                    firstSeenAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                    lastSeenAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                },
+            });
+            const actor2 = await db.paymentActor.create({
+                data: {
+                    deviceFingerprint: "demo-device-002",
+                    ipAddress: "185.44.91.21",
+                    country: "DE",
+                    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                    totalPaid: 42.0,
+                    transactionCount: 1,
+                    riskScore: 18,
+                    riskLevel: "LOW",
+                    firstSeenAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                    lastSeenAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                },
+            });
+            const actor3 = await db.paymentActor.create({
+                data: {
+                    deviceFingerprint: "demo-device-003",
+                    ipAddress: "103.81.22.14",
+                    country: "FR",
+                    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+                    totalPaid: 0,
+                    transactionCount: 1,
+                    riskScore: 78,
+                    riskLevel: "HIGH",
+                    firstSeenAt: new Date(now.getTime() - 8 * 60 * 60 * 1000),
+                    lastSeenAt: new Date(now.getTime() - 8 * 60 * 60 * 1000),
+                },
+            });
+            const successfulIntent = await db.paymentIntent.create({
+                data: {
+                    merchantId: merchant.id,
+                    paymentActorId: actor1.id,
+                    amount: 125.0,
+                    currency: "EUR",
+                    description: "Premium subscription",
+                    environment: "TEST",
+                    status: "SUCCEEDED",
+                    paymentMethod: "CARD",
+                    paymentType: "ONE_TIME",
+                    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+                    confirmedAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                    processingStartedAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                    capturedAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                    riskSnapshot: {
+                        score: 12,
+                        level: "LOW",
+                        signals: ["Known device", "Low velocity", "Trusted geography"],
+                    },
+                    metadata: {
+                        demo: true,
+                        scenario: "successful_payment_with_refund",
+                    },
+                },
+            });
+            const successfulIntent2 = await db.paymentIntent.create({
+                data: {
+                    merchantId: merchant.id,
+                    paymentActorId: actor2.id,
+                    amount: 42.0,
+                    currency: "EUR",
+                    description: "Product purchase",
+                    environment: "TEST",
+                    status: "SUCCEEDED",
+                    paymentMethod: "CARD",
+                    paymentType: "ONE_TIME",
+                    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+                    confirmedAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                    processingStartedAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                    capturedAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                    riskSnapshot: {
+                        score: 18,
+                        level: "LOW",
+                        signals: ["Known device", "Normal velocity", "Expected geography"],
+                    },
+                    metadata: {
+                        demo: true,
+                        scenario: "successful_payment_with_dispute",
+                    },
+                },
+            });
+            const failedIntent = await db.paymentIntent.create({
+                data: {
+                    merchantId: merchant.id,
+                    paymentActorId: actor3.id,
+                    amount: 89.0,
+                    currency: "EUR",
+                    description: "Payment declined",
+                    environment: "TEST",
+                    status: "FAILED",
+                    paymentMethod: "CARD",
+                    paymentType: "ONE_TIME",
+                    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+                    confirmedAt: new Date(now.getTime() - 8 * 60 * 60 * 1000),
+                    metadata: {
+                        demo: true,
+                        scenario: "high_risk_payment_blocked",
+                    },
+                },
+            });
+            const transaction1 = await db.transaction.create({
+                data: {
+                    paymentIntentId: successfulIntent.id,
+                    merchantId: merchant.id,
+                    paymentActorId: actor1.id,
+                    amount: 125.0,
+                    fee: 3.13,
+                    netAmount: 121.87,
+                    refundedAmount: 25.0,
+                    currency: "EUR",
+                    environment: "TEST",
+                    status: "PARTIALLY_REFUNDED",
+                    paymentMethod: "CARD",
+                    paymentType: "ONE_TIME",
+                    cardLast4: "4242",
+                    cardBrand: "visa",
+                    isFraud: false,
+                    riskScore: 12,
+                    riskLevel: "LOW",
+                    provider: "STRIPE",
+                    metadata: {
+                        demo: true,
+                        refundAmount: 25.0,
+                        remainingAmount: 100.0,
+                    },
+                    processedAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                },
+            });
+            const transaction2 = await db.transaction.create({
+                data: {
+                    paymentIntentId: successfulIntent2.id,
+                    merchantId: merchant.id,
+                    paymentActorId: actor2.id,
+                    amount: 42.0,
+                    fee: 1.05,
+                    netAmount: 40.95,
+                    refundedAmount: 0,
+                    currency: "EUR",
+                    environment: "TEST",
+                    status: "DISPUTE_OPEN",
+                    paymentMethod: "CARD",
+                    paymentType: "ONE_TIME",
+                    cardLast4: "1881",
+                    cardBrand: "mastercard",
+                    isFraud: false,
+                    riskScore: 18,
+                    riskLevel: "LOW",
+                    provider: "STRIPE",
+                    metadata: {
+                        demo: true,
+                        disputeAmount: 42.0,
+                    },
+                    processedAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                },
+            });
+            const transaction3 = await db.transaction.create({
+                data: {
+                    paymentIntentId: failedIntent.id,
+                    merchantId: merchant.id,
+                    paymentActorId: actor3.id,
+                    amount: 89.0,
+                    fee: 0,
+                    netAmount: 0,
+                    refundedAmount: 0,
+                    currency: "EUR",
+                    environment: "TEST",
+                    status: "FAILED",
+                    paymentMethod: "CARD",
+                    paymentType: "ONE_TIME",
+                    cardLast4: "5556",
+                    cardBrand: "visa",
+                    isFraud: false,
+                    riskScore: 78,
+                    riskLevel: "HIGH",
+                    failureReason: "Payment blocked by risk engine",
+                    failureCode: "HIGH_RISK",
+                    provider: "STRIPE",
+                    metadata: {
+                        demo: true,
+                        blockedBy: "RISK_ENGINE",
+                    },
+                    processedAt: new Date(now.getTime() - 8 * 60 * 60 * 1000),
+                },
+            });
+            await db.riskScore.createMany({
+                data: [
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        paymentActorId: actor1.id,
+                        phase: "TRANSACTION",
+                        score: 12,
+                        level: "LOW",
+                        amountScore: 5,
+                        velocityScore: 2,
+                        deviceScore: 1,
+                        ipScore: 2,
+                        locationScore: 2,
+                        actorHistoryScore: 0,
+                        merchantScore: 0,
+                        rulesTriggered: [],
+                        signals: {
+                            deviceFamiliarity: "KNOWN",
+                            ipReputation: "GOOD",
+                            velocity: "NORMAL",
+                            geography: "EXPECTED",
+                            anomaly: false,
+                        },
+                        ipAddress: "81.17.42.10",
+                        country: "GB",
+                        deviceFingerprint: "demo-device-001",
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        paymentActorId: actor2.id,
+                        phase: "TRANSACTION",
+                        score: 18,
+                        level: "LOW",
+                        amountScore: 8,
+                        velocityScore: 3,
+                        deviceScore: 2,
+                        ipScore: 2,
+                        locationScore: 3,
+                        actorHistoryScore: 0,
+                        merchantScore: 0,
+                        rulesTriggered: [],
+                        signals: {
+                            deviceFamiliarity: "KNOWN",
+                            ipReputation: "GOOD",
+                            velocity: "NORMAL",
+                            geography: "EXPECTED",
+                            anomaly: false,
+                        },
+                        ipAddress: "185.44.91.21",
+                        country: "DE",
+                        deviceFingerprint: "demo-device-002",
+                    },
+                    {
+                        paymentIntentId: failedIntent.id,
+                        paymentActorId: actor3.id,
+                        phase: "TRANSACTION",
+                        score: 78,
+                        level: "HIGH",
+                        amountScore: 15,
+                        velocityScore: 22,
+                        deviceScore: 18,
+                        ipScore: 12,
+                        locationScore: 11,
+                        actorHistoryScore: 0,
+                        merchantScore: 0,
+                        rulesTriggered: [
+                            "UNFAMILIAR_DEVICE",
+                            "ELEVATED_VELOCITY",
+                            "IP_RISK",
+                        ],
+                        signals: {
+                            deviceFamiliarity: "NEW",
+                            ipReputation: "SUSPICIOUS",
+                            velocity: "ELEVATED",
+                            geography: "UNUSUAL",
+                            anomaly: true,
+                        },
+                        ipAddress: "103.81.22.14",
+                        country: "FR",
+                        deviceFingerprint: "demo-device-003",
+                    },
+                ],
+            });
+            await db.paymentEvent.createMany({
+                data: [
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "INTENT_CREATED",
+                        source: "API",
+                        status: "SUCCEEDED",
+                        message: "Payment intent created",
+                        occurredAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "INTENT_CONFIRMED",
+                        source: "API",
+                        status: "SUCCEEDED",
+                        message: "Payment intent confirmed",
+                        occurredAt: new Date(now.getTime() - 2 * 60 * 60 * 1000 + 500),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "RISK_STARTED",
+                        source: "RISK_ENGINE",
+                        status: "SUCCEEDED",
+                        message: "Risk assessment started",
+                        occurredAt: new Date(now.getTime() - 2 * 60 * 60 * 1000 + 750),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "RISK_COMPLETED",
+                        source: "RISK_ENGINE",
+                        status: "SUCCEEDED",
+                        message: "Low-risk payment approved",
+                        occurredAt: new Date(now.getTime() - 2 * 60 * 60 * 1000 + 1000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "PROVIDER_REQUEST",
+                        source: "GATEWAY",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Payment request sent to provider",
+                        occurredAt: new Date(now.getTime() - 2 * 60 * 60 * 1000 + 1500),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "PROVIDER_RESPONSE",
+                        source: "GATEWAY",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Provider approved payment",
+                        occurredAt: new Date(now.getTime() - 2 * 60 * 60 * 1000 + 2500),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "PAYMENT_SUCCEEDED",
+                        source: "GATEWAY",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Payment completed successfully",
+                        occurredAt: new Date(now.getTime() - 2 * 60 * 60 * 1000 + 3000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "INTENT_CREATED",
+                        source: "API",
+                        status: "SUCCEEDED",
+                        message: "Payment intent created",
+                        occurredAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "INTENT_CONFIRMED",
+                        source: "API",
+                        status: "SUCCEEDED",
+                        message: "Payment intent confirmed",
+                        occurredAt: new Date(now.getTime() - 5 * 60 * 60 * 1000 + 500),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "RISK_STARTED",
+                        source: "RISK_ENGINE",
+                        status: "SUCCEEDED",
+                        message: "Risk assessment started",
+                        occurredAt: new Date(now.getTime() - 5 * 60 * 60 * 1000 + 750),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "RISK_COMPLETED",
+                        source: "RISK_ENGINE",
+                        status: "SUCCEEDED",
+                        message: "Low-risk payment approved",
+                        occurredAt: new Date(now.getTime() - 5 * 60 * 60 * 1000 + 1000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "PROVIDER_REQUEST",
+                        source: "GATEWAY",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Payment request sent to provider",
+                        occurredAt: new Date(now.getTime() - 5 * 60 * 60 * 1000 + 1500),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "PROVIDER_RESPONSE",
+                        source: "GATEWAY",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Provider approved payment",
+                        occurredAt: new Date(now.getTime() - 5 * 60 * 60 * 1000 + 2500),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "PAYMENT_SUCCEEDED",
+                        source: "GATEWAY",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Payment completed successfully",
+                        occurredAt: new Date(now.getTime() - 5 * 60 * 60 * 1000 + 3000),
+                    },
+                    {
+                        paymentIntentId: failedIntent.id,
+                        transactionId: transaction3.id,
+                        merchantId: merchant.id,
+                        type: "INTENT_CREATED",
+                        source: "API",
+                        status: "SUCCEEDED",
+                        message: "Payment intent created",
+                        occurredAt: new Date(now.getTime() - 8 * 60 * 60 * 1000),
+                    },
+                    {
+                        paymentIntentId: failedIntent.id,
+                        transactionId: transaction3.id,
+                        merchantId: merchant.id,
+                        type: "INTENT_CONFIRMED",
+                        source: "API",
+                        status: "SUCCEEDED",
+                        message: "Payment intent confirmed",
+                        occurredAt: new Date(now.getTime() - 8 * 60 * 60 * 1000 + 500),
+                    },
+                    {
+                        paymentIntentId: failedIntent.id,
+                        transactionId: transaction3.id,
+                        merchantId: merchant.id,
+                        type: "RISK_STARTED",
+                        source: "RISK_ENGINE",
+                        status: "SUCCEEDED",
+                        message: "Risk assessment started",
+                        occurredAt: new Date(now.getTime() - 8 * 60 * 60 * 1000 + 750),
+                    },
+                    {
+                        paymentIntentId: failedIntent.id,
+                        transactionId: transaction3.id,
+                        merchantId: merchant.id,
+                        type: "RISK_COMPLETED",
+                        source: "RISK_ENGINE",
+                        status: "SUCCEEDED",
+                        message: "High-risk payment detected",
+                        occurredAt: new Date(now.getTime() - 8 * 60 * 60 * 1000 + 1000),
+                    },
+                    {
+                        paymentIntentId: failedIntent.id,
+                        transactionId: transaction3.id,
+                        merchantId: merchant.id,
+                        type: "PAYMENT_FAILED",
+                        source: "RISK_ENGINE",
+                        status: "FAILED",
+                        message: "Payment blocked by risk engine",
+                        occurredAt: new Date(now.getTime() - 8 * 60 * 60 * 1000 + 2000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "REFUND_CREATED",
+                        source: "API",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Partial refund created for €25.00",
+                        occurredAt: new Date(now.getTime() - 60 * 60 * 1000 - 2000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent.id,
+                        transactionId: transaction1.id,
+                        merchantId: merchant.id,
+                        type: "REFUND_SUCCEEDED",
+                        source: "GATEWAY",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Partial refund of €25.00 completed",
+                        occurredAt: new Date(now.getTime() - 60 * 60 * 1000),
+                    },
+                    {
+                        paymentIntentId: successfulIntent2.id,
+                        transactionId: transaction2.id,
+                        merchantId: merchant.id,
+                        type: "DISPUTE_OPENED",
+                        source: "WEBHOOK",
+                        status: "SUCCEEDED",
+                        provider: "STRIPE",
+                        message: "Customer opened a €42.00 dispute",
+                        occurredAt: new Date(now.getTime() - 90 * 60 * 1000),
+                    },
+                ],
+            });
+            const refund = await db.refund.create({
+                data: {
+                    transactionId: transaction1.id,
+                    merchantId: merchant.id,
+                    amount: 25.0,
+                    reason: "Customer requested partial refund",
+                    notes: "Demo partial refund",
+                    environment: "TEST",
+                    status: "SUCCEEDED",
+                    provider: "STRIPE",
+                    processedAt: new Date(now.getTime() - 60 * 60 * 1000),
+                },
+            });
+            await db.dispute.create({
+                data: {
+                    transactionId: transaction2.id,
+                    merchantId: merchant.id,
+                    amount: 42.0,
+                    reason: "Product not received",
+                    environment: "TEST",
+                    status: "OPEN",
+                    provider: "STRIPE",
+                },
+            });
+            await db.webhook.createMany({
+                data: [
+                    {
+                        merchantId: merchant.id,
+                        transactionId: transaction1.id,
+                        event: "payment.succeeded",
+                        payload: {
+                            demo: true,
+                            transactionId: transaction1.id,
+                            amount: 125.0,
+                            currency: "EUR",
+                        },
+                        environment: "TEST",
+                        status: "SUCCEEDED",
+                        attempts: 1,
+                        succeededAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                    },
+                    {
+                        merchantId: merchant.id,
+                        transactionId: transaction2.id,
+                        event: "payment.succeeded",
+                        payload: {
+                            demo: true,
+                            transactionId: transaction2.id,
+                            amount: 42.0,
+                            currency: "EUR",
+                        },
+                        environment: "TEST",
+                        status: "SUCCEEDED",
+                        attempts: 1,
+                        succeededAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                    },
+                    {
+                        merchantId: merchant.id,
+                        transactionId: transaction3.id,
+                        event: "payment.failed",
+                        payload: {
+                            demo: true,
+                            transactionId: transaction3.id,
+                            amount: 89.0,
+                            currency: "EUR",
+                            riskScore: 78,
+                            failureCode: "HIGH_RISK",
+                        },
+                        environment: "TEST",
+                        status: "FAILED",
+                        attempts: 3,
+                        errorMessage: "Demo endpoint unavailable",
+                    },
+                    {
+                        merchantId: merchant.id,
+                        transactionId: transaction1.id,
+                        event: "refund.succeeded",
+                        payload: {
+                            demo: true,
+                            transactionId: transaction1.id,
+                            refundId: refund.id,
+                            amount: 25.0,
+                            currency: "EUR",
+                        },
+                        environment: "TEST",
+                        status: "SUCCEEDED",
+                        attempts: 1,
+                        succeededAt: new Date(now.getTime() - 60 * 60 * 1000),
+                    },
+                    {
+                        merchantId: merchant.id,
+                        transactionId: transaction2.id,
+                        event: "dispute.opened",
+                        payload: {
+                            demo: true,
+                            transactionId: transaction2.id,
+                            amount: 42.0,
+                            currency: "EUR",
+                            reason: "Product not received",
+                        },
+                        environment: "TEST",
+                        status: "SUCCEEDED",
+                        attempts: 1,
+                        succeededAt: new Date(now.getTime() - 90 * 60 * 1000),
+                    },
+                ],
+            });
+            await db.balanceLog.createMany({
+                data: [
+                    {
+                        merchantId: merchant.id,
+                        amount: 125.0,
+                        balanceBefore: 0,
+                        balanceAfter: 125.0,
+                        environment: "TEST",
+                        reason: "Demo payment",
+                        metadata: {
+                            demo: true,
+                            transactionId: transaction1.id,
+                            paymentIntentId: successfulIntent.id,
+                        },
+                        createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+                    },
+                    {
+                        merchantId: merchant.id,
+                        amount: 42.0,
+                        balanceBefore: 125.0,
+                        balanceAfter: 167.0,
+                        environment: "TEST",
+                        reason: "Demo payment",
+                        metadata: {
+                            demo: true,
+                            transactionId: transaction2.id,
+                            paymentIntentId: successfulIntent2.id,
+                        },
+                        createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000),
+                    },
+                    {
+                        merchantId: merchant.id,
+                        amount: -25.0,
+                        balanceBefore: 167.0,
+                        balanceAfter: 142.0,
+                        environment: "TEST",
+                        reason: "Demo refund",
+                        metadata: {
+                            demo: true,
+                            transactionId: transaction1.id,
+                            refundId: refund.id,
+                            refundAmount: 25.0,
+                        },
+                        createdAt: new Date(now.getTime() - 60 * 60 * 1000),
+                    },
+                ],
+            });
+            await db.merchant.update({
+                where: {
+                    id: merchant.id,
+                },
+                data: {
+                    testBalance: 142.0,
+                    liveBalance: 0,
+                    heldBalance: 0,
+                },
+            });
+        });
+    }
     static verifyAccessToken(token) {
         try {
             return jsonwebtoken_1.default.verify(token, AuthService.JWT_SECRET);

@@ -145,6 +145,11 @@ export class StripeService {
     }
   }
 
+  async retrieveRefund(stripeRefundId: string): Promise<StripeRefundResult> {
+    const refund = await this.stripe.refunds.retrieve(stripeRefundId);
+    return this.mapRefund(refund);
+  }
+
   async retrieveDispute(stripeDisputeId: string): Promise<Stripe.Dispute> {
     return this.stripe.disputes.retrieve(stripeDisputeId);
   }

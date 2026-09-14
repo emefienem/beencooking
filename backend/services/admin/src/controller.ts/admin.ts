@@ -14,37 +14,29 @@ import {
   AdminRole,
   Currency,
   DisputeStatus,
+  PaymentProvider,
   SupportedCountry,
 } from "@shared/generated/prisma";
 import { AdminEnvironmentFilter } from "../types/admin.types";
 import { DisputeService } from "@shared/domain/payments/dispute.service";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
+import { PaymentProviderRegistry } from "@shared/domain/payments/providers/payment-provider.registry";
 
 export class AdminController {
   public router: Router;
-  private adminService: AdminService;
-  private disputeService: DisputeService;
-  private eventService: PaymentEventService;
-  private adminAuthService: AdminAuthService;
+
   private adminAuthMiddleware: any;
   private requirePermission: any;
   constructor(
     private shardRouter: ShardRouter,
     private redisClient: RedisClient,
+    private adminService: AdminService,
+    private disputeService: DisputeService,
+    private eventService: PaymentEventService,
+    private adminAuthService: AdminAuthService,
+    private providerRegistry: PaymentProviderRegistry,
   ) {
     this.router = Router();
-    this.eventService = new PaymentEventService(shardRouter);
-    this.disputeService = new DisputeService(
-      shardRouter,
-      redisClient,
-      this.eventService,
-    );
-    this.adminService = new AdminService(
-      shardRouter,
-      redisClient,
-      this.disputeService,
-    );
-    this.adminAuthService = new AdminAuthService(redisClient);
     this.adminAuthMiddleware = createAdminAuthMiddleware(redisClient);
     this.requirePermission = createRequirePermission(redisClient);
 
@@ -105,6 +97,18 @@ export class AdminController {
       this.adminAuthMiddleware,
       this.requirePermission("canToggleSystemFeatures"),
       this.toggleWebhooks.bind(this),
+    );
+    this.router.get(
+      "/system/providers",
+      this.adminAuthMiddleware,
+      this.requirePermission("canToggleSystemFeatures"),
+      this.getProviderStatus.bind(this),
+    );
+    this.router.post(
+      "/system/providers/:provider/toggle",
+      this.adminAuthMiddleware,
+      this.requirePermission("canToggleSystemFeatures"),
+      this.toggleProvider.bind(this),
     );
 
     // ==================== MERCHANT MANAGEMENT ====================
@@ -397,6 +401,20 @@ export class AdminController {
       "/v1/early-access/export",
       this.adminAuthMiddleware,
       this.exportEarlyAccessRequests.bind(this),
+    );
+
+    this.router.get(
+      "/disputes/adyen-emergency-refunds",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getAdyenEmergencyRefunds.bind(this),
+    );
+
+    this.router.get(
+      "/refunds/stuck",
+      this.adminAuthMiddleware,
+      this.requirePermission("canViewTransactions"),
+      this.getStuckProviderRefunds.bind(this),
     );
   }
 
@@ -873,6 +891,39 @@ export class AdminController {
       const { enabled } = req.body;
 
       const result = await this.adminService.toggleWebhooks(
+        enabled,
+        admin.adminId,
+      );
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getProviderStatus(req: Request, res: Response) {
+    try {
+      const result = await this.adminService.getProviderStatus();
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async toggleProvider(req: Request, res: Response) {
+    try {
+      const admin = (req as any).admin;
+      const provider = req.params.provider?.toUpperCase() as PaymentProvider;
+      const { enabled } = req.body;
+
+      if (!["STRIPE", "ADYEN"].includes(provider)) {
+        return res.status(400).json({ error: "Unknown provider" });
+      }
+      if (typeof enabled !== "boolean") {
+        return res.status(400).json({ error: "enabled must be boolean" });
+      }
+
+      const result = await this.adminService.toggleProvider(
+        provider,
         enabled,
         admin.adminId,
       );
@@ -1459,6 +1510,35 @@ export class AdminController {
       };
 
       const result = await this.adminService.getPlatformRevenue(filters);
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getAdyenEmergencyRefunds(req: Request, res: Response) {
+    try {
+      const result = await this.adminService.getAdyenEmergencyRefunds({
+        limit: parseInt(req.query.limit as string) || 50,
+        offset: parseInt(req.query.offset as string) || 0,
+      });
+      return res.json(result);
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  private async getStuckProviderRefunds(req: Request, res: Response) {
+    try {
+      const result = await this.adminService.getStuckProviderRefunds({
+        provider: req.query.provider as PaymentProvider | undefined,
+        olderThanMinutes: req.query.olderThanMinutes
+          ? parseInt(req.query.olderThanMinutes as string)
+          : undefined,
+        limit: req.query.limit
+          ? parseInt(req.query.limit as string)
+          : undefined,
+      });
       return res.json(result);
     } catch (error: any) {
       return res.status(500).json({ error: error.message });

@@ -6,44 +6,14 @@
     "auditLog": "logs/.e5210eccd550f9edac74ec60024b73718af4e4e8-audit.json",
     "files": [
         {
-            "date": 1786364844517,
-            "name": "logs/error-2026-08-10.log",
-            "hash": "77690ac5b549948cebcfe8ba181047fc8d823af10addb369c9f36da42bfc9924"
+            "date": 1788265330936,
+            "name": "logs/error-2026-09-01.log",
+            "hash": "5674c7d3eb9852d7906e1b4a4be44cadc89cf55fcd3e6a0fcf631e6eee750f13"
         },
         {
-            "date": 1786477275265,
-            "name": "logs/error-2026-08-11.log",
-            "hash": "33ad1274e14b14d7edb4226c4ab146ad3f2cf1bf952b77b0176784082079cf74"
-        },
-        {
-            "date": 1786624732532,
-            "name": "logs/error-2026-08-13.log",
-            "hash": "d8b9afdae449eb7360a7557179e0d6d2de115326a3f61d5735630e6b18323296"
-        },
-        {
-            "date": 1786699447597,
-            "name": "logs/error-2026-08-14.log",
-            "hash": "80d0f44e5672f83d2326944c5fc5bb7ee5ca269dd0a35a231aaeed1f0e80bade"
-        },
-        {
-            "date": 1786871140029,
-            "name": "logs/error-2026-08-16.log",
-            "hash": "d0b4d67f91b317bdd3e6b393c3525fe6cccd290a028dfb4294589c78714d3b58"
-        },
-        {
-            "date": 1786949838597,
-            "name": "logs/error-2026-08-17.log",
-            "hash": "696fb12345891cba0ddbd0f2e19bedc70de2e25cbed31c7c8cf9d2ad393da97b"
-        },
-        {
-            "date": 1787036764757,
-            "name": "logs/error-2026-08-18.log",
-            "hash": "a081304bd1265a14f48aaddd6a6e1328aa815c82bbda228f5135238a0197d0cd"
-        },
-        {
-            "date": 1787551611849,
-            "name": "logs/error-2026-08-24.log",
-            "hash": "50aa4037a6df5e9cdf08c339c5924bf2ae275fd5f6ea8892cd7d8ea8e690e82a"
+            "date": 1789376704176,
+            "name": "logs/error-2026-09-14.log",
+            "hash": "f61a9d8dd756bdbcd6022c64fe4068a5588cf6c61e1d2ad0d585b80557866727"
         }
     ],
     "hashType": "sha256"

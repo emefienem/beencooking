@@ -22,6 +22,12 @@ export default function SettingsPage() {
       href: "/dashboard/settings/security",
     },
     {
+      title: "Provider",
+      description: "Configure your provider",
+      icon: Bell,
+      href: "/dashboard/settings/provider",
+    },
+    {
       title: "Withdrawal",
       description: "Create and get your withdrawal payouts",
       icon: Bell,

@@ -144,6 +144,8 @@ exports.Prisma.GlobalUserScalarFieldEnum = {
   defaultCurrency: 'defaultCurrency',
   isActive: 'isActive',
   emailVerified: 'emailVerified',
+  isDemo: 'isDemo',
+  demoExpiresAt: 'demoExpiresAt',
   twoFactorSecret: 'twoFactorSecret',
   twoFactorEnabled: 'twoFactorEnabled',
   resetToken: 'resetToken',
@@ -324,6 +326,9 @@ exports.Prisma.MerchantScalarFieldEnum = {
   logoUrl: 'logoUrl',
   brandColor: 'brandColor',
   supportEmail: 'supportEmail',
+  providerRoutingMode: 'providerRoutingMode',
+  preferredProvider: 'preferredProvider',
+  enabledProviders: 'enabledProviders',
   stripeConnectedAccountId: 'stripeConnectedAccountId',
   stripeOnboardingStatus: 'stripeOnboardingStatus',
   stripeChargesEnabled: 'stripeChargesEnabled',
@@ -334,8 +339,10 @@ exports.Prisma.MerchantScalarFieldEnum = {
   stripeRequirementsEventuallyDue: 'stripeRequirementsEventuallyDue',
   stripeRequirementsErrors: 'stripeRequirementsErrors',
   stripeDisabledReason: 'stripeDisabledReason',
+  adyenMerchantAccount: 'adyenMerchantAccount',
   payoutBankLast4: 'payoutBankLast4',
   payoutBankName: 'payoutBankName',
+  isDemo: 'isDemo',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -467,6 +474,7 @@ exports.Prisma.PaymentIntentScalarFieldEnum = {
   subscriptionId: 'subscriptionId',
   stripePaymentIntentId: 'stripePaymentIntentId',
   stripeClientSecret: 'stripeClientSecret',
+  adyenPspReference: 'adyenPspReference',
   riskSnapshot: 'riskSnapshot',
   expiresAt: 'expiresAt',
   confirmedAt: 'confirmedAt',
@@ -483,6 +491,7 @@ exports.Prisma.CustomerSubscriptionScalarFieldEnum = {
   merchantId: 'merchantId',
   paymentActorId: 'paymentActorId',
   customerRef: 'customerRef',
+  customerEmail: 'customerEmail',
   amount: 'amount',
   currency: 'currency',
   interval: 'interval',
@@ -585,7 +594,9 @@ exports.Prisma.TransactionScalarFieldEnum = {
   userAgent: 'userAgent',
   createdAt: 'createdAt',
   processedAt: 'processedAt',
-  stripeChargeId: 'stripeChargeId'
+  stripeChargeId: 'stripeChargeId',
+  provider: 'provider',
+  providerChargeId: 'providerChargeId'
 };
 
 exports.Prisma.ProductScalarFieldEnum = {
@@ -658,6 +669,8 @@ exports.Prisma.RefundScalarFieldEnum = {
   notes: 'notes',
   environment: 'environment',
   status: 'status',
+  provider: 'provider',
+  providerRefundId: 'providerRefundId',
   stripeRefundId: 'stripeRefundId',
   processedAt: 'processedAt',
   createdAt: 'createdAt'
@@ -672,6 +685,13 @@ exports.Prisma.DisputeScalarFieldEnum = {
   environment: 'environment',
   status: 'status',
   stripeDisputeId: 'stripeDisputeId',
+  provider: 'provider',
+  providerDisputeId: 'providerDisputeId',
+  merchantResponse: 'merchantResponse',
+  evidenceIds: 'evidenceIds',
+  respondedAt: 'respondedAt',
+  reviewStartedAt: 'reviewStartedAt',
+  reviewStartedBy: 'reviewStartedBy',
   createdAt: 'createdAt',
   resolvedAt: 'resolvedAt'
 };
@@ -882,14 +902,45 @@ exports.Prisma.SupportTicketScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   merchantId: 'merchantId',
+  requesterEmail: 'requesterEmail',
+  requesterName: 'requesterName',
   category: 'category',
   subject: 'subject',
   message: 'message',
   status: 'status',
   priority: 'priority',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   resolvedAt: 'resolvedAt'
+};
+
+exports.Prisma.OutboxEventScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  aggregateId: 'aggregateId',
+  aggregateType: 'aggregateType',
+  topic: 'topic',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  lastError: 'lastError',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.AdyenEmergencyRefundScalarFieldEnum = {
+  id: 'id',
+  paymentIntentId: 'paymentIntentId',
+  merchantId: 'merchantId',
+  pspReference: 'pspReference',
+  amount: 'amount',
+  currency: 'currency',
+  refundSuccess: 'refundSuccess',
+  providerRefundId: 'providerRefundId',
+  failureReason: 'failureReason',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.SortOrder = {
@@ -972,6 +1023,16 @@ exports.MerchantTier = exports.$Enums.MerchantTier = {
   VERIFIED: 'VERIFIED',
   ENTERPRISE: 'ENTERPRISE',
   RESTRICTED: 'RESTRICTED'
+};
+
+exports.RoutingMode = exports.$Enums.RoutingMode = {
+  AUTOMATIC: 'AUTOMATIC',
+  MANUAL: 'MANUAL'
+};
+
+exports.PaymentProvider = exports.$Enums.PaymentProvider = {
+  STRIPE: 'STRIPE',
+  ADYEN: 'ADYEN'
 };
 
 exports.StripeOnboardingStatus = exports.$Enums.StripeOnboardingStatus = {
@@ -1097,6 +1158,8 @@ exports.PaymentEventType = exports.$Enums.PaymentEventType = {
   REFUND_SUCCEEDED: 'REFUND_SUCCEEDED',
   REFUND_FAILED: 'REFUND_FAILED',
   DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESPONSE_SUBMITTED: 'DISPUTE_RESPONSE_SUBMITTED',
+  DISPUTE_REVIEW_STARTED: 'DISPUTE_REVIEW_STARTED',
   DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
   MERCHANT_WEBHOOK_QUEUED: 'MERCHANT_WEBHOOK_QUEUED',
   MERCHANT_WEBHOOK_DELIVERED: 'MERCHANT_WEBHOOK_DELIVERED',
@@ -1120,6 +1183,8 @@ exports.RefundStatus = exports.$Enums.RefundStatus = {
 
 exports.DisputeStatus = exports.$Enums.DisputeStatus = {
   OPEN: 'OPEN',
+  RESPONSE_SUBMITTED: 'RESPONSE_SUBMITTED',
+  UNDER_REVIEW: 'UNDER_REVIEW',
   MERCHANT_WON: 'MERCHANT_WON',
   CUSTOMER_WON: 'CUSTOMER_WON'
 };
@@ -1167,6 +1232,7 @@ exports.NotificationType = exports.$Enums.NotificationType = {
   PAYMENT_FAILED: 'PAYMENT_FAILED',
   REFUND_CREATED: 'REFUND_CREATED',
   DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESPONSE_SUBMITTED: 'DISPUTE_RESPONSE_SUBMITTED',
   DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
   PAYOUT_SUCCEEDED: 'PAYOUT_SUCCEEDED',
   PAYOUT_FAILED: 'PAYOUT_FAILED',
@@ -1199,6 +1265,12 @@ exports.SupportTicketPriority = exports.$Enums.SupportTicketPriority = {
   NORMAL: 'NORMAL',
   HIGH: 'HIGH',
   URGENT: 'URGENT'
+};
+
+exports.OutboxStatus = exports.$Enums.OutboxStatus = {
+  PENDING: 'PENDING',
+  PUBLISHED: 'PUBLISHED',
+  FAILED: 'FAILED'
 };
 
 exports.Prisma.ModelName = {
@@ -1250,7 +1322,9 @@ exports.Prisma.ModelName = {
   Notification: 'Notification',
   AuditLog: 'AuditLog',
   RevenueLedgerEntry: 'RevenueLedgerEntry',
-  SupportTicket: 'SupportTicket'
+  SupportTicket: 'SupportTicket',
+  OutboxEvent: 'OutboxEvent',
+  AdyenEmergencyRefund: 'AdyenEmergencyRefund'
 };
 
 /**

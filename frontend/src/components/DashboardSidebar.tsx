@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import api from "@/api/client";
 import { useNavigate } from "react-router-dom";
 import { hardLogout } from "@/api/hardLogout";
+import { IS_DEMO } from "@/config/app";
 
 type NavItem = {
   id: string;
@@ -202,7 +203,7 @@ export function DashboardSidebar({
       </div>
 
       {/* Env switcher */}
-      <div className="px-3">
+      {/* <div className="px-3">
         <div
           data-tour="env-switcher"
           className={cn(
@@ -313,6 +314,156 @@ export function DashboardSidebar({
               </>
             )}
           </div>
+        )}
+      </div> */}
+      <div className="px-3">
+        {IS_DEMO ? (
+          <>
+            {/* Demo: Sandbox only */}
+            <div
+              data-tour="env-switcher"
+              className={cn(
+                "rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-1",
+                collapsed && "p-0.5",
+              )}
+            >
+              <div className="flex items-center justify-center gap-1.5 rounded-md bg-gold px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gold-foreground shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-gold-foreground" />
+
+                {!collapsed && "Sandbox"}
+              </div>
+            </div>
+
+            {!collapsed && (
+              <div className="mt-3 rounded-lg border border-gold/30 bg-gold/10 p-3">
+                <p className="text-xs font-semibold text-gold">
+                  Demo Environment
+                </p>
+
+                <p className="mt-1 text-[11px] leading-relaxed text-sidebar-muted">
+                  Explore EBINUM using simulated payments. No real funds are
+                  processed.
+                </p>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            {/* Production: Sandbox / Live */}
+            <div
+              data-tour="env-switcher"
+              className={cn(
+                "rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-1",
+                collapsed && "p-0.5",
+              )}
+            >
+              <div
+                className={cn(
+                  "grid gap-1",
+                  collapsed ? "grid-cols-1" : "grid-cols-2",
+                )}
+              >
+                {(["sandbox", "live"] as const).map((mode) => {
+                  const isSandbox = mode === "sandbox";
+                  const env = isSandbox ? "test" : "live";
+                  const isActive = environment === env;
+                  const disabled = loading || (!isSandbox && !canUseLive);
+
+                  return (
+                    <button
+                      key={mode}
+                      onClick={() => handleSwitch(env)}
+                      disabled={disabled}
+                      title={
+                        !isSandbox && !canUseLive
+                          ? "Complete KYC verification to access Live mode"
+                          : undefined
+                      }
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition",
+
+                        isActive &&
+                          isSandbox &&
+                          "bg-gold text-gold-foreground shadow-sm",
+
+                        isActive &&
+                          !isSandbox &&
+                          "bg-success text-success-foreground shadow-sm",
+
+                        !isActive &&
+                          !disabled &&
+                          "text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground",
+
+                        disabled && "cursor-not-allowed opacity-40",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 rounded-full",
+                          isActive
+                            ? isSandbox
+                              ? "bg-gold-foreground"
+                              : "bg-success-foreground"
+                            : "bg-sidebar-muted",
+                        )}
+                      />
+
+                      {!collapsed && (isSandbox ? "Sandbox" : "Live")}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {!collapsed && (
+              <div
+                className={cn(
+                  "mt-3 rounded-lg border p-3",
+                  environment === "test"
+                    ? "border-gold/30 bg-gold/10"
+                    : canUseLive
+                      ? "border-green-500/30 bg-green-500/10"
+                      : "border-yellow-500/30 bg-yellow-500/10",
+                )}
+              >
+                {environment === "test" ? (
+                  <>
+                    <p className="text-xs font-semibold text-gold">
+                      Sandbox Environment
+                    </p>
+
+                    <p className="mt-1 text-[11px] leading-relaxed text-sidebar-muted">
+                      Test EBINUM in action. No real payments or funds are
+                      processed.
+                    </p>
+                  </>
+                ) : canUseLive ? (
+                  <>
+                    <p className="text-xs font-semibold text-green-400">
+                      Live Environment
+                    </p>
+
+                    <p className="mt-1 text-[11px] leading-relaxed text-sidebar-muted">
+                      Real customers. Real payments. Transactions are processed
+                      using live credentials.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs font-semibold text-yellow-300">
+                      Live Mode Locked
+                    </p>
+
+                    <p className="mt-1 text-[11px] leading-relaxed text-sidebar-muted">
+                      {!isVerified && kycStatus !== "APPROVED"
+                        ? "Complete KYC verification to enable live payment processing."
+                        : "Your KYC is under review. Live mode will become available once approved."}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 

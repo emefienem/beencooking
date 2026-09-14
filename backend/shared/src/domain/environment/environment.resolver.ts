@@ -10,13 +10,18 @@ export class EnvironmentResolver {
     kycStatus: string;
     isSuspended?: boolean;
     limitedLive?: boolean;
+    isDemo?: boolean;
   }): MerchantMode {
-    // priority 1: check if suspended
+    // Demo accounts are ALWAYS TEST.
+    if (merchant.isDemo) {
+      return MerchantMode.TEST;
+    }
+    // priority 2: check if suspended
     if (merchant.isSuspended) {
       return MerchantMode.SUSPENDED;
     }
 
-    // priority 2: check if verified and approved
+    // priority 3: check if verified and approved
     if (merchant.isVerified && merchant.kycStatus === KYCStatus.APPROVED) {
       // check if in limited mode (soft launch, testing with real money)
       if (merchant.limitedLive) {

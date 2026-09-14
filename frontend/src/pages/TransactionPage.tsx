@@ -7,6 +7,7 @@ import { formatMoney } from "@/utils/helper";
 import RiskIntelligenceDashboard from "../components/RiskIntelligenceDashboard";
 import TransactionDetailModal from "@/components/TransactionDetailModal";
 import { useMerchant } from "@/context/AuthContext";
+import { ProviderBadge } from "@/components/ProviderBadge";
 
 const TransactionsPage = () => {
   const merchant = useMerchant();
@@ -82,6 +83,9 @@ const TransactionsPage = () => {
                 Status
               </th>
               <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
+                Provider
+              </th>
+              <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
                 Method
               </th>
               <th className="px-4 py-3 text-left font-medium text-gray-500 uppercase">
@@ -138,6 +142,10 @@ const TransactionsPage = () => {
                     >
                       {tx.status}
                     </span>
+                  </td>
+
+                  <td className="px-4 py-3">
+                    <ProviderBadge provider={tx.provider} />
                   </td>
 
                   <td className="px-4 py-3">{tx.paymentMethod}</td>

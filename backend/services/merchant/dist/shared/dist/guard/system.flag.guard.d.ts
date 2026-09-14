@@ -1,3 +1,4 @@
+import { PaymentProvider } from "../generated/prisma";
 export declare class SystemFlagGuard {
     private static cache;
     private static initialized;
@@ -8,9 +9,6 @@ export declare class SystemFlagGuard {
      * Follows the same pattern as AdminService.getSystemFlag()
      */
     private static getSystemFlagValue;
-    /**
-     * Non-blocking Redis cache update
-     */
     /**
      * Check if maintenance mode is active
      * @throws Error if maintenance mode is enabled
@@ -31,6 +29,11 @@ export declare class SystemFlagGuard {
      * @throws Error if risk engine is disabled
      */
     static ensureRiskEngineEnabled(): void;
+    /**
+     * Check if a provider is enabled (non-throwing version)
+     * Returns false if disabled, allowing graceful degradation
+     */
+    static isProviderEnabled(provider: PaymentProvider): boolean;
     /**
      * Check if risk engine is enabled (non-throwing version)
      * Returns false if disabled, allowing graceful degradation

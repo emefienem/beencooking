@@ -5,12 +5,14 @@ import { Logger } from "@shared/logger/logger";
 import { recoverStuckPaymentIntents } from "./recover.stuck.intents";
 import { CustomerSubscriptionService } from "src/service/customer-subscription.service";
 import { PayoutService } from "src/service/payout.service";
+import { RefundService } from "src/service/refund.service";
 
 export class PaymentJobScheduler {
   private shardRouter: ShardRouter;
 
   constructor(
     shardRouter: ShardRouter,
+    private refundService: RefundService,
     private customerSubscriptionService: CustomerSubscriptionService,
     private payoutService: PayoutService,
   ) {
@@ -26,6 +28,18 @@ export class PaymentJobScheduler {
         Logger.info("Completed stuck payment intent recovery job");
       } catch (error: any) {
         Logger.error("Failed to run stuck payment intent recovery job", {
+          error: error.message,
+        });
+      }
+    });
+
+    cron.schedule("*/15 * * * *", async () => {
+      try {
+        Logger.info("Running refund reconciliation processor");
+
+        await this.refundService.reconcileStuckRefunds();
+      } catch (error: any) {
+        Logger.error("Refund reconciliation job failed", {
           error: error.message,
         });
       }

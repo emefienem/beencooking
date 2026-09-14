@@ -33,6 +33,7 @@ class DisputeService {
             environment: "TEST",
             actor: "customer",
             actorType: "CUSTOMER",
+            provider: prisma_1.PaymentProvider.STRIPE,
         });
     }
     /** Called from the Stripe webhook on `charge.dispute.created`. */
@@ -62,8 +63,44 @@ class DisputeService {
             environment: "LIVE",
             actor: "stripe_webhook",
             actorType: "SYSTEM",
-            stripeDisputeId: stripeDispute.id,
+            provider: prisma_1.PaymentProvider.STRIPE,
+            providerDisputeId: stripeDispute.id,
         });
+    }
+    /** Called from the Adyen webhook on a CHARGEBACK notification. */
+    async createDisputeFromAdyenEvent(params) {
+        const transaction = await this.shardRouter.executeGlobal((db) => db.transaction.findFirst({
+            where: {
+                provider: prisma_1.PaymentProvider.ADYEN,
+                providerChargeId: params.originalPspReference,
+            },
+            include: { dispute: true },
+        }));
+        if (!transaction) {
+            logger_1.Logger.error("Adyen chargeback referenced unknown charge", {
+                originalPspReference: params.originalPspReference,
+                chargebackPspReference: params.chargebackPspReference,
+            });
+            return;
+        }
+        if (transaction.dispute && transaction.dispute.length > 0) {
+            logger_1.Logger.info("Dispute already exists for this transaction, skipping", {
+                transactionId: transaction.id,
+                chargebackPspReference: params.chargebackPspReference,
+            });
+            return;
+        }
+        return this.createDisputeInternal(transaction.id, params.amount, params.reasonCode ?? "chargeback", {
+            environment: "LIVE",
+            actor: "adyen_webhook",
+            actorType: "SYSTEM",
+            provider: prisma_1.PaymentProvider.ADYEN,
+            providerDisputeId: params.chargebackPspReference,
+        });
+    }
+    /** Called from the Adyen webhook on a CHARGEBACK_REVERSED notification */
+    async resolveDisputeFromAdyenEvent(params) {
+        return this.resolveDisputeInternal({ providerDisputeId: params.originalChargebackPspReference }, params.outcome, "adyen_webhook", "SYSTEM");
     }
     async createDisputeInternal(transactionId, amount, reason, source) {
         const lockKey = `dispute:create:${transactionId}`;
@@ -101,7 +138,11 @@ class DisputeService {
                             environment,
                             reason,
                             status: prisma_1.DisputeStatus.OPEN,
-                            stripeDisputeId: source.stripeDisputeId ?? null,
+                            provider: source.provider,
+                            providerDisputeId: source.providerDisputeId ?? null,
+                            stripeDisputeId: source.provider === prisma_1.PaymentProvider.STRIPE
+                                ? (source.providerDisputeId ?? null)
+                                : null,
                         },
                     });
                     await tx.transaction.update({
@@ -120,8 +161,8 @@ class DisputeService {
                         source: source.actorType === "SYSTEM"
                             ? prisma_1.PaymentEventSource.WEBHOOK
                             : prisma_1.PaymentEventSource.API,
-                        provider: source.stripeDisputeId ? "STRIPE" : undefined,
-                        providerEventId: source.stripeDisputeId,
+                        provider: source.provider,
+                        providerEventId: source.providerDisputeId,
                         status: "OPEN",
                         metadata: {
                             disputeId: newDispute.id,
@@ -321,7 +362,9 @@ class DisputeService {
         const dispute = await this.shardRouter.executeGlobal((db) => db.dispute.findFirst({
             where: lookup.disputeId
                 ? { id: lookup.disputeId }
-                : { stripeDisputeId: lookup.stripeDisputeId },
+                : lookup.stripeDisputeId
+                    ? { stripeDisputeId: lookup.stripeDisputeId }
+                    : { providerDisputeId: lookup.providerDisputeId },
             include: {
                 merchant: { select: { userId: true } },
                 transaction: true,

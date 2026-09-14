@@ -7,10 +7,10 @@ const library_1 = require("@shared/generated/prisma/runtime/library");
 const logger_1 = require("@shared/logger/logger");
 const domain_events_1 = require("@shared/domain/events/domain.events");
 class MerchantService {
-    constructor(shardRouter, cacheService, redis) {
+    constructor(shardRouter, redis, cacheService) {
         this.shardRouter = shardRouter;
-        this.cacheService = cacheService;
         this.redis = redis;
+        this.cacheService = cacheService;
     }
     async updateMerchant(userId, merchantId, data) {
         return this.shardRouter.executeScoped(userId, async (db) => {
@@ -39,12 +39,6 @@ class MerchantService {
             if (!merchant) {
                 throw new Error("Merchant not found");
             }
-            /**
-             * Compliance restriction always wins.
-             *
-             * Restricted merchants remain restricted until an administrator
-             * explicitly unflags them.
-             */
             if (merchant.tier === prisma_1.MerchantTier.RESTRICTED) {
                 logger_1.Logger.info("Skipping automatic tier evaluation for restricted merchant", {
                     merchantId,
@@ -53,19 +47,11 @@ class MerchantService {
             }
             let newTier = null;
             let reason = "";
-            /**
-             * NEW -> VERIFIED
-             * Automatically upgrade once KYC is approved.
-             */
             if (merchant.kycStatus === prisma_1.KYCStatus.APPROVED &&
                 merchant.tier === prisma_1.MerchantTier.NEW) {
                 newTier = prisma_1.MerchantTier.VERIFIED;
                 reason = "KYC_APPROVED";
             }
-            /**
-             * VERIFIED -> ENTERPRISE
-             * Automatically upgrade high-volume merchants.
-             */
             if (merchant.liveBalance.toNumber() > 500_000 &&
                 merchant.tier === prisma_1.MerchantTier.VERIFIED) {
                 newTier = prisma_1.MerchantTier.ENTERPRISE;
@@ -124,11 +110,6 @@ class MerchantService {
     async invalidateMerchantCache(merchantId) {
         await this.cacheService.invalidateMerchantCache(merchantId);
     }
-    /** TODO: create a payout/withdrawal execution code then add this:
-     if (merchant.payoutsHeld) {
-    throw new Error(`Payouts are held for this merchant: ${merchant.payoutsHeldReason}`);
-  }
-     */
     isValidHexColor(value) {
         return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(value);
     }

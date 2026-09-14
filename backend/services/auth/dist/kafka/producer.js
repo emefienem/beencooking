@@ -89,7 +89,7 @@ class KafkaProducer {
         };
         await this.publishEvent("auth.events", event);
     }
-    async publishUserLogin(data) {
+    async publishSuspiciousLogin(data) {
         const event = {
             id: crypto_1.default.randomUUID(),
             type: "user.login",

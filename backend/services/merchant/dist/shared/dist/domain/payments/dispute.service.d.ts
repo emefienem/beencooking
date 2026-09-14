@@ -21,9 +21,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -42,9 +44,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -54,6 +58,130 @@ export declare class DisputeService {
         };
         message: string;
     } | undefined>;
+    /** Called from the Adyen webhook on a CHARGEBACK notification. */
+    createDisputeFromAdyenEvent(params: {
+        /** pspReference of the ORIGINAL payment, not the chargeback itself —
+         *  this is what the transaction's providerChargeId was set to. */
+        originalPspReference: string;
+        /** pspReference of the chargeback notification itself — used as the
+         *  dispute's providerDisputeId for later lookup on CHARGEBACK_REVERSED. */
+        chargebackPspReference: string;
+        amount: number;
+        currency: string;
+        reasonCode?: string;
+    }): Promise<{
+        data: {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            amount: Decimal;
+            environment: import("../../generated/prisma").$Enums.Environment;
+            status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+            transactionId: string;
+            reason: string;
+            stripeDisputeId: string | null;
+            providerDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
+            resolvedAt: Date | null;
+        };
+        message: string;
+    } | undefined>;
+    /** Called from the Adyen webhook on a CHARGEBACK_REVERSED notification */
+    resolveDisputeFromAdyenEvent(params: {
+        originalChargebackPspReference: string;
+        outcome: "MERCHANT_WON" | "CUSTOMER_WON";
+    }): Promise<{
+        data: {
+            merchant: {
+                userId: string;
+            };
+            transaction: {
+                id: string;
+                createdAt: Date;
+                paymentIntentId: string;
+                merchantId: string;
+                paymentActorId: string | null;
+                amount: Decimal;
+                fee: Decimal;
+                netAmount: Decimal;
+                currency: import("../../generated/prisma").$Enums.Currency;
+                refundedAmount: Decimal;
+                originalAmount: Decimal | null;
+                originalCurrency: import("../../generated/prisma").$Enums.Currency | null;
+                exchangeRate: Decimal | null;
+                environment: import("../../generated/prisma").$Enums.Environment;
+                status: import("../../generated/prisma").$Enums.TransactionStatus;
+                paymentMethod: import("../../generated/prisma").$Enums.PaymentMethod;
+                paymentType: import("../../generated/prisma").$Enums.PaymentType;
+                cardLast4: string | null;
+                cardBrand: string | null;
+                cardToken: string | null;
+                senderBankName: string | null;
+                senderAccountMasked: string | null;
+                isFraud: boolean | null;
+                fraudLabeledAt: Date | null;
+                fraudLabeledBy: string | null;
+                riskScore: number | null;
+                riskLevel: import("../../generated/prisma").$Enums.RiskLevel | null;
+                failureReason: string | null;
+                failureCode: string | null;
+                metadata: import("../../generated/prisma/runtime/library").JsonValue | null;
+                ipAddress: string | null;
+                userAgent: string | null;
+                processedAt: Date | null;
+                stripeChargeId: string | null;
+                provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+                providerChargeId: string | null;
+            };
+        } & {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            amount: Decimal;
+            environment: import("../../generated/prisma").$Enums.Environment;
+            status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+            transactionId: string;
+            reason: string;
+            stripeDisputeId: string | null;
+            providerDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
+            resolvedAt: Date | null;
+        };
+        message: string;
+        alreadyResolved: true;
+    } | {
+        data: {
+            id: string;
+            createdAt: Date;
+            merchantId: string;
+            amount: Decimal;
+            environment: import("../../generated/prisma").$Enums.Environment;
+            status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+            transactionId: string;
+            reason: string;
+            stripeDisputeId: string | null;
+            providerDisputeId: string | null;
+            merchantResponse: string | null;
+            evidenceIds: string[];
+            respondedAt: Date | null;
+            reviewStartedAt: Date | null;
+            reviewStartedBy: string | null;
+            resolvedAt: Date | null;
+        };
+        message: string;
+        alreadyResolved: false;
+    }>;
     private createDisputeInternal;
     submitDisputeResponse(disputeId: string, merchantId: string, input: {
         response: string;
@@ -66,9 +194,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -86,9 +216,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -138,6 +270,8 @@ export declare class DisputeService {
                 userAgent: string | null;
                 processedAt: Date | null;
                 stripeChargeId: string | null;
+                provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+                providerChargeId: string | null;
             };
         } & {
             id: string;
@@ -146,9 +280,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -166,9 +302,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -220,6 +358,8 @@ export declare class DisputeService {
                 userAgent: string | null;
                 processedAt: Date | null;
                 stripeChargeId: string | null;
+                provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+                providerChargeId: string | null;
             };
         } & {
             id: string;
@@ -228,9 +368,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -248,9 +390,11 @@ export declare class DisputeService {
             amount: Decimal;
             environment: import("../../generated/prisma").$Enums.Environment;
             status: import("../../generated/prisma").$Enums.DisputeStatus;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
             stripeDisputeId: string | null;
+            providerDisputeId: string | null;
             merchantResponse: string | null;
             evidenceIds: string[];
             respondedAt: Date | null;
@@ -313,6 +457,9 @@ export declare class DisputeService {
             logoUrl: string | null;
             brandColor: string | null;
             supportEmail: string | null;
+            providerRoutingMode: import("../../generated/prisma").$Enums.RoutingMode;
+            preferredProvider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+            enabledProviders: import("../../generated/prisma").$Enums.PaymentProvider[];
             stripeConnectedAccountId: string | null;
             stripeOnboardingStatus: import("../../generated/prisma").$Enums.StripeOnboardingStatus;
             stripeChargesEnabled: boolean;
@@ -323,8 +470,10 @@ export declare class DisputeService {
             stripeRequirementsEventuallyDue: import("../../generated/prisma/runtime/library").JsonValue | null;
             stripeRequirementsErrors: import("../../generated/prisma/runtime/library").JsonValue | null;
             stripeDisabledReason: string | null;
+            adyenMerchantAccount: string | null;
             payoutBankLast4: string | null;
             payoutBankName: string | null;
+            isDemo: boolean;
             createdAt: Date;
             updatedAt: Date;
         };
@@ -363,6 +512,8 @@ export declare class DisputeService {
             userAgent: string | null;
             processedAt: Date | null;
             stripeChargeId: string | null;
+            provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
+            providerChargeId: string | null;
         };
     } & {
         id: string;
@@ -371,9 +522,11 @@ export declare class DisputeService {
         amount: Decimal;
         environment: import("../../generated/prisma").$Enums.Environment;
         status: import("../../generated/prisma").$Enums.DisputeStatus;
+        provider: import("../../generated/prisma").$Enums.PaymentProvider | null;
         transactionId: string;
         reason: string;
         stripeDisputeId: string | null;
+        providerDisputeId: string | null;
         merchantResponse: string | null;
         evidenceIds: string[];
         respondedAt: Date | null;

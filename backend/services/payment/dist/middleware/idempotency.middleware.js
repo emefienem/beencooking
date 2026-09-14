@@ -45,9 +45,7 @@ class IdempotencyMiddleware {
         }
         try {
             const response = await operation();
-            logger_1.Logger.info("Operation completed", {
-                paymentIntentId: response.id,
-            });
+            logger_1.Logger.info("Idempotent operation completed", { key, scopeId, endpoint });
             // fast path: caller unblocks as soon as Redis has the result
             // await this.redis.set(
             //   redisKey,

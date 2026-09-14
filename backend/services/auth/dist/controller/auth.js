@@ -19,6 +19,7 @@ class AuthController {
         this.initializeRoutes();
     }
     initializeRoutes() {
+        this.router.post("/demo", this.enterDemo.bind(this));
         this.router.post("/register", (0, validate_1.validate)(auth_schema_1.registerSchema), this.register.bind(this));
         this.router.post("/login", (0, validate_1.validate)(auth_schema_1.loginSchema), this.login.bind(this));
         this.router.post("/logout", this.logout.bind(this));
@@ -28,6 +29,22 @@ class AuthController {
         this.router.post("/2fa/setup", middleware_1.authenticate, this.setup2FA.bind(this));
         this.router.post("/2fa/enable", middleware_1.authenticate, this.enable2FA.bind(this));
         this.router.post("/2fa/disable", middleware_1.authenticate, this.disable2FA.bind(this));
+    }
+    async enterDemo(req, res) {
+        const correlationId = req.headers["x-correlation-id"] || crypto.randomUUID();
+        const ipAddress = req.headers["x-forwarded-for"]?.split(",")[0] ||
+            req.socket.remoteAddress ||
+            "";
+        const userAgent = req.headers["user-agent"];
+        try {
+            const result = await this.authService.enterDemo(correlationId, ipAddress, userAgent);
+            return res.status(200).json(result);
+        }
+        catch (error) {
+            return res.status(500).json({
+                message: "Unable to start demo",
+            });
+        }
     }
     async register(req, res) {
         const correlationId = req.headers["x-correlation-id"] || crypto.randomUUID();

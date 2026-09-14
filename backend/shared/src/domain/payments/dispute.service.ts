@@ -5,6 +5,7 @@ import {
   Environment,
   PaymentEventSource,
   PaymentEventType,
+  PaymentProvider,
   TransactionStatus,
 } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
@@ -62,6 +63,7 @@ export class DisputeService {
         environment: "TEST",
         actor: "customer",
         actorType: "CUSTOMER",
+        provider: PaymentProvider.STRIPE,
       },
     );
   }
@@ -104,8 +106,74 @@ export class DisputeService {
         environment: "LIVE",
         actor: "stripe_webhook",
         actorType: "SYSTEM",
-        stripeDisputeId: stripeDispute.id,
+        provider: PaymentProvider.STRIPE,
+        providerDisputeId: stripeDispute.id,
       },
+    );
+  }
+
+  /** Called from the Adyen webhook on a CHARGEBACK notification. */
+  async createDisputeFromAdyenEvent(params: {
+    /** pspReference of the ORIGINAL payment, not the chargeback itself —
+     *  this is what the transaction's providerChargeId was set to. */
+    originalPspReference: string;
+    /** pspReference of the chargeback notification itself — used as the
+     *  dispute's providerDisputeId for later lookup on CHARGEBACK_REVERSED. */
+    chargebackPspReference: string;
+    amount: number;
+    currency: string;
+    reasonCode?: string;
+  }) {
+    const transaction = await this.shardRouter.executeGlobal((db) =>
+      db.transaction.findFirst({
+        where: {
+          provider: PaymentProvider.ADYEN,
+          providerChargeId: params.originalPspReference,
+        },
+        include: { dispute: true },
+      }),
+    );
+
+    if (!transaction) {
+      Logger.error("Adyen chargeback referenced unknown charge", {
+        originalPspReference: params.originalPspReference,
+        chargebackPspReference: params.chargebackPspReference,
+      });
+      return;
+    }
+
+    if (transaction.dispute && transaction.dispute.length > 0) {
+      Logger.info("Dispute already exists for this transaction, skipping", {
+        transactionId: transaction.id,
+        chargebackPspReference: params.chargebackPspReference,
+      });
+      return;
+    }
+
+    return this.createDisputeInternal(
+      transaction.id,
+      params.amount,
+      params.reasonCode ?? "chargeback",
+      {
+        environment: "LIVE",
+        actor: "adyen_webhook",
+        actorType: "SYSTEM",
+        provider: PaymentProvider.ADYEN,
+        providerDisputeId: params.chargebackPspReference,
+      },
+    );
+  }
+
+  /** Called from the Adyen webhook on a CHARGEBACK_REVERSED notification */
+  async resolveDisputeFromAdyenEvent(params: {
+    originalChargebackPspReference: string;
+    outcome: "MERCHANT_WON" | "CUSTOMER_WON";
+  }) {
+    return this.resolveDisputeInternal(
+      { providerDisputeId: params.originalChargebackPspReference },
+      params.outcome,
+      "adyen_webhook",
+      "SYSTEM",
     );
   }
 
@@ -117,7 +185,9 @@ export class DisputeService {
       environment: Environment;
       actor: string;
       actorType: string;
-      stripeDisputeId?: string;
+      // stripeDisputeId?: string;
+      provider: PaymentProvider;
+      providerDisputeId?: string;
     },
   ) {
     const lockKey = `dispute:create:${transactionId}`;
@@ -164,7 +234,12 @@ export class DisputeService {
                 environment,
                 reason,
                 status: DisputeStatus.OPEN,
-                stripeDisputeId: source.stripeDisputeId ?? null,
+                provider: source.provider,
+                providerDisputeId: source.providerDisputeId ?? null,
+                stripeDisputeId:
+                  source.provider === PaymentProvider.STRIPE
+                    ? (source.providerDisputeId ?? null)
+                    : null,
               },
             });
 
@@ -193,8 +268,8 @@ export class DisputeService {
                 source.actorType === "SYSTEM"
                   ? PaymentEventSource.WEBHOOK
                   : PaymentEventSource.API,
-              provider: source.stripeDisputeId ? "STRIPE" : undefined,
-              providerEventId: source.stripeDisputeId,
+              provider: source.provider,
+              providerEventId: source.providerDisputeId,
               status: "OPEN",
               metadata: {
                 disputeId: newDispute.id,
@@ -454,7 +529,11 @@ export class DisputeService {
   }
 
   private async resolveDisputeInternal(
-    lookup: { disputeId?: string; stripeDisputeId?: string },
+    lookup: {
+      disputeId?: string;
+      stripeDisputeId?: string;
+      providerDisputeId?: string;
+    },
     outcome: "MERCHANT_WON" | "CUSTOMER_WON",
     actor: string,
     actorType: string,
@@ -463,7 +542,9 @@ export class DisputeService {
       db.dispute.findFirst({
         where: lookup.disputeId
           ? { id: lookup.disputeId }
-          : { stripeDisputeId: lookup.stripeDisputeId },
+          : lookup.stripeDisputeId
+            ? { stripeDisputeId: lookup.stripeDisputeId }
+            : { providerDisputeId: lookup.providerDisputeId },
         include: {
           merchant: { select: { userId: true } },
           transaction: true,

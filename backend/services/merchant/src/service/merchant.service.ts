@@ -4,7 +4,9 @@ import {
   Currency,
   KYCStatus,
   MerchantTier,
+  PaymentProvider,
   PayoutStatus,
+  RoutingMode,
   SupportedCountry,
   TransactionStatus,
 } from "@shared/generated/prisma";
@@ -33,8 +35,8 @@ export interface ConnectBankAccountInput {
 export class MerchantService {
   constructor(
     private shardRouter: ShardRouter,
-    private cacheService: CacheService,
     private redis: RedisClient,
+    private cacheService: CacheService,
   ) {}
 
   async updateMerchant(userId: string, merchantId: string, data: any) {
@@ -67,12 +69,6 @@ export class MerchantService {
         throw new Error("Merchant not found");
       }
 
-      /**
-       * Compliance restriction always wins.
-       *
-       * Restricted merchants remain restricted until an administrator
-       * explicitly unflags them.
-       */
       if (merchant.tier === MerchantTier.RESTRICTED) {
         Logger.info(
           "Skipping automatic tier evaluation for restricted merchant",
@@ -87,10 +83,6 @@ export class MerchantService {
       let newTier: MerchantTier | null = null;
       let reason = "";
 
-      /**
-       * NEW -> VERIFIED
-       * Automatically upgrade once KYC is approved.
-       */
       if (
         merchant.kycStatus === KYCStatus.APPROVED &&
         merchant.tier === MerchantTier.NEW
@@ -99,10 +91,6 @@ export class MerchantService {
         reason = "KYC_APPROVED";
       }
 
-      /**
-       * VERIFIED -> ENTERPRISE
-       * Automatically upgrade high-volume merchants.
-       */
       if (
         merchant.liveBalance.toNumber() > 500_000 &&
         merchant.tier === MerchantTier.VERIFIED
@@ -172,12 +160,6 @@ export class MerchantService {
   async invalidateMerchantCache(merchantId: string) {
     await this.cacheService.invalidateMerchantCache(merchantId);
   }
-
-  /** TODO: create a payout/withdrawal execution code then add this:
-   if (merchant.payoutsHeld) {
-  throw new Error(`Payouts are held for this merchant: ${merchant.payoutsHeldReason}`);
-}
-   */
 
   private isValidHexColor(value: string): boolean {
     return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(value);

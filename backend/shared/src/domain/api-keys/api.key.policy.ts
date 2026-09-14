@@ -7,12 +7,15 @@ import { MerchantMode } from "../environment/merchant.mode";
 export class ApiKeyPolicy {
   /** Check if merchant can generate live API keys */
   static canGenerateLiveKey(merchant: any): boolean {
+    if (merchant.isDemo) return false;
     const mode = EnvironmentResolver.resolve(merchant);
     return EnvironmentResolver.canUseLiveKeys(mode);
   }
 
   /** check if merchant can use specific key type */
   static canUseKey(environment: ApiKeyEnvironment, merchant: any): boolean {
+    if (merchant.isDemo && environment === ApiKeyEnvironment.LIVE) return false;
+
     const mode = EnvironmentResolver.resolve(merchant);
 
     // TEST keys work everywhere except suspension

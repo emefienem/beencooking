@@ -19,8 +19,9 @@ class WebhookEventConsumer {
                 retries: 0,
             },
         });
+        const environment = process.env.NODE_ENV === "production" ? "production" : "development";
         this.consumer = this.kafka.consumer({
-            groupId: "webhook-service-group",
+            groupId: `webhook-service-${environment}`,
             sessionTimeout: 30000,
             heartbeatInterval: 3000,
         });

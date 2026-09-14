@@ -4,6 +4,7 @@ export interface User {
   id: string;
   email: string;
   merchant: Merchant;
+  role: "ADMIN" | "MERCHANT" | "CUSTOMER";
   isActive: boolean;
   emailVerified: boolean;
   createdAt: string;
@@ -475,6 +476,7 @@ export type UpdateSubscriptionPlanData = {
 };
 
 export type PrepareSubscriptionData = {
+  customerEmail: string;
   paymentMethod: PaymentMethod;
   paymentDetails: {
     cardToken?: string;

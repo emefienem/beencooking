@@ -19,13 +19,14 @@ export declare class KafkaProducer {
         userId: string;
         email: string;
     }): Promise<void>;
-    publishUserLogin(data: {
+    publishSuspiciousLogin(data: {
         userId: string;
         email: string;
         timestamp: string;
         ipAddress?: string;
         location?: string;
         device?: string;
+        reason?: string;
     }): Promise<void>;
     publishPasswordResetRequested(data: {
         userId: string;

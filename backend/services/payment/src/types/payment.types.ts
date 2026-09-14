@@ -6,6 +6,7 @@ import {
   MerchantTier,
   PaymentIntentStatus,
   PaymentMethod,
+  PaymentProvider,
   PaymentType,
   RiskLevel,
   SubscriptionStatus,
@@ -31,6 +32,8 @@ export interface CreatePaymentIntentInput {
   paymentType?: PaymentType;
   subscriptionId?: string;
   productPriceId?: string;
+  provider?: PaymentProvider;
+  adyenPaymentMethod?: Record<string, any>;
 }
 
 export interface ConfirmPaymentInput {

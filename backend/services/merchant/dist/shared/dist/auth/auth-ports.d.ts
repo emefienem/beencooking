@@ -13,6 +13,8 @@ export interface TokenVerifier {
         userId: string;
         role: UserRole;
         email: string;
+        isDemo?: boolean;
+        demoExpiresAt?: string;
     };
 }
 //# sourceMappingURL=auth-ports.d.ts.map

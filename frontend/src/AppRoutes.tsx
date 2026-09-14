@@ -12,6 +12,9 @@ import PaymentCompletePage from "./pages/payments/PaymentComplete";
 import ProductsPage from "./pages/payments/ProductPage";
 import { DashboardShellSkeleton } from "./components/dashboard/DashboardShellSkeleton";
 import EarlyAccessPage from "./pages/EarlyAccessPage";
+import ProviderRoutingSettings from "./pages/settings/ProviderRoutingSettings";
+import { IS_DEMO } from "./config/app";
+import DemoLandingPage from "./pages/DemoLandingPage";
 
 const DashboardLayout = React.lazy(
   () => import("./components/DashboardLayout"),
@@ -56,7 +59,10 @@ const PayoutOnboardingRefreshPage = React.lazy(
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
+      <Route
+        path="/"
+        element={IS_DEMO ? <DemoLandingPage /> : <LandingPage />}
+      />
       <Route path="/early-access" element={<EarlyAccessPage />} />
       <Route path="/docs" element={<DocsPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -99,17 +105,26 @@ export default function AppRoutes() {
         <Route path="audit-logs" element={<AuditLogsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/profile" element={<ProfilePage />} />
-        <Route path="settings/kyc" element={<KYCPage />} />
         <Route path="settings/security" element={<SecurityPage />} />
-        <Route path="settings/payout" element={<PayoutsHistoryPage />} />
-        <Route
-          path="settings/payouts/complete"
-          element={<PayoutOnboardingCompletePage />}
-        />
-        <Route
-          path="settings/payouts/refresh"
-          element={<PayoutOnboardingRefreshPage />}
-        />
+
+        {!IS_DEMO && (
+          <>
+            <Route path="settings/kyc" element={<KYCPage />} />
+            <Route path="settings/payout" element={<PayoutsHistoryPage />} />
+            <Route
+              path="settings/provider"
+              element={<ProviderRoutingSettings />}
+            />
+            <Route
+              path="settings/payouts/complete"
+              element={<PayoutOnboardingCompletePage />}
+            />
+            <Route
+              path="settings/payouts/refresh"
+              element={<PayoutOnboardingRefreshPage />}
+            />
+          </>
+        )}
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

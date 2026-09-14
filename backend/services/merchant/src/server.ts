@@ -25,7 +25,6 @@ import { CacheService } from "@shared/database/cache-service";
 import { SupportController } from "./controller/support";
 import { SupportService } from "./service/support.service";
 import { KafkaProducer } from "./kafka/producer";
-import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
 import { NotificationEventConsumer } from "./kafka/consumer";
 import { NotificationService } from "./service/notification.service";
 import { NotificationController } from "./controller/notification";
@@ -47,6 +46,7 @@ let documentService: DocumentService;
 let cacheService: CacheService;
 let eventConsumer: NotificationEventConsumer;
 let notificationService: NotificationService;
+// let providerRegistry: PaymentProviderRegistry;
 
 async function initializeService() {
   try {
@@ -84,15 +84,14 @@ async function initializeService() {
     cacheService = new CacheService(redisClient, shardRouter);
     merchantService = new MerchantService(
       shardRouter,
-      cacheService,
       redisClient,
+      cacheService,
     );
     auditService = new AuditService(shardRouter);
     kycService = new KYCService(shardRouter);
     documentService = new DocumentService(shardRouter);
     notificationService = new NotificationService(shardRouter);
     configureAuditLogger(auditService);
-
     if (ENABLE_KAFKA) {
       eventConsumer = new NotificationEventConsumer(
         shardRouter,

@@ -27,6 +27,7 @@ import type {
 } from "../types/index.types";
 import { hardLogout } from "./hardLogout";
 import type { KYCStatusResponse, SubmitKYCInput } from "@/types/kyc";
+import { IS_DEMO } from "@/config/app";
 
 const AUTH_URL = import.meta.env.VITE_AUTH_URL;
 const PAYMENT_URL = import.meta.env.VITE_PAYMENT_URL;
@@ -107,7 +108,7 @@ class ApiClient {
       error.config;
 
     // const isLoginEndpoint = originalRequest.url?.includes("/login");
-    const skipEndpoints = ["/login", "/register", "/refresh"];
+    const skipEndpoints = ["/login", "/register", "/refresh", "/demo"];
     const shouldSkip = skipEndpoints.some((ep) =>
       originalRequest.url?.includes(ep),
     );
@@ -175,16 +176,21 @@ class ApiClient {
   // ================= ENVIRONMENT MANAGEMENT =================
   /** get current environment */
   getEnvironment(): Environment {
+    if (IS_DEMO) return "test";
+
     return this.currentEnvironment;
   }
 
   /** get environment prefix for API routes */
   private getEnvPrefix(): string {
-    return `/v1/${this.currentEnvironment}`;
+    return `/v1/${this.getEnvironment()}`;
   }
 
   /** switch environment with validation */
   async setEnvironment(env: Environment): Promise<void> {
+    if (IS_DEMO && env === "live") {
+      throw new Error("Live mode is unavailable in the demo environment.");
+    }
     // Validate live mode access
     if (env === "live") {
       if (!this.merchant) await this.getMerchant();
@@ -204,7 +210,18 @@ class ApiClient {
   }
 
   setEnvironmentDirect(env: Environment): void {
+    if (IS_DEMO && env === "live") {
+      this.currentEnvironment = "test";
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("environment", "test");
+      }
+
+      return;
+    }
+
     this.currentEnvironment = env;
+
     if (typeof window !== "undefined") {
       localStorage.setItem("environment", env);
     }
@@ -216,6 +233,53 @@ class ApiClient {
   }
 
   // ================= AUTH =================
+  enterDemo = async () => {
+    const response = await this.axiosInstance.post<{
+      accessToken: string;
+      refreshToken: string;
+      user: {
+        userId: string;
+        email: string;
+        role: User["role"];
+        isDemo: boolean;
+      };
+      redirectUrl: string;
+      isDemo: boolean;
+      environment: Environment;
+      demoExpiresAt: string;
+    }>(`${AUTH_URL}/demo`, {}, {
+      public: true,
+    } as AxiosRequestConfig);
+
+    const {
+      accessToken,
+      refreshToken,
+      user,
+      redirectUrl,
+      isDemo,
+      environment,
+      demoExpiresAt,
+    } = response.data;
+
+    if (typeof window !== "undefined") {
+      localStorage.setItem("access_token", accessToken);
+      localStorage.setItem("refresh_token", refreshToken);
+      localStorage.setItem("environment", "test");
+    }
+
+    this.currentEnvironment = "test";
+    this.merchant = null;
+
+    return {
+      accessToken,
+      refreshToken,
+      user,
+      redirectUrl,
+      isDemo,
+      environment,
+      demoExpiresAt,
+    };
+  };
   login = async (email: string, password: string) => {
     const response = await this.axiosInstance.post<{
       data: { accessToken: string; user: User; refreshToken: string };
@@ -901,6 +965,25 @@ class ApiClient {
   }) => {
     return this.axiosInstance
       .post(`${MERCHANT_URL}/public/support/tickets`, input)
+      .then((res) => res.data);
+  };
+
+  getProviderSettings = async () => {
+    const res = await this.axiosInstance.get(
+      `${PAYMENT_URL}/v1/get-provider-settings`,
+    );
+
+    console.log(res.data);
+    return res.data;
+  };
+
+  updateProviderSettings = async (body: {
+    providerRoutingMode?: string;
+    preferredProvider?: string | null;
+    enabledProviders?: string[];
+  }) => {
+    return this.axiosInstance
+      .patch(`${PAYMENT_URL}/v1/provider-settings`, body)
       .then((res) => res.data);
   };
 }

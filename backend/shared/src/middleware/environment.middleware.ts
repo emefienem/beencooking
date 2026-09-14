@@ -8,6 +8,7 @@ export function environmentRouteMiddleware(
   next: NextFunction,
 ) {
   const pathEnv = extractEnvironmentFromPath(req.path);
+
   if (!pathEnv) {
     return res.status(400).json({
       error: "Invalid endpoint",
@@ -15,10 +16,17 @@ export function environmentRouteMiddleware(
     });
   }
 
-  // only validate environment for merchants using API keys
+  if (req.merchant?.isDemo && pathEnv === "live") {
+    return res.status(403).json({
+      error: "Demo environment restriction",
+      message: "Live mode is unavailable for demo accounts.",
+    });
+  }
+
   if (req.environment) {
     const expected =
       pathEnv === "test" ? ApiKeyEnvironment.TEST : ApiKeyEnvironment.LIVE;
+
     if (req.environment !== expected) {
       return res.status(403).json({
         error: "Environment mismatch",
@@ -27,7 +35,6 @@ export function environmentRouteMiddleware(
     }
   }
 
-  // attach path environment for all requests (merchant or customer)
   req.pathEnvironment = pathEnv;
 
   next();
@@ -36,5 +43,6 @@ export function environmentRouteMiddleware(
 function extractEnvironmentFromPath(path: string): "test" | "live" | null {
   if (path.startsWith("/v1/test/")) return "test";
   if (path.startsWith("/v1/live/")) return "live";
+
   return null;
 }

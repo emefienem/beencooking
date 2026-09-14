@@ -218,6 +218,18 @@ export class PaymentController {
       authenticate,
       this.createAccountUpdateLink.bind(this),
     );
+
+    this.router.get(
+      "/v1/get-provider-settings",
+      authenticate,
+      this.getProviderSettings.bind(this),
+    );
+
+    this.router.patch(
+      "/v1/provider-settings",
+      authenticate,
+      this.updateProviderSettings.bind(this),
+    );
   }
 
   private env(req: Request): Environment {
@@ -786,6 +798,9 @@ export class PaymentController {
         senderBankName,
         senderAccountLast4,
         simulation,
+        provider,
+        stripePaymentMethodId,
+        adyenPaymentMethod,
       } = req.body;
 
       const paymentIntentId = req.params.id;
@@ -815,12 +830,35 @@ export class PaymentController {
               ipAddress,
               userAgent: req.headers["user-agent"] || "",
               simulation,
+              provider,
+              stripePaymentMethodId,
+              adyenPaymentMethod,
               deviceFingerprint: getDeviceFingerprintFromHeaders(req),
             },
             pathEnv,
           ),
       );
 
+      if ((result as any).status === "requires_action") {
+        const r = result as {
+          status: "requires_action";
+          provider: string;
+          clientSecret?: string;
+          actionPayload?: Record<string, any>;
+          stripePaymentIntentId?: string;
+        };
+
+        return res.json({
+          success: true,
+          environment: pathEnv,
+          data: {
+            status: r.status,
+            provider: r.provider,
+            clientSecret: r.clientSecret,
+            actionPayload: r.actionPayload,
+          },
+        });
+      }
       PaymentLogger.paymentCompleted(
         paymentIntentId,
         result.transactionId,
@@ -836,6 +874,8 @@ export class PaymentController {
           amount: result.amount,
           fee: result.fee,
           netAmount: result.netAmount,
+          provider: result.provider,
+          recommendedFallbackProvider: result.recommendedFallbackProvider,
           failureReason: result.failureReason,
           failureCode: result.failureCode,
           intelligence: result.intelligence,
@@ -1078,7 +1118,12 @@ export class PaymentController {
     const pathEnv = req.pathEnvironment;
     const merchantId = req.merchant.id;
     const status = req.query.status as
-      "OPEN" | "MERCHANT_WON" | "CUSTOMER_WON" | undefined;
+      | "OPEN"
+      | "RESPONSE_SUBMITTED"
+      | "UNDER_REVIEW"
+      | "MERCHANT_WON"
+      | "CUSTOMER_WON"
+      | undefined;
 
     try {
       const disputes = await this.disputeService.getDisputes(
@@ -1243,6 +1288,42 @@ export class PaymentController {
         });
       }
       return res.status(409).json({ message: err.message });
+    }
+  }
+
+  private async getProviderSettings(req: Request, res: Response) {
+    if (!req.merchant || !req.user) {
+      return res.status(403).json({ error: "Merchant access required" });
+    }
+
+    try {
+      const result = await this.paymentService.getProviderSettings(
+        req.merchant.id,
+        req.user.userId,
+      );
+      return res.json({ success: true, data: result });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+  }
+
+  private async updateProviderSettings(req: Request, res: Response) {
+    if (!req.merchant || !req.user) {
+      return res.status(403).json({ error: "Merchant access required" });
+    }
+
+    const { providerRoutingMode, preferredProvider, enabledProviders } =
+      req.body;
+
+    try {
+      const result = await this.paymentService.updateProviderSettings(
+        req.merchant.id,
+        req.user.userId,
+        { providerRoutingMode, preferredProvider, enabledProviders },
+      );
+      return res.json({ success: true, data: result });
+    } catch (error: any) {
+      return res.status(400).json({ success: false, error: error.message });
     }
   }
 }

@@ -95,6 +95,10 @@ class StripeService {
             };
         }
     }
+    async retrieveRefund(stripeRefundId) {
+        const refund = await this.stripe.refunds.retrieve(stripeRefundId);
+        return this.mapRefund(refund);
+    }
     async retrieveDispute(stripeDisputeId) {
         return this.stripe.disputes.retrieve(stripeDisputeId);
     }

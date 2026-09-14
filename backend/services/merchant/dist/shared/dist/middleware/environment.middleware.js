@@ -10,7 +10,12 @@ function environmentRouteMiddleware(req, res, next) {
             message: "Use /v1/test/* or /v1/live/* endpoints",
         });
     }
-    // only validate environment for merchants using API keys
+    if (req.merchant?.isDemo && pathEnv === "live") {
+        return res.status(403).json({
+            error: "Demo environment restriction",
+            message: "Live mode is unavailable for demo accounts.",
+        });
+    }
     if (req.environment) {
         const expected = pathEnv === "test" ? prisma_1.ApiKeyEnvironment.TEST : prisma_1.ApiKeyEnvironment.LIVE;
         if (req.environment !== expected) {
@@ -20,7 +25,6 @@ function environmentRouteMiddleware(req, res, next) {
             });
         }
     }
-    // attach path environment for all requests (merchant or customer)
     req.pathEnvironment = pathEnv;
     next();
 }

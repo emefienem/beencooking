@@ -18,6 +18,12 @@ import { ShardRouter } from "@shared/database/shard-router";
 import { AdminController } from "./controller.ts/admin";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { AuditService } from "@shared/logger/audit";
+import { AdminService } from "./service/admin";
+import { DisputeService } from "@shared/domain/payments/dispute.service";
+import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
+import { PaymentProviderRegistry } from "@shared/domain/payments/providers/payment-provider.registry";
+import { AdminAuthService } from "./service/admin.auth.service";
+
 // load environment variables
 dotenv.config();
 
@@ -50,6 +56,21 @@ async function initializeService() {
     const auditService = new AuditService(shardRouter);
 
     configureAuditLogger(auditService);
+
+    const eventService = new PaymentEventService(shardRouter);
+    const disputeService = new DisputeService(
+      shardRouter,
+      redisClient,
+      eventService,
+    );
+    const providerRegistry = new PaymentProviderRegistry();
+    const adminService = new AdminService(
+      shardRouter,
+      redisClient,
+      disputeService,
+      providerRegistry,
+    );
+    const adminAuthService = new AdminAuthService(redisClient);
     // ==================== SECURITY MIDDLEWARE (FIRST!) ====================
     // helmet - Security headers
     app.use(helmetConfig);
@@ -75,7 +96,15 @@ async function initializeService() {
     });
 
     // Routes
-    const adminController = new AdminController(shardRouter, redisClient);
+    const adminController = new AdminController(
+      shardRouter,
+      redisClient,
+      adminService,
+      disputeService,
+      eventService,
+      adminAuthService,
+      providerRegistry,
+    );
     app.use("/api/admin", adminController.router);
 
     // ==================== ERROR HANDLER ====================

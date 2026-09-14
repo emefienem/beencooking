@@ -115,6 +115,7 @@ class AnalyticsController {
                     status: tx.status,
                     environment: tx.environment,
                     paymentMethod: tx.paymentMethod,
+                    provider: tx.provider,
                     paymentType: tx.paymentType,
                     ipAddress: tx.ipAddress,
                     userAgent: tx.userAgent,

@@ -1,23 +1,23 @@
+import { PaymentProvider } from "@shared/generated/prisma";
 import { Decimal } from "@shared/generated/prisma/runtime/library";
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
 import { KafkaProducer } from "../kafka/producer";
 import { RefundPaymentInput } from "../types/payment.types";
-import { StripeService } from "@shared/domain/payments/stripe.service";
-import Stripe from "stripe";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
+import { PaymentProviderRegistry } from "@shared/domain/payments/providers/payment-provider.registry";
 export declare class RefundService {
     private shardRouter;
     private redis;
     private kafka;
-    private stripeService;
+    private providerRegistry;
     private eventService;
     private cacheService;
-    private readonly liveGateway;
-    private readonly testGateway;
-    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, stripeService: StripeService, eventService: PaymentEventService);
+    constructor(shardRouter: ShardRouter, redis: RedisClient, kafka: KafkaProducer, providerRegistry: PaymentProviderRegistry, eventService: PaymentEventService);
     private getBalanceField;
-    private getGateway;
+    /** TEST environment never touches a real provider — same behavior as the
+     *  old SimulatedRefundGateway: instant, always successful. */
+    private simulateTestRefund;
     createRefund(input: RefundPaymentInput, pathEnvironment: "test" | "live"): Promise<{
         refund: {
             id: string;
@@ -28,20 +28,30 @@ export declare class RefundService {
             createdAt: Date;
             transactionId: string;
             processedAt: Date | null;
+            provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
             reason: string;
             notes: string | null;
+            providerRefundId: string | null;
             stripeRefundId: string | null;
         };
         refundAmount: number;
         status: "SUCCEEDED" | "PENDING";
+        provider: import("@shared/generated/prisma").$Enums.PaymentProvider;
     }>;
     /**
-     * Called from the Stripe webhook on `refund.updated` — settles a refund
-     * that was left PENDING by createRefund(). Safe to call twice: the
-     * conditional updateMany means a second delivery of the same event is a
-     * no-op.
+     * Generic finalize — settles a refund left PENDING by createRefund(),
+     * regardless of which provider it went through. Called from:
+     *  - Stripe webhook on `refund.updated`
+     *  - Adyen webhook on a REFUND notification item
+     * Both map their provider-specific payload down to (provider,
+     * providerRefundId, succeeded) before calling this.
      */
-    finalizeRefund(stripeRefund: Stripe.Refund): Promise<void>;
+    finalizeRefund(params: {
+        provider: PaymentProvider;
+        providerRefundId: string;
+        succeeded: boolean;
+        providerEventId?: string;
+    }): Promise<void>;
     private publishRefundCreatedEvent;
     getRefunds(merchantId: string, userId: string, pathEnvironment: "test" | "live", filters?: {
         status?: string;
@@ -60,7 +70,8 @@ export declare class RefundService {
             reason: string;
             notes: string | null;
             environment: import("@shared/generated/prisma").$Enums.Environment;
-            stripeRefundId: string | null;
+            provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
+            providerRefundId: string | null;
             createdAt: Date;
             processedAt: Date | null;
             transaction: {
@@ -82,7 +93,8 @@ export declare class RefundService {
         reason: string;
         notes: string | null;
         environment: import("@shared/generated/prisma").$Enums.Environment;
-        stripeRefundId: string | null;
+        provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
+        providerRefundId: string | null;
         createdAt: Date;
         processedAt: Date | null;
         transaction: {
@@ -92,5 +104,10 @@ export declare class RefundService {
             paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
             createdAt: Date;
         };
+    }>;
+    reconcileStuckRefunds(olderThanMinutes?: number): Promise<{
+        reconciled: number;
+        stillPending: number;
+        adyenUnresolvable: number;
     }>;
 }

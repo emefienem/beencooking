@@ -39,6 +39,7 @@ let documentService;
 let cacheService;
 let eventConsumer;
 let notificationService;
+// let providerRegistry: PaymentProviderRegistry;
 async function initializeService() {
     try {
         // initialize database shards
@@ -70,7 +71,7 @@ async function initializeService() {
             logger_1.Logger.warn("Kafka disabled — running in degraded mode");
         }
         cacheService = new cache_service_1.CacheService(redisClient, shardRouter);
-        merchantService = new merchant_service_1.MerchantService(shardRouter, cacheService, redisClient);
+        merchantService = new merchant_service_1.MerchantService(shardRouter, redisClient, cacheService);
         auditService = new audit_1.AuditService(shardRouter);
         kycService = new kycService_1.default(shardRouter);
         documentService = new document_service_1.DocumentService(shardRouter);

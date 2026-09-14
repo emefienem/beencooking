@@ -67,4 +67,6 @@ export declare class PaymentController {
     private createAccountUpdateLink;
     private getPayouts;
     private initiatePayout;
+    private getProviderSettings;
+    private updateProviderSettings;
 }

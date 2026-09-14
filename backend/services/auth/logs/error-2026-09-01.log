@@ -1,0 +1,6 @@
+{"error":{"correlationId":"ddc07680-927d-41d5-a522-bf7776bbda55","error":"Invalid or expired refresh token"},"level":"error","message":"Token refresh failed","timestamp":"2026-09-01T12:22:50.991Z"}
+{"error":{"correlationId":"ddc07680-927d-41d5-a522-bf7776bbda55","error":{}},"level":"error","message":"Token refresh failed","timestamp":"2026-09-01T12:22:50.993Z"}
+{"error":{"correlationId":"5b906c5a-fdfd-434e-8395-f44c801eeca2","error":"Invalid or expired refresh token"},"level":"error","message":"Token refresh failed","timestamp":"2026-09-01T12:40:52.797Z"}
+{"error":{"correlationId":"5b906c5a-fdfd-434e-8395-f44c801eeca2","error":{}},"level":"error","message":"Token refresh failed","timestamp":"2026-09-01T12:40:52.798Z"}
+{"error":{"correlationId":"4f56fe50-7d69-4b20-a0d5-49a4b006c14f","error":"Invalid or expired refresh token"},"level":"error","message":"Token refresh failed","timestamp":"2026-09-01T13:10:38.370Z"}
+{"error":{"correlationId":"4f56fe50-7d69-4b20-a0d5-49a4b006c14f","error":{}},"level":"error","message":"Token refresh failed","timestamp":"2026-09-01T13:10:38.370Z"}

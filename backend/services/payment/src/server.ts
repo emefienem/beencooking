@@ -40,6 +40,13 @@ import { StripeConnectService } from "@shared/domain/payments/stripe-connect.ser
 import { ProductService } from "./service/product.service";
 import { ProductController } from "./controller/product";
 import { OutboxWorker } from "./jobs/outbox.worker";
+import { PaymentProviderRegistry } from "@shared/domain/payments/providers/payment-provider.registry";
+import { StripePaymentGateway } from "@shared/domain/payments/providers/stripe.gateway";
+import { AdyenPaymentGateway } from "@shared/domain/payments/providers/adyen.gateway";
+import { AdyenService } from "@shared/domain/payments/adyen.service";
+import { AdyenWebhookController } from "./controller/adyen-webhook.controller";
+import { DomainEvents } from "@shared/domain/events/domain.events";
+
 // load environment variables
 dotenv.config();
 
@@ -90,6 +97,21 @@ async function initializeService() {
     // ==================== STRIPE ====================
     const stripeService = new StripeService(process.env.STRIPE_SECRET_KEY!);
 
+    const providerRegistry = new PaymentProviderRegistry();
+
+    providerRegistry.register(new StripePaymentGateway(stripeService));
+    if (process.env.ADYEN_API_KEY) {
+      const adyenService = new AdyenService(
+        process.env.ADYEN_API_KEY,
+        (process.env.ADYEN_ENVIRONMENT as "test" | "live") ?? "test",
+        process.env.ADYEN_LIVE_URL_PREFIX,
+      );
+      providerRegistry.register(new AdyenPaymentGateway(adyenService));
+      Logger.info("Adyen gateway registered");
+    } else {
+      Logger.warn("ADYEN_API_KEY not set — Adyen disabled, Stripe-only");
+    }
+
     // ==================== DOMAIN SERVICES ====================
     const eventService = new PaymentEventService(shardRouter);
 
@@ -102,13 +124,14 @@ async function initializeService() {
       stripeService,
       eventService,
       productService,
+      providerRegistry,
     );
 
     const refundService = new RefundService(
       shardRouter,
       redisClient,
       kafkaProducer,
-      stripeService,
+      providerRegistry,
       eventService,
     );
 
@@ -184,6 +207,12 @@ async function initializeService() {
       payoutService,
       stripeConnectService,
     );
+    const adyenWebhookController = new AdyenWebhookController(
+      refundService,
+      paymentService,
+      disputeService,
+      process.env.ADYEN_HMAC_KEY,
+    );
 
     const productController = new ProductController(productService);
 
@@ -201,6 +230,12 @@ async function initializeService() {
       "/api/stripe/webhook",
       express.raw({ type: "application/json" }),
       stripeWebhookController.router,
+    );
+
+    app.use(
+      "/api/adyen/webhook",
+      express.json(),
+      adyenWebhookController.router,
     );
 
     // body parsing with size limits (prevent DOS)
@@ -239,6 +274,7 @@ async function initializeService() {
     });
     const jobScheduler = new PaymentJobScheduler(
       shardRouter,
+      refundService,
       customerSubscriptionService,
       payoutService,
     );
@@ -255,6 +291,10 @@ async function initializeService() {
   setInterval(() => {
     SystemFlagGuard.refresh();
   }, 60000);
+
+  DomainEvents.on("system.flag.changed", async () => {
+    await SystemFlagGuard.refresh();
+  });
 }
 
 // graceful shutdown

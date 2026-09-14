@@ -9,11 +9,15 @@ const merchant_mode_1 = require("../environment/merchant.mode");
 class ApiKeyPolicy {
     /** Check if merchant can generate live API keys */
     static canGenerateLiveKey(merchant) {
+        if (merchant.isDemo)
+            return false;
         const mode = environment_resolver_1.EnvironmentResolver.resolve(merchant);
         return environment_resolver_1.EnvironmentResolver.canUseLiveKeys(mode);
     }
     /** check if merchant can use specific key type */
     static canUseKey(environment, merchant) {
+        if (merchant.isDemo && environment === prisma_1.ApiKeyEnvironment.LIVE)
+            return false;
         const mode = environment_resolver_1.EnvironmentResolver.resolve(merchant);
         // TEST keys work everywhere except suspension
         if (environment === prisma_1.ApiKeyEnvironment.TEST) {

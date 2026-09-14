@@ -285,6 +285,16 @@ class AdminApiClient {
   getTopRiskSignals() {
     return this.client.get("/risk/top-signals");
   }
+
+  getProviderStatus() {
+    return this.client.get("/system/providers");
+  }
+
+  toggleProvider(provider: string, enabled: boolean) {
+    return this.client.post(`/system/providers/${provider}/toggle`, {
+      enabled,
+    });
+  }
 }
 
 export const api = new AdminApiClient();

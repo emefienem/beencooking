@@ -19,8 +19,11 @@ export class SubscriptionEventConsumer {
       ...getKafkaConfig(),
     });
 
+    const environment =
+      process.env.NODE_ENV === "production" ? "production" : "development";
+
     this.consumer = this.kafka.consumer({
-      groupId: "subscription-service-group",
+      groupId: `subscription-service-${environment}`,
       sessionTimeout: 30000,
       heartbeatInterval: 3000,
     });

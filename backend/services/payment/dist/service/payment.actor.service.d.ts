@@ -83,6 +83,7 @@ export declare class PaymentActorService {
             isInitialSubscriptionPayment: boolean;
             stripePaymentIntentId: string | null;
             stripeClientSecret: string | null;
+            adyenPspReference: string | null;
             riskSnapshot: import("@shared/generated/prisma/runtime/library").JsonValue | null;
             expiresAt: Date;
             confirmedAt: Date | null;

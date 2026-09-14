@@ -41,29 +41,11 @@ class SystemFlagGuard {
         return this.cache.get(key) ?? defaultValue;
     }
     /**
-     * Non-blocking Redis cache update
-     */
-    // private static async updateRedisCache(
-    //   key: string,
-    //   value: string,
-    // ): Promise<void> {
-    //   try {
-    //     if (this.redis.isConnected()) {
-    //       // Cache with TTL of 1 hour - system flags rarely change
-    //       await this.redis.set(key, value, 3600);
-    //       // Logger.debug(`Updated Redis cache for ${key} = ${value}`);
-    //     }
-    //   } catch (err) {
-    //     // Redis failure is non-critical - just log
-    //     Logger.warn(`Redis SET failed for ${key}`, { error: err });
-    //   }
-    // }
-    /**
      * Check if maintenance mode is active
      * @throws Error if maintenance mode is enabled
      */
     static async ensureNotInMaintenanceMode() {
-        const value = await this.getSystemFlagValue("system:maintenance_mode", "false");
+        const value = this.getSystemFlagValue("system:maintenance_mode", "false");
         if (value === "true") {
             logger_1.Logger.warn("Operation blocked: System in maintenance mode");
             throw new Error("System is currently under maintenance. Please try again later.");
@@ -101,6 +83,15 @@ class SystemFlagGuard {
             logger_1.Logger.warn("Risk scoring blocked: Risk engine disabled");
             throw new Error("Risk assessment is temporarily unavailable.");
         }
+    }
+    /**
+     * Check if a provider is enabled (non-throwing version)
+     * Returns false if disabled, allowing graceful degradation
+     */
+    static isProviderEnabled(provider) {
+        const key = `system:provider:${provider.toLowerCase()}:enabled`;
+        const value = this.getSystemFlagValue(key, "true");
+        return value === "true";
     }
     /**
      * Check if risk engine is enabled (non-throwing version)

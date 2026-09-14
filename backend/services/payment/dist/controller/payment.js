@@ -63,6 +63,8 @@ class PaymentController {
         this.router.get("/v1/live/merchant/payout-status", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.getPayoutAccountStatus.bind(this));
         this.router.post("/v1/live/merchant/payout-account/onboarding-link", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createOnboardingLink.bind(this));
         this.router.post("/v1/live/merchant/payout-account/update-link", environment_middleware_1.environmentRouteMiddleware, middleware_1.authenticate, this.createAccountUpdateLink.bind(this));
+        this.router.get("/v1/get-provider-settings", middleware_1.authenticate, this.getProviderSettings.bind(this));
+        this.router.patch("/v1/provider-settings", middleware_1.authenticate, this.updateProviderSettings.bind(this));
     }
     env(req) {
         if (req.pathEnvironment === "test")
@@ -475,7 +477,7 @@ class PaymentController {
             });
         }
         try {
-            const { paymentMethod, cardLast4, cardBrand, senderBankName, senderAccountLast4, simulation, } = req.body;
+            const { paymentMethod, cardLast4, cardBrand, senderBankName, senderAccountLast4, simulation, provider, stripePaymentMethodId, adyenPaymentMethod, } = req.body;
             const paymentIntentId = req.params.id;
             if (!paymentIntentId)
                 return res.status(400).json({ error: "PaymentIntentId required" });
@@ -492,8 +494,24 @@ class PaymentController {
                 ipAddress,
                 userAgent: req.headers["user-agent"] || "",
                 simulation,
+                provider,
+                stripePaymentMethodId,
+                adyenPaymentMethod,
                 deviceFingerprint: (0, helper_1.getDeviceFingerprintFromHeaders)(req),
             }, pathEnv));
+            if (result.status === "requires_action") {
+                const r = result;
+                return res.json({
+                    success: true,
+                    environment: pathEnv,
+                    data: {
+                        status: r.status,
+                        provider: r.provider,
+                        clientSecret: r.clientSecret,
+                        actionPayload: r.actionPayload,
+                    },
+                });
+            }
             logger_1.PaymentLogger.paymentCompleted(paymentIntentId, result.transactionId, result.amount);
             res.json({
                 success: true,
@@ -504,6 +522,8 @@ class PaymentController {
                     amount: result.amount,
                     fee: result.fee,
                     netAmount: result.netAmount,
+                    provider: result.provider,
+                    recommendedFallbackProvider: result.recommendedFallbackProvider,
                     failureReason: result.failureReason,
                     failureCode: result.failureCode,
                     intelligence: result.intelligence,
@@ -831,6 +851,31 @@ class PaymentController {
                 });
             }
             return res.status(409).json({ message: err.message });
+        }
+    }
+    async getProviderSettings(req, res) {
+        if (!req.merchant || !req.user) {
+            return res.status(403).json({ error: "Merchant access required" });
+        }
+        try {
+            const result = await this.paymentService.getProviderSettings(req.merchant.id, req.user.userId);
+            return res.json({ success: true, data: result });
+        }
+        catch (error) {
+            return res.status(400).json({ success: false, error: error.message });
+        }
+    }
+    async updateProviderSettings(req, res) {
+        if (!req.merchant || !req.user) {
+            return res.status(403).json({ error: "Merchant access required" });
+        }
+        const { providerRoutingMode, preferredProvider, enabledProviders } = req.body;
+        try {
+            const result = await this.paymentService.updateProviderSettings(req.merchant.id, req.user.userId, { providerRoutingMode, preferredProvider, enabledProviders });
+            return res.json({ success: true, data: result });
+        }
+        catch (error) {
+            return res.status(400).json({ success: false, error: error.message });
         }
     }
 }

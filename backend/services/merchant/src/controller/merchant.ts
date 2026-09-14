@@ -44,90 +44,50 @@ export class MerchantController {
 
   private initializeRoutes(): void {
     // ==================== TEST ENVIRONMENT ROUTES ====================
-    this.router.patch(
-      "/v1/test/update",
-      authenticate,
-      environmentRouteMiddleware,
-      this.updateMerchant.bind(this),
-    );
+    for (const env of ["test", "live"] as const) {
+      const route = `/v1/${env}`;
+      this.router.patch(
+        `${route}/update`,
+        authenticate,
+        environmentRouteMiddleware,
+        this.updateMerchant.bind(this),
+      );
 
-    this.router.get(
-      "/v1/test/me",
-      authenticate,
-      environmentRouteMiddleware,
-      this.getMyMerchant.bind(this),
-    );
+      this.router.get(
+        `${route}/me`,
+        authenticate,
+        environmentRouteMiddleware,
+        this.getMyMerchant.bind(this),
+      );
 
-    this.router.post(
-      "/v1/test/api-keys",
-      authenticate,
-      environmentRouteMiddleware,
-      this.createApiKey.bind(this),
-    );
+      this.router.post(
+        `${route}/api-keys`,
+        authenticate,
+        environmentRouteMiddleware,
+        this.createApiKey.bind(this),
+      );
 
-    this.router.get(
-      "/v1/test/api-keys",
-      authenticate,
-      environmentRouteMiddleware,
-      this.getApiKeys.bind(this),
-    );
+      this.router.get(
+        `${route}/api-keys`,
+        authenticate,
+        environmentRouteMiddleware,
+        this.getApiKeys.bind(this),
+      );
 
-    this.router.post(
-      "/v1/test/api-keys/:id/revoke",
-      authenticate,
-      environmentRouteMiddleware,
-      this.revokeApiKey.bind(this),
-    );
+      this.router.post(
+        `${route}/api-keys/:id/revoke`,
+        authenticate,
+        environmentRouteMiddleware,
+        this.revokeApiKey.bind(this),
+      );
 
-    this.router.get(
-      "/v1/test/audit-logs",
-      authenticate,
-      environmentRouteMiddleware,
-      this.getMyAuditLogs.bind(this),
-    );
-
-    // ==================== LIVE ENVIRONMENT ROUTES ====================
-    this.router.patch(
-      "/v1/live/update",
-      authenticate,
-      environmentRouteMiddleware,
-      this.updateMerchant.bind(this),
-    );
-
-    this.router.get(
-      "/v1/live/me",
-      authenticate,
-      environmentRouteMiddleware,
-      this.getMyMerchant.bind(this),
-    );
-
-    this.router.post(
-      "/v1/live/api-keys",
-      authenticate,
-      environmentRouteMiddleware,
-      this.createApiKey.bind(this),
-    );
-
-    this.router.get(
-      "/v1/live/api-keys",
-      authenticate,
-      environmentRouteMiddleware,
-      this.getApiKeys.bind(this),
-    );
-
-    this.router.post(
-      "/v1/live/api-keys/:id/revoke",
-      authenticate,
-      environmentRouteMiddleware,
-      this.revokeApiKey.bind(this),
-    );
-
-    this.router.get(
-      "/v1/live/audit-logs",
-      authenticate,
-      environmentRouteMiddleware,
-      this.getMyAuditLogs.bind(this),
-    );
+      this.router.get(
+        `${route}/audit-logs`,
+        authenticate,
+        environmentRouteMiddleware,
+        this.getMyAuditLogs.bind(this),
+      );
+    }
 
     this.router.get("/countries", this.getActiveCountries.bind(this));
     this.router.get("/countries/code", this.getCountryDetails.bind(this));

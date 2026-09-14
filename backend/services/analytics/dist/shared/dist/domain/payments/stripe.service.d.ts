@@ -41,6 +41,7 @@ export declare class StripeService {
         idempotencyKey: string;
         reason?: string;
     }): Promise<StripeRefundResult>;
+    retrieveRefund(stripeRefundId: string): Promise<StripeRefundResult>;
     retrieveDispute(stripeDisputeId: string): Promise<Stripe.Dispute>;
     constructWebhookEvent(rawBody: Buffer, signature: string, webhookSecret: string): Stripe.Event;
     private mapPaymentIntent;

@@ -94,7 +94,8 @@ enum RefundStatus {
 
 enum DisputeStatus {
   OPEN
-
+  RESPONSE_SUBMITTED
+  UNDER_REVIEW
   MERCHANT_WON
   CUSTOMER_WON
 }
@@ -206,6 +207,8 @@ enum PaymentEventType {
   REFUND_SUCCEEDED
   REFUND_FAILED
   DISPUTE_OPENED
+  DISPUTE_RESPONSE_SUBMITTED
+  DISPUTE_REVIEW_STARTED
   DISPUTE_RESOLVED
   // (distinct from WEBHOOK_RECEIVED/PROCESSED, which are inbound from Stripe)
   MERCHANT_WEBHOOK_QUEUED
@@ -304,6 +307,7 @@ enum NotificationType {
   PAYMENT_FAILED
   REFUND_CREATED
   DISPUTE_OPENED
+  DISPUTE_RESPONSE_SUBMITTED
   DISPUTE_RESOLVED
   PAYOUT_SUCCEEDED
   PAYOUT_FAILED
@@ -311,6 +315,22 @@ enum NotificationType {
   WEBHOOK_VERIFIED
   WEBHOOK_SECRET_ROTATED
   SYSTEM
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+enum PaymentProvider {
+  STRIPE
+  ADYEN
+}
+
+enum RoutingMode {
+  AUTOMATIC
+  MANUAL
 }
 
 model EarlyAccessRequest {
@@ -348,6 +368,9 @@ model GlobalUser {
   isActive      Boolean @default(true) @map("is_active")
   emailVerified Boolean @default(false) @map("email_verified")
 
+  isDemo        Boolean   @default(false)
+  demoExpiresAt DateTime?
+
   twoFactorSecret  String? @map("two_factor_secret")
   twoFactorEnabled Boolean @default(false) @map("two_factor_enabled")
 
@@ -376,6 +399,7 @@ model User {
   devices        Device[]
   passwordResets PasswordReset[]
   auditLogs      AuditLog[]
+  supportTickets SupportTicket[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -633,6 +657,10 @@ model Merchant {
   brandColor   String? @map("brand_color")
   supportEmail String? @map("support_email")
 
+  providerRoutingMode RoutingMode       @default(AUTOMATIC) @map("provider_routing_mode")
+  preferredProvider   PaymentProvider?  @map("preferred_provider")
+  enabledProviders    PaymentProvider[] @default([STRIPE]) @map("enabled_providers")
+
   stripeConnectedAccountId        String?                @unique @map("stripe_connected_account_id")
   stripeOnboardingStatus          StripeOnboardingStatus @default(NOT_STARTED) @map("stripe_onboarding_status")
   stripeChargesEnabled            Boolean                @default(false) @map("stripe_charges_enabled")
@@ -643,29 +671,36 @@ model Merchant {
   stripeRequirementsEventuallyDue Json?                  @map("stripe_requirements_eventually_due")
   stripeRequirementsErrors        Json?                  @map("stripe_requirements_errors")
   stripeDisabledReason            String?                @map("stripe_disabled_reason")
-  payoutBankLast4                 String?                @map("payout_bank_last4")
-  payoutBankName                  String?                @map("payout_bank_name")
+
+  adyenMerchantAccount String? @map("adyen_merchant_account")
+
+  payoutBankLast4 String? @map("payout_bank_last4")
+  payoutBankName  String? @map("payout_bank_name")
+
+  isDemo Boolean @default(false)
 
   createdAt DateTime @default(now()) @map("created_at")
 
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions     Transaction[]
-  paymentIntents   PaymentIntent[]
-  subscriptions    CustomerSubscription[]
-  subscriptionPlan SubscriptionPlan[]
-  refunds          Refund[]
-  webhooks         Webhook[]
-  apiKeys          ApiKey[]
-  kycSubmissions   KYCSubmission[]
-  balanceLogs      BalanceLog[]
-  dispute          Dispute[]
-  documents        MerchantDocument[]
-  invoice          SubscriptionInvoice[]
-  payouts          Payout[]
-  products         Product[]
-  notifications    Notification[]
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions          Transaction[]
+  paymentIntents        PaymentIntent[]
+  subscriptions         CustomerSubscription[]
+  subscriptionPlan      SubscriptionPlan[]
+  refunds               Refund[]
+  webhooks              Webhook[]
+  apiKeys               ApiKey[]
+  kycSubmissions        KYCSubmission[]
+  balanceLogs           BalanceLog[]
+  dispute               Dispute[]
+  documents             MerchantDocument[]
+  invoice               SubscriptionInvoice[]
+  payouts               Payout[]
+  products              Product[]
+  notifications         Notification[]
+  supportTickets        SupportTicket[]
+  adyenEmergencyRefunds AdyenEmergencyRefund[]
 
   @@map("merchants")
 }
@@ -885,6 +920,7 @@ model PaymentIntent {
   // lifecycle
   stripePaymentIntentId String? @unique @map("stripe_payment_intent_id")
   stripeClientSecret    String? @map("stripe_client_secret")
+  adyenPspReference     String? @map("adyen_psp_reference")
   riskSnapshot          Json?   @map("risk_snapshot") @db.JsonB
 
   expiresAt           DateTime  @map("expires_at")
@@ -926,14 +962,14 @@ model CustomerSubscription {
   merchantId String   @map("merchant_id")
   merchant   Merchant @relation(fields: [merchantId], references: [id])
 
-  paymentActorId String?       @map("payment_actor_id")
-  paymentActor   PaymentActor? @relation(fields: [paymentActorId], references: [id])
-  customerRef    String?       @map("customer_ref") // Merchant's internal customer ID
-
-  amount      Decimal         @db.Decimal(18, 2)
-  currency    Currency        @default(EUR)
-  interval    BillingInterval
-  environment Environment
+  paymentActorId String?         @map("payment_actor_id")
+  paymentActor   PaymentActor?   @relation(fields: [paymentActorId], references: [id])
+  customerRef    String?         @map("customer_ref") // Merchant's internal customer ID
+  customerEmail  String?         @map("customer_email")
+  amount         Decimal         @db.Decimal(18, 2)
+  currency       Currency        @default(EUR)
+  interval       BillingInterval
+  environment    Environment
 
   stripeCustomerId      String? @map("stripe_customer_id")
   stripePaymentMethodId String? @map("stripe_payment_method_id")
@@ -967,7 +1003,7 @@ model CustomerSubscription {
   updatedAt DateTime @updatedAt
 
   invoices       SubscriptionInvoice[]
-  paymentIntents PaymentIntent[] // Direct reference for initial payment
+  paymentIntents PaymentIntent[]
 
   @@index([merchantId, status])
   @@index([merchantId, environment])
@@ -976,6 +1012,7 @@ model CustomerSubscription {
   @@index([planId])
   @@index([merchantId, nextBillingDate, status])
   @@index([status, nextRetryAt])
+  @@index([merchantId, customerEmail])
   @@map("customer_subscriptions")
 }
 
@@ -1103,6 +1140,9 @@ model Transaction {
 
   stripeChargeId String? @map("stripe_charge_id")
 
+  provider         PaymentProvider? @map("provider")
+  providerChargeId String?          @map("provider_charge_id")
+
   paymentIntent PaymentIntent @relation(fields: [paymentIntentId], references: [id], onDelete: Cascade)
   merchant      Merchant      @relation(fields: [merchantId], references: [id])
   refunds       Refund[]
@@ -1223,7 +1263,6 @@ model MpesaPaymentContext {
 }
 
 // ==================== REFUNDS ====================
-
 model Refund {
   id            String @id @default(uuid())
   transactionId String @map("transaction_id")
@@ -1236,9 +1275,11 @@ model Refund {
   environment Environment
   status      RefundStatus @default(PENDING)
 
-  stripeRefundId String?   @unique
-  processedAt    DateTime? @map("processed_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
+  provider         PaymentProvider? @map("provider")
+  providerRefundId String?          @map("provider_refund_id")
+  stripeRefundId   String?          @unique
+  processedAt      DateTime?        @map("processed_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
 
   transaction Transaction @relation(fields: [transactionId], references: [id])
   merchant    Merchant    @relation(fields: [merchantId], references: [id])
@@ -1246,6 +1287,7 @@ model Refund {
   @@index([merchantId, environment])
   @@index([transactionId])
   @@index([merchantId])
+  @@index([providerRefundId])
   @@map("refunds")
 }
 
@@ -1259,9 +1301,20 @@ model Dispute {
   environment Environment
   status      DisputeStatus
 
-  stripeDisputeId String?   @unique
-  createdAt       DateTime  @default(now())
-  resolvedAt      DateTime?
+  stripeDisputeId String? @unique
+
+  provider          PaymentProvider? @map("provider")
+  providerDisputeId String?          @unique @map("provider_dispute_id")
+
+  merchantResponse String?   @db.Text
+  evidenceIds      String[]  @default([])
+  respondedAt      DateTime?
+
+  reviewStartedAt DateTime?
+  reviewStartedBy String?
+
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
 
   transaction Transaction @relation(fields: [transactionId], references: [id])
   merchant    Merchant    @relation(fields: [merchantId], references: [id])
@@ -1269,21 +1322,21 @@ model Dispute {
   @@index([merchantId, environment])
   @@index([transactionId])
   @@index([merchantId])
+  @@index([status])
+  @@map("disputes")
 }
 
 // ==================== AI RISK SCORING ====================
-
 model RiskScore {
   id              String  @id @default(uuid())
   paymentIntentId String  @unique @map("payment_intent_id")
   paymentActorId  String? @map("payment_actor_id")
 
-  phase   RiskPhase // INTENT | TRANSACTION | REFUND
+  phase   RiskPhase
   context Json?
   score   Int
   level   RiskLevel
 
-  // component scores
   amountScore       Int  @map("amount_score")
   velocityScore     Int  @map("velocity_score")
   deviceScore       Int  @map("device_score")
@@ -1292,11 +1345,9 @@ model RiskScore {
   actorHistoryScore Int? @map("actor_history_score")
   merchantScore     Int? @map("merchant_score")
 
-  // rules triggered
   rulesTriggered String[] @map("rules_triggered")
   signals        Json     @map("signals")
 
-  // context
   ipAddress         String? @map("ip_address")
   country           String?
   deviceFingerprint String? @map("device_fingerprint")
@@ -1332,7 +1383,6 @@ model RiskScoreHistory {
   actorHistoryScore Int?
   merchantScore     Int?
 
-  // rules triggered
   rulesTriggered String[]
   signals        Json
 
@@ -1352,8 +1402,8 @@ model RiskEngineConfig {
   id         String   @id @default(cuid())
   enabled    Boolean  @default(true)
   mode       String   @default("heuristic") // "heuristic" | "ml"
-  thresholds Json // { low, medium, high, block }
-  signals    Json // { vpn, deviceMismatch, velocity, etc }
+  thresholds Json
+  signals    Json
   updatedBy  String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -1592,22 +1642,71 @@ model RevenueLedgerEntry {
 }
 
 model SupportTicket {
-  id         String                @id @default(cuid())
-  userId     String
+  id         String  @id @default(cuid())
+  userId     String?
   merchantId String?
-  category   String
-  subject    String
-  message    String
-  status     SupportTicketStatus   @default(OPEN)
-  priority   SupportTicketPriority @default(NORMAL)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  requesterEmail String? @map("requester_email")
+  requesterName  String? @map("requester_name")
 
+  category String
+  subject  String
+  message  String
+  status   SupportTicketStatus   @default(OPEN)
+  priority SupportTicketPriority @default(NORMAL)
+
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
   resolvedAt DateTime?
+
+  user     User?     @relation(fields: [userId], references: [id])
+  merchant Merchant? @relation(fields: [merchantId], references: [id])
 
   @@index([userId])
   @@index([merchantId])
   @@index([status])
   @@index([createdAt])
+  @@index([requesterEmail])
+  @@map("support_tickets")
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid())
+  type          String
+  aggregateId   String       @map("aggregate_id")
+  aggregateType String       @map("aggregate_type")
+  topic         String // "disputes.events"
+  payload       Json         @db.JsonB
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  lastError     String?      @map("last_error")
+  publishedAt   DateTime?    @map("published_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([aggregateType, aggregateId])
+  @@map("outbox_events")
+}
+
+model AdyenEmergencyRefund {
+  id               String   @id @default(uuid())
+  paymentIntentId  String   @map("payment_intent_id")
+  merchantId       String   @map("merchant_id")
+  pspReference     String   @map("psp_reference")
+  amount           Decimal  @db.Decimal(18, 2)
+  currency         Currency
+  refundSuccess    Boolean  @map("refund_success")
+  providerRefundId String?  @map("provider_refund_id")
+  failureReason    String?  @map("failure_reason")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@index([merchantId])
+  @@index([paymentIntentId])
+  @@index([createdAt])
+  @@map("adyen_emergency_refunds")
 }

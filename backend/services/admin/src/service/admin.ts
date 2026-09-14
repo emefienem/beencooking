@@ -5,6 +5,7 @@ import {
   RiskLevel,
   WebhookStatus,
   DisputeStatus,
+  PaymentProvider,
 } from "@shared/generated/prisma";
 import { ShardRouter } from "@shared/database/shard-router";
 import { RedisClient } from "@shared/database/redis";
@@ -20,12 +21,14 @@ import {
 import { EnvironmentResolver } from "@shared/domain/environment/environment.resolver";
 import { DomainEvents } from "@shared/domain/events/domain.events";
 import { DisputeService } from "@shared/domain/payments/dispute.service";
+import { PaymentProviderRegistry } from "@shared/domain/payments/providers/payment-provider.registry";
 
 export class AdminService {
   constructor(
     private shardRouter: ShardRouter,
     private redis: RedisClient,
     private disputeService: DisputeService,
+    private providerRegistry: PaymentProviderRegistry,
   ) {
     // Initialize default flags on service start
     this.initializeDefaultFlags().catch((err) => {
@@ -490,6 +493,44 @@ export class AdminService {
     });
 
     return { maintenanceMode: enabled };
+  }
+
+  async getProviderStatus(): Promise<
+    { provider: PaymentProvider; enabled: boolean; registered: boolean }[]
+  > {
+    const providers = [PaymentProvider.STRIPE, PaymentProvider.ADYEN];
+    return Promise.all(
+      providers.map(async (provider) => ({
+        provider,
+        enabled: await this.getSystemFlag(
+          `system:provider:${provider.toLowerCase()}:enabled`,
+          true,
+        ),
+        registered: this.providerRegistry.isRegistered(provider),
+      })),
+    );
+  }
+
+  async toggleProvider(
+    provider: PaymentProvider,
+    enabled: boolean,
+    adminId: string,
+  ) {
+    const key = `system:provider:${provider.toLowerCase()}:enabled`;
+    await this.setSystemFlag(key, enabled);
+
+    AuditLogger.audit("system.provider.toggled", {
+      actor: adminId,
+      actorType: "ADMIN",
+      metadata: { provider, enabled },
+    });
+
+    await DomainEvents.emit("system.flag.changed", {
+      key,
+      value: enabled.toString(),
+    });
+
+    return { provider, enabled };
   }
 
   async togglePayments(enabled: boolean, adminId: string) {
@@ -1828,6 +1869,7 @@ export class AdminService {
             status: tx.status,
             environment: tx.environment,
             paymentMethod: tx.paymentMethod,
+            provider: tx.provider,
             riskScore: tx.riskScore,
             riskLevel: tx.riskLevel,
             createdAt: tx.createdAt,
@@ -2517,6 +2559,57 @@ export class AdminService {
 
       // Partial means at least one shard did not contribute.
       partial: failedShards > 0,
+    };
+  }
+
+  async getAdyenEmergencyRefunds(filters: { limit?: number; offset?: number }) {
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
+
+    const shardResults = await this.shardRouter.executeAcrossShards((db) =>
+      db.adyenEmergencyRefund.findMany({
+        orderBy: { createdAt: "desc" },
+        include: { merchant: { select: { businessName: true } } },
+      }),
+    );
+
+    const all = shardResults
+      .flat()
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+    return {
+      rows: all.slice(offset, offset + limit),
+      total: all.length,
+      limit,
+      offset,
+    };
+  }
+
+  async getStuckProviderRefunds(filters: {
+    provider?: PaymentProvider;
+    olderThanMinutes?: number;
+    limit?: number;
+  }) {
+    const cutoff = new Date(
+      Date.now() - (filters.olderThanMinutes ?? 30) * 60_000,
+    );
+
+    const shardResults = await this.shardRouter.executeAcrossShards((db) =>
+      db.refund.findMany({
+        where: {
+          status: "PENDING",
+          createdAt: { lt: cutoff },
+          ...(filters.provider && { provider: filters.provider }),
+        },
+        include: { merchant: { select: { businessName: true } } },
+        orderBy: { createdAt: "asc" },
+      }),
+    );
+
+    const all = shardResults.flat();
+    return {
+      refunds: all.slice(0, filters.limit ?? 100),
+      total: all.length,
     };
   }
 

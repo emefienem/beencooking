@@ -24,6 +24,7 @@ declare global {
       merchant?: {
         id: string;
         businessName: string;
+        isDemo: boolean;
       };
       apiKey?: {
         name: string;

@@ -1,6 +1,7 @@
 // backend/shared/guards/system.flag.guard.ts
 import { Logger } from "@shared/logger/logger";
 import { GlobalPrisma } from "@shared/database/global-prisma";
+import { PaymentProvider } from "@shared/generated/prisma";
 
 export class SystemFlagGuard {
   private static cache = new Map<string, string>();
@@ -53,33 +54,11 @@ export class SystemFlagGuard {
   }
 
   /**
-   * Non-blocking Redis cache update
-   */
-  // private static async updateRedisCache(
-  //   key: string,
-  //   value: string,
-  // ): Promise<void> {
-  //   try {
-  //     if (this.redis.isConnected()) {
-  //       // Cache with TTL of 1 hour - system flags rarely change
-  //       await this.redis.set(key, value, 3600);
-  //       // Logger.debug(`Updated Redis cache for ${key} = ${value}`);
-  //     }
-  //   } catch (err) {
-  //     // Redis failure is non-critical - just log
-  //     Logger.warn(`Redis SET failed for ${key}`, { error: err });
-  //   }
-  // }
-
-  /**
    * Check if maintenance mode is active
    * @throws Error if maintenance mode is enabled
    */
   static async ensureNotInMaintenanceMode(): Promise<void> {
-    const value = await this.getSystemFlagValue(
-      "system:maintenance_mode",
-      "false",
-    );
+    const value = this.getSystemFlagValue("system:maintenance_mode", "false");
 
     if (value === "true") {
       Logger.warn("Operation blocked: System in maintenance mode");
@@ -131,6 +110,16 @@ export class SystemFlagGuard {
   }
 
   /**
+   * Check if a provider is enabled (non-throwing version)
+   * Returns false if disabled, allowing graceful degradation
+   */
+  static isProviderEnabled(provider: PaymentProvider): boolean {
+    const key = `system:provider:${provider.toLowerCase()}:enabled`;
+    const value = this.getSystemFlagValue(key, "true");
+    return value === "true";
+  }
+
+  /**
    * Check if risk engine is enabled (non-throwing version)
    * Returns false if disabled, allowing graceful degradation
    */
@@ -171,58 +160,4 @@ export class SystemFlagGuard {
       }
     }
   }
-
-  // /**
-  //  * Force refresh cache for a specific flag from database
-  //  * Useful after admin updates a flag
-  //  */
-  // static async refreshCache(key: string): Promise<void> {
-  //   try {
-  //     const setting = await GlobalPrisma.systemSetting.findUnique({
-  //       where: { key },
-  //     });
-
-  //     if (setting) {
-  //       await this.updateRedisCache(key, setting.value);
-  //       Logger.info(`Cache refreshed for ${key} = ${setting.value}`);
-  //     }
-  //   } catch (error: any) {
-  //     Logger.error(`Failed to refresh cache for ${key}`, {
-  //       error: error.message,
-  //     });
-  //   }
-  // }
-
-  // /**
-  //  * Force refresh all system flags cache from database
-  //  * Useful after system startup or bulk updates
-  //  */
-  // static async refreshAllCache(): Promise<void> {
-  //   try {
-  //     const settings = await GlobalPrisma.systemSetting.findMany({
-  //       where: {
-  //         key: {
-  //           in: [
-  //             "system:maintenance_mode",
-  //             "system:payments_enabled",
-  //             "system:risk_engine_enabled",
-  //             "system:webhooks_enabled",
-  //           ],
-  //         },
-  //       },
-  //     });
-
-  //     for (const setting of settings) {
-  //       await this.updateRedisCache(setting.key, setting.value);
-  //     }
-
-  //     Logger.info(
-  //       `All system flags cache refreshed (${settings.length} flags)`,
-  //     );
-  //   } catch (error: any) {
-  //     Logger.error("Failed to refresh all system flags cache", {
-  //       error: error.message,
-  //     });
-  //   }
-  // }
 }

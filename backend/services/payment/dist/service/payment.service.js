@@ -21,14 +21,16 @@ const limited_mode_guard_1 = require("@shared/domain/environment/limited.mode.gu
 const country_config_1 = require("@shared/domain/country/country.config");
 const helper_1 = require("@shared/utils/helper");
 const system_flag_guard_1 = require("@shared/guard/system.flag.guard");
+const prisma_2 = require("@shared/generated/prisma");
 class PaymentService {
-    constructor(shardRouter, redis, kafka, stripeService, eventService, productService) {
+    constructor(shardRouter, redis, kafka, stripeService, eventService, productService, providerRegistry) {
         this.shardRouter = shardRouter;
         this.redis = redis;
         this.kafka = kafka;
         this.stripeService = stripeService;
         this.eventService = eventService;
         this.productService = productService;
+        this.providerRegistry = providerRegistry;
         this.cacheService = new cache_service_1.CacheService(redis, shardRouter);
         this.actorService = new payment_actor_service_1.PaymentActorService(shardRouter, redis);
     }
@@ -651,7 +653,10 @@ class PaymentService {
                         currency: true,
                         riskSnapshot: true,
                         stripePaymentIntentId: true,
-                        merchant: { select: { id: true, userId: true } },
+                        adyenPspReference: true,
+                        merchant: {
+                            select: { id: true, userId: true, adyenMerchantAccount: true },
+                        },
                     },
                 });
                 return found ?? null;
@@ -668,33 +673,58 @@ class PaymentService {
             if (!cancellableStatuses.includes(intent.status)) {
                 throw new Error(`Cannot cancel payment intent in status ${intent.status}`);
             }
-            if (intent.environment === prisma_1.Environment.LIVE &&
-                intent.stripePaymentIntentId) {
-                try {
-                    const stripeIntent = await this.stripeService.cancelPaymentIntent(intent.stripePaymentIntentId, "requested_by_customer");
-                    if (stripeIntent.status !== "canceled") {
-                        logger_1.Logger.error("Stripe PaymentIntent cancellation did not finalize", {
-                            paymentIntentId,
-                            stripePaymentIntentId: intent.stripePaymentIntentId,
-                            stripeStatus: stripeIntent.status,
+            if (intent.environment === prisma_1.Environment.LIVE) {
+                const pendingProvider = intent.stripePaymentIntentId
+                    ? prisma_2.PaymentProvider.STRIPE
+                    : intent.adyenPspReference
+                        ? prisma_2.PaymentProvider.ADYEN
+                        : null;
+                const providerPaymentId = intent.stripePaymentIntentId ?? intent.adyenPspReference ?? undefined;
+                if (pendingProvider && providerPaymentId) {
+                    try {
+                        const gatewayImpl = this.providerRegistry.get(pendingProvider);
+                        const cancelResult = await gatewayImpl.cancelPendingCharge({
+                            providerPaymentId,
+                            merchantAdyenAccount: pendingProvider === prisma_2.PaymentProvider.ADYEN
+                                ? (intent.merchant.adyenMerchantAccount ?? undefined)
+                                : undefined,
+                            internalReference: paymentIntentId,
                         });
-                        throw new Error(`Stripe PaymentIntent could not be canceled; current status is ${stripeIntent.status}`);
+                        if (!cancelResult.success) {
+                            logger_1.Logger.error("Provider payment cancellation was rejected", {
+                                paymentIntentId,
+                                provider: pendingProvider,
+                                providerPaymentId,
+                                failureReason: cancelResult.failureReason,
+                            });
+                            throw new Error(`Payment could not be canceled at the provider (${pendingProvider}): ${cancelResult.failureReason ?? "unknown reason"}`);
+                        }
+                        if (cancelResult.status === "pending") {
+                            // Adyen — accepted, not yet confirmed. There is currently no
+                            // reconciliation for the case where the shopper completes
+                            // the challenge after this point and Adyen ends up
+                            // capturing funds anyway despite the cancel request; the
+                            // CANCELLATION webhook is logged but not acted on further.
+                            // Flagged, not silently assumed safe.
+                            logger_1.Logger.warn("Adyen cancel request accepted but not yet confirmed — proceeding with local cancellation optimistically", { paymentIntentId, providerPaymentId });
+                        }
+                        else {
+                            logger_1.Logger.info("Provider payment canceled", {
+                                paymentIntentId,
+                                provider: pendingProvider,
+                                providerPaymentId,
+                            });
+                        }
                     }
-                    logger_1.Logger.info("Stripe PaymentIntent canceled", {
-                        paymentIntentId,
-                        stripePaymentIntentId: intent.stripePaymentIntentId,
-                        stripeStatus: stripeIntent.status,
-                    });
-                }
-                catch (error) {
-                    logger_1.Logger.error("Failed to cancel Stripe PaymentIntent", {
-                        paymentIntentId,
-                        stripePaymentIntentId: intent.stripePaymentIntentId,
-                        error: error.message,
-                        code: error.code,
-                        type: error.type,
-                    });
-                    throw new Error("Unable to cancel the live payment at the payment provider");
+                    catch (error) {
+                        logger_1.Logger.error("Failed to cancel payment at provider", {
+                            paymentIntentId,
+                            provider: pendingProvider,
+                            providerPaymentId,
+                            error: error.message,
+                        });
+                        throw new Error("Unable to cancel the live payment at the payment provider");
+                    }
                 }
             }
             const finalRisk = intent.riskSnapshot ?? {
@@ -788,6 +818,10 @@ class PaymentService {
                         liveBalance: true,
                         testBalance: true,
                         tier: true,
+                        providerRoutingMode: true,
+                        preferredProvider: true,
+                        enabledProviders: true,
+                        adyenMerchantAccount: true,
                     },
                 },
                 riskScore: {
@@ -960,14 +994,28 @@ class PaymentService {
                     forceOutcome: simulation.outcome,
                     forceFailureCode: simulation.failureCode,
                 }, riskScore);
+                gateway.provider = input.provider ?? prisma_2.PaymentProvider.STRIPE;
             }
             else if (environment === "TEST") {
                 gateway = await PaymentService.simulatePaymentGateway(amount, paymentMethod, undefined, riskScore);
+                gateway.provider = input.provider ?? prisma_2.PaymentProvider.STRIPE;
             }
             else if (environment === "LIVE" &&
                 paymentMethod === prisma_1.PaymentMethod.CARD) {
-                if (!input.stripePaymentMethodId) {
-                    throw new Error("stripePaymentMethodId is required for live card payments");
+                const merchantProviderContext = {
+                    providerRoutingMode: merchant.providerRoutingMode,
+                    preferredProvider: merchant.preferredProvider,
+                    enabledProviders: merchant.enabledProviders,
+                    adyenMerchantAccount: merchant.adyenMerchantAccount,
+                };
+                const selectedProvider = this.providerRegistry.selectProvider(merchantProviderContext, input.provider);
+                if (selectedProvider === prisma_2.PaymentProvider.STRIPE &&
+                    !input.stripePaymentMethodId) {
+                    throw new Error("stripePaymentMethodId is required for live card payments via Stripe");
+                }
+                if (selectedProvider === prisma_2.PaymentProvider.ADYEN &&
+                    !input.adyenPaymentMethod) {
+                    throw new Error("adyenPaymentMethod is required for live card payments via Adyen");
                 }
                 this.eventService
                     .record(merchantUserId, {
@@ -977,7 +1025,7 @@ class PaymentService {
                     // requestId,
                     type: prisma_1.PaymentEventType.PROVIDER_REQUEST,
                     source: prisma_1.PaymentEventSource.GATEWAY,
-                    provider: "STRIPE",
+                    provider: selectedProvider,
                     metadata: { amount, currency },
                 })
                     .catch(() => { });
@@ -1001,14 +1049,18 @@ class PaymentService {
                 if (processGuard.count === 0) {
                     throw new Error("Payment intent is no longer available for processing");
                 }
-                const stripeResult = await this.stripeService.createAndConfirmPaymentIntent({
+                const gatewayImpl = this.providerRegistry.get(selectedProvider);
+                const chargeResult = await gatewayImpl.chargeCard({
                     amount,
                     currency,
-                    paymentMethodId: input.stripePaymentMethodId,
+                    // paymentMethodId: input.stripePaymentMethodId,
                     internalPaymentIntentId: paymentIntentId,
                     merchantId,
                     returnUrl: process.env.STRIPE_RETURN_URL,
                     offSession: input.offSession,
+                    stripePaymentMethodId: input.stripePaymentMethodId,
+                    adyenPaymentMethod: input.adyenPaymentMethod,
+                    merchantAdyenAccount: merchant.adyenMerchantAccount ?? undefined,
                 });
                 const riskSnapshot = {
                     score: finalRisk.score,
@@ -1026,36 +1078,49 @@ class PaymentService {
                     // requestId,
                     type: prisma_1.PaymentEventType.PROVIDER_RESPONSE,
                     source: prisma_1.PaymentEventSource.GATEWAY,
-                    provider: "STRIPE",
-                    providerRequestId: stripeResult.stripePaymentIntentId,
-                    status: stripeResult.status,
+                    provider: selectedProvider,
+                    providerRequestId: chargeResult.providerPaymentId,
+                    status: chargeResult.status,
                     metadata: {
-                        failureCode: stripeResult.failureCode,
-                        failureReason: stripeResult.failureReason,
+                        failureCode: chargeResult.failureCode,
+                        failureReason: chargeResult.failureReason,
                     },
                 })
                     .catch(() => { });
-                if (stripeResult.status === "requires_action") {
+                if (chargeResult.status === "requires_action") {
                     await this.shardRouter.executeScoped(merchantUserId, (db) => db.paymentIntent.update({
                         where: { id: paymentIntentId },
                         data: {
-                            stripePaymentIntentId: stripeResult.stripePaymentIntentId,
-                            stripeClientSecret: stripeResult.clientSecret,
+                            stripePaymentIntentId: selectedProvider === prisma_2.PaymentProvider.STRIPE
+                                ? chargeResult.providerPaymentId
+                                : undefined,
+                            adyenPspReference: selectedProvider === prisma_2.PaymentProvider.ADYEN
+                                ? chargeResult.providerPaymentId
+                                : undefined,
+                            stripeClientSecret: chargeResult.clientSecret,
                             riskSnapshot: riskSnapshot,
                         },
                     }));
                     return {
                         status: "requires_action",
-                        clientSecret: stripeResult.clientSecret,
-                        stripePaymentIntentId: stripeResult.stripePaymentIntentId,
+                        provider: selectedProvider,
+                        clientSecret: chargeResult.clientSecret,
+                        actionPayload: chargeResult.actionPayload,
+                        stripePaymentIntentId: chargeResult.providerPaymentId,
                     };
                 }
+                let recommendedFallbackProvider = null;
+                if (!chargeResult.success && chargeResult.retryableWithOtherProvider) {
+                    recommendedFallbackProvider = this.providerRegistry.recommendFallback(merchantProviderContext, selectedProvider);
+                }
                 gateway = {
-                    success: stripeResult.success,
-                    failureCode: stripeResult.failureCode,
-                    failureReason: stripeResult.failureReason,
-                    stripePaymentIntentId: stripeResult.stripePaymentIntentId,
-                    stripeChargeId: stripeResult.chargeId,
+                    success: chargeResult.success,
+                    failureCode: chargeResult.failureCode,
+                    failureReason: chargeResult.failureReason,
+                    stripePaymentIntentId: chargeResult.providerPaymentId,
+                    stripeChargeId: chargeResult.chargeId,
+                    provider: selectedProvider,
+                    recommendedFallbackProvider,
                 };
             }
             else {
@@ -1167,6 +1232,8 @@ class PaymentService {
                             rulesTriggered: finalRisk.rulesTriggered,
                         },
                         stripeChargeId: gateway.stripeChargeId ?? null,
+                        provider: gateway.provider ?? null,
+                        providerChargeId: gateway.stripeChargeId ?? null,
                         createdAt: now,
                         processedAt: now,
                     },
@@ -1310,6 +1377,8 @@ class PaymentService {
             const isLive = result.environment === "LIVE";
             const safeResult = {
                 ...result,
+                provider: gateway.provider ?? null,
+                recommendedFallbackProvider: gateway.recommendedFallbackProvider ?? null,
                 failureReason: result.status === "FAILED"
                     ? isLive
                         ? "Payment could not be completed"
@@ -1380,7 +1449,7 @@ class PaymentService {
         }
     }
     async finalizePaymentOutcome(params) {
-        const { paymentIntentId, merchantUserId, merchantId, paymentActorId, amount, fee, netAmount, currency, environment, paymentMethod, outcome, finalRisk, stripeChargeId, stripePaymentIntentId, failureReason, failureCode, clearRiskSnapshot = true, actor = "system", actorType = "SYSTEM", } = params;
+        const { paymentIntentId, merchantUserId, merchantId, paymentActorId, amount, fee, netAmount, currency, environment, paymentMethod, outcome, finalRisk, provider, stripeChargeId, stripePaymentIntentId, failureReason, failureCode, clearRiskSnapshot = true, actor = "system", actorType = "SYSTEM", } = params;
         const transactionId = outcome === "CANCELED" ? null : crypto_1.default.randomUUID();
         const gatewaySucceeded = outcome === "SUCCEEDED";
         const finalStatus = outcome === "SUCCEEDED"
@@ -1430,6 +1499,8 @@ class PaymentService {
                             : prisma_1.TransactionStatus.FAILED,
                         paymentMethod: paymentMethod,
                         stripeChargeId: stripeChargeId ?? null,
+                        provider: provider ?? prisma_2.PaymentProvider.STRIPE,
+                        providerChargeId: stripeChargeId ?? null,
                         failureReason: outcome === "FAILED" ? (failureReason ?? null) : null,
                         failureCode: outcome === "FAILED" ? (failureCode ?? null) : null,
                         riskScore: finalRisk.score ?? 0,
@@ -1543,6 +1614,201 @@ class PaymentService {
         }
         return result;
     }
+    /**
+     * emergency path for the cancel-race described above. There is
+     * deliberately no Transaction/Refund row created here — the normal
+     * ledger flow requires a Transaction to anchor a Refund to, and creating
+     * one retroactively would misrepresent when the payment actually
+     * happened relative to when we told the customer it was canceled. This
+     * refunds the money and creates a loud audit trail instead. If you need
+     * full financial reconciliation for this specific edge case (as opposed
+     * to just "money didn't get stuck"), that likely wants a dedicated
+     * "orphaned payment" table — not built here, since it's a real design
+     * decision about how you want to represent this in your ledger, not
+     * something to invent silently.
+     */
+    async handleLateAdyenAuthorisationAfterCancellation(intent, pspReference) {
+        logger_1.Logger.error("CRITICAL: Adyen authorized a payment after its intent was already CANCELLED locally — issuing an emergency refund", {
+            paymentIntentId: intent.id,
+            pspReference,
+            merchantId: intent.merchant.id,
+        });
+        if (!intent.merchant.adyenMerchantAccount) {
+            logger_1.Logger.error("Cannot issue emergency refund — merchant has no Adyen account on file. MANUAL INTERVENTION REQUIRED.", { paymentIntentId: intent.id, pspReference });
+            logger_1.AuditLogger.audit("payment.adyen.late_authorization_unrecoverable", {
+                actor: "adyen_webhook",
+                actorType: "SYSTEM",
+                paymentIntentId: intent.id,
+                merchantId: intent.merchant.id,
+                metadata: { pspReference, reason: "no_adyen_merchant_account" },
+            });
+            return;
+        }
+        try {
+            const gatewayImpl = this.providerRegistry.get(prisma_2.PaymentProvider.ADYEN);
+            const refundResult = await gatewayImpl.refund({
+                providerChargeId: pspReference,
+                amount: Number(intent.amount),
+                currency: intent.currency,
+                idempotencyKey: `late-cancel-refund:${intent.id}`,
+                reason: "requested_by_customer",
+                merchantAdyenAccount: intent.merchant.adyenMerchantAccount,
+            });
+            await this.shardRouter
+                .executeScoped(intent.merchant.userId, (db) => db.adyenEmergencyRefund.create({
+                data: {
+                    paymentIntentId: intent.id,
+                    merchantId: intent.merchant.id,
+                    pspReference,
+                    amount: intent.amount,
+                    currency: intent.currency,
+                    refundSuccess: refundResult.success,
+                    providerRefundId: refundResult.providerRefundId || null,
+                    failureReason: refundResult.failureReason || null,
+                },
+            }))
+                .catch((err) => {
+                logger_1.Logger.error("Failed to record AdyenEmergencyRefund ledger row", {
+                    paymentIntentId: intent.id,
+                    error: err.message,
+                });
+            });
+            logger_1.AuditLogger.audit("payment.adyen.late_authorization_refunded", {
+                actor: "adyen_webhook",
+                actorType: "SYSTEM",
+                paymentIntentId: intent.id,
+                merchantId: intent.merchant.id,
+                metadata: {
+                    pspReference,
+                    refundSuccess: refundResult.success,
+                    refundStatus: refundResult.status,
+                    providerRefundId: refundResult.providerRefundId,
+                },
+            });
+            if (!refundResult.success) {
+                logger_1.Logger.error("Emergency refund for late Adyen authorization FAILED — MANUAL INTERVENTION REQUIRED", {
+                    paymentIntentId: intent.id,
+                    pspReference,
+                    failureReason: refundResult.failureReason,
+                });
+            }
+        }
+        catch (err) {
+            logger_1.Logger.error("Emergency refund for late Adyen authorization threw — MANUAL INTERVENTION REQUIRED", { paymentIntentId: intent.id, pspReference, error: err.message });
+            logger_1.AuditLogger.audit("payment.adyen.late_authorization_refund_error", {
+                actor: "adyen_webhook",
+                actorType: "SYSTEM",
+                paymentIntentId: intent.id,
+                merchantId: intent.merchant.id,
+                metadata: { pspReference, error: err.message },
+            });
+        }
+    }
+    async handleAdyenAuthorisationWebhook(params) {
+        const claimKey = `webhook:adyen:event:${params.adyenEventId}`;
+        const claimed = await this.redis.acquireLock(claimKey, 60 * 60 * 24);
+        if (!claimed) {
+            logger_1.Logger.info("Duplicate Adyen webhook event, already processed/claimed", {
+                adyenEventId: params.adyenEventId,
+            });
+            return;
+        }
+        const intent = await this.shardRouter.executeGlobal((db) => db.paymentIntent.findUnique({
+            where: { id: params.merchantReference },
+            include: {
+                merchant: {
+                    select: { id: true, userId: true, adyenMerchantAccount: true },
+                },
+            },
+        }));
+        if (!intent) {
+            logger_1.Logger.error("Adyen webhook referenced unknown payment intent", {
+                merchantReference: params.merchantReference,
+                pspReference: params.pspReference,
+            });
+            return;
+        }
+        // race: cancelPaymentIntent already marked this CANCELLED, but Adyen's
+        // cancel request lost the race against the shopper completing the
+        // challenge. Money was captured at Adyen despite our local state saying
+        // otherwise. finalizePaymentOutcome's conditional update would silently
+        // no-op here (intent isn't in REQUIRES_CONFIRMATION/PROCESSING anymore),
+        // so normal finalization is skipped entirely and we force an immediate
+        // refund instead, since the customer was already told it was canceled.
+        if (params.success && intent.status === prisma_1.PaymentIntentStatus.CANCELLED) {
+            await this.handleLateAdyenAuthorisationAfterCancellation(intent, params.pspReference);
+            return;
+        }
+        this.eventService
+            .record(intent.merchant.userId, {
+            paymentIntentId: intent.id,
+            merchantId: intent.merchant.id,
+            type: prisma_1.PaymentEventType.WEBHOOK_RECEIVED,
+            source: prisma_1.PaymentEventSource.WEBHOOK,
+            provider: "ADYEN",
+            providerEventId: params.pspReference,
+            status: params.success
+                ? "AUTHORISATION_SUCCESS"
+                : "AUTHORISATION_FAILED",
+        })
+            .catch(() => { });
+        const outcome = params.success
+            ? "SUCCEEDED"
+            : "FAILED";
+        const riskSnapshotMissing = intent.riskSnapshot == null;
+        const finalRisk = intent.riskSnapshot ?? {
+            score: 50,
+            level: prisma_1.RiskLevel.MEDIUM,
+            recommendation: "REVIEW",
+            signals: [],
+            summary: {},
+            rulesTriggered: ["RISK_SNAPSHOT_MISSING"],
+        };
+        if (riskSnapshotMissing) {
+            logger_1.Logger.warn("Finalizing Adyen webhook with no persisted risk snapshot — using fallback score, not a real assessment", { paymentIntentId: intent.id, pspReference: params.pspReference });
+        }
+        const amount = Number(intent.amount);
+        const fee = amount * PaymentService.FEE_PERCENTAGE + PaymentService.FEE_FIXED;
+        const netAmount = amount - fee;
+        const result = await this.finalizePaymentOutcome({
+            paymentIntentId: intent.id,
+            merchantUserId: intent.merchant.userId,
+            merchantId: intent.merchant.id,
+            paymentActorId: intent.paymentActorId,
+            amount,
+            fee,
+            netAmount,
+            currency: intent.currency,
+            environment: intent.environment,
+            paymentMethod: prisma_1.PaymentMethod.CARD,
+            outcome,
+            finalRisk,
+            provider: prisma_2.PaymentProvider.ADYEN,
+            stripeChargeId: params.pspReference,
+            stripePaymentIntentId: params.pspReference,
+            failureReason: outcome === "FAILED" ? params.refusalReason : null,
+            failureCode: outcome === "FAILED" ? payment_types_1.PaymentFailureCode.GATEWAY_ERROR : null,
+            actor: "adyen_webhook",
+            actorType: "SYSTEM",
+        });
+        if (!result.alreadyFinalized) {
+            logger_1.AuditLogger.audit("payment.processed.webhook", {
+                actor: "adyen_webhook",
+                actorType: "SYSTEM",
+                paymentIntentId: intent.id,
+                status: outcome,
+            });
+        }
+        if (intent.subscriptionId && this.kafka) {
+            this.kafka
+                .publishPaymentIntentFinalized(intent.id, intent.subscriptionId, intent.merchant.id, intent.merchant.userId, outcome)
+                .catch((err) => logger_1.Logger.error("Failed to publish payment.intent.finalized", {
+                error: err.message,
+                paymentIntentId: intent.id,
+                subscriptionId: intent.subscriptionId,
+            }));
+        }
+    }
     async handleStripeWebhookEvent(event) {
         if (event.type !== "payment_intent.succeeded" &&
             event.type !== "payment_intent.payment_failed" &&
@@ -1633,6 +1899,7 @@ class PaymentService {
             paymentMethod: prisma_1.PaymentMethod.CARD,
             outcome,
             finalRisk,
+            provider: prisma_2.PaymentProvider.STRIPE,
             stripeChargeId: typeof charge === "string" ? charge : charge?.id,
             stripePaymentIntentId: pi.id,
             failureReason: outcome === "FAILED" ? pi.last_payment_error?.message : null,
@@ -1657,6 +1924,81 @@ class PaymentService {
                 subscriptionId: intent.subscriptionId,
             }));
         }
+    }
+    async updateProviderSettings(merchantId, merchantUserId, input) {
+        if (input.enabledProviders) {
+            if (input.enabledProviders.length === 0) {
+                throw new Error("At least one provider must remain enabled");
+            }
+            for (const p of input.enabledProviders) {
+                if (!this.providerRegistry.isRegistered(p)) {
+                    throw new Error(`${p} is not available on this platform`);
+                }
+                if (!system_flag_guard_1.SystemFlagGuard.isProviderEnabled(p)) {
+                    throw new Error(`${p} is currently disabled by the platform`);
+                }
+            }
+            const hasPayoutCapableProvider = input.enabledProviders.some((p) => this.providerRegistry.get(p).supportsPayouts);
+            if (!hasPayoutCapableProvider) {
+                throw new Error("At least one enabled provider must support payouts — " +
+                    "your selection would let you accept payments with no way to withdraw funds");
+            }
+        }
+        if (input.providerRoutingMode === prisma_1.RoutingMode.MANUAL &&
+            input.preferredProvider === undefined &&
+            !input.enabledProviders) {
+            throw new Error("preferredProvider is required when switching to MANUAL routing");
+        }
+        if (input.preferredProvider &&
+            input.enabledProviders &&
+            !input.enabledProviders.includes(input.preferredProvider)) {
+            throw new Error("preferredProvider must be one of enabledProviders");
+        }
+        return this.shardRouter.executeScoped(merchantUserId, (db) => db.merchant.update({
+            where: { id: merchantId },
+            data: {
+                ...(input.providerRoutingMode && {
+                    providerRoutingMode: input.providerRoutingMode,
+                }),
+                ...(input.preferredProvider !== undefined && {
+                    preferredProvider: input.preferredProvider,
+                }),
+                ...(input.enabledProviders && {
+                    enabledProviders: input.enabledProviders,
+                }),
+            },
+            select: {
+                providerRoutingMode: true,
+                preferredProvider: true,
+                enabledProviders: true,
+                adyenMerchantAccount: true,
+            },
+        }));
+    }
+    async getProviderSettings(merchantId, merchantUserId) {
+        const merchant = await this.shardRouter.executeScoped(merchantUserId, (db) => db.merchant.findUnique({
+            where: { id: merchantId },
+            select: {
+                providerRoutingMode: true,
+                preferredProvider: true,
+                enabledProviders: true,
+                adyenMerchantAccount: true,
+            },
+        }));
+        if (!merchant)
+            throw new Error("Merchant not found");
+        logger_1.Logger.info("provider-settings debug", {
+            stripeRegistered: this.providerRegistry.isRegistered(prisma_2.PaymentProvider.STRIPE),
+            stripeFlagEnabled: system_flag_guard_1.SystemFlagGuard.isProviderEnabled(prisma_2.PaymentProvider.STRIPE),
+            registeredProviders: this.providerRegistry.registeredProviders(),
+        });
+        const availableProviders = [
+            prisma_2.PaymentProvider.STRIPE,
+            prisma_2.PaymentProvider.ADYEN,
+        ].filter((p) => this.providerRegistry.isRegistered(p) &&
+            system_flag_guard_1.SystemFlagGuard.isProviderEnabled(p) &&
+            (p !== prisma_2.PaymentProvider.ADYEN || !!merchant.adyenMerchantAccount));
+        return { ...merchant, availableProviders };
     }
     // ==================== HELPERS ====================
     async getPublicPaymentIntent(id, pathEnvironment) {

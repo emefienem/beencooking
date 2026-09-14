@@ -7,6 +7,7 @@ import { DisputeService } from "@shared/domain/payments/dispute.service";
 import { Logger } from "@shared/logger/logger";
 import { PayoutService } from "../service/payout.service";
 import { StripeConnectService } from "@shared/domain/payments/stripe-connect.service";
+import { PaymentProvider } from "@shared/generated/prisma";
 
 export class StripeWebhookController {
   public router: Router;
@@ -92,7 +93,12 @@ export class StripeWebhookController {
   /** refund.updated — settles a refund that createRefund() left PENDING. */
   private async handleRefundUpdated(event: Stripe.Event) {
     const refund = event.data.object as Stripe.Refund;
-    await this.refundService.finalizeRefund(refund);
+    await this.refundService.finalizeRefund({
+      provider: PaymentProvider.STRIPE,
+      providerRefundId: refund.id,
+      succeeded: refund.status === "succeeded",
+      providerEventId: event.id,
+    });
   }
 
   /** charge.dispute.created — the customer's bank opened a dispute via

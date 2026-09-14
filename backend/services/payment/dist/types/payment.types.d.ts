@@ -1,4 +1,4 @@
-import { BillingInterval, Currency, Environment, MerchantTier, PaymentIntentStatus, PaymentMethod, PaymentType, RiskLevel, SubscriptionStatus, Transaction, TransactionStatus } from "@shared/generated/prisma";
+import { BillingInterval, Currency, Environment, MerchantTier, PaymentIntentStatus, PaymentMethod, PaymentProvider, PaymentType, RiskLevel, SubscriptionStatus, Transaction, TransactionStatus } from "@shared/generated/prisma";
 import { Decimal, JsonValue } from "@shared/generated/prisma/runtime/library";
 export interface CreatePaymentIntentInput {
     merchantId: string;
@@ -17,6 +17,8 @@ export interface CreatePaymentIntentInput {
     paymentType?: PaymentType;
     subscriptionId?: string;
     productPriceId?: string;
+    provider?: PaymentProvider;
+    adyenPaymentMethod?: Record<string, any>;
 }
 export interface ConfirmPaymentInput {
     paymentIntentId: string;

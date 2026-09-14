@@ -21,7 +21,7 @@ export class AuthController {
   constructor(
     private kafkaProducer: KafkaProducer,
     private redisClient: RedisClient,
-    private shardRouter: ShardRouter
+    private shardRouter: ShardRouter,
   ) {
     this.router = Router();
     this.authService = new AuthService(kafkaProducer, redisClient, shardRouter);
@@ -29,26 +29,50 @@ export class AuthController {
   }
 
   private initializeRoutes(): void {
+    this.router.post("/demo", this.enterDemo.bind(this));
     this.router.post(
       "/register",
       validate(registerSchema),
-      this.register.bind(this)
+      this.register.bind(this),
     );
     this.router.post("/login", validate(loginSchema), this.login.bind(this));
     this.router.post("/logout", this.logout.bind(this));
     this.router.post(
       "/refresh",
       validate(refreshTokenSchema),
-      this.refresh.bind(this)
+      this.refresh.bind(this),
     );
     this.router.post("/password-reset", this.requestPasswordReset.bind(this));
     this.router.post(
       "/password-reset/confirm",
-      this.confirmPasswordReset.bind(this)
+      this.confirmPasswordReset.bind(this),
     );
     this.router.post("/2fa/setup", authenticate, this.setup2FA.bind(this));
     this.router.post("/2fa/enable", authenticate, this.enable2FA.bind(this));
     this.router.post("/2fa/disable", authenticate, this.disable2FA.bind(this));
+  }
+
+  private async enterDemo(req: Request, res: Response) {
+    const correlationId =
+      (req.headers["x-correlation-id"] as string) || crypto.randomUUID();
+    const ipAddress =
+      (req.headers["x-forwarded-for"] as string)?.split(",")[0] ||
+      req.socket.remoteAddress ||
+      "";
+    const userAgent = req.headers["user-agent"];
+    try {
+      const result = await this.authService.enterDemo(
+        correlationId,
+        ipAddress,
+        userAgent,
+      );
+
+      return res.status(200).json(result);
+    } catch (error: any) {
+      return res.status(500).json({
+        message: "Unable to start demo",
+      });
+    }
   }
 
   private async register(req: Request, res: Response): Promise<void> {
@@ -101,7 +125,7 @@ export class AuthController {
         },
         correlationId,
         ipAddress,
-        userAgent
+        userAgent,
       );
 
       res.json({
@@ -144,7 +168,7 @@ export class AuthController {
     try {
       const result = await this.authService.refreshToken(
         req.body.refreshToken,
-        correlationId
+        correlationId,
       );
 
       res.json({
@@ -162,7 +186,7 @@ export class AuthController {
 
   private async requestPasswordReset(
     req: Request,
-    res: Response
+    res: Response,
   ): Promise<void> {
     const correlationId =
       (req.headers["x-correlation-id"] as string) || crypto.randomUUID();
@@ -170,7 +194,7 @@ export class AuthController {
     try {
       const result = await this.authService.requestPasswordReset(
         req.body.email,
-        correlationId
+        correlationId,
       );
 
       res.json({
@@ -188,7 +212,7 @@ export class AuthController {
 
   private async confirmPasswordReset(
     req: Request,
-    res: Response
+    res: Response,
   ): Promise<void> {
     const correlationId =
       (req.headers["x-correlation-id"] as string) || crypto.randomUUID();
@@ -198,7 +222,7 @@ export class AuthController {
       const result = await this.authService.resetPassword(
         token,
         newPassword,
-        correlationId
+        correlationId,
       );
 
       res.json({
@@ -224,7 +248,7 @@ export class AuthController {
     try {
       const result = await this.authService.setup2FA(
         req.body.userId,
-        correlationId
+        correlationId,
       );
 
       res.json({
@@ -249,7 +273,7 @@ export class AuthController {
       const result = await this.authService.enable2FA(
         userId,
         token,
-        correlationId
+        correlationId,
       );
 
       res.json({
@@ -274,7 +298,7 @@ export class AuthController {
       const result = await this.authService.disable2FA(
         userId,
         token,
-        correlationId
+        correlationId,
       );
 
       res.json({

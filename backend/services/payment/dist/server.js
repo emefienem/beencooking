@@ -34,6 +34,12 @@ const stripe_connect_service_1 = require("@shared/domain/payments/stripe-connect
 const product_service_1 = require("./service/product.service");
 const product_1 = require("./controller/product");
 const outbox_worker_1 = require("./jobs/outbox.worker");
+const payment_provider_registry_1 = require("@shared/domain/payments/providers/payment-provider.registry");
+const stripe_gateway_1 = require("@shared/domain/payments/providers/stripe.gateway");
+const adyen_gateway_1 = require("@shared/domain/payments/providers/adyen.gateway");
+const adyen_service_1 = require("@shared/domain/payments/adyen.service");
+const adyen_webhook_controller_1 = require("./controller/adyen-webhook.controller");
+const domain_events_1 = require("@shared/domain/events/domain.events");
 // load environment variables
 dotenv_1.default.config();
 // ==================== APP INITIALIZATION ====================
@@ -76,11 +82,21 @@ async function initializeService() {
         }
         // ==================== STRIPE ====================
         const stripeService = new stripe_service_1.StripeService(process.env.STRIPE_SECRET_KEY);
+        const providerRegistry = new payment_provider_registry_1.PaymentProviderRegistry();
+        providerRegistry.register(new stripe_gateway_1.StripePaymentGateway(stripeService));
+        if (process.env.ADYEN_API_KEY) {
+            const adyenService = new adyen_service_1.AdyenService(process.env.ADYEN_API_KEY, process.env.ADYEN_ENVIRONMENT ?? "test", process.env.ADYEN_LIVE_URL_PREFIX);
+            providerRegistry.register(new adyen_gateway_1.AdyenPaymentGateway(adyenService));
+            logger_1.Logger.info("Adyen gateway registered");
+        }
+        else {
+            logger_1.Logger.warn("ADYEN_API_KEY not set — Adyen disabled, Stripe-only");
+        }
         // ==================== DOMAIN SERVICES ====================
         const eventService = new payment_event_service_1.PaymentEventService(shardRouter);
         const productService = new product_service_1.ProductService(shardRouter, redisClient);
-        const paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer, stripeService, eventService, productService);
-        const refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer, stripeService, eventService);
+        const paymentService = new payment_service_1.PaymentService(shardRouter, redisClient, kafkaProducer, stripeService, eventService, productService, providerRegistry);
+        const refundService = new refund_service_1.RefundService(shardRouter, redisClient, kafkaProducer, providerRegistry, eventService);
         const disputeService = new dispute_service_1.DisputeService(shardRouter, redisClient, eventService);
         const customerSubscriptionService = new customer_subscription_service_1.CustomerSubscriptionService(shardRouter, redisClient, paymentService);
         const subscriptionPlanService = new subscription_plan_service_1.SubscriptionPlanService(shardRouter, redisClient, productService);
@@ -101,6 +117,7 @@ async function initializeService() {
         // ==================== CONTROLLERS ====================
         const paymentController = new payment_1.PaymentController(kafkaProducer, redisClient, shardRouter, paymentService, refundService, disputeService, subscriptionPlanService, customerSubscriptionService, stripeService, payoutService, stripeConnectService);
         const stripeWebhookController = new stripe_webhook_controller_1.StripeWebhookController(stripeService, paymentService, refundService, disputeService, process.env.STRIPE_WEBHOOK_SECRET, payoutService, stripeConnectService);
+        const adyenWebhookController = new adyen_webhook_controller_1.AdyenWebhookController(refundService, paymentService, disputeService, process.env.ADYEN_HMAC_KEY);
         const productController = new product_1.ProductController(productService);
         const auditService = new audit_1.AuditService(shardRouter);
         (0, logger_1.configureAuditLogger)(auditService);
@@ -110,6 +127,7 @@ async function initializeService() {
         app.use((0, cors_1.default)(security_middleware_1.corsOptions));
         app.use(security_middleware_1.requestTracing);
         app.use("/api/stripe/webhook", express_1.default.raw({ type: "application/json" }), stripeWebhookController.router);
+        app.use("/api/adyen/webhook", express_1.default.json(), adyenWebhookController.router);
         // body parsing with size limits (prevent DOS)
         app.use(express_1.default.json({ limit: "10kb" }));
         app.use(express_1.default.urlencoded({ extended: true, limit: "10kb" }));
@@ -138,7 +156,7 @@ async function initializeService() {
             logger_1.Logger.info(`📝 Environment: ${process.env.NODE_ENV || "development"}`);
             logger_1.Logger.info(`🔒 Security: CORS, Helmet enabled`);
         });
-        const jobScheduler = new scheduler_1.PaymentJobScheduler(shardRouter, customerSubscriptionService, payoutService);
+        const jobScheduler = new scheduler_1.PaymentJobScheduler(shardRouter, refundService, customerSubscriptionService, payoutService);
         jobScheduler.start();
         if (ENABLE_KAFKA && kafkaProducer) {
             const outboxWorker = new outbox_worker_1.OutboxWorker(shardRouter, kafkaProducer);
@@ -152,6 +170,9 @@ async function initializeService() {
     setInterval(() => {
         system_flag_guard_1.SystemFlagGuard.refresh();
     }, 60000);
+    domain_events_1.DomainEvents.on("system.flag.changed", async () => {
+        await system_flag_guard_1.SystemFlagGuard.refresh();
+    });
 }
 // graceful shutdown
 process.on("SIGTERM", async () => {

@@ -18,9 +18,9 @@ export interface ConnectBankAccountInput {
 }
 export declare class MerchantService {
     private shardRouter;
-    private cacheService;
     private redis;
-    constructor(shardRouter: ShardRouter, cacheService: CacheService, redis: RedisClient);
+    private cacheService;
+    constructor(shardRouter: ShardRouter, redis: RedisClient, cacheService: CacheService);
     updateMerchant(userId: string, merchantId: string, data: any): Promise<{
         id: string;
         userId: string;
@@ -73,6 +73,9 @@ export declare class MerchantService {
         logoUrl: string | null;
         brandColor: string | null;
         supportEmail: string | null;
+        providerRoutingMode: import("@shared/generated/prisma").$Enums.RoutingMode;
+        preferredProvider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
+        enabledProviders: import("@shared/generated/prisma").$Enums.PaymentProvider[];
         stripeOnboardingStatus: import("@shared/generated/prisma").$Enums.StripeOnboardingStatus;
         stripeChargesEnabled: boolean;
         stripePayoutsEnabled: boolean;
@@ -82,17 +85,14 @@ export declare class MerchantService {
         stripeRequirementsEventuallyDue: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         stripeRequirementsErrors: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         stripeDisabledReason: string | null;
+        adyenMerchantAccount: string | null;
         payoutBankLast4: string | null;
         payoutBankName: string | null;
+        isDemo: boolean;
     }>;
     updateMerchantTier(userId: string, merchantId: string): Promise<void>;
     pauseWebhooks(userId: string, merchantId: string, reason: string): Promise<number>;
     invalidateMerchantCache(merchantId: string): Promise<void>;
-    /** TODO: create a payout/withdrawal execution code then add this:
-     if (merchant.payoutsHeld) {
-    throw new Error(`Payouts are held for this merchant: ${merchant.payoutsHeldReason}`);
-  }
-     */
     private isValidHexColor;
     private isValidEmail;
     getBranding(userId: string, merchantId: string): Promise<{

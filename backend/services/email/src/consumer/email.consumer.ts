@@ -23,8 +23,11 @@ export class EmailEventConsumer {
       },
     });
 
+    const environment =
+      process.env.NODE_ENV === "production" ? "production" : "development";
+
     this.consumer = this.kafka.consumer({
-      groupId: "email-service-group",
+      groupId: `email-service-${environment}`,
       sessionTimeout: 30000,
       heartbeatInterval: 3000,
     });

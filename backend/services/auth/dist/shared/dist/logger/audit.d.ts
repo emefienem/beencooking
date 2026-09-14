@@ -20,14 +20,14 @@ export declare class AuditService {
         id: string;
         createdAt: Date;
         environment: import("../generated/prisma").$Enums.Environment | null;
+        metadata: import("../generated/prisma/runtime/library").JsonValue;
+        ipAddress: string | null;
+        userAgent: string | null;
         actor: string;
         actorType: string | null;
         action: string;
         resource: string | null;
         resourceId: string | null;
-        ipAddress: string | null;
-        userAgent: string | null;
-        metadata: import("../generated/prisma/runtime/library").JsonValue;
     }[] | null>;
     getAllLogs(filters?: {
         merchantId?: string;
@@ -41,16 +41,16 @@ export declare class AuditService {
         id: string;
         userId: string | null;
         createdAt: Date;
-        environment: import("../generated/prisma").$Enums.Environment | null;
         merchantId: string | null;
+        environment: import("../generated/prisma").$Enums.Environment | null;
+        metadata: import("../generated/prisma/runtime/library").JsonValue;
+        ipAddress: string | null;
+        userAgent: string | null;
         actor: string;
         actorType: string | null;
         action: string;
         resource: string | null;
         resourceId: string | null;
-        ipAddress: string | null;
-        userAgent: string | null;
-        metadata: import("../generated/prisma/runtime/library").JsonValue;
     }[] | null>;
 }
 //# sourceMappingURL=audit.d.ts.map

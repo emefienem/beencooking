@@ -8,11 +8,15 @@ const merchant_mode_1 = require("./merchant.mode");
 class EnvironmentResolver {
     /** resolve merchant's current mode based on verification status */
     static resolve(merchant) {
-        // priority 1: check if suspended
+        // Demo accounts are ALWAYS TEST.
+        if (merchant.isDemo) {
+            return merchant_mode_1.MerchantMode.TEST;
+        }
+        // priority 2: check if suspended
         if (merchant.isSuspended) {
             return merchant_mode_1.MerchantMode.SUSPENDED;
         }
-        // priority 2: check if verified and approved
+        // priority 3: check if verified and approved
         if (merchant.isVerified && merchant.kycStatus === prisma_1.KYCStatus.APPROVED) {
             // check if in limited mode (soft launch, testing with real money)
             if (merchant.limitedLive) {

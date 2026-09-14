@@ -11,6 +11,20 @@ export declare class AuthService {
     private static readonly RESET_TOKEN_EXPIRY;
     private static readonly JWT_SECRET;
     constructor(kafka: KafkaProducer, redisClient: RedisClient, shardRouter: ShardRouter);
+    enterDemo(correlationId: string, ipAddress?: string, userAgent?: string): Promise<{
+        accessToken: string;
+        refreshToken: string;
+        user: {
+            userId: `${string}-${string}-${string}-${string}-${string}`;
+            email: string;
+            role: string;
+            isDemo: boolean;
+        };
+        redirectUrl: string;
+        isDemo: boolean;
+        environment: "TEST";
+        demoExpiresAt: string;
+    }>;
     register(input: RegisterInput, correlationId: string): Promise<{
         userId: `${string}-${string}-${string}-${string}-${string}`;
         email: string;
@@ -35,6 +49,7 @@ export declare class AuthService {
                 businessName: string;
                 businessType: string | null;
                 id: string;
+                isDemo: boolean;
                 createdAt: Date;
                 updatedAt: Date;
                 userId: string;
@@ -82,6 +97,9 @@ export declare class AuthService {
                 logoUrl: string | null;
                 brandColor: string | null;
                 supportEmail: string | null;
+                providerRoutingMode: import("@shared/generated/prisma").$Enums.RoutingMode;
+                preferredProvider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
+                enabledProviders: import("@shared/generated/prisma").$Enums.PaymentProvider[];
                 stripeConnectedAccountId: string | null;
                 stripeOnboardingStatus: import("@shared/generated/prisma").$Enums.StripeOnboardingStatus;
                 stripeChargesEnabled: boolean;
@@ -92,6 +110,7 @@ export declare class AuthService {
                 stripeRequirementsEventuallyDue: import("@shared/generated/prisma/runtime/library").JsonValue | null;
                 stripeRequirementsErrors: import("@shared/generated/prisma/runtime/library").JsonValue | null;
                 stripeDisabledReason: string | null;
+                adyenMerchantAccount: string | null;
                 payoutBankLast4: string | null;
                 payoutBankName: string | null;
             } | null;
@@ -152,6 +171,7 @@ export declare class AuthService {
     removeDevice(userId: string, deviceId: string): Promise<{
         success: boolean;
     }>;
+    private seedDemoMerchant;
     static verifyAccessToken(token: string): TokenPayload;
     private generateAccessToken;
 }

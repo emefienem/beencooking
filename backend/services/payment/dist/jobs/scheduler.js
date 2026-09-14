@@ -9,7 +9,8 @@ const node_cron_1 = __importDefault(require("node-cron"));
 const logger_1 = require("@shared/logger/logger");
 const recover_stuck_intents_1 = require("./recover.stuck.intents");
 class PaymentJobScheduler {
-    constructor(shardRouter, customerSubscriptionService, payoutService) {
+    constructor(shardRouter, refundService, customerSubscriptionService, payoutService) {
+        this.refundService = refundService;
         this.customerSubscriptionService = customerSubscriptionService;
         this.payoutService = payoutService;
         this.shardRouter = shardRouter;
@@ -24,6 +25,17 @@ class PaymentJobScheduler {
             }
             catch (error) {
                 logger_1.Logger.error("Failed to run stuck payment intent recovery job", {
+                    error: error.message,
+                });
+            }
+        });
+        node_cron_1.default.schedule("*/15 * * * *", async () => {
+            try {
+                logger_1.Logger.info("Running refund reconciliation processor");
+                await this.refundService.reconcileStuckRefunds();
+            }
+            catch (error) {
+                logger_1.Logger.error("Refund reconciliation job failed", {
                     error: error.message,
                 });
             }

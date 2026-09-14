@@ -33,19 +33,15 @@ class MerchantController {
     }
     initializeRoutes() {
         // ==================== TEST ENVIRONMENT ROUTES ====================
-        this.router.patch("/v1/test/update", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.updateMerchant.bind(this));
-        this.router.get("/v1/test/me", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyMerchant.bind(this));
-        this.router.post("/v1/test/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.createApiKey.bind(this));
-        this.router.get("/v1/test/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getApiKeys.bind(this));
-        this.router.post("/v1/test/api-keys/:id/revoke", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.revokeApiKey.bind(this));
-        this.router.get("/v1/test/audit-logs", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyAuditLogs.bind(this));
-        // ==================== LIVE ENVIRONMENT ROUTES ====================
-        this.router.patch("/v1/live/update", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.updateMerchant.bind(this));
-        this.router.get("/v1/live/me", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyMerchant.bind(this));
-        this.router.post("/v1/live/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.createApiKey.bind(this));
-        this.router.get("/v1/live/api-keys", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getApiKeys.bind(this));
-        this.router.post("/v1/live/api-keys/:id/revoke", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.revokeApiKey.bind(this));
-        this.router.get("/v1/live/audit-logs", middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyAuditLogs.bind(this));
+        for (const env of ["test", "live"]) {
+            const route = `/v1/${env}`;
+            this.router.patch(`${route}/update`, middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.updateMerchant.bind(this));
+            this.router.get(`${route}/me`, middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyMerchant.bind(this));
+            this.router.post(`${route}/api-keys`, middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.createApiKey.bind(this));
+            this.router.get(`${route}/api-keys`, middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getApiKeys.bind(this));
+            this.router.post(`${route}/api-keys/:id/revoke`, middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.revokeApiKey.bind(this));
+            this.router.get(`${route}/audit-logs`, middleware_1.authenticate, environment_middleware_1.environmentRouteMiddleware, this.getMyAuditLogs.bind(this));
+        }
         this.router.get("/countries", this.getActiveCountries.bind(this));
         this.router.get("/countries/code", this.getCountryDetails.bind(this));
         this.router.post("/v1/early-access", this.submitEarlyAccess.bind(this));

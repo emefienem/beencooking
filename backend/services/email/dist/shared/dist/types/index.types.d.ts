@@ -54,4 +54,9 @@ export declare enum PaymentFailureCode {
     RISK_BLOCKED = "risk_blocked",
     GATEWAY_ERROR = "gateway_error"
 }
+export interface CreateDisputeInput {
+    transactionId: string;
+    amount?: number;
+    reason: string;
+}
 //# sourceMappingURL=index.types.d.ts.map

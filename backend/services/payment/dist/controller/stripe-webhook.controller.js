@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.StripeWebhookController = void 0;
 const express_1 = require("express");
 const logger_1 = require("@shared/logger/logger");
+const prisma_1 = require("@shared/generated/prisma");
 class StripeWebhookController {
     constructor(stripeService, paymentService, refundService, disputeService, webhookSecret, payoutService, stripeConnectService) {
         this.stripeService = stripeService;
@@ -73,7 +74,12 @@ class StripeWebhookController {
     /** refund.updated — settles a refund that createRefund() left PENDING. */
     async handleRefundUpdated(event) {
         const refund = event.data.object;
-        await this.refundService.finalizeRefund(refund);
+        await this.refundService.finalizeRefund({
+            provider: prisma_1.PaymentProvider.STRIPE,
+            providerRefundId: refund.id,
+            succeeded: refund.status === "succeeded",
+            providerEventId: event.id,
+        });
     }
     /** charge.dispute.created — the customer's bank opened a dispute via
      *  Stripe. This is the ONLY way a LIVE dispute gets created; merchants

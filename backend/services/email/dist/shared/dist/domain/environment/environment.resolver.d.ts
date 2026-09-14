@@ -7,6 +7,7 @@ export declare class EnvironmentResolver {
         kycStatus: string;
         isSuspended?: boolean;
         limitedLive?: boolean;
+        isDemo?: boolean;
     }): MerchantMode;
     /** check if merchant can use live API keys */
     static canUseLiveKeys(mode: MerchantMode): boolean;

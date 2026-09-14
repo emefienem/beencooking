@@ -10,6 +10,7 @@ export declare class AuthController {
     private authService;
     constructor(kafkaProducer: KafkaProducer, redisClient: RedisClient, shardRouter: ShardRouter);
     private initializeRoutes;
+    private enterDemo;
     private register;
     private login;
     private logout;

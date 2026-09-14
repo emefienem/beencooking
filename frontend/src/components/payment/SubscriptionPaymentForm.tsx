@@ -39,6 +39,7 @@ export function SubscriptionPaymentForm({
   preparedSubscription,
   prepareError,
 }: SubscriptionPaymentFormProps) {
+  const [email, setEmail] = useState("");
   const [cardNumber, setCardNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvc, setCvc] = useState("");
@@ -55,24 +56,41 @@ export function SubscriptionPaymentForm({
     setClientError(null);
     setSubmitted(true);
 
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail) {
+      setClientError("Please enter your email address.");
+      setSubmitted(false);
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setClientError("Please enter a valid email address.");
+      setSubmitted(false);
+      return;
+    }
+
     if (!cardholderName.trim()) {
       setClientError("Please enter the cardholder name.");
-
+      setSubmitted(false);
       return;
     }
 
     if (!cardNumber.trim()) {
       setClientError("Please enter your card number.");
+      setSubmitted(false);
       return;
     }
 
     if (!expiry.trim()) {
       setClientError("Please enter your card expiry date.");
+      setSubmitted(false);
       return;
     }
 
     if (!cvc.trim()) {
       setClientError("Please enter your card security code.");
+      setSubmitted(false);
       return;
     }
 
@@ -96,7 +114,10 @@ export function SubscriptionPaymentForm({
       const last4 = cardNumber.replace(/\D/g, "").slice(-4);
 
       const input: PrepareSubscriptionData = {
+        customerEmail: normalizedEmail,
+
         paymentMethod: "CARD" as PaymentMethod,
+
         paymentDetails: {
           cardLast4: last4,
 
@@ -117,10 +138,13 @@ export function SubscriptionPaymentForm({
                 cardToken: `test_card_${last4}`,
               }),
         },
+
         userAgent:
           typeof navigator !== "undefined" ? navigator.userAgent : undefined,
+
         deviceFingerprint: undefined,
       };
+
       const result = await prepareSubscription(input);
 
       if (result.trial === true && result.requiresPayment === false) {
@@ -139,13 +163,8 @@ export function SubscriptionPaymentForm({
          *
          * Navigate to your payment confirmation screen
          * or confirm the PaymentIntent with Stripe.js.
-         *
-         * Example:
-         *
-         * navigate(
-         *   `/subscription/${environment.toLowerCase()}/payment/${result.paymentIntent.id}`
-         * );
          */
+
         return;
       }
 
@@ -159,6 +178,7 @@ export function SubscriptionPaymentForm({
         "Unable to prepare subscription.";
 
       setClientError(message);
+      setSubmitted(false);
       toast.error(message);
     }
   };
@@ -234,6 +254,41 @@ export function SubscriptionPaymentForm({
           <p className="text-sm text-destructive">{prepareError.message}</p>
         </div>
       )}
+
+      {/* CUSTOMER DETAILS */}
+      <div className="mb-6">
+        <div className="mb-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Customer details
+          </h3>
+        </div>
+
+        <div>
+          <label
+            htmlFor="email"
+            className="block text-sm font-medium text-foreground mb-2"
+          >
+            Email address
+          </label>
+
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="john@example.com"
+            disabled={isPreparing}
+            autoComplete="email"
+            required
+            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:opacity-60"
+          />
+
+          <p className="mt-2 text-xs text-muted-foreground">
+            We'll use this email for your subscription and billing
+            notifications.
+          </p>
+        </div>
+      </div>
 
       {/* CARD */}
       <div className="mb-6">
@@ -362,7 +417,6 @@ export function SubscriptionPaymentForm({
       </div>
 
       {/* SUBMIT */}
-
       <button
         type="submit"
         disabled={isPreparing || submitted}

@@ -258,6 +258,16 @@ export type RevenueLedgerEntry = $Result.DefaultSelection<Prisma.$RevenueLedgerE
  * 
  */
 export type SupportTicket = $Result.DefaultSelection<Prisma.$SupportTicketPayload>
+/**
+ * Model OutboxEvent
+ * 
+ */
+export type OutboxEvent = $Result.DefaultSelection<Prisma.$OutboxEventPayload>
+/**
+ * Model AdyenEmergencyRefund
+ * 
+ */
+export type AdyenEmergencyRefund = $Result.DefaultSelection<Prisma.$AdyenEmergencyRefundPayload>
 
 /**
  * Enums
@@ -357,6 +367,8 @@ export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus]
 
 export const DisputeStatus: {
   OPEN: 'OPEN',
+  RESPONSE_SUBMITTED: 'RESPONSE_SUBMITTED',
+  UNDER_REVIEW: 'UNDER_REVIEW',
   MERCHANT_WON: 'MERCHANT_WON',
   CUSTOMER_WON: 'CUSTOMER_WON'
 };
@@ -510,6 +522,8 @@ export const PaymentEventType: {
   REFUND_SUCCEEDED: 'REFUND_SUCCEEDED',
   REFUND_FAILED: 'REFUND_FAILED',
   DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESPONSE_SUBMITTED: 'DISPUTE_RESPONSE_SUBMITTED',
+  DISPUTE_REVIEW_STARTED: 'DISPUTE_REVIEW_STARTED',
   DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
   MERCHANT_WEBHOOK_QUEUED: 'MERCHANT_WEBHOOK_QUEUED',
   MERCHANT_WEBHOOK_DELIVERED: 'MERCHANT_WEBHOOK_DELIVERED',
@@ -649,6 +663,7 @@ export const NotificationType: {
   PAYMENT_FAILED: 'PAYMENT_FAILED',
   REFUND_CREATED: 'REFUND_CREATED',
   DISPUTE_OPENED: 'DISPUTE_OPENED',
+  DISPUTE_RESPONSE_SUBMITTED: 'DISPUTE_RESPONSE_SUBMITTED',
   DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
   PAYOUT_SUCCEEDED: 'PAYOUT_SUCCEEDED',
   PAYOUT_FAILED: 'PAYOUT_FAILED',
@@ -659,6 +674,31 @@ export const NotificationType: {
 };
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
+
+
+export const OutboxStatus: {
+  PENDING: 'PENDING',
+  PUBLISHED: 'PUBLISHED',
+  FAILED: 'FAILED'
+};
+
+export type OutboxStatus = (typeof OutboxStatus)[keyof typeof OutboxStatus]
+
+
+export const PaymentProvider: {
+  STRIPE: 'STRIPE',
+  ADYEN: 'ADYEN'
+};
+
+export type PaymentProvider = (typeof PaymentProvider)[keyof typeof PaymentProvider]
+
+
+export const RoutingMode: {
+  AUTOMATIC: 'AUTOMATIC',
+  MANUAL: 'MANUAL'
+};
+
+export type RoutingMode = (typeof RoutingMode)[keyof typeof RoutingMode]
 
 }
 
@@ -809,6 +849,18 @@ export const PriceType: typeof $Enums.PriceType
 export type NotificationType = $Enums.NotificationType
 
 export const NotificationType: typeof $Enums.NotificationType
+
+export type OutboxStatus = $Enums.OutboxStatus
+
+export const OutboxStatus: typeof $Enums.OutboxStatus
+
+export type PaymentProvider = $Enums.PaymentProvider
+
+export const PaymentProvider: typeof $Enums.PaymentProvider
+
+export type RoutingMode = $Enums.RoutingMode
+
+export const RoutingMode: typeof $Enums.RoutingMode
 
 /**
  * ##  Prisma Client ʲˢ
@@ -1417,6 +1469,26 @@ export class PrismaClient<
     * ```
     */
   get supportTicket(): Prisma.SupportTicketDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.outboxEvent`: Exposes CRUD operations for the **OutboxEvent** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more OutboxEvents
+    * const outboxEvents = await prisma.outboxEvent.findMany()
+    * ```
+    */
+  get outboxEvent(): Prisma.OutboxEventDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.adyenEmergencyRefund`: Exposes CRUD operations for the **AdyenEmergencyRefund** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AdyenEmergencyRefunds
+    * const adyenEmergencyRefunds = await prisma.adyenEmergencyRefund.findMany()
+    * ```
+    */
+  get adyenEmergencyRefund(): Prisma.AdyenEmergencyRefundDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -1906,7 +1978,9 @@ export namespace Prisma {
     Notification: 'Notification',
     AuditLog: 'AuditLog',
     RevenueLedgerEntry: 'RevenueLedgerEntry',
-    SupportTicket: 'SupportTicket'
+    SupportTicket: 'SupportTicket',
+    OutboxEvent: 'OutboxEvent',
+    AdyenEmergencyRefund: 'AdyenEmergencyRefund'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1925,7 +1999,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "earlyAccessRequest" | "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "payout" | "stripeWebhookEvent" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "merchantDocument" | "paymentActor" | "customer" | "paymentIntent" | "customerSubscription" | "subscriptionInvoice" | "subscriptionPlan" | "transaction" | "product" | "productPrice" | "paymentEvent" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "emailLog" | "apiMetric" | "notification" | "auditLog" | "revenueLedgerEntry" | "supportTicket"
+      modelProps: "earlyAccessRequest" | "globalUser" | "user" | "adminProfile" | "adminRoleHistory" | "adminEmergencyControl" | "adminSession" | "adminTwoFactorTemp" | "adminTwoFactorSetup" | "adminIPAllowlist" | "session" | "device" | "actorDevice" | "paymentActorDevice" | "passwordReset" | "merchant" | "payout" | "stripeWebhookEvent" | "merchantLimit" | "merchantVelocityLimit" | "kYCSubmission" | "merchantDocument" | "paymentActor" | "customer" | "paymentIntent" | "customerSubscription" | "subscriptionInvoice" | "subscriptionPlan" | "transaction" | "product" | "productPrice" | "paymentEvent" | "mpesaPaymentContext" | "refund" | "dispute" | "riskScore" | "riskScoreHistory" | "riskEngineConfig" | "webhook" | "apiKey" | "idempotencyKey" | "balanceLog" | "systemSetting" | "emailLog" | "apiMetric" | "notification" | "auditLog" | "revenueLedgerEntry" | "supportTicket" | "outboxEvent" | "adyenEmergencyRefund"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -5555,6 +5629,154 @@ export namespace Prisma {
           }
         }
       }
+      OutboxEvent: {
+        payload: Prisma.$OutboxEventPayload<ExtArgs>
+        fields: Prisma.OutboxEventFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.OutboxEventFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.OutboxEventFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+          }
+          findFirst: {
+            args: Prisma.OutboxEventFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.OutboxEventFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+          }
+          findMany: {
+            args: Prisma.OutboxEventFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>[]
+          }
+          create: {
+            args: Prisma.OutboxEventCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+          }
+          createMany: {
+            args: Prisma.OutboxEventCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.OutboxEventCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>[]
+          }
+          delete: {
+            args: Prisma.OutboxEventDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+          }
+          update: {
+            args: Prisma.OutboxEventUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+          }
+          deleteMany: {
+            args: Prisma.OutboxEventDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.OutboxEventUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.OutboxEventUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>[]
+          }
+          upsert: {
+            args: Prisma.OutboxEventUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+          }
+          aggregate: {
+            args: Prisma.OutboxEventAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateOutboxEvent>
+          }
+          groupBy: {
+            args: Prisma.OutboxEventGroupByArgs<ExtArgs>
+            result: $Utils.Optional<OutboxEventGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.OutboxEventCountArgs<ExtArgs>
+            result: $Utils.Optional<OutboxEventCountAggregateOutputType> | number
+          }
+        }
+      }
+      AdyenEmergencyRefund: {
+        payload: Prisma.$AdyenEmergencyRefundPayload<ExtArgs>
+        fields: Prisma.AdyenEmergencyRefundFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AdyenEmergencyRefundFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AdyenEmergencyRefundFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>
+          }
+          findFirst: {
+            args: Prisma.AdyenEmergencyRefundFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AdyenEmergencyRefundFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>
+          }
+          findMany: {
+            args: Prisma.AdyenEmergencyRefundFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>[]
+          }
+          create: {
+            args: Prisma.AdyenEmergencyRefundCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>
+          }
+          createMany: {
+            args: Prisma.AdyenEmergencyRefundCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AdyenEmergencyRefundCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>[]
+          }
+          delete: {
+            args: Prisma.AdyenEmergencyRefundDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>
+          }
+          update: {
+            args: Prisma.AdyenEmergencyRefundUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>
+          }
+          deleteMany: {
+            args: Prisma.AdyenEmergencyRefundDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AdyenEmergencyRefundUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AdyenEmergencyRefundUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>[]
+          }
+          upsert: {
+            args: Prisma.AdyenEmergencyRefundUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdyenEmergencyRefundPayload>
+          }
+          aggregate: {
+            args: Prisma.AdyenEmergencyRefundAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAdyenEmergencyRefund>
+          }
+          groupBy: {
+            args: Prisma.AdyenEmergencyRefundGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AdyenEmergencyRefundGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AdyenEmergencyRefundCountArgs<ExtArgs>
+            result: $Utils.Optional<AdyenEmergencyRefundCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -5700,6 +5922,8 @@ export namespace Prisma {
     auditLog?: AuditLogOmit
     revenueLedgerEntry?: RevenueLedgerEntryOmit
     supportTicket?: SupportTicketOmit
+    outboxEvent?: OutboxEventOmit
+    adyenEmergencyRefund?: AdyenEmergencyRefundOmit
   }
 
   /* Types for Logging */
@@ -5824,6 +6048,7 @@ export namespace Prisma {
     devices: number
     passwordResets: number
     auditLogs: number
+    supportTickets: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5831,6 +6056,7 @@ export namespace Prisma {
     devices?: boolean | UserCountOutputTypeCountDevicesArgs
     passwordResets?: boolean | UserCountOutputTypeCountPasswordResetsArgs
     auditLogs?: boolean | UserCountOutputTypeCountAuditLogsArgs
+    supportTickets?: boolean | UserCountOutputTypeCountSupportTicketsArgs
   }
 
   // Custom InputTypes
@@ -5870,6 +6096,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountAuditLogsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AuditLogWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountSupportTicketsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SupportTicketWhereInput
   }
 
 
@@ -5955,6 +6188,8 @@ export namespace Prisma {
     payouts: number
     products: number
     notifications: number
+    supportTickets: number
+    adyenEmergencyRefunds: number
   }
 
   export type MerchantCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5973,6 +6208,8 @@ export namespace Prisma {
     payouts?: boolean | MerchantCountOutputTypeCountPayoutsArgs
     products?: boolean | MerchantCountOutputTypeCountProductsArgs
     notifications?: boolean | MerchantCountOutputTypeCountNotificationsArgs
+    supportTickets?: boolean | MerchantCountOutputTypeCountSupportTicketsArgs
+    adyenEmergencyRefunds?: boolean | MerchantCountOutputTypeCountAdyenEmergencyRefundsArgs
   }
 
   // Custom InputTypes
@@ -6089,6 +6326,20 @@ export namespace Prisma {
    */
   export type MerchantCountOutputTypeCountNotificationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: NotificationWhereInput
+  }
+
+  /**
+   * MerchantCountOutputType without action
+   */
+  export type MerchantCountOutputTypeCountSupportTicketsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SupportTicketWhereInput
+  }
+
+  /**
+   * MerchantCountOutputType without action
+   */
+  export type MerchantCountOutputTypeCountAdyenEmergencyRefundsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AdyenEmergencyRefundWhereInput
   }
 
 
@@ -7455,6 +7706,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency | null
     isActive: boolean | null
     emailVerified: boolean | null
+    isDemo: boolean | null
+    demoExpiresAt: Date | null
     twoFactorSecret: string | null
     twoFactorEnabled: boolean | null
     resetToken: string | null
@@ -7473,6 +7726,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency | null
     isActive: boolean | null
     emailVerified: boolean | null
+    isDemo: boolean | null
+    demoExpiresAt: Date | null
     twoFactorSecret: string | null
     twoFactorEnabled: boolean | null
     resetToken: string | null
@@ -7491,6 +7746,8 @@ export namespace Prisma {
     defaultCurrency: number
     isActive: number
     emailVerified: number
+    isDemo: number
+    demoExpiresAt: number
     twoFactorSecret: number
     twoFactorEnabled: number
     resetToken: number
@@ -7511,6 +7768,8 @@ export namespace Prisma {
     defaultCurrency?: true
     isActive?: true
     emailVerified?: true
+    isDemo?: true
+    demoExpiresAt?: true
     twoFactorSecret?: true
     twoFactorEnabled?: true
     resetToken?: true
@@ -7529,6 +7788,8 @@ export namespace Prisma {
     defaultCurrency?: true
     isActive?: true
     emailVerified?: true
+    isDemo?: true
+    demoExpiresAt?: true
     twoFactorSecret?: true
     twoFactorEnabled?: true
     resetToken?: true
@@ -7547,6 +7808,8 @@ export namespace Prisma {
     defaultCurrency?: true
     isActive?: true
     emailVerified?: true
+    isDemo?: true
+    demoExpiresAt?: true
     twoFactorSecret?: true
     twoFactorEnabled?: true
     resetToken?: true
@@ -7638,6 +7901,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive: boolean
     emailVerified: boolean
+    isDemo: boolean
+    demoExpiresAt: Date | null
     twoFactorSecret: string | null
     twoFactorEnabled: boolean
     resetToken: string | null
@@ -7673,6 +7938,8 @@ export namespace Prisma {
     defaultCurrency?: boolean
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: boolean
     twoFactorSecret?: boolean
     twoFactorEnabled?: boolean
     resetToken?: boolean
@@ -7696,6 +7963,8 @@ export namespace Prisma {
     defaultCurrency?: boolean
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: boolean
     twoFactorSecret?: boolean
     twoFactorEnabled?: boolean
     resetToken?: boolean
@@ -7714,6 +7983,8 @@ export namespace Prisma {
     defaultCurrency?: boolean
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: boolean
     twoFactorSecret?: boolean
     twoFactorEnabled?: boolean
     resetToken?: boolean
@@ -7732,6 +8003,8 @@ export namespace Prisma {
     defaultCurrency?: boolean
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: boolean
     twoFactorSecret?: boolean
     twoFactorEnabled?: boolean
     resetToken?: boolean
@@ -7741,7 +8014,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type GlobalUserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "passwordHash" | "role" | "country" | "defaultCurrency" | "isActive" | "emailVerified" | "twoFactorSecret" | "twoFactorEnabled" | "resetToken" | "resetTokenExpiry" | "shardKey" | "createdAt" | "updatedAt", ExtArgs["result"]["globalUser"]>
+  export type GlobalUserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "passwordHash" | "role" | "country" | "defaultCurrency" | "isActive" | "emailVerified" | "isDemo" | "demoExpiresAt" | "twoFactorSecret" | "twoFactorEnabled" | "resetToken" | "resetTokenExpiry" | "shardKey" | "createdAt" | "updatedAt", ExtArgs["result"]["globalUser"]>
   export type GlobalUserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     adminProfile?: boolean | GlobalUser$adminProfileArgs<ExtArgs>
     adminSessions?: boolean | GlobalUser$adminSessionsArgs<ExtArgs>
@@ -7769,6 +8042,8 @@ export namespace Prisma {
       defaultCurrency: $Enums.Currency
       isActive: boolean
       emailVerified: boolean
+      isDemo: boolean
+      demoExpiresAt: Date | null
       twoFactorSecret: string | null
       twoFactorEnabled: boolean
       resetToken: string | null
@@ -8211,6 +8486,8 @@ export namespace Prisma {
     readonly defaultCurrency: FieldRef<"GlobalUser", 'Currency'>
     readonly isActive: FieldRef<"GlobalUser", 'Boolean'>
     readonly emailVerified: FieldRef<"GlobalUser", 'Boolean'>
+    readonly isDemo: FieldRef<"GlobalUser", 'Boolean'>
+    readonly demoExpiresAt: FieldRef<"GlobalUser", 'DateTime'>
     readonly twoFactorSecret: FieldRef<"GlobalUser", 'String'>
     readonly twoFactorEnabled: FieldRef<"GlobalUser", 'Boolean'>
     readonly resetToken: FieldRef<"GlobalUser", 'String'>
@@ -8880,6 +9157,7 @@ export namespace Prisma {
     devices?: boolean | User$devicesArgs<ExtArgs>
     passwordResets?: boolean | User$passwordResetsArgs<ExtArgs>
     auditLogs?: boolean | User$auditLogsArgs<ExtArgs>
+    supportTickets?: boolean | User$supportTicketsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -8915,6 +9193,7 @@ export namespace Prisma {
     devices?: boolean | User$devicesArgs<ExtArgs>
     passwordResets?: boolean | User$passwordResetsArgs<ExtArgs>
     auditLogs?: boolean | User$auditLogsArgs<ExtArgs>
+    supportTickets?: boolean | User$supportTicketsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -8929,6 +9208,7 @@ export namespace Prisma {
       devices: Prisma.$DevicePayload<ExtArgs>[]
       passwordResets: Prisma.$PasswordResetPayload<ExtArgs>[]
       auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
+      supportTickets: Prisma.$SupportTicketPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -9336,6 +9616,7 @@ export namespace Prisma {
     devices<T extends User$devicesArgs<ExtArgs> = {}>(args?: Subset<T, User$devicesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DevicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     passwordResets<T extends User$passwordResetsArgs<ExtArgs> = {}>(args?: Subset<T, User$passwordResetsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PasswordResetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     auditLogs<T extends User$auditLogsArgs<ExtArgs> = {}>(args?: Subset<T, User$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    supportTickets<T extends User$supportTicketsArgs<ExtArgs> = {}>(args?: Subset<T, User$supportTicketsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SupportTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -9889,6 +10170,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: AuditLogScalarFieldEnum | AuditLogScalarFieldEnum[]
+  }
+
+  /**
+   * User.supportTickets
+   */
+  export type User$supportTicketsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SupportTicket
+     */
+    select?: SupportTicketSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SupportTicket
+     */
+    omit?: SupportTicketOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    where?: SupportTicketWhereInput
+    orderBy?: SupportTicketOrderByWithRelationInput | SupportTicketOrderByWithRelationInput[]
+    cursor?: SupportTicketWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SupportTicketScalarFieldEnum | SupportTicketScalarFieldEnum[]
   }
 
   /**
@@ -22870,6 +23175,8 @@ export namespace Prisma {
     logoUrl: string | null
     brandColor: string | null
     supportEmail: string | null
+    providerRoutingMode: $Enums.RoutingMode | null
+    preferredProvider: $Enums.PaymentProvider | null
     stripeConnectedAccountId: string | null
     stripeOnboardingStatus: $Enums.StripeOnboardingStatus | null
     stripeChargesEnabled: boolean | null
@@ -22877,8 +23184,10 @@ export namespace Prisma {
     stripeTransfersEnabled: boolean | null
     stripeDetailsSubmitted: boolean | null
     stripeDisabledReason: string | null
+    adyenMerchantAccount: string | null
     payoutBankLast4: string | null
     payoutBankName: string | null
+    isDemo: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -22931,6 +23240,8 @@ export namespace Prisma {
     logoUrl: string | null
     brandColor: string | null
     supportEmail: string | null
+    providerRoutingMode: $Enums.RoutingMode | null
+    preferredProvider: $Enums.PaymentProvider | null
     stripeConnectedAccountId: string | null
     stripeOnboardingStatus: $Enums.StripeOnboardingStatus | null
     stripeChargesEnabled: boolean | null
@@ -22938,8 +23249,10 @@ export namespace Prisma {
     stripeTransfersEnabled: boolean | null
     stripeDetailsSubmitted: boolean | null
     stripeDisabledReason: string | null
+    adyenMerchantAccount: string | null
     payoutBankLast4: string | null
     payoutBankName: string | null
+    isDemo: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -22993,6 +23306,9 @@ export namespace Prisma {
     logoUrl: number
     brandColor: number
     supportEmail: number
+    providerRoutingMode: number
+    preferredProvider: number
+    enabledProviders: number
     stripeConnectedAccountId: number
     stripeOnboardingStatus: number
     stripeChargesEnabled: number
@@ -23003,8 +23319,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue: number
     stripeRequirementsErrors: number
     stripeDisabledReason: number
+    adyenMerchantAccount: number
     payoutBankLast4: number
     payoutBankName: number
+    isDemo: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -23073,6 +23391,8 @@ export namespace Prisma {
     logoUrl?: true
     brandColor?: true
     supportEmail?: true
+    providerRoutingMode?: true
+    preferredProvider?: true
     stripeConnectedAccountId?: true
     stripeOnboardingStatus?: true
     stripeChargesEnabled?: true
@@ -23080,8 +23400,10 @@ export namespace Prisma {
     stripeTransfersEnabled?: true
     stripeDetailsSubmitted?: true
     stripeDisabledReason?: true
+    adyenMerchantAccount?: true
     payoutBankLast4?: true
     payoutBankName?: true
+    isDemo?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -23134,6 +23456,8 @@ export namespace Prisma {
     logoUrl?: true
     brandColor?: true
     supportEmail?: true
+    providerRoutingMode?: true
+    preferredProvider?: true
     stripeConnectedAccountId?: true
     stripeOnboardingStatus?: true
     stripeChargesEnabled?: true
@@ -23141,8 +23465,10 @@ export namespace Prisma {
     stripeTransfersEnabled?: true
     stripeDetailsSubmitted?: true
     stripeDisabledReason?: true
+    adyenMerchantAccount?: true
     payoutBankLast4?: true
     payoutBankName?: true
+    isDemo?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -23196,6 +23522,9 @@ export namespace Prisma {
     logoUrl?: true
     brandColor?: true
     supportEmail?: true
+    providerRoutingMode?: true
+    preferredProvider?: true
+    enabledProviders?: true
     stripeConnectedAccountId?: true
     stripeOnboardingStatus?: true
     stripeChargesEnabled?: true
@@ -23206,8 +23535,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: true
     stripeRequirementsErrors?: true
     stripeDisabledReason?: true
+    adyenMerchantAccount?: true
     payoutBankLast4?: true
     payoutBankName?: true
+    isDemo?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -23348,6 +23679,9 @@ export namespace Prisma {
     logoUrl: string | null
     brandColor: string | null
     supportEmail: string | null
+    providerRoutingMode: $Enums.RoutingMode
+    preferredProvider: $Enums.PaymentProvider | null
+    enabledProviders: $Enums.PaymentProvider[]
     stripeConnectedAccountId: string | null
     stripeOnboardingStatus: $Enums.StripeOnboardingStatus
     stripeChargesEnabled: boolean
@@ -23358,8 +23692,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue: JsonValue | null
     stripeRequirementsErrors: JsonValue | null
     stripeDisabledReason: string | null
+    adyenMerchantAccount: string | null
     payoutBankLast4: string | null
     payoutBankName: string | null
+    isDemo: boolean
     createdAt: Date
     updatedAt: Date
     _count: MerchantCountAggregateOutputType | null
@@ -23432,6 +23768,9 @@ export namespace Prisma {
     logoUrl?: boolean
     brandColor?: boolean
     supportEmail?: boolean
+    providerRoutingMode?: boolean
+    preferredProvider?: boolean
+    enabledProviders?: boolean
     stripeConnectedAccountId?: boolean
     stripeOnboardingStatus?: boolean
     stripeChargesEnabled?: boolean
@@ -23442,8 +23781,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: boolean
     stripeRequirementsErrors?: boolean
     stripeDisabledReason?: boolean
+    adyenMerchantAccount?: boolean
     payoutBankLast4?: boolean
     payoutBankName?: boolean
+    isDemo?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -23462,6 +23803,8 @@ export namespace Prisma {
     payouts?: boolean | Merchant$payoutsArgs<ExtArgs>
     products?: boolean | Merchant$productsArgs<ExtArgs>
     notifications?: boolean | Merchant$notificationsArgs<ExtArgs>
+    supportTickets?: boolean | Merchant$supportTicketsArgs<ExtArgs>
+    adyenEmergencyRefunds?: boolean | Merchant$adyenEmergencyRefundsArgs<ExtArgs>
     _count?: boolean | MerchantCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["merchant"]>
 
@@ -23514,6 +23857,9 @@ export namespace Prisma {
     logoUrl?: boolean
     brandColor?: boolean
     supportEmail?: boolean
+    providerRoutingMode?: boolean
+    preferredProvider?: boolean
+    enabledProviders?: boolean
     stripeConnectedAccountId?: boolean
     stripeOnboardingStatus?: boolean
     stripeChargesEnabled?: boolean
@@ -23524,8 +23870,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: boolean
     stripeRequirementsErrors?: boolean
     stripeDisabledReason?: boolean
+    adyenMerchantAccount?: boolean
     payoutBankLast4?: boolean
     payoutBankName?: boolean
+    isDemo?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -23580,6 +23928,9 @@ export namespace Prisma {
     logoUrl?: boolean
     brandColor?: boolean
     supportEmail?: boolean
+    providerRoutingMode?: boolean
+    preferredProvider?: boolean
+    enabledProviders?: boolean
     stripeConnectedAccountId?: boolean
     stripeOnboardingStatus?: boolean
     stripeChargesEnabled?: boolean
@@ -23590,8 +23941,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: boolean
     stripeRequirementsErrors?: boolean
     stripeDisabledReason?: boolean
+    adyenMerchantAccount?: boolean
     payoutBankLast4?: boolean
     payoutBankName?: boolean
+    isDemo?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -23646,6 +23999,9 @@ export namespace Prisma {
     logoUrl?: boolean
     brandColor?: boolean
     supportEmail?: boolean
+    providerRoutingMode?: boolean
+    preferredProvider?: boolean
+    enabledProviders?: boolean
     stripeConnectedAccountId?: boolean
     stripeOnboardingStatus?: boolean
     stripeChargesEnabled?: boolean
@@ -23656,13 +24012,15 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: boolean
     stripeRequirementsErrors?: boolean
     stripeDisabledReason?: boolean
+    adyenMerchantAccount?: boolean
     payoutBankLast4?: boolean
     payoutBankName?: boolean
+    isDemo?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type MerchantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "businessName" | "businessCountry" | "businessType" | "businessEmail" | "businessPhone" | "limitedLive" | "isSuspended" | "suspendedAt" | "suspendedReason" | "webhookUrlTest" | "webhookUrlLive" | "webhookSecretTest" | "webhookSecretLive" | "webhookEvents" | "webhookVerifiedTest" | "webhookVerifiedLive" | "webhooksPaused" | "webhooksPausedAt" | "webhooksPausedBy" | "verificationTokenTest" | "verificationExpiresAtTest" | "verificationTokenLive" | "verificationExpiresAtLive" | "liveBalance" | "testBalance" | "heldBalance" | "liveCurrency" | "testCurrency" | "kycStatus" | "verifiedAt" | "tier" | "previousTier" | "flaggedReason" | "flaggedBy" | "flaggedAt" | "payoutsHeld" | "payoutsHeldAt" | "payoutsHeldBy" | "payoutsHeldReason" | "isVerified" | "autoWithdraw" | "withdrawThreshold" | "displayName" | "logoUrl" | "brandColor" | "supportEmail" | "stripeConnectedAccountId" | "stripeOnboardingStatus" | "stripeChargesEnabled" | "stripePayoutsEnabled" | "stripeTransfersEnabled" | "stripeDetailsSubmitted" | "stripeRequirementsDue" | "stripeRequirementsEventuallyDue" | "stripeRequirementsErrors" | "stripeDisabledReason" | "payoutBankLast4" | "payoutBankName" | "createdAt" | "updatedAt", ExtArgs["result"]["merchant"]>
+  export type MerchantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "businessName" | "businessCountry" | "businessType" | "businessEmail" | "businessPhone" | "limitedLive" | "isSuspended" | "suspendedAt" | "suspendedReason" | "webhookUrlTest" | "webhookUrlLive" | "webhookSecretTest" | "webhookSecretLive" | "webhookEvents" | "webhookVerifiedTest" | "webhookVerifiedLive" | "webhooksPaused" | "webhooksPausedAt" | "webhooksPausedBy" | "verificationTokenTest" | "verificationExpiresAtTest" | "verificationTokenLive" | "verificationExpiresAtLive" | "liveBalance" | "testBalance" | "heldBalance" | "liveCurrency" | "testCurrency" | "kycStatus" | "verifiedAt" | "tier" | "previousTier" | "flaggedReason" | "flaggedBy" | "flaggedAt" | "payoutsHeld" | "payoutsHeldAt" | "payoutsHeldBy" | "payoutsHeldReason" | "isVerified" | "autoWithdraw" | "withdrawThreshold" | "displayName" | "logoUrl" | "brandColor" | "supportEmail" | "providerRoutingMode" | "preferredProvider" | "enabledProviders" | "stripeConnectedAccountId" | "stripeOnboardingStatus" | "stripeChargesEnabled" | "stripePayoutsEnabled" | "stripeTransfersEnabled" | "stripeDetailsSubmitted" | "stripeRequirementsDue" | "stripeRequirementsEventuallyDue" | "stripeRequirementsErrors" | "stripeDisabledReason" | "adyenMerchantAccount" | "payoutBankLast4" | "payoutBankName" | "isDemo" | "createdAt" | "updatedAt", ExtArgs["result"]["merchant"]>
   export type MerchantInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     transactions?: boolean | Merchant$transactionsArgs<ExtArgs>
@@ -23680,6 +24038,8 @@ export namespace Prisma {
     payouts?: boolean | Merchant$payoutsArgs<ExtArgs>
     products?: boolean | Merchant$productsArgs<ExtArgs>
     notifications?: boolean | Merchant$notificationsArgs<ExtArgs>
+    supportTickets?: boolean | Merchant$supportTicketsArgs<ExtArgs>
+    adyenEmergencyRefunds?: boolean | Merchant$adyenEmergencyRefundsArgs<ExtArgs>
     _count?: boolean | MerchantCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type MerchantIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -23708,6 +24068,8 @@ export namespace Prisma {
       payouts: Prisma.$PayoutPayload<ExtArgs>[]
       products: Prisma.$ProductPayload<ExtArgs>[]
       notifications: Prisma.$NotificationPayload<ExtArgs>[]
+      supportTickets: Prisma.$SupportTicketPayload<ExtArgs>[]
+      adyenEmergencyRefunds: Prisma.$AdyenEmergencyRefundPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -23758,6 +24120,9 @@ export namespace Prisma {
       logoUrl: string | null
       brandColor: string | null
       supportEmail: string | null
+      providerRoutingMode: $Enums.RoutingMode
+      preferredProvider: $Enums.PaymentProvider | null
+      enabledProviders: $Enums.PaymentProvider[]
       stripeConnectedAccountId: string | null
       stripeOnboardingStatus: $Enums.StripeOnboardingStatus
       stripeChargesEnabled: boolean
@@ -23768,8 +24133,10 @@ export namespace Prisma {
       stripeRequirementsEventuallyDue: Prisma.JsonValue | null
       stripeRequirementsErrors: Prisma.JsonValue | null
       stripeDisabledReason: string | null
+      adyenMerchantAccount: string | null
       payoutBankLast4: string | null
       payoutBankName: string | null
+      isDemo: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["merchant"]>
@@ -24182,6 +24549,8 @@ export namespace Prisma {
     payouts<T extends Merchant$payoutsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     products<T extends Merchant$productsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$productsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     notifications<T extends Merchant$notificationsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    supportTickets<T extends Merchant$supportTicketsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$supportTicketsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SupportTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    adyenEmergencyRefunds<T extends Merchant$adyenEmergencyRefundsArgs<ExtArgs> = {}>(args?: Subset<T, Merchant$adyenEmergencyRefundsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -24259,6 +24628,9 @@ export namespace Prisma {
     readonly logoUrl: FieldRef<"Merchant", 'String'>
     readonly brandColor: FieldRef<"Merchant", 'String'>
     readonly supportEmail: FieldRef<"Merchant", 'String'>
+    readonly providerRoutingMode: FieldRef<"Merchant", 'RoutingMode'>
+    readonly preferredProvider: FieldRef<"Merchant", 'PaymentProvider'>
+    readonly enabledProviders: FieldRef<"Merchant", 'PaymentProvider[]'>
     readonly stripeConnectedAccountId: FieldRef<"Merchant", 'String'>
     readonly stripeOnboardingStatus: FieldRef<"Merchant", 'StripeOnboardingStatus'>
     readonly stripeChargesEnabled: FieldRef<"Merchant", 'Boolean'>
@@ -24269,8 +24641,10 @@ export namespace Prisma {
     readonly stripeRequirementsEventuallyDue: FieldRef<"Merchant", 'Json'>
     readonly stripeRequirementsErrors: FieldRef<"Merchant", 'Json'>
     readonly stripeDisabledReason: FieldRef<"Merchant", 'String'>
+    readonly adyenMerchantAccount: FieldRef<"Merchant", 'String'>
     readonly payoutBankLast4: FieldRef<"Merchant", 'String'>
     readonly payoutBankName: FieldRef<"Merchant", 'String'>
+    readonly isDemo: FieldRef<"Merchant", 'Boolean'>
     readonly createdAt: FieldRef<"Merchant", 'DateTime'>
     readonly updatedAt: FieldRef<"Merchant", 'DateTime'>
   }
@@ -25026,6 +25400,54 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: NotificationScalarFieldEnum | NotificationScalarFieldEnum[]
+  }
+
+  /**
+   * Merchant.supportTickets
+   */
+  export type Merchant$supportTicketsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SupportTicket
+     */
+    select?: SupportTicketSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SupportTicket
+     */
+    omit?: SupportTicketOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    where?: SupportTicketWhereInput
+    orderBy?: SupportTicketOrderByWithRelationInput | SupportTicketOrderByWithRelationInput[]
+    cursor?: SupportTicketWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SupportTicketScalarFieldEnum | SupportTicketScalarFieldEnum[]
+  }
+
+  /**
+   * Merchant.adyenEmergencyRefunds
+   */
+  export type Merchant$adyenEmergencyRefundsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    where?: AdyenEmergencyRefundWhereInput
+    orderBy?: AdyenEmergencyRefundOrderByWithRelationInput | AdyenEmergencyRefundOrderByWithRelationInput[]
+    cursor?: AdyenEmergencyRefundWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AdyenEmergencyRefundScalarFieldEnum | AdyenEmergencyRefundScalarFieldEnum[]
   }
 
   /**
@@ -34238,6 +34660,7 @@ export namespace Prisma {
     subscriptionId: string | null
     stripePaymentIntentId: string | null
     stripeClientSecret: string | null
+    adyenPspReference: string | null
     expiresAt: Date | null
     confirmedAt: Date | null
     processingStartedAt: Date | null
@@ -34264,6 +34687,7 @@ export namespace Prisma {
     subscriptionId: string | null
     stripePaymentIntentId: string | null
     stripeClientSecret: string | null
+    adyenPspReference: string | null
     expiresAt: Date | null
     confirmedAt: Date | null
     processingStartedAt: Date | null
@@ -34291,6 +34715,7 @@ export namespace Prisma {
     subscriptionId: number
     stripePaymentIntentId: number
     stripeClientSecret: number
+    adyenPspReference: number
     riskSnapshot: number
     expiresAt: number
     confirmedAt: number
@@ -34328,6 +34753,7 @@ export namespace Prisma {
     subscriptionId?: true
     stripePaymentIntentId?: true
     stripeClientSecret?: true
+    adyenPspReference?: true
     expiresAt?: true
     confirmedAt?: true
     processingStartedAt?: true
@@ -34354,6 +34780,7 @@ export namespace Prisma {
     subscriptionId?: true
     stripePaymentIntentId?: true
     stripeClientSecret?: true
+    adyenPspReference?: true
     expiresAt?: true
     confirmedAt?: true
     processingStartedAt?: true
@@ -34381,6 +34808,7 @@ export namespace Prisma {
     subscriptionId?: true
     stripePaymentIntentId?: true
     stripeClientSecret?: true
+    adyenPspReference?: true
     riskSnapshot?: true
     expiresAt?: true
     confirmedAt?: true
@@ -34496,6 +34924,7 @@ export namespace Prisma {
     subscriptionId: string | null
     stripePaymentIntentId: string | null
     stripeClientSecret: string | null
+    adyenPspReference: string | null
     riskSnapshot: JsonValue | null
     expiresAt: Date
     confirmedAt: Date | null
@@ -34543,6 +34972,7 @@ export namespace Prisma {
     subscriptionId?: boolean
     stripePaymentIntentId?: boolean
     stripeClientSecret?: boolean
+    adyenPspReference?: boolean
     riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
@@ -34579,6 +35009,7 @@ export namespace Prisma {
     subscriptionId?: boolean
     stripePaymentIntentId?: boolean
     stripeClientSecret?: boolean
+    adyenPspReference?: boolean
     riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
@@ -34612,6 +35043,7 @@ export namespace Prisma {
     subscriptionId?: boolean
     stripePaymentIntentId?: boolean
     stripeClientSecret?: boolean
+    adyenPspReference?: boolean
     riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
@@ -34645,6 +35077,7 @@ export namespace Prisma {
     subscriptionId?: boolean
     stripePaymentIntentId?: boolean
     stripeClientSecret?: boolean
+    adyenPspReference?: boolean
     riskSnapshot?: boolean
     expiresAt?: boolean
     confirmedAt?: boolean
@@ -34655,7 +35088,7 @@ export namespace Prisma {
     isInitialSubscriptionPayment?: boolean
   }
 
-  export type PaymentIntentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "paymentActorId" | "productId" | "productPriceId" | "merchantCustomerRef" | "amount" | "currency" | "description" | "metadata" | "environment" | "status" | "paymentMethod" | "paymentType" | "subscriptionId" | "stripePaymentIntentId" | "stripeClientSecret" | "riskSnapshot" | "expiresAt" | "confirmedAt" | "processingStartedAt" | "capturedAt" | "createdAt" | "cancelledAt" | "isInitialSubscriptionPayment", ExtArgs["result"]["paymentIntent"]>
+  export type PaymentIntentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "merchantId" | "paymentActorId" | "productId" | "productPriceId" | "merchantCustomerRef" | "amount" | "currency" | "description" | "metadata" | "environment" | "status" | "paymentMethod" | "paymentType" | "subscriptionId" | "stripePaymentIntentId" | "stripeClientSecret" | "adyenPspReference" | "riskSnapshot" | "expiresAt" | "confirmedAt" | "processingStartedAt" | "capturedAt" | "createdAt" | "cancelledAt" | "isInitialSubscriptionPayment", ExtArgs["result"]["paymentIntent"]>
   export type PaymentIntentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     paymentActor?: boolean | PaymentIntent$paymentActorArgs<ExtArgs>
@@ -34711,6 +35144,7 @@ export namespace Prisma {
       subscriptionId: string | null
       stripePaymentIntentId: string | null
       stripeClientSecret: string | null
+      adyenPspReference: string | null
       riskSnapshot: Prisma.JsonValue | null
       expiresAt: Date
       confirmedAt: Date | null
@@ -35167,6 +35601,7 @@ export namespace Prisma {
     readonly subscriptionId: FieldRef<"PaymentIntent", 'String'>
     readonly stripePaymentIntentId: FieldRef<"PaymentIntent", 'String'>
     readonly stripeClientSecret: FieldRef<"PaymentIntent", 'String'>
+    readonly adyenPspReference: FieldRef<"PaymentIntent", 'String'>
     readonly riskSnapshot: FieldRef<"PaymentIntent", 'Json'>
     readonly expiresAt: FieldRef<"PaymentIntent", 'DateTime'>
     readonly confirmedAt: FieldRef<"PaymentIntent", 'DateTime'>
@@ -35752,6 +36187,7 @@ export namespace Prisma {
     merchantId: string | null
     paymentActorId: string | null
     customerRef: string | null
+    customerEmail: string | null
     amount: Decimal | null
     currency: $Enums.Currency | null
     interval: $Enums.BillingInterval | null
@@ -35783,6 +36219,7 @@ export namespace Prisma {
     merchantId: string | null
     paymentActorId: string | null
     customerRef: string | null
+    customerEmail: string | null
     amount: Decimal | null
     currency: $Enums.Currency | null
     interval: $Enums.BillingInterval | null
@@ -35814,6 +36251,7 @@ export namespace Prisma {
     merchantId: number
     paymentActorId: number
     customerRef: number
+    customerEmail: number
     amount: number
     currency: number
     interval: number
@@ -35860,6 +36298,7 @@ export namespace Prisma {
     merchantId?: true
     paymentActorId?: true
     customerRef?: true
+    customerEmail?: true
     amount?: true
     currency?: true
     interval?: true
@@ -35891,6 +36330,7 @@ export namespace Prisma {
     merchantId?: true
     paymentActorId?: true
     customerRef?: true
+    customerEmail?: true
     amount?: true
     currency?: true
     interval?: true
@@ -35922,6 +36362,7 @@ export namespace Prisma {
     merchantId?: true
     paymentActorId?: true
     customerRef?: true
+    customerEmail?: true
     amount?: true
     currency?: true
     interval?: true
@@ -36041,6 +36482,7 @@ export namespace Prisma {
     merchantId: string
     paymentActorId: string | null
     customerRef: string | null
+    customerEmail: string | null
     amount: Decimal
     currency: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -36092,6 +36534,7 @@ export namespace Prisma {
     merchantId?: boolean
     paymentActorId?: boolean
     customerRef?: boolean
+    customerEmail?: boolean
     amount?: boolean
     currency?: boolean
     interval?: boolean
@@ -36130,6 +36573,7 @@ export namespace Prisma {
     merchantId?: boolean
     paymentActorId?: boolean
     customerRef?: boolean
+    customerEmail?: boolean
     amount?: boolean
     currency?: boolean
     interval?: boolean
@@ -36165,6 +36609,7 @@ export namespace Prisma {
     merchantId?: boolean
     paymentActorId?: boolean
     customerRef?: boolean
+    customerEmail?: boolean
     amount?: boolean
     currency?: boolean
     interval?: boolean
@@ -36200,6 +36645,7 @@ export namespace Prisma {
     merchantId?: boolean
     paymentActorId?: boolean
     customerRef?: boolean
+    customerEmail?: boolean
     amount?: boolean
     currency?: boolean
     interval?: boolean
@@ -36226,7 +36672,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type CustomerSubscriptionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "planId" | "merchantId" | "paymentActorId" | "customerRef" | "amount" | "currency" | "interval" | "environment" | "stripeCustomerId" | "stripePaymentMethodId" | "status" | "billingAnchor" | "nextBillingDate" | "trialStartDate" | "trialEndDate" | "cancelAtPeriodEnd" | "canceledAt" | "endedAt" | "failedPaymentCount" | "maxRetries" | "lastRetryAt" | "nextRetryAt" | "metadata" | "pausedAt" | "pausedReason" | "pauseResumesAt" | "createdAt" | "updatedAt", ExtArgs["result"]["customerSubscription"]>
+  export type CustomerSubscriptionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "planId" | "merchantId" | "paymentActorId" | "customerRef" | "customerEmail" | "amount" | "currency" | "interval" | "environment" | "stripeCustomerId" | "stripePaymentMethodId" | "status" | "billingAnchor" | "nextBillingDate" | "trialStartDate" | "trialEndDate" | "cancelAtPeriodEnd" | "canceledAt" | "endedAt" | "failedPaymentCount" | "maxRetries" | "lastRetryAt" | "nextRetryAt" | "metadata" | "pausedAt" | "pausedReason" | "pauseResumesAt" | "createdAt" | "updatedAt", ExtArgs["result"]["customerSubscription"]>
   export type CustomerSubscriptionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     plan?: boolean | SubscriptionPlanDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
@@ -36261,6 +36707,7 @@ export namespace Prisma {
       merchantId: string
       paymentActorId: string | null
       customerRef: string | null
+      customerEmail: string | null
       amount: Prisma.Decimal
       currency: $Enums.Currency
       interval: $Enums.BillingInterval
@@ -36718,6 +37165,7 @@ export namespace Prisma {
     readonly merchantId: FieldRef<"CustomerSubscription", 'String'>
     readonly paymentActorId: FieldRef<"CustomerSubscription", 'String'>
     readonly customerRef: FieldRef<"CustomerSubscription", 'String'>
+    readonly customerEmail: FieldRef<"CustomerSubscription", 'String'>
     readonly amount: FieldRef<"CustomerSubscription", 'Decimal'>
     readonly currency: FieldRef<"CustomerSubscription", 'Currency'>
     readonly interval: FieldRef<"CustomerSubscription", 'BillingInterval'>
@@ -39930,6 +40378,8 @@ export namespace Prisma {
     createdAt: Date | null
     processedAt: Date | null
     stripeChargeId: string | null
+    provider: $Enums.PaymentProvider | null
+    providerChargeId: string | null
   }
 
   export type TransactionMaxAggregateOutputType = {
@@ -39966,6 +40416,8 @@ export namespace Prisma {
     createdAt: Date | null
     processedAt: Date | null
     stripeChargeId: string | null
+    provider: $Enums.PaymentProvider | null
+    providerChargeId: string | null
   }
 
   export type TransactionCountAggregateOutputType = {
@@ -40003,6 +40455,8 @@ export namespace Prisma {
     createdAt: number
     processedAt: number
     stripeChargeId: number
+    provider: number
+    providerChargeId: number
     _all: number
   }
 
@@ -40061,6 +40515,8 @@ export namespace Prisma {
     createdAt?: true
     processedAt?: true
     stripeChargeId?: true
+    provider?: true
+    providerChargeId?: true
   }
 
   export type TransactionMaxAggregateInputType = {
@@ -40097,6 +40553,8 @@ export namespace Prisma {
     createdAt?: true
     processedAt?: true
     stripeChargeId?: true
+    provider?: true
+    providerChargeId?: true
   }
 
   export type TransactionCountAggregateInputType = {
@@ -40134,6 +40592,8 @@ export namespace Prisma {
     createdAt?: true
     processedAt?: true
     stripeChargeId?: true
+    provider?: true
+    providerChargeId?: true
     _all?: true
   }
 
@@ -40258,6 +40718,8 @@ export namespace Prisma {
     createdAt: Date
     processedAt: Date | null
     stripeChargeId: string | null
+    provider: $Enums.PaymentProvider | null
+    providerChargeId: string | null
     _count: TransactionCountAggregateOutputType | null
     _avg: TransactionAvgAggregateOutputType | null
     _sum: TransactionSumAggregateOutputType | null
@@ -40314,6 +40776,8 @@ export namespace Prisma {
     createdAt?: boolean
     processedAt?: boolean
     stripeChargeId?: boolean
+    provider?: boolean
+    providerChargeId?: boolean
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
     refunds?: boolean | Transaction$refundsArgs<ExtArgs>
@@ -40357,6 +40821,8 @@ export namespace Prisma {
     createdAt?: boolean
     processedAt?: boolean
     stripeChargeId?: boolean
+    provider?: boolean
+    providerChargeId?: boolean
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["transaction"]>
@@ -40396,6 +40862,8 @@ export namespace Prisma {
     createdAt?: boolean
     processedAt?: boolean
     stripeChargeId?: boolean
+    provider?: boolean
+    providerChargeId?: boolean
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["transaction"]>
@@ -40435,9 +40903,11 @@ export namespace Prisma {
     createdAt?: boolean
     processedAt?: boolean
     stripeChargeId?: boolean
+    provider?: boolean
+    providerChargeId?: boolean
   }
 
-  export type TransactionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "merchantId" | "paymentActorId" | "amount" | "fee" | "netAmount" | "currency" | "refundedAmount" | "originalAmount" | "originalCurrency" | "exchangeRate" | "environment" | "status" | "paymentMethod" | "paymentType" | "cardLast4" | "cardBrand" | "cardToken" | "senderBankName" | "senderAccountMasked" | "isFraud" | "fraudLabeledAt" | "fraudLabeledBy" | "riskScore" | "riskLevel" | "failureReason" | "failureCode" | "metadata" | "ipAddress" | "userAgent" | "createdAt" | "processedAt" | "stripeChargeId", ExtArgs["result"]["transaction"]>
+  export type TransactionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "merchantId" | "paymentActorId" | "amount" | "fee" | "netAmount" | "currency" | "refundedAmount" | "originalAmount" | "originalCurrency" | "exchangeRate" | "environment" | "status" | "paymentMethod" | "paymentType" | "cardLast4" | "cardBrand" | "cardToken" | "senderBankName" | "senderAccountMasked" | "isFraud" | "fraudLabeledAt" | "fraudLabeledBy" | "riskScore" | "riskLevel" | "failureReason" | "failureCode" | "metadata" | "ipAddress" | "userAgent" | "createdAt" | "processedAt" | "stripeChargeId" | "provider" | "providerChargeId", ExtArgs["result"]["transaction"]>
   export type TransactionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     paymentIntent?: boolean | PaymentIntentDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
@@ -40499,6 +40969,8 @@ export namespace Prisma {
       createdAt: Date
       processedAt: Date | null
       stripeChargeId: string | null
+      provider: $Enums.PaymentProvider | null
+      providerChargeId: string | null
     }, ExtArgs["result"]["transaction"]>
     composites: {}
   }
@@ -40961,6 +41433,8 @@ export namespace Prisma {
     readonly createdAt: FieldRef<"Transaction", 'DateTime'>
     readonly processedAt: FieldRef<"Transaction", 'DateTime'>
     readonly stripeChargeId: FieldRef<"Transaction", 'String'>
+    readonly provider: FieldRef<"Transaction", 'PaymentProvider'>
+    readonly providerChargeId: FieldRef<"Transaction", 'String'>
   }
     
 
@@ -46179,6 +46653,8 @@ export namespace Prisma {
     notes: string | null
     environment: $Enums.Environment | null
     status: $Enums.RefundStatus | null
+    provider: $Enums.PaymentProvider | null
+    providerRefundId: string | null
     stripeRefundId: string | null
     processedAt: Date | null
     createdAt: Date | null
@@ -46193,6 +46669,8 @@ export namespace Prisma {
     notes: string | null
     environment: $Enums.Environment | null
     status: $Enums.RefundStatus | null
+    provider: $Enums.PaymentProvider | null
+    providerRefundId: string | null
     stripeRefundId: string | null
     processedAt: Date | null
     createdAt: Date | null
@@ -46207,6 +46685,8 @@ export namespace Prisma {
     notes: number
     environment: number
     status: number
+    provider: number
+    providerRefundId: number
     stripeRefundId: number
     processedAt: number
     createdAt: number
@@ -46231,6 +46711,8 @@ export namespace Prisma {
     notes?: true
     environment?: true
     status?: true
+    provider?: true
+    providerRefundId?: true
     stripeRefundId?: true
     processedAt?: true
     createdAt?: true
@@ -46245,6 +46727,8 @@ export namespace Prisma {
     notes?: true
     environment?: true
     status?: true
+    provider?: true
+    providerRefundId?: true
     stripeRefundId?: true
     processedAt?: true
     createdAt?: true
@@ -46259,6 +46743,8 @@ export namespace Prisma {
     notes?: true
     environment?: true
     status?: true
+    provider?: true
+    providerRefundId?: true
     stripeRefundId?: true
     processedAt?: true
     createdAt?: true
@@ -46360,6 +46846,8 @@ export namespace Prisma {
     notes: string | null
     environment: $Enums.Environment
     status: $Enums.RefundStatus
+    provider: $Enums.PaymentProvider | null
+    providerRefundId: string | null
     stripeRefundId: string | null
     processedAt: Date | null
     createdAt: Date
@@ -46393,6 +46881,8 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    provider?: boolean
+    providerRefundId?: boolean
     stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
@@ -46409,6 +46899,8 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    provider?: boolean
+    providerRefundId?: boolean
     stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
@@ -46425,6 +46917,8 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    provider?: boolean
+    providerRefundId?: boolean
     stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
@@ -46441,12 +46935,14 @@ export namespace Prisma {
     notes?: boolean
     environment?: boolean
     status?: boolean
+    provider?: boolean
+    providerRefundId?: boolean
     stripeRefundId?: boolean
     processedAt?: boolean
     createdAt?: boolean
   }
 
-  export type RefundOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "notes" | "environment" | "status" | "stripeRefundId" | "processedAt" | "createdAt", ExtArgs["result"]["refund"]>
+  export type RefundOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "notes" | "environment" | "status" | "provider" | "providerRefundId" | "stripeRefundId" | "processedAt" | "createdAt", ExtArgs["result"]["refund"]>
   export type RefundInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
@@ -46475,6 +46971,8 @@ export namespace Prisma {
       notes: string | null
       environment: $Enums.Environment
       status: $Enums.RefundStatus
+      provider: $Enums.PaymentProvider | null
+      providerRefundId: string | null
       stripeRefundId: string | null
       processedAt: Date | null
       createdAt: Date
@@ -46911,6 +47409,8 @@ export namespace Prisma {
     readonly notes: FieldRef<"Refund", 'String'>
     readonly environment: FieldRef<"Refund", 'Environment'>
     readonly status: FieldRef<"Refund", 'RefundStatus'>
+    readonly provider: FieldRef<"Refund", 'PaymentProvider'>
+    readonly providerRefundId: FieldRef<"Refund", 'String'>
     readonly stripeRefundId: FieldRef<"Refund", 'String'>
     readonly processedAt: FieldRef<"Refund", 'DateTime'>
     readonly createdAt: FieldRef<"Refund", 'DateTime'>
@@ -47357,6 +47857,12 @@ export namespace Prisma {
     environment: $Enums.Environment | null
     status: $Enums.DisputeStatus | null
     stripeDisputeId: string | null
+    provider: $Enums.PaymentProvider | null
+    providerDisputeId: string | null
+    merchantResponse: string | null
+    respondedAt: Date | null
+    reviewStartedAt: Date | null
+    reviewStartedBy: string | null
     createdAt: Date | null
     resolvedAt: Date | null
   }
@@ -47370,6 +47876,12 @@ export namespace Prisma {
     environment: $Enums.Environment | null
     status: $Enums.DisputeStatus | null
     stripeDisputeId: string | null
+    provider: $Enums.PaymentProvider | null
+    providerDisputeId: string | null
+    merchantResponse: string | null
+    respondedAt: Date | null
+    reviewStartedAt: Date | null
+    reviewStartedBy: string | null
     createdAt: Date | null
     resolvedAt: Date | null
   }
@@ -47383,6 +47895,13 @@ export namespace Prisma {
     environment: number
     status: number
     stripeDisputeId: number
+    provider: number
+    providerDisputeId: number
+    merchantResponse: number
+    evidenceIds: number
+    respondedAt: number
+    reviewStartedAt: number
+    reviewStartedBy: number
     createdAt: number
     resolvedAt: number
     _all: number
@@ -47406,6 +47925,12 @@ export namespace Prisma {
     environment?: true
     status?: true
     stripeDisputeId?: true
+    provider?: true
+    providerDisputeId?: true
+    merchantResponse?: true
+    respondedAt?: true
+    reviewStartedAt?: true
+    reviewStartedBy?: true
     createdAt?: true
     resolvedAt?: true
   }
@@ -47419,6 +47944,12 @@ export namespace Prisma {
     environment?: true
     status?: true
     stripeDisputeId?: true
+    provider?: true
+    providerDisputeId?: true
+    merchantResponse?: true
+    respondedAt?: true
+    reviewStartedAt?: true
+    reviewStartedBy?: true
     createdAt?: true
     resolvedAt?: true
   }
@@ -47432,6 +47963,13 @@ export namespace Prisma {
     environment?: true
     status?: true
     stripeDisputeId?: true
+    provider?: true
+    providerDisputeId?: true
+    merchantResponse?: true
+    evidenceIds?: true
+    respondedAt?: true
+    reviewStartedAt?: true
+    reviewStartedBy?: true
     createdAt?: true
     resolvedAt?: true
     _all?: true
@@ -47532,6 +48070,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId: string | null
+    provider: $Enums.PaymentProvider | null
+    providerDisputeId: string | null
+    merchantResponse: string | null
+    evidenceIds: string[]
+    respondedAt: Date | null
+    reviewStartedAt: Date | null
+    reviewStartedBy: string | null
     createdAt: Date
     resolvedAt: Date | null
     _count: DisputeCountAggregateOutputType | null
@@ -47564,6 +48109,13 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     stripeDisputeId?: boolean
+    provider?: boolean
+    providerDisputeId?: boolean
+    merchantResponse?: boolean
+    evidenceIds?: boolean
+    respondedAt?: boolean
+    reviewStartedAt?: boolean
+    reviewStartedBy?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -47579,6 +48131,13 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     stripeDisputeId?: boolean
+    provider?: boolean
+    providerDisputeId?: boolean
+    merchantResponse?: boolean
+    evidenceIds?: boolean
+    respondedAt?: boolean
+    reviewStartedAt?: boolean
+    reviewStartedBy?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -47594,6 +48153,13 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     stripeDisputeId?: boolean
+    provider?: boolean
+    providerDisputeId?: boolean
+    merchantResponse?: boolean
+    evidenceIds?: boolean
+    respondedAt?: boolean
+    reviewStartedAt?: boolean
+    reviewStartedBy?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
@@ -47609,11 +48175,18 @@ export namespace Prisma {
     environment?: boolean
     status?: boolean
     stripeDisputeId?: boolean
+    provider?: boolean
+    providerDisputeId?: boolean
+    merchantResponse?: boolean
+    evidenceIds?: boolean
+    respondedAt?: boolean
+    reviewStartedAt?: boolean
+    reviewStartedBy?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
   }
 
-  export type DisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "environment" | "status" | "stripeDisputeId" | "createdAt" | "resolvedAt", ExtArgs["result"]["dispute"]>
+  export type DisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "transactionId" | "merchantId" | "amount" | "reason" | "environment" | "status" | "stripeDisputeId" | "provider" | "providerDisputeId" | "merchantResponse" | "evidenceIds" | "respondedAt" | "reviewStartedAt" | "reviewStartedBy" | "createdAt" | "resolvedAt", ExtArgs["result"]["dispute"]>
   export type DisputeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     transaction?: boolean | TransactionDefaultArgs<ExtArgs>
     merchant?: boolean | MerchantDefaultArgs<ExtArgs>
@@ -47642,6 +48215,13 @@ export namespace Prisma {
       environment: $Enums.Environment
       status: $Enums.DisputeStatus
       stripeDisputeId: string | null
+      provider: $Enums.PaymentProvider | null
+      providerDisputeId: string | null
+      merchantResponse: string | null
+      evidenceIds: string[]
+      respondedAt: Date | null
+      reviewStartedAt: Date | null
+      reviewStartedBy: string | null
       createdAt: Date
       resolvedAt: Date | null
     }, ExtArgs["result"]["dispute"]>
@@ -48077,6 +48657,13 @@ export namespace Prisma {
     readonly environment: FieldRef<"Dispute", 'Environment'>
     readonly status: FieldRef<"Dispute", 'DisputeStatus'>
     readonly stripeDisputeId: FieldRef<"Dispute", 'String'>
+    readonly provider: FieldRef<"Dispute", 'PaymentProvider'>
+    readonly providerDisputeId: FieldRef<"Dispute", 'String'>
+    readonly merchantResponse: FieldRef<"Dispute", 'String'>
+    readonly evidenceIds: FieldRef<"Dispute", 'String[]'>
+    readonly respondedAt: FieldRef<"Dispute", 'DateTime'>
+    readonly reviewStartedAt: FieldRef<"Dispute", 'DateTime'>
+    readonly reviewStartedBy: FieldRef<"Dispute", 'String'>
     readonly createdAt: FieldRef<"Dispute", 'DateTime'>
     readonly resolvedAt: FieldRef<"Dispute", 'DateTime'>
   }
@@ -63471,11 +64058,15 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     merchantId: string | null
+    requesterEmail: string | null
+    requesterName: string | null
     category: string | null
     subject: string | null
     message: string | null
     status: $Enums.SupportTicketStatus | null
     priority: $Enums.SupportTicketPriority | null
+    ipAddress: string | null
+    userAgent: string | null
     createdAt: Date | null
     updatedAt: Date | null
     resolvedAt: Date | null
@@ -63485,11 +64076,15 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     merchantId: string | null
+    requesterEmail: string | null
+    requesterName: string | null
     category: string | null
     subject: string | null
     message: string | null
     status: $Enums.SupportTicketStatus | null
     priority: $Enums.SupportTicketPriority | null
+    ipAddress: string | null
+    userAgent: string | null
     createdAt: Date | null
     updatedAt: Date | null
     resolvedAt: Date | null
@@ -63499,11 +64094,15 @@ export namespace Prisma {
     id: number
     userId: number
     merchantId: number
+    requesterEmail: number
+    requesterName: number
     category: number
     subject: number
     message: number
     status: number
     priority: number
+    ipAddress: number
+    userAgent: number
     createdAt: number
     updatedAt: number
     resolvedAt: number
@@ -63515,11 +64114,15 @@ export namespace Prisma {
     id?: true
     userId?: true
     merchantId?: true
+    requesterEmail?: true
+    requesterName?: true
     category?: true
     subject?: true
     message?: true
     status?: true
     priority?: true
+    ipAddress?: true
+    userAgent?: true
     createdAt?: true
     updatedAt?: true
     resolvedAt?: true
@@ -63529,11 +64132,15 @@ export namespace Prisma {
     id?: true
     userId?: true
     merchantId?: true
+    requesterEmail?: true
+    requesterName?: true
     category?: true
     subject?: true
     message?: true
     status?: true
     priority?: true
+    ipAddress?: true
+    userAgent?: true
     createdAt?: true
     updatedAt?: true
     resolvedAt?: true
@@ -63543,11 +64150,15 @@ export namespace Prisma {
     id?: true
     userId?: true
     merchantId?: true
+    requesterEmail?: true
+    requesterName?: true
     category?: true
     subject?: true
     message?: true
     status?: true
     priority?: true
+    ipAddress?: true
+    userAgent?: true
     createdAt?: true
     updatedAt?: true
     resolvedAt?: true
@@ -63628,13 +64239,17 @@ export namespace Prisma {
 
   export type SupportTicketGroupByOutputType = {
     id: string
-    userId: string
+    userId: string | null
     merchantId: string | null
+    requesterEmail: string | null
+    requesterName: string | null
     category: string
     subject: string
     message: string
     status: $Enums.SupportTicketStatus
     priority: $Enums.SupportTicketPriority
+    ipAddress: string | null
+    userAgent: string | null
     createdAt: Date
     updatedAt: Date
     resolvedAt: Date | null
@@ -63661,72 +64276,113 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     merchantId?: boolean
+    requesterEmail?: boolean
+    requesterName?: boolean
     category?: boolean
     subject?: boolean
     message?: boolean
     status?: boolean
     priority?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     resolvedAt?: boolean
+    user?: boolean | SupportTicket$userArgs<ExtArgs>
+    merchant?: boolean | SupportTicket$merchantArgs<ExtArgs>
   }, ExtArgs["result"]["supportTicket"]>
 
   export type SupportTicketSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     userId?: boolean
     merchantId?: boolean
+    requesterEmail?: boolean
+    requesterName?: boolean
     category?: boolean
     subject?: boolean
     message?: boolean
     status?: boolean
     priority?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     resolvedAt?: boolean
+    user?: boolean | SupportTicket$userArgs<ExtArgs>
+    merchant?: boolean | SupportTicket$merchantArgs<ExtArgs>
   }, ExtArgs["result"]["supportTicket"]>
 
   export type SupportTicketSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     userId?: boolean
     merchantId?: boolean
+    requesterEmail?: boolean
+    requesterName?: boolean
     category?: boolean
     subject?: boolean
     message?: boolean
     status?: boolean
     priority?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     resolvedAt?: boolean
+    user?: boolean | SupportTicket$userArgs<ExtArgs>
+    merchant?: boolean | SupportTicket$merchantArgs<ExtArgs>
   }, ExtArgs["result"]["supportTicket"]>
 
   export type SupportTicketSelectScalar = {
     id?: boolean
     userId?: boolean
     merchantId?: boolean
+    requesterEmail?: boolean
+    requesterName?: boolean
     category?: boolean
     subject?: boolean
     message?: boolean
     status?: boolean
     priority?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     resolvedAt?: boolean
   }
 
-  export type SupportTicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "merchantId" | "category" | "subject" | "message" | "status" | "priority" | "createdAt" | "updatedAt" | "resolvedAt", ExtArgs["result"]["supportTicket"]>
+  export type SupportTicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "merchantId" | "requesterEmail" | "requesterName" | "category" | "subject" | "message" | "status" | "priority" | "ipAddress" | "userAgent" | "createdAt" | "updatedAt" | "resolvedAt", ExtArgs["result"]["supportTicket"]>
+  export type SupportTicketInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | SupportTicket$userArgs<ExtArgs>
+    merchant?: boolean | SupportTicket$merchantArgs<ExtArgs>
+  }
+  export type SupportTicketIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | SupportTicket$userArgs<ExtArgs>
+    merchant?: boolean | SupportTicket$merchantArgs<ExtArgs>
+  }
+  export type SupportTicketIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | SupportTicket$userArgs<ExtArgs>
+    merchant?: boolean | SupportTicket$merchantArgs<ExtArgs>
+  }
 
   export type $SupportTicketPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "SupportTicket"
-    objects: {}
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs> | null
+      merchant: Prisma.$MerchantPayload<ExtArgs> | null
+    }
     scalars: $Extensions.GetPayloadResult<{
       id: string
-      userId: string
+      userId: string | null
       merchantId: string | null
+      requesterEmail: string | null
+      requesterName: string | null
       category: string
       subject: string
       message: string
       status: $Enums.SupportTicketStatus
       priority: $Enums.SupportTicketPriority
+      ipAddress: string | null
+      userAgent: string | null
       createdAt: Date
       updatedAt: Date
       resolvedAt: Date | null
@@ -64124,6 +64780,8 @@ export namespace Prisma {
    */
   export interface Prisma__SupportTicketClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends SupportTicket$userArgs<ExtArgs> = {}>(args?: Subset<T, SupportTicket$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    merchant<T extends SupportTicket$merchantArgs<ExtArgs> = {}>(args?: Subset<T, SupportTicket$merchantArgs<ExtArgs>>): Prisma__MerchantClient<$Result.GetResult<Prisma.$MerchantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -64156,11 +64814,15 @@ export namespace Prisma {
     readonly id: FieldRef<"SupportTicket", 'String'>
     readonly userId: FieldRef<"SupportTicket", 'String'>
     readonly merchantId: FieldRef<"SupportTicket", 'String'>
+    readonly requesterEmail: FieldRef<"SupportTicket", 'String'>
+    readonly requesterName: FieldRef<"SupportTicket", 'String'>
     readonly category: FieldRef<"SupportTicket", 'String'>
     readonly subject: FieldRef<"SupportTicket", 'String'>
     readonly message: FieldRef<"SupportTicket", 'String'>
     readonly status: FieldRef<"SupportTicket", 'SupportTicketStatus'>
     readonly priority: FieldRef<"SupportTicket", 'SupportTicketPriority'>
+    readonly ipAddress: FieldRef<"SupportTicket", 'String'>
+    readonly userAgent: FieldRef<"SupportTicket", 'String'>
     readonly createdAt: FieldRef<"SupportTicket", 'DateTime'>
     readonly updatedAt: FieldRef<"SupportTicket", 'DateTime'>
     readonly resolvedAt: FieldRef<"SupportTicket", 'DateTime'>
@@ -64181,6 +64843,10 @@ export namespace Prisma {
      */
     omit?: SupportTicketOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    /**
      * Filter, which SupportTicket to fetch.
      */
     where: SupportTicketWhereUniqueInput
@@ -64199,6 +64865,10 @@ export namespace Prisma {
      */
     omit?: SupportTicketOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    /**
      * Filter, which SupportTicket to fetch.
      */
     where: SupportTicketWhereUniqueInput
@@ -64216,6 +64886,10 @@ export namespace Prisma {
      * Omit specific fields from the SupportTicket
      */
     omit?: SupportTicketOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
     /**
      * Filter, which SupportTicket to fetch.
      */
@@ -64265,6 +64939,10 @@ export namespace Prisma {
      */
     omit?: SupportTicketOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    /**
      * Filter, which SupportTicket to fetch.
      */
     where?: SupportTicketWhereInput
@@ -64313,6 +64991,10 @@ export namespace Prisma {
      */
     omit?: SupportTicketOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    /**
      * Filter, which SupportTickets to fetch.
      */
     where?: SupportTicketWhereInput
@@ -64356,6 +65038,10 @@ export namespace Prisma {
      */
     omit?: SupportTicketOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    /**
      * The data needed to create a SupportTicket.
      */
     data: XOR<SupportTicketCreateInput, SupportTicketUncheckedCreateInput>
@@ -64389,6 +65075,10 @@ export namespace Prisma {
      */
     data: SupportTicketCreateManyInput | SupportTicketCreateManyInput[]
     skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketIncludeCreateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -64403,6 +65093,10 @@ export namespace Prisma {
      * Omit specific fields from the SupportTicket
      */
     omit?: SupportTicketOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
     /**
      * The data needed to update a SupportTicket.
      */
@@ -64455,6 +65149,10 @@ export namespace Prisma {
      * Limit how many SupportTickets to update.
      */
     limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketIncludeUpdateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -64469,6 +65167,10 @@ export namespace Prisma {
      * Omit specific fields from the SupportTicket
      */
     omit?: SupportTicketOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
     /**
      * The filter to search for the SupportTicket to update in case it exists.
      */
@@ -64496,6 +65198,10 @@ export namespace Prisma {
      */
     omit?: SupportTicketOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+    /**
      * Filter which SupportTicket to delete.
      */
     where: SupportTicketWhereUniqueInput
@@ -64516,6 +65222,44 @@ export namespace Prisma {
   }
 
   /**
+   * SupportTicket.user
+   */
+  export type SupportTicket$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * SupportTicket.merchant
+   */
+  export type SupportTicket$merchantArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Merchant
+     */
+    select?: MerchantSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Merchant
+     */
+    omit?: MerchantOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MerchantInclude<ExtArgs> | null
+    where?: MerchantWhereInput
+  }
+
+  /**
    * SupportTicket without action
    */
   export type SupportTicketDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -64527,6 +65271,2270 @@ export namespace Prisma {
      * Omit specific fields from the SupportTicket
      */
     omit?: SupportTicketOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SupportTicketInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model OutboxEvent
+   */
+
+  export type AggregateOutboxEvent = {
+    _count: OutboxEventCountAggregateOutputType | null
+    _avg: OutboxEventAvgAggregateOutputType | null
+    _sum: OutboxEventSumAggregateOutputType | null
+    _min: OutboxEventMinAggregateOutputType | null
+    _max: OutboxEventMaxAggregateOutputType | null
+  }
+
+  export type OutboxEventAvgAggregateOutputType = {
+    attempts: number | null
+  }
+
+  export type OutboxEventSumAggregateOutputType = {
+    attempts: number | null
+  }
+
+  export type OutboxEventMinAggregateOutputType = {
+    id: string | null
+    type: string | null
+    aggregateId: string | null
+    aggregateType: string | null
+    topic: string | null
+    status: $Enums.OutboxStatus | null
+    attempts: number | null
+    lastError: string | null
+    publishedAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type OutboxEventMaxAggregateOutputType = {
+    id: string | null
+    type: string | null
+    aggregateId: string | null
+    aggregateType: string | null
+    topic: string | null
+    status: $Enums.OutboxStatus | null
+    attempts: number | null
+    lastError: string | null
+    publishedAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type OutboxEventCountAggregateOutputType = {
+    id: number
+    type: number
+    aggregateId: number
+    aggregateType: number
+    topic: number
+    payload: number
+    status: number
+    attempts: number
+    lastError: number
+    publishedAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type OutboxEventAvgAggregateInputType = {
+    attempts?: true
+  }
+
+  export type OutboxEventSumAggregateInputType = {
+    attempts?: true
+  }
+
+  export type OutboxEventMinAggregateInputType = {
+    id?: true
+    type?: true
+    aggregateId?: true
+    aggregateType?: true
+    topic?: true
+    status?: true
+    attempts?: true
+    lastError?: true
+    publishedAt?: true
+    createdAt?: true
+  }
+
+  export type OutboxEventMaxAggregateInputType = {
+    id?: true
+    type?: true
+    aggregateId?: true
+    aggregateType?: true
+    topic?: true
+    status?: true
+    attempts?: true
+    lastError?: true
+    publishedAt?: true
+    createdAt?: true
+  }
+
+  export type OutboxEventCountAggregateInputType = {
+    id?: true
+    type?: true
+    aggregateId?: true
+    aggregateType?: true
+    topic?: true
+    payload?: true
+    status?: true
+    attempts?: true
+    lastError?: true
+    publishedAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type OutboxEventAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OutboxEvent to aggregate.
+     */
+    where?: OutboxEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OutboxEvents to fetch.
+     */
+    orderBy?: OutboxEventOrderByWithRelationInput | OutboxEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: OutboxEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OutboxEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OutboxEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned OutboxEvents
+    **/
+    _count?: true | OutboxEventCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: OutboxEventAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: OutboxEventSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: OutboxEventMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: OutboxEventMaxAggregateInputType
+  }
+
+  export type GetOutboxEventAggregateType<T extends OutboxEventAggregateArgs> = {
+        [P in keyof T & keyof AggregateOutboxEvent]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateOutboxEvent[P]>
+      : GetScalarType<T[P], AggregateOutboxEvent[P]>
+  }
+
+
+
+
+  export type OutboxEventGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OutboxEventWhereInput
+    orderBy?: OutboxEventOrderByWithAggregationInput | OutboxEventOrderByWithAggregationInput[]
+    by: OutboxEventScalarFieldEnum[] | OutboxEventScalarFieldEnum
+    having?: OutboxEventScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: OutboxEventCountAggregateInputType | true
+    _avg?: OutboxEventAvgAggregateInputType
+    _sum?: OutboxEventSumAggregateInputType
+    _min?: OutboxEventMinAggregateInputType
+    _max?: OutboxEventMaxAggregateInputType
+  }
+
+  export type OutboxEventGroupByOutputType = {
+    id: string
+    type: string
+    aggregateId: string
+    aggregateType: string
+    topic: string
+    payload: JsonValue
+    status: $Enums.OutboxStatus
+    attempts: number
+    lastError: string | null
+    publishedAt: Date | null
+    createdAt: Date
+    _count: OutboxEventCountAggregateOutputType | null
+    _avg: OutboxEventAvgAggregateOutputType | null
+    _sum: OutboxEventSumAggregateOutputType | null
+    _min: OutboxEventMinAggregateOutputType | null
+    _max: OutboxEventMaxAggregateOutputType | null
+  }
+
+  type GetOutboxEventGroupByPayload<T extends OutboxEventGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<OutboxEventGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof OutboxEventGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], OutboxEventGroupByOutputType[P]>
+            : GetScalarType<T[P], OutboxEventGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type OutboxEventSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    aggregateId?: boolean
+    aggregateType?: boolean
+    topic?: boolean
+    payload?: boolean
+    status?: boolean
+    attempts?: boolean
+    lastError?: boolean
+    publishedAt?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["outboxEvent"]>
+
+  export type OutboxEventSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    aggregateId?: boolean
+    aggregateType?: boolean
+    topic?: boolean
+    payload?: boolean
+    status?: boolean
+    attempts?: boolean
+    lastError?: boolean
+    publishedAt?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["outboxEvent"]>
+
+  export type OutboxEventSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    aggregateId?: boolean
+    aggregateType?: boolean
+    topic?: boolean
+    payload?: boolean
+    status?: boolean
+    attempts?: boolean
+    lastError?: boolean
+    publishedAt?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["outboxEvent"]>
+
+  export type OutboxEventSelectScalar = {
+    id?: boolean
+    type?: boolean
+    aggregateId?: boolean
+    aggregateType?: boolean
+    topic?: boolean
+    payload?: boolean
+    status?: boolean
+    attempts?: boolean
+    lastError?: boolean
+    publishedAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type OutboxEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "aggregateId" | "aggregateType" | "topic" | "payload" | "status" | "attempts" | "lastError" | "publishedAt" | "createdAt", ExtArgs["result"]["outboxEvent"]>
+
+  export type $OutboxEventPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "OutboxEvent"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      type: string
+      aggregateId: string
+      aggregateType: string
+      topic: string
+      payload: Prisma.JsonValue
+      status: $Enums.OutboxStatus
+      attempts: number
+      lastError: string | null
+      publishedAt: Date | null
+      createdAt: Date
+    }, ExtArgs["result"]["outboxEvent"]>
+    composites: {}
+  }
+
+  type OutboxEventGetPayload<S extends boolean | null | undefined | OutboxEventDefaultArgs> = $Result.GetResult<Prisma.$OutboxEventPayload, S>
+
+  type OutboxEventCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<OutboxEventFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: OutboxEventCountAggregateInputType | true
+    }
+
+  export interface OutboxEventDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['OutboxEvent'], meta: { name: 'OutboxEvent' } }
+    /**
+     * Find zero or one OutboxEvent that matches the filter.
+     * @param {OutboxEventFindUniqueArgs} args - Arguments to find a OutboxEvent
+     * @example
+     * // Get one OutboxEvent
+     * const outboxEvent = await prisma.outboxEvent.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends OutboxEventFindUniqueArgs>(args: SelectSubset<T, OutboxEventFindUniqueArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one OutboxEvent that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {OutboxEventFindUniqueOrThrowArgs} args - Arguments to find a OutboxEvent
+     * @example
+     * // Get one OutboxEvent
+     * const outboxEvent = await prisma.outboxEvent.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends OutboxEventFindUniqueOrThrowArgs>(args: SelectSubset<T, OutboxEventFindUniqueOrThrowArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OutboxEvent that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OutboxEventFindFirstArgs} args - Arguments to find a OutboxEvent
+     * @example
+     * // Get one OutboxEvent
+     * const outboxEvent = await prisma.outboxEvent.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends OutboxEventFindFirstArgs>(args?: SelectSubset<T, OutboxEventFindFirstArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first OutboxEvent that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OutboxEventFindFirstOrThrowArgs} args - Arguments to find a OutboxEvent
+     * @example
+     * // Get one OutboxEvent
+     * const outboxEvent = await prisma.outboxEvent.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends OutboxEventFindFirstOrThrowArgs>(args?: SelectSubset<T, OutboxEventFindFirstOrThrowArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more OutboxEvents that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OutboxEventFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all OutboxEvents
+     * const outboxEvents = await prisma.outboxEvent.findMany()
+     * 
+     * // Get first 10 OutboxEvents
+     * const outboxEvents = await prisma.outboxEvent.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const outboxEventWithIdOnly = await prisma.outboxEvent.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends OutboxEventFindManyArgs>(args?: SelectSubset<T, OutboxEventFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a OutboxEvent.
+     * @param {OutboxEventCreateArgs} args - Arguments to create a OutboxEvent.
+     * @example
+     * // Create one OutboxEvent
+     * const OutboxEvent = await prisma.outboxEvent.create({
+     *   data: {
+     *     // ... data to create a OutboxEvent
+     *   }
+     * })
+     * 
+     */
+    create<T extends OutboxEventCreateArgs>(args: SelectSubset<T, OutboxEventCreateArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many OutboxEvents.
+     * @param {OutboxEventCreateManyArgs} args - Arguments to create many OutboxEvents.
+     * @example
+     * // Create many OutboxEvents
+     * const outboxEvent = await prisma.outboxEvent.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends OutboxEventCreateManyArgs>(args?: SelectSubset<T, OutboxEventCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many OutboxEvents and returns the data saved in the database.
+     * @param {OutboxEventCreateManyAndReturnArgs} args - Arguments to create many OutboxEvents.
+     * @example
+     * // Create many OutboxEvents
+     * const outboxEvent = await prisma.outboxEvent.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many OutboxEvents and only return the `id`
+     * const outboxEventWithIdOnly = await prisma.outboxEvent.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends OutboxEventCreateManyAndReturnArgs>(args?: SelectSubset<T, OutboxEventCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a OutboxEvent.
+     * @param {OutboxEventDeleteArgs} args - Arguments to delete one OutboxEvent.
+     * @example
+     * // Delete one OutboxEvent
+     * const OutboxEvent = await prisma.outboxEvent.delete({
+     *   where: {
+     *     // ... filter to delete one OutboxEvent
+     *   }
+     * })
+     * 
+     */
+    delete<T extends OutboxEventDeleteArgs>(args: SelectSubset<T, OutboxEventDeleteArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one OutboxEvent.
+     * @param {OutboxEventUpdateArgs} args - Arguments to update one OutboxEvent.
+     * @example
+     * // Update one OutboxEvent
+     * const outboxEvent = await prisma.outboxEvent.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends OutboxEventUpdateArgs>(args: SelectSubset<T, OutboxEventUpdateArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more OutboxEvents.
+     * @param {OutboxEventDeleteManyArgs} args - Arguments to filter OutboxEvents to delete.
+     * @example
+     * // Delete a few OutboxEvents
+     * const { count } = await prisma.outboxEvent.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends OutboxEventDeleteManyArgs>(args?: SelectSubset<T, OutboxEventDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OutboxEvents.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OutboxEventUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many OutboxEvents
+     * const outboxEvent = await prisma.outboxEvent.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends OutboxEventUpdateManyArgs>(args: SelectSubset<T, OutboxEventUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more OutboxEvents and returns the data updated in the database.
+     * @param {OutboxEventUpdateManyAndReturnArgs} args - Arguments to update many OutboxEvents.
+     * @example
+     * // Update many OutboxEvents
+     * const outboxEvent = await prisma.outboxEvent.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more OutboxEvents and only return the `id`
+     * const outboxEventWithIdOnly = await prisma.outboxEvent.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends OutboxEventUpdateManyAndReturnArgs>(args: SelectSubset<T, OutboxEventUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one OutboxEvent.
+     * @param {OutboxEventUpsertArgs} args - Arguments to update or create a OutboxEvent.
+     * @example
+     * // Update or create a OutboxEvent
+     * const outboxEvent = await prisma.outboxEvent.upsert({
+     *   create: {
+     *     // ... data to create a OutboxEvent
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the OutboxEvent we want to update
+     *   }
+     * })
+     */
+    upsert<T extends OutboxEventUpsertArgs>(args: SelectSubset<T, OutboxEventUpsertArgs<ExtArgs>>): Prisma__OutboxEventClient<$Result.GetResult<Prisma.$OutboxEventPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of OutboxEvents.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OutboxEventCountArgs} args - Arguments to filter OutboxEvents to count.
+     * @example
+     * // Count the number of OutboxEvents
+     * const count = await prisma.outboxEvent.count({
+     *   where: {
+     *     // ... the filter for the OutboxEvents we want to count
+     *   }
+     * })
+    **/
+    count<T extends OutboxEventCountArgs>(
+      args?: Subset<T, OutboxEventCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], OutboxEventCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a OutboxEvent.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OutboxEventAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends OutboxEventAggregateArgs>(args: Subset<T, OutboxEventAggregateArgs>): Prisma.PrismaPromise<GetOutboxEventAggregateType<T>>
+
+    /**
+     * Group by OutboxEvent.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {OutboxEventGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends OutboxEventGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: OutboxEventGroupByArgs['orderBy'] }
+        : { orderBy?: OutboxEventGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, OutboxEventGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetOutboxEventGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the OutboxEvent model
+   */
+  readonly fields: OutboxEventFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for OutboxEvent.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__OutboxEventClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the OutboxEvent model
+   */
+  interface OutboxEventFieldRefs {
+    readonly id: FieldRef<"OutboxEvent", 'String'>
+    readonly type: FieldRef<"OutboxEvent", 'String'>
+    readonly aggregateId: FieldRef<"OutboxEvent", 'String'>
+    readonly aggregateType: FieldRef<"OutboxEvent", 'String'>
+    readonly topic: FieldRef<"OutboxEvent", 'String'>
+    readonly payload: FieldRef<"OutboxEvent", 'Json'>
+    readonly status: FieldRef<"OutboxEvent", 'OutboxStatus'>
+    readonly attempts: FieldRef<"OutboxEvent", 'Int'>
+    readonly lastError: FieldRef<"OutboxEvent", 'String'>
+    readonly publishedAt: FieldRef<"OutboxEvent", 'DateTime'>
+    readonly createdAt: FieldRef<"OutboxEvent", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * OutboxEvent findUnique
+   */
+  export type OutboxEventFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * Filter, which OutboxEvent to fetch.
+     */
+    where: OutboxEventWhereUniqueInput
+  }
+
+  /**
+   * OutboxEvent findUniqueOrThrow
+   */
+  export type OutboxEventFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * Filter, which OutboxEvent to fetch.
+     */
+    where: OutboxEventWhereUniqueInput
+  }
+
+  /**
+   * OutboxEvent findFirst
+   */
+  export type OutboxEventFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * Filter, which OutboxEvent to fetch.
+     */
+    where?: OutboxEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OutboxEvents to fetch.
+     */
+    orderBy?: OutboxEventOrderByWithRelationInput | OutboxEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OutboxEvents.
+     */
+    cursor?: OutboxEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OutboxEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OutboxEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OutboxEvents.
+     */
+    distinct?: OutboxEventScalarFieldEnum | OutboxEventScalarFieldEnum[]
+  }
+
+  /**
+   * OutboxEvent findFirstOrThrow
+   */
+  export type OutboxEventFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * Filter, which OutboxEvent to fetch.
+     */
+    where?: OutboxEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OutboxEvents to fetch.
+     */
+    orderBy?: OutboxEventOrderByWithRelationInput | OutboxEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for OutboxEvents.
+     */
+    cursor?: OutboxEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OutboxEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OutboxEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of OutboxEvents.
+     */
+    distinct?: OutboxEventScalarFieldEnum | OutboxEventScalarFieldEnum[]
+  }
+
+  /**
+   * OutboxEvent findMany
+   */
+  export type OutboxEventFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * Filter, which OutboxEvents to fetch.
+     */
+    where?: OutboxEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of OutboxEvents to fetch.
+     */
+    orderBy?: OutboxEventOrderByWithRelationInput | OutboxEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing OutboxEvents.
+     */
+    cursor?: OutboxEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` OutboxEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` OutboxEvents.
+     */
+    skip?: number
+    distinct?: OutboxEventScalarFieldEnum | OutboxEventScalarFieldEnum[]
+  }
+
+  /**
+   * OutboxEvent create
+   */
+  export type OutboxEventCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * The data needed to create a OutboxEvent.
+     */
+    data: XOR<OutboxEventCreateInput, OutboxEventUncheckedCreateInput>
+  }
+
+  /**
+   * OutboxEvent createMany
+   */
+  export type OutboxEventCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many OutboxEvents.
+     */
+    data: OutboxEventCreateManyInput | OutboxEventCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * OutboxEvent createManyAndReturn
+   */
+  export type OutboxEventCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * The data used to create many OutboxEvents.
+     */
+    data: OutboxEventCreateManyInput | OutboxEventCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * OutboxEvent update
+   */
+  export type OutboxEventUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * The data needed to update a OutboxEvent.
+     */
+    data: XOR<OutboxEventUpdateInput, OutboxEventUncheckedUpdateInput>
+    /**
+     * Choose, which OutboxEvent to update.
+     */
+    where: OutboxEventWhereUniqueInput
+  }
+
+  /**
+   * OutboxEvent updateMany
+   */
+  export type OutboxEventUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update OutboxEvents.
+     */
+    data: XOR<OutboxEventUpdateManyMutationInput, OutboxEventUncheckedUpdateManyInput>
+    /**
+     * Filter which OutboxEvents to update
+     */
+    where?: OutboxEventWhereInput
+    /**
+     * Limit how many OutboxEvents to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * OutboxEvent updateManyAndReturn
+   */
+  export type OutboxEventUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * The data used to update OutboxEvents.
+     */
+    data: XOR<OutboxEventUpdateManyMutationInput, OutboxEventUncheckedUpdateManyInput>
+    /**
+     * Filter which OutboxEvents to update
+     */
+    where?: OutboxEventWhereInput
+    /**
+     * Limit how many OutboxEvents to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * OutboxEvent upsert
+   */
+  export type OutboxEventUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * The filter to search for the OutboxEvent to update in case it exists.
+     */
+    where: OutboxEventWhereUniqueInput
+    /**
+     * In case the OutboxEvent found by the `where` argument doesn't exist, create a new OutboxEvent with this data.
+     */
+    create: XOR<OutboxEventCreateInput, OutboxEventUncheckedCreateInput>
+    /**
+     * In case the OutboxEvent was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<OutboxEventUpdateInput, OutboxEventUncheckedUpdateInput>
+  }
+
+  /**
+   * OutboxEvent delete
+   */
+  export type OutboxEventDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+    /**
+     * Filter which OutboxEvent to delete.
+     */
+    where: OutboxEventWhereUniqueInput
+  }
+
+  /**
+   * OutboxEvent deleteMany
+   */
+  export type OutboxEventDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which OutboxEvents to delete
+     */
+    where?: OutboxEventWhereInput
+    /**
+     * Limit how many OutboxEvents to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * OutboxEvent without action
+   */
+  export type OutboxEventDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the OutboxEvent
+     */
+    select?: OutboxEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the OutboxEvent
+     */
+    omit?: OutboxEventOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AdyenEmergencyRefund
+   */
+
+  export type AggregateAdyenEmergencyRefund = {
+    _count: AdyenEmergencyRefundCountAggregateOutputType | null
+    _avg: AdyenEmergencyRefundAvgAggregateOutputType | null
+    _sum: AdyenEmergencyRefundSumAggregateOutputType | null
+    _min: AdyenEmergencyRefundMinAggregateOutputType | null
+    _max: AdyenEmergencyRefundMaxAggregateOutputType | null
+  }
+
+  export type AdyenEmergencyRefundAvgAggregateOutputType = {
+    amount: Decimal | null
+  }
+
+  export type AdyenEmergencyRefundSumAggregateOutputType = {
+    amount: Decimal | null
+  }
+
+  export type AdyenEmergencyRefundMinAggregateOutputType = {
+    id: string | null
+    paymentIntentId: string | null
+    merchantId: string | null
+    pspReference: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    refundSuccess: boolean | null
+    providerRefundId: string | null
+    failureReason: string | null
+    createdAt: Date | null
+  }
+
+  export type AdyenEmergencyRefundMaxAggregateOutputType = {
+    id: string | null
+    paymentIntentId: string | null
+    merchantId: string | null
+    pspReference: string | null
+    amount: Decimal | null
+    currency: $Enums.Currency | null
+    refundSuccess: boolean | null
+    providerRefundId: string | null
+    failureReason: string | null
+    createdAt: Date | null
+  }
+
+  export type AdyenEmergencyRefundCountAggregateOutputType = {
+    id: number
+    paymentIntentId: number
+    merchantId: number
+    pspReference: number
+    amount: number
+    currency: number
+    refundSuccess: number
+    providerRefundId: number
+    failureReason: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type AdyenEmergencyRefundAvgAggregateInputType = {
+    amount?: true
+  }
+
+  export type AdyenEmergencyRefundSumAggregateInputType = {
+    amount?: true
+  }
+
+  export type AdyenEmergencyRefundMinAggregateInputType = {
+    id?: true
+    paymentIntentId?: true
+    merchantId?: true
+    pspReference?: true
+    amount?: true
+    currency?: true
+    refundSuccess?: true
+    providerRefundId?: true
+    failureReason?: true
+    createdAt?: true
+  }
+
+  export type AdyenEmergencyRefundMaxAggregateInputType = {
+    id?: true
+    paymentIntentId?: true
+    merchantId?: true
+    pspReference?: true
+    amount?: true
+    currency?: true
+    refundSuccess?: true
+    providerRefundId?: true
+    failureReason?: true
+    createdAt?: true
+  }
+
+  export type AdyenEmergencyRefundCountAggregateInputType = {
+    id?: true
+    paymentIntentId?: true
+    merchantId?: true
+    pspReference?: true
+    amount?: true
+    currency?: true
+    refundSuccess?: true
+    providerRefundId?: true
+    failureReason?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type AdyenEmergencyRefundAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdyenEmergencyRefund to aggregate.
+     */
+    where?: AdyenEmergencyRefundWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdyenEmergencyRefunds to fetch.
+     */
+    orderBy?: AdyenEmergencyRefundOrderByWithRelationInput | AdyenEmergencyRefundOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AdyenEmergencyRefundWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdyenEmergencyRefunds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdyenEmergencyRefunds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AdyenEmergencyRefunds
+    **/
+    _count?: true | AdyenEmergencyRefundCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: AdyenEmergencyRefundAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: AdyenEmergencyRefundSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AdyenEmergencyRefundMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AdyenEmergencyRefundMaxAggregateInputType
+  }
+
+  export type GetAdyenEmergencyRefundAggregateType<T extends AdyenEmergencyRefundAggregateArgs> = {
+        [P in keyof T & keyof AggregateAdyenEmergencyRefund]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAdyenEmergencyRefund[P]>
+      : GetScalarType<T[P], AggregateAdyenEmergencyRefund[P]>
+  }
+
+
+
+
+  export type AdyenEmergencyRefundGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AdyenEmergencyRefundWhereInput
+    orderBy?: AdyenEmergencyRefundOrderByWithAggregationInput | AdyenEmergencyRefundOrderByWithAggregationInput[]
+    by: AdyenEmergencyRefundScalarFieldEnum[] | AdyenEmergencyRefundScalarFieldEnum
+    having?: AdyenEmergencyRefundScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AdyenEmergencyRefundCountAggregateInputType | true
+    _avg?: AdyenEmergencyRefundAvgAggregateInputType
+    _sum?: AdyenEmergencyRefundSumAggregateInputType
+    _min?: AdyenEmergencyRefundMinAggregateInputType
+    _max?: AdyenEmergencyRefundMaxAggregateInputType
+  }
+
+  export type AdyenEmergencyRefundGroupByOutputType = {
+    id: string
+    paymentIntentId: string
+    merchantId: string
+    pspReference: string
+    amount: Decimal
+    currency: $Enums.Currency
+    refundSuccess: boolean
+    providerRefundId: string | null
+    failureReason: string | null
+    createdAt: Date
+    _count: AdyenEmergencyRefundCountAggregateOutputType | null
+    _avg: AdyenEmergencyRefundAvgAggregateOutputType | null
+    _sum: AdyenEmergencyRefundSumAggregateOutputType | null
+    _min: AdyenEmergencyRefundMinAggregateOutputType | null
+    _max: AdyenEmergencyRefundMaxAggregateOutputType | null
+  }
+
+  type GetAdyenEmergencyRefundGroupByPayload<T extends AdyenEmergencyRefundGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AdyenEmergencyRefundGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AdyenEmergencyRefundGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AdyenEmergencyRefundGroupByOutputType[P]>
+            : GetScalarType<T[P], AdyenEmergencyRefundGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AdyenEmergencyRefundSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    paymentIntentId?: boolean
+    merchantId?: boolean
+    pspReference?: boolean
+    amount?: boolean
+    currency?: boolean
+    refundSuccess?: boolean
+    providerRefundId?: boolean
+    failureReason?: boolean
+    createdAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["adyenEmergencyRefund"]>
+
+  export type AdyenEmergencyRefundSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    paymentIntentId?: boolean
+    merchantId?: boolean
+    pspReference?: boolean
+    amount?: boolean
+    currency?: boolean
+    refundSuccess?: boolean
+    providerRefundId?: boolean
+    failureReason?: boolean
+    createdAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["adyenEmergencyRefund"]>
+
+  export type AdyenEmergencyRefundSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    paymentIntentId?: boolean
+    merchantId?: boolean
+    pspReference?: boolean
+    amount?: boolean
+    currency?: boolean
+    refundSuccess?: boolean
+    providerRefundId?: boolean
+    failureReason?: boolean
+    createdAt?: boolean
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["adyenEmergencyRefund"]>
+
+  export type AdyenEmergencyRefundSelectScalar = {
+    id?: boolean
+    paymentIntentId?: boolean
+    merchantId?: boolean
+    pspReference?: boolean
+    amount?: boolean
+    currency?: boolean
+    refundSuccess?: boolean
+    providerRefundId?: boolean
+    failureReason?: boolean
+    createdAt?: boolean
+  }
+
+  export type AdyenEmergencyRefundOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentIntentId" | "merchantId" | "pspReference" | "amount" | "currency" | "refundSuccess" | "providerRefundId" | "failureReason" | "createdAt", ExtArgs["result"]["adyenEmergencyRefund"]>
+  export type AdyenEmergencyRefundInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+  export type AdyenEmergencyRefundIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+  export type AdyenEmergencyRefundIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    merchant?: boolean | MerchantDefaultArgs<ExtArgs>
+  }
+
+  export type $AdyenEmergencyRefundPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AdyenEmergencyRefund"
+    objects: {
+      merchant: Prisma.$MerchantPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      paymentIntentId: string
+      merchantId: string
+      pspReference: string
+      amount: Prisma.Decimal
+      currency: $Enums.Currency
+      refundSuccess: boolean
+      providerRefundId: string | null
+      failureReason: string | null
+      createdAt: Date
+    }, ExtArgs["result"]["adyenEmergencyRefund"]>
+    composites: {}
+  }
+
+  type AdyenEmergencyRefundGetPayload<S extends boolean | null | undefined | AdyenEmergencyRefundDefaultArgs> = $Result.GetResult<Prisma.$AdyenEmergencyRefundPayload, S>
+
+  type AdyenEmergencyRefundCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AdyenEmergencyRefundFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AdyenEmergencyRefundCountAggregateInputType | true
+    }
+
+  export interface AdyenEmergencyRefundDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AdyenEmergencyRefund'], meta: { name: 'AdyenEmergencyRefund' } }
+    /**
+     * Find zero or one AdyenEmergencyRefund that matches the filter.
+     * @param {AdyenEmergencyRefundFindUniqueArgs} args - Arguments to find a AdyenEmergencyRefund
+     * @example
+     * // Get one AdyenEmergencyRefund
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AdyenEmergencyRefundFindUniqueArgs>(args: SelectSubset<T, AdyenEmergencyRefundFindUniqueArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AdyenEmergencyRefund that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AdyenEmergencyRefundFindUniqueOrThrowArgs} args - Arguments to find a AdyenEmergencyRefund
+     * @example
+     * // Get one AdyenEmergencyRefund
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AdyenEmergencyRefundFindUniqueOrThrowArgs>(args: SelectSubset<T, AdyenEmergencyRefundFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdyenEmergencyRefund that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdyenEmergencyRefundFindFirstArgs} args - Arguments to find a AdyenEmergencyRefund
+     * @example
+     * // Get one AdyenEmergencyRefund
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AdyenEmergencyRefundFindFirstArgs>(args?: SelectSubset<T, AdyenEmergencyRefundFindFirstArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdyenEmergencyRefund that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdyenEmergencyRefundFindFirstOrThrowArgs} args - Arguments to find a AdyenEmergencyRefund
+     * @example
+     * // Get one AdyenEmergencyRefund
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AdyenEmergencyRefundFindFirstOrThrowArgs>(args?: SelectSubset<T, AdyenEmergencyRefundFindFirstOrThrowArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AdyenEmergencyRefunds that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdyenEmergencyRefundFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AdyenEmergencyRefunds
+     * const adyenEmergencyRefunds = await prisma.adyenEmergencyRefund.findMany()
+     * 
+     * // Get first 10 AdyenEmergencyRefunds
+     * const adyenEmergencyRefunds = await prisma.adyenEmergencyRefund.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const adyenEmergencyRefundWithIdOnly = await prisma.adyenEmergencyRefund.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AdyenEmergencyRefundFindManyArgs>(args?: SelectSubset<T, AdyenEmergencyRefundFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AdyenEmergencyRefund.
+     * @param {AdyenEmergencyRefundCreateArgs} args - Arguments to create a AdyenEmergencyRefund.
+     * @example
+     * // Create one AdyenEmergencyRefund
+     * const AdyenEmergencyRefund = await prisma.adyenEmergencyRefund.create({
+     *   data: {
+     *     // ... data to create a AdyenEmergencyRefund
+     *   }
+     * })
+     * 
+     */
+    create<T extends AdyenEmergencyRefundCreateArgs>(args: SelectSubset<T, AdyenEmergencyRefundCreateArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AdyenEmergencyRefunds.
+     * @param {AdyenEmergencyRefundCreateManyArgs} args - Arguments to create many AdyenEmergencyRefunds.
+     * @example
+     * // Create many AdyenEmergencyRefunds
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AdyenEmergencyRefundCreateManyArgs>(args?: SelectSubset<T, AdyenEmergencyRefundCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AdyenEmergencyRefunds and returns the data saved in the database.
+     * @param {AdyenEmergencyRefundCreateManyAndReturnArgs} args - Arguments to create many AdyenEmergencyRefunds.
+     * @example
+     * // Create many AdyenEmergencyRefunds
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AdyenEmergencyRefunds and only return the `id`
+     * const adyenEmergencyRefundWithIdOnly = await prisma.adyenEmergencyRefund.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AdyenEmergencyRefundCreateManyAndReturnArgs>(args?: SelectSubset<T, AdyenEmergencyRefundCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AdyenEmergencyRefund.
+     * @param {AdyenEmergencyRefundDeleteArgs} args - Arguments to delete one AdyenEmergencyRefund.
+     * @example
+     * // Delete one AdyenEmergencyRefund
+     * const AdyenEmergencyRefund = await prisma.adyenEmergencyRefund.delete({
+     *   where: {
+     *     // ... filter to delete one AdyenEmergencyRefund
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AdyenEmergencyRefundDeleteArgs>(args: SelectSubset<T, AdyenEmergencyRefundDeleteArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AdyenEmergencyRefund.
+     * @param {AdyenEmergencyRefundUpdateArgs} args - Arguments to update one AdyenEmergencyRefund.
+     * @example
+     * // Update one AdyenEmergencyRefund
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AdyenEmergencyRefundUpdateArgs>(args: SelectSubset<T, AdyenEmergencyRefundUpdateArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AdyenEmergencyRefunds.
+     * @param {AdyenEmergencyRefundDeleteManyArgs} args - Arguments to filter AdyenEmergencyRefunds to delete.
+     * @example
+     * // Delete a few AdyenEmergencyRefunds
+     * const { count } = await prisma.adyenEmergencyRefund.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AdyenEmergencyRefundDeleteManyArgs>(args?: SelectSubset<T, AdyenEmergencyRefundDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdyenEmergencyRefunds.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdyenEmergencyRefundUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AdyenEmergencyRefunds
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AdyenEmergencyRefundUpdateManyArgs>(args: SelectSubset<T, AdyenEmergencyRefundUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdyenEmergencyRefunds and returns the data updated in the database.
+     * @param {AdyenEmergencyRefundUpdateManyAndReturnArgs} args - Arguments to update many AdyenEmergencyRefunds.
+     * @example
+     * // Update many AdyenEmergencyRefunds
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AdyenEmergencyRefunds and only return the `id`
+     * const adyenEmergencyRefundWithIdOnly = await prisma.adyenEmergencyRefund.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AdyenEmergencyRefundUpdateManyAndReturnArgs>(args: SelectSubset<T, AdyenEmergencyRefundUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AdyenEmergencyRefund.
+     * @param {AdyenEmergencyRefundUpsertArgs} args - Arguments to update or create a AdyenEmergencyRefund.
+     * @example
+     * // Update or create a AdyenEmergencyRefund
+     * const adyenEmergencyRefund = await prisma.adyenEmergencyRefund.upsert({
+     *   create: {
+     *     // ... data to create a AdyenEmergencyRefund
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AdyenEmergencyRefund we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AdyenEmergencyRefundUpsertArgs>(args: SelectSubset<T, AdyenEmergencyRefundUpsertArgs<ExtArgs>>): Prisma__AdyenEmergencyRefundClient<$Result.GetResult<Prisma.$AdyenEmergencyRefundPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AdyenEmergencyRefunds.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdyenEmergencyRefundCountArgs} args - Arguments to filter AdyenEmergencyRefunds to count.
+     * @example
+     * // Count the number of AdyenEmergencyRefunds
+     * const count = await prisma.adyenEmergencyRefund.count({
+     *   where: {
+     *     // ... the filter for the AdyenEmergencyRefunds we want to count
+     *   }
+     * })
+    **/
+    count<T extends AdyenEmergencyRefundCountArgs>(
+      args?: Subset<T, AdyenEmergencyRefundCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AdyenEmergencyRefundCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AdyenEmergencyRefund.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdyenEmergencyRefundAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AdyenEmergencyRefundAggregateArgs>(args: Subset<T, AdyenEmergencyRefundAggregateArgs>): Prisma.PrismaPromise<GetAdyenEmergencyRefundAggregateType<T>>
+
+    /**
+     * Group by AdyenEmergencyRefund.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdyenEmergencyRefundGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AdyenEmergencyRefundGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AdyenEmergencyRefundGroupByArgs['orderBy'] }
+        : { orderBy?: AdyenEmergencyRefundGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AdyenEmergencyRefundGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAdyenEmergencyRefundGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AdyenEmergencyRefund model
+   */
+  readonly fields: AdyenEmergencyRefundFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AdyenEmergencyRefund.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AdyenEmergencyRefundClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    merchant<T extends MerchantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MerchantDefaultArgs<ExtArgs>>): Prisma__MerchantClient<$Result.GetResult<Prisma.$MerchantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AdyenEmergencyRefund model
+   */
+  interface AdyenEmergencyRefundFieldRefs {
+    readonly id: FieldRef<"AdyenEmergencyRefund", 'String'>
+    readonly paymentIntentId: FieldRef<"AdyenEmergencyRefund", 'String'>
+    readonly merchantId: FieldRef<"AdyenEmergencyRefund", 'String'>
+    readonly pspReference: FieldRef<"AdyenEmergencyRefund", 'String'>
+    readonly amount: FieldRef<"AdyenEmergencyRefund", 'Decimal'>
+    readonly currency: FieldRef<"AdyenEmergencyRefund", 'Currency'>
+    readonly refundSuccess: FieldRef<"AdyenEmergencyRefund", 'Boolean'>
+    readonly providerRefundId: FieldRef<"AdyenEmergencyRefund", 'String'>
+    readonly failureReason: FieldRef<"AdyenEmergencyRefund", 'String'>
+    readonly createdAt: FieldRef<"AdyenEmergencyRefund", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AdyenEmergencyRefund findUnique
+   */
+  export type AdyenEmergencyRefundFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * Filter, which AdyenEmergencyRefund to fetch.
+     */
+    where: AdyenEmergencyRefundWhereUniqueInput
+  }
+
+  /**
+   * AdyenEmergencyRefund findUniqueOrThrow
+   */
+  export type AdyenEmergencyRefundFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * Filter, which AdyenEmergencyRefund to fetch.
+     */
+    where: AdyenEmergencyRefundWhereUniqueInput
+  }
+
+  /**
+   * AdyenEmergencyRefund findFirst
+   */
+  export type AdyenEmergencyRefundFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * Filter, which AdyenEmergencyRefund to fetch.
+     */
+    where?: AdyenEmergencyRefundWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdyenEmergencyRefunds to fetch.
+     */
+    orderBy?: AdyenEmergencyRefundOrderByWithRelationInput | AdyenEmergencyRefundOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdyenEmergencyRefunds.
+     */
+    cursor?: AdyenEmergencyRefundWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdyenEmergencyRefunds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdyenEmergencyRefunds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdyenEmergencyRefunds.
+     */
+    distinct?: AdyenEmergencyRefundScalarFieldEnum | AdyenEmergencyRefundScalarFieldEnum[]
+  }
+
+  /**
+   * AdyenEmergencyRefund findFirstOrThrow
+   */
+  export type AdyenEmergencyRefundFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * Filter, which AdyenEmergencyRefund to fetch.
+     */
+    where?: AdyenEmergencyRefundWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdyenEmergencyRefunds to fetch.
+     */
+    orderBy?: AdyenEmergencyRefundOrderByWithRelationInput | AdyenEmergencyRefundOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdyenEmergencyRefunds.
+     */
+    cursor?: AdyenEmergencyRefundWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdyenEmergencyRefunds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdyenEmergencyRefunds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdyenEmergencyRefunds.
+     */
+    distinct?: AdyenEmergencyRefundScalarFieldEnum | AdyenEmergencyRefundScalarFieldEnum[]
+  }
+
+  /**
+   * AdyenEmergencyRefund findMany
+   */
+  export type AdyenEmergencyRefundFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * Filter, which AdyenEmergencyRefunds to fetch.
+     */
+    where?: AdyenEmergencyRefundWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdyenEmergencyRefunds to fetch.
+     */
+    orderBy?: AdyenEmergencyRefundOrderByWithRelationInput | AdyenEmergencyRefundOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AdyenEmergencyRefunds.
+     */
+    cursor?: AdyenEmergencyRefundWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdyenEmergencyRefunds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdyenEmergencyRefunds.
+     */
+    skip?: number
+    distinct?: AdyenEmergencyRefundScalarFieldEnum | AdyenEmergencyRefundScalarFieldEnum[]
+  }
+
+  /**
+   * AdyenEmergencyRefund create
+   */
+  export type AdyenEmergencyRefundCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * The data needed to create a AdyenEmergencyRefund.
+     */
+    data: XOR<AdyenEmergencyRefundCreateInput, AdyenEmergencyRefundUncheckedCreateInput>
+  }
+
+  /**
+   * AdyenEmergencyRefund createMany
+   */
+  export type AdyenEmergencyRefundCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AdyenEmergencyRefunds.
+     */
+    data: AdyenEmergencyRefundCreateManyInput | AdyenEmergencyRefundCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * AdyenEmergencyRefund createManyAndReturn
+   */
+  export type AdyenEmergencyRefundCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * The data used to create many AdyenEmergencyRefunds.
+     */
+    data: AdyenEmergencyRefundCreateManyInput | AdyenEmergencyRefundCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AdyenEmergencyRefund update
+   */
+  export type AdyenEmergencyRefundUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * The data needed to update a AdyenEmergencyRefund.
+     */
+    data: XOR<AdyenEmergencyRefundUpdateInput, AdyenEmergencyRefundUncheckedUpdateInput>
+    /**
+     * Choose, which AdyenEmergencyRefund to update.
+     */
+    where: AdyenEmergencyRefundWhereUniqueInput
+  }
+
+  /**
+   * AdyenEmergencyRefund updateMany
+   */
+  export type AdyenEmergencyRefundUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AdyenEmergencyRefunds.
+     */
+    data: XOR<AdyenEmergencyRefundUpdateManyMutationInput, AdyenEmergencyRefundUncheckedUpdateManyInput>
+    /**
+     * Filter which AdyenEmergencyRefunds to update
+     */
+    where?: AdyenEmergencyRefundWhereInput
+    /**
+     * Limit how many AdyenEmergencyRefunds to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdyenEmergencyRefund updateManyAndReturn
+   */
+  export type AdyenEmergencyRefundUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * The data used to update AdyenEmergencyRefunds.
+     */
+    data: XOR<AdyenEmergencyRefundUpdateManyMutationInput, AdyenEmergencyRefundUncheckedUpdateManyInput>
+    /**
+     * Filter which AdyenEmergencyRefunds to update
+     */
+    where?: AdyenEmergencyRefundWhereInput
+    /**
+     * Limit how many AdyenEmergencyRefunds to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AdyenEmergencyRefund upsert
+   */
+  export type AdyenEmergencyRefundUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * The filter to search for the AdyenEmergencyRefund to update in case it exists.
+     */
+    where: AdyenEmergencyRefundWhereUniqueInput
+    /**
+     * In case the AdyenEmergencyRefund found by the `where` argument doesn't exist, create a new AdyenEmergencyRefund with this data.
+     */
+    create: XOR<AdyenEmergencyRefundCreateInput, AdyenEmergencyRefundUncheckedCreateInput>
+    /**
+     * In case the AdyenEmergencyRefund was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AdyenEmergencyRefundUpdateInput, AdyenEmergencyRefundUncheckedUpdateInput>
+  }
+
+  /**
+   * AdyenEmergencyRefund delete
+   */
+  export type AdyenEmergencyRefundDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
+    /**
+     * Filter which AdyenEmergencyRefund to delete.
+     */
+    where: AdyenEmergencyRefundWhereUniqueInput
+  }
+
+  /**
+   * AdyenEmergencyRefund deleteMany
+   */
+  export type AdyenEmergencyRefundDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdyenEmergencyRefunds to delete
+     */
+    where?: AdyenEmergencyRefundWhereInput
+    /**
+     * Limit how many AdyenEmergencyRefunds to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdyenEmergencyRefund without action
+   */
+  export type AdyenEmergencyRefundDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdyenEmergencyRefund
+     */
+    select?: AdyenEmergencyRefundSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdyenEmergencyRefund
+     */
+    omit?: AdyenEmergencyRefundOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdyenEmergencyRefundInclude<ExtArgs> | null
   }
 
 
@@ -64570,6 +67578,8 @@ export namespace Prisma {
     defaultCurrency: 'defaultCurrency',
     isActive: 'isActive',
     emailVerified: 'emailVerified',
+    isDemo: 'isDemo',
+    demoExpiresAt: 'demoExpiresAt',
     twoFactorSecret: 'twoFactorSecret',
     twoFactorEnabled: 'twoFactorEnabled',
     resetToken: 'resetToken',
@@ -64792,6 +67802,9 @@ export namespace Prisma {
     logoUrl: 'logoUrl',
     brandColor: 'brandColor',
     supportEmail: 'supportEmail',
+    providerRoutingMode: 'providerRoutingMode',
+    preferredProvider: 'preferredProvider',
+    enabledProviders: 'enabledProviders',
     stripeConnectedAccountId: 'stripeConnectedAccountId',
     stripeOnboardingStatus: 'stripeOnboardingStatus',
     stripeChargesEnabled: 'stripeChargesEnabled',
@@ -64802,8 +67815,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue: 'stripeRequirementsEventuallyDue',
     stripeRequirementsErrors: 'stripeRequirementsErrors',
     stripeDisabledReason: 'stripeDisabledReason',
+    adyenMerchantAccount: 'adyenMerchantAccount',
     payoutBankLast4: 'payoutBankLast4',
     payoutBankName: 'payoutBankName',
+    isDemo: 'isDemo',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -64962,6 +67977,7 @@ export namespace Prisma {
     subscriptionId: 'subscriptionId',
     stripePaymentIntentId: 'stripePaymentIntentId',
     stripeClientSecret: 'stripeClientSecret',
+    adyenPspReference: 'adyenPspReference',
     riskSnapshot: 'riskSnapshot',
     expiresAt: 'expiresAt',
     confirmedAt: 'confirmedAt',
@@ -64981,6 +67997,7 @@ export namespace Prisma {
     merchantId: 'merchantId',
     paymentActorId: 'paymentActorId',
     customerRef: 'customerRef',
+    customerEmail: 'customerEmail',
     amount: 'amount',
     currency: 'currency',
     interval: 'interval',
@@ -65092,7 +68109,9 @@ export namespace Prisma {
     userAgent: 'userAgent',
     createdAt: 'createdAt',
     processedAt: 'processedAt',
-    stripeChargeId: 'stripeChargeId'
+    stripeChargeId: 'stripeChargeId',
+    provider: 'provider',
+    providerChargeId: 'providerChargeId'
   };
 
   export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
@@ -65180,6 +68199,8 @@ export namespace Prisma {
     notes: 'notes',
     environment: 'environment',
     status: 'status',
+    provider: 'provider',
+    providerRefundId: 'providerRefundId',
     stripeRefundId: 'stripeRefundId',
     processedAt: 'processedAt',
     createdAt: 'createdAt'
@@ -65197,6 +68218,13 @@ export namespace Prisma {
     environment: 'environment',
     status: 'status',
     stripeDisputeId: 'stripeDisputeId',
+    provider: 'provider',
+    providerDisputeId: 'providerDisputeId',
+    merchantResponse: 'merchantResponse',
+    evidenceIds: 'evidenceIds',
+    respondedAt: 'respondedAt',
+    reviewStartedAt: 'reviewStartedAt',
+    reviewStartedBy: 'reviewStartedBy',
     createdAt: 'createdAt',
     resolvedAt: 'resolvedAt'
   };
@@ -65449,17 +68477,54 @@ export namespace Prisma {
     id: 'id',
     userId: 'userId',
     merchantId: 'merchantId',
+    requesterEmail: 'requesterEmail',
+    requesterName: 'requesterName',
     category: 'category',
     subject: 'subject',
     message: 'message',
     status: 'status',
     priority: 'priority',
+    ipAddress: 'ipAddress',
+    userAgent: 'userAgent',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
     resolvedAt: 'resolvedAt'
   };
 
   export type SupportTicketScalarFieldEnum = (typeof SupportTicketScalarFieldEnum)[keyof typeof SupportTicketScalarFieldEnum]
+
+
+  export const OutboxEventScalarFieldEnum: {
+    id: 'id',
+    type: 'type',
+    aggregateId: 'aggregateId',
+    aggregateType: 'aggregateType',
+    topic: 'topic',
+    payload: 'payload',
+    status: 'status',
+    attempts: 'attempts',
+    lastError: 'lastError',
+    publishedAt: 'publishedAt',
+    createdAt: 'createdAt'
+  };
+
+  export type OutboxEventScalarFieldEnum = (typeof OutboxEventScalarFieldEnum)[keyof typeof OutboxEventScalarFieldEnum]
+
+
+  export const AdyenEmergencyRefundScalarFieldEnum: {
+    id: 'id',
+    paymentIntentId: 'paymentIntentId',
+    merchantId: 'merchantId',
+    pspReference: 'pspReference',
+    amount: 'amount',
+    currency: 'currency',
+    refundSuccess: 'refundSuccess',
+    providerRefundId: 'providerRefundId',
+    failureReason: 'failureReason',
+    createdAt: 'createdAt'
+  };
+
+  export type AdyenEmergencyRefundScalarFieldEnum = (typeof AdyenEmergencyRefundScalarFieldEnum)[keyof typeof AdyenEmergencyRefundScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -65673,6 +68738,34 @@ export namespace Prisma {
    * Reference to a field of type 'MerchantTier[]'
    */
   export type ListEnumMerchantTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MerchantTier[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'RoutingMode'
+   */
+  export type EnumRoutingModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RoutingMode'>
+    
+
+
+  /**
+   * Reference to a field of type 'RoutingMode[]'
+   */
+  export type ListEnumRoutingModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RoutingMode[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentProvider'
+   */
+  export type EnumPaymentProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentProvider'>
+    
+
+
+  /**
+   * Reference to a field of type 'PaymentProvider[]'
+   */
+  export type ListEnumPaymentProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentProvider[]'>
     
 
 
@@ -66108,6 +69201,20 @@ export namespace Prisma {
    */
   export type ListEnumSupportTicketPriorityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SupportTicketPriority[]'>
     
+
+
+  /**
+   * Reference to a field of type 'OutboxStatus'
+   */
+  export type EnumOutboxStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OutboxStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'OutboxStatus[]'
+   */
+  export type ListEnumOutboxStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OutboxStatus[]'>
+    
   /**
    * Deep Input Types
    */
@@ -66207,6 +69314,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFilter<"GlobalUser"> | $Enums.Currency
     isActive?: BoolFilter<"GlobalUser"> | boolean
     emailVerified?: BoolFilter<"GlobalUser"> | boolean
+    isDemo?: BoolFilter<"GlobalUser"> | boolean
+    demoExpiresAt?: DateTimeNullableFilter<"GlobalUser"> | Date | string | null
     twoFactorSecret?: StringNullableFilter<"GlobalUser"> | string | null
     twoFactorEnabled?: BoolFilter<"GlobalUser"> | boolean
     resetToken?: StringNullableFilter<"GlobalUser"> | string | null
@@ -66229,6 +69338,8 @@ export namespace Prisma {
     defaultCurrency?: SortOrder
     isActive?: SortOrder
     emailVerified?: SortOrder
+    isDemo?: SortOrder
+    demoExpiresAt?: SortOrderInput | SortOrder
     twoFactorSecret?: SortOrderInput | SortOrder
     twoFactorEnabled?: SortOrder
     resetToken?: SortOrderInput | SortOrder
@@ -66254,6 +69365,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFilter<"GlobalUser"> | $Enums.Currency
     isActive?: BoolFilter<"GlobalUser"> | boolean
     emailVerified?: BoolFilter<"GlobalUser"> | boolean
+    isDemo?: BoolFilter<"GlobalUser"> | boolean
+    demoExpiresAt?: DateTimeNullableFilter<"GlobalUser"> | Date | string | null
     twoFactorSecret?: StringNullableFilter<"GlobalUser"> | string | null
     twoFactorEnabled?: BoolFilter<"GlobalUser"> | boolean
     resetToken?: StringNullableFilter<"GlobalUser"> | string | null
@@ -66276,6 +69389,8 @@ export namespace Prisma {
     defaultCurrency?: SortOrder
     isActive?: SortOrder
     emailVerified?: SortOrder
+    isDemo?: SortOrder
+    demoExpiresAt?: SortOrderInput | SortOrder
     twoFactorSecret?: SortOrderInput | SortOrder
     twoFactorEnabled?: SortOrder
     resetToken?: SortOrderInput | SortOrder
@@ -66300,6 +69415,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyWithAggregatesFilter<"GlobalUser"> | $Enums.Currency
     isActive?: BoolWithAggregatesFilter<"GlobalUser"> | boolean
     emailVerified?: BoolWithAggregatesFilter<"GlobalUser"> | boolean
+    isDemo?: BoolWithAggregatesFilter<"GlobalUser"> | boolean
+    demoExpiresAt?: DateTimeNullableWithAggregatesFilter<"GlobalUser"> | Date | string | null
     twoFactorSecret?: StringNullableWithAggregatesFilter<"GlobalUser"> | string | null
     twoFactorEnabled?: BoolWithAggregatesFilter<"GlobalUser"> | boolean
     resetToken?: StringNullableWithAggregatesFilter<"GlobalUser"> | string | null
@@ -66324,6 +69441,7 @@ export namespace Prisma {
     devices?: DeviceListRelationFilter
     passwordResets?: PasswordResetListRelationFilter
     auditLogs?: AuditLogListRelationFilter
+    supportTickets?: SupportTicketListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -66338,6 +69456,7 @@ export namespace Prisma {
     devices?: DeviceOrderByRelationAggregateInput
     passwordResets?: PasswordResetOrderByRelationAggregateInput
     auditLogs?: AuditLogOrderByRelationAggregateInput
+    supportTickets?: SupportTicketOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -66355,6 +69474,7 @@ export namespace Prisma {
     devices?: DeviceListRelationFilter
     passwordResets?: PasswordResetListRelationFilter
     auditLogs?: AuditLogListRelationFilter
+    supportTickets?: SupportTicketListRelationFilter
   }, "id">
 
   export type UserOrderByWithAggregationInput = {
@@ -67187,6 +70307,9 @@ export namespace Prisma {
     logoUrl?: StringNullableFilter<"Merchant"> | string | null
     brandColor?: StringNullableFilter<"Merchant"> | string | null
     supportEmail?: StringNullableFilter<"Merchant"> | string | null
+    providerRoutingMode?: EnumRoutingModeFilter<"Merchant"> | $Enums.RoutingMode
+    preferredProvider?: EnumPaymentProviderNullableFilter<"Merchant"> | $Enums.PaymentProvider | null
+    enabledProviders?: EnumPaymentProviderNullableListFilter<"Merchant">
     stripeConnectedAccountId?: StringNullableFilter<"Merchant"> | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFilter<"Merchant"> | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFilter<"Merchant"> | boolean
@@ -67197,8 +70320,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: JsonNullableFilter<"Merchant">
     stripeRequirementsErrors?: JsonNullableFilter<"Merchant">
     stripeDisabledReason?: StringNullableFilter<"Merchant"> | string | null
+    adyenMerchantAccount?: StringNullableFilter<"Merchant"> | string | null
     payoutBankLast4?: StringNullableFilter<"Merchant"> | string | null
     payoutBankName?: StringNullableFilter<"Merchant"> | string | null
+    isDemo?: BoolFilter<"Merchant"> | boolean
     createdAt?: DateTimeFilter<"Merchant"> | Date | string
     updatedAt?: DateTimeFilter<"Merchant"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -67217,6 +70342,8 @@ export namespace Prisma {
     payouts?: PayoutListRelationFilter
     products?: ProductListRelationFilter
     notifications?: NotificationListRelationFilter
+    supportTickets?: SupportTicketListRelationFilter
+    adyenEmergencyRefunds?: AdyenEmergencyRefundListRelationFilter
   }
 
   export type MerchantOrderByWithRelationInput = {
@@ -67268,6 +70395,9 @@ export namespace Prisma {
     logoUrl?: SortOrderInput | SortOrder
     brandColor?: SortOrderInput | SortOrder
     supportEmail?: SortOrderInput | SortOrder
+    providerRoutingMode?: SortOrder
+    preferredProvider?: SortOrderInput | SortOrder
+    enabledProviders?: SortOrder
     stripeConnectedAccountId?: SortOrderInput | SortOrder
     stripeOnboardingStatus?: SortOrder
     stripeChargesEnabled?: SortOrder
@@ -67278,8 +70408,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: SortOrderInput | SortOrder
     stripeRequirementsErrors?: SortOrderInput | SortOrder
     stripeDisabledReason?: SortOrderInput | SortOrder
+    adyenMerchantAccount?: SortOrderInput | SortOrder
     payoutBankLast4?: SortOrderInput | SortOrder
     payoutBankName?: SortOrderInput | SortOrder
+    isDemo?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     user?: UserOrderByWithRelationInput
@@ -67298,6 +70430,8 @@ export namespace Prisma {
     payouts?: PayoutOrderByRelationAggregateInput
     products?: ProductOrderByRelationAggregateInput
     notifications?: NotificationOrderByRelationAggregateInput
+    supportTickets?: SupportTicketOrderByRelationAggregateInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundOrderByRelationAggregateInput
   }
 
   export type MerchantWhereUniqueInput = Prisma.AtLeast<{
@@ -67353,6 +70487,9 @@ export namespace Prisma {
     logoUrl?: StringNullableFilter<"Merchant"> | string | null
     brandColor?: StringNullableFilter<"Merchant"> | string | null
     supportEmail?: StringNullableFilter<"Merchant"> | string | null
+    providerRoutingMode?: EnumRoutingModeFilter<"Merchant"> | $Enums.RoutingMode
+    preferredProvider?: EnumPaymentProviderNullableFilter<"Merchant"> | $Enums.PaymentProvider | null
+    enabledProviders?: EnumPaymentProviderNullableListFilter<"Merchant">
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFilter<"Merchant"> | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFilter<"Merchant"> | boolean
     stripePayoutsEnabled?: BoolFilter<"Merchant"> | boolean
@@ -67362,8 +70499,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: JsonNullableFilter<"Merchant">
     stripeRequirementsErrors?: JsonNullableFilter<"Merchant">
     stripeDisabledReason?: StringNullableFilter<"Merchant"> | string | null
+    adyenMerchantAccount?: StringNullableFilter<"Merchant"> | string | null
     payoutBankLast4?: StringNullableFilter<"Merchant"> | string | null
     payoutBankName?: StringNullableFilter<"Merchant"> | string | null
+    isDemo?: BoolFilter<"Merchant"> | boolean
     createdAt?: DateTimeFilter<"Merchant"> | Date | string
     updatedAt?: DateTimeFilter<"Merchant"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -67382,6 +70521,8 @@ export namespace Prisma {
     payouts?: PayoutListRelationFilter
     products?: ProductListRelationFilter
     notifications?: NotificationListRelationFilter
+    supportTickets?: SupportTicketListRelationFilter
+    adyenEmergencyRefunds?: AdyenEmergencyRefundListRelationFilter
   }, "id" | "userId" | "stripeConnectedAccountId">
 
   export type MerchantOrderByWithAggregationInput = {
@@ -67433,6 +70574,9 @@ export namespace Prisma {
     logoUrl?: SortOrderInput | SortOrder
     brandColor?: SortOrderInput | SortOrder
     supportEmail?: SortOrderInput | SortOrder
+    providerRoutingMode?: SortOrder
+    preferredProvider?: SortOrderInput | SortOrder
+    enabledProviders?: SortOrder
     stripeConnectedAccountId?: SortOrderInput | SortOrder
     stripeOnboardingStatus?: SortOrder
     stripeChargesEnabled?: SortOrder
@@ -67443,8 +70587,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: SortOrderInput | SortOrder
     stripeRequirementsErrors?: SortOrderInput | SortOrder
     stripeDisabledReason?: SortOrderInput | SortOrder
+    adyenMerchantAccount?: SortOrderInput | SortOrder
     payoutBankLast4?: SortOrderInput | SortOrder
     payoutBankName?: SortOrderInput | SortOrder
+    isDemo?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: MerchantCountOrderByAggregateInput
@@ -67506,6 +70652,9 @@ export namespace Prisma {
     logoUrl?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
     brandColor?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
     supportEmail?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
+    providerRoutingMode?: EnumRoutingModeWithAggregatesFilter<"Merchant"> | $Enums.RoutingMode
+    preferredProvider?: EnumPaymentProviderNullableWithAggregatesFilter<"Merchant"> | $Enums.PaymentProvider | null
+    enabledProviders?: EnumPaymentProviderNullableListFilter<"Merchant">
     stripeConnectedAccountId?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusWithAggregatesFilter<"Merchant"> | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolWithAggregatesFilter<"Merchant"> | boolean
@@ -67516,8 +70665,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: JsonNullableWithAggregatesFilter<"Merchant">
     stripeRequirementsErrors?: JsonNullableWithAggregatesFilter<"Merchant">
     stripeDisabledReason?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
+    adyenMerchantAccount?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
     payoutBankLast4?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
     payoutBankName?: StringNullableWithAggregatesFilter<"Merchant"> | string | null
+    isDemo?: BoolWithAggregatesFilter<"Merchant"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Merchant"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Merchant"> | Date | string
   }
@@ -68218,6 +71369,7 @@ export namespace Prisma {
     subscriptionId?: StringNullableFilter<"PaymentIntent"> | string | null
     stripePaymentIntentId?: StringNullableFilter<"PaymentIntent"> | string | null
     stripeClientSecret?: StringNullableFilter<"PaymentIntent"> | string | null
+    adyenPspReference?: StringNullableFilter<"PaymentIntent"> | string | null
     riskSnapshot?: JsonNullableFilter<"PaymentIntent">
     expiresAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
@@ -68254,6 +71406,7 @@ export namespace Prisma {
     subscriptionId?: SortOrderInput | SortOrder
     stripePaymentIntentId?: SortOrderInput | SortOrder
     stripeClientSecret?: SortOrderInput | SortOrder
+    adyenPspReference?: SortOrderInput | SortOrder
     riskSnapshot?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrderInput | SortOrder
@@ -68293,6 +71446,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFilter<"PaymentIntent"> | $Enums.PaymentType
     subscriptionId?: StringNullableFilter<"PaymentIntent"> | string | null
     stripeClientSecret?: StringNullableFilter<"PaymentIntent"> | string | null
+    adyenPspReference?: StringNullableFilter<"PaymentIntent"> | string | null
     riskSnapshot?: JsonNullableFilter<"PaymentIntent">
     expiresAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
@@ -68329,6 +71483,7 @@ export namespace Prisma {
     subscriptionId?: SortOrderInput | SortOrder
     stripePaymentIntentId?: SortOrderInput | SortOrder
     stripeClientSecret?: SortOrderInput | SortOrder
+    adyenPspReference?: SortOrderInput | SortOrder
     riskSnapshot?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrderInput | SortOrder
@@ -68365,6 +71520,7 @@ export namespace Prisma {
     subscriptionId?: StringNullableWithAggregatesFilter<"PaymentIntent"> | string | null
     stripePaymentIntentId?: StringNullableWithAggregatesFilter<"PaymentIntent"> | string | null
     stripeClientSecret?: StringNullableWithAggregatesFilter<"PaymentIntent"> | string | null
+    adyenPspReference?: StringNullableWithAggregatesFilter<"PaymentIntent"> | string | null
     riskSnapshot?: JsonNullableWithAggregatesFilter<"PaymentIntent">
     expiresAt?: DateTimeWithAggregatesFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableWithAggregatesFilter<"PaymentIntent"> | Date | string | null
@@ -68384,6 +71540,7 @@ export namespace Prisma {
     merchantId?: StringFilter<"CustomerSubscription"> | string
     paymentActorId?: StringNullableFilter<"CustomerSubscription"> | string | null
     customerRef?: StringNullableFilter<"CustomerSubscription"> | string | null
+    customerEmail?: StringNullableFilter<"CustomerSubscription"> | string | null
     amount?: DecimalFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFilter<"CustomerSubscription"> | $Enums.Currency
     interval?: EnumBillingIntervalFilter<"CustomerSubscription"> | $Enums.BillingInterval
@@ -68421,6 +71578,7 @@ export namespace Prisma {
     merchantId?: SortOrder
     paymentActorId?: SortOrderInput | SortOrder
     customerRef?: SortOrderInput | SortOrder
+    customerEmail?: SortOrderInput | SortOrder
     amount?: SortOrder
     currency?: SortOrder
     interval?: SortOrder
@@ -68461,6 +71619,7 @@ export namespace Prisma {
     merchantId?: StringFilter<"CustomerSubscription"> | string
     paymentActorId?: StringNullableFilter<"CustomerSubscription"> | string | null
     customerRef?: StringNullableFilter<"CustomerSubscription"> | string | null
+    customerEmail?: StringNullableFilter<"CustomerSubscription"> | string | null
     amount?: DecimalFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFilter<"CustomerSubscription"> | $Enums.Currency
     interval?: EnumBillingIntervalFilter<"CustomerSubscription"> | $Enums.BillingInterval
@@ -68498,6 +71657,7 @@ export namespace Prisma {
     merchantId?: SortOrder
     paymentActorId?: SortOrderInput | SortOrder
     customerRef?: SortOrderInput | SortOrder
+    customerEmail?: SortOrderInput | SortOrder
     amount?: SortOrder
     currency?: SortOrder
     interval?: SortOrder
@@ -68538,6 +71698,7 @@ export namespace Prisma {
     merchantId?: StringWithAggregatesFilter<"CustomerSubscription"> | string
     paymentActorId?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
     customerRef?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
+    customerEmail?: StringNullableWithAggregatesFilter<"CustomerSubscription"> | string | null
     amount?: DecimalWithAggregatesFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyWithAggregatesFilter<"CustomerSubscription"> | $Enums.Currency
     interval?: EnumBillingIntervalWithAggregatesFilter<"CustomerSubscription"> | $Enums.BillingInterval
@@ -68861,6 +72022,8 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableFilter<"Transaction"> | Date | string | null
     stripeChargeId?: StringNullableFilter<"Transaction"> | string | null
+    provider?: EnumPaymentProviderNullableFilter<"Transaction"> | $Enums.PaymentProvider | null
+    providerChargeId?: StringNullableFilter<"Transaction"> | string | null
     paymentIntent?: XOR<PaymentIntentScalarRelationFilter, PaymentIntentWhereInput>
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
     refunds?: RefundListRelationFilter
@@ -68903,6 +72066,8 @@ export namespace Prisma {
     createdAt?: SortOrder
     processedAt?: SortOrderInput | SortOrder
     stripeChargeId?: SortOrderInput | SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerChargeId?: SortOrderInput | SortOrder
     paymentIntent?: PaymentIntentOrderByWithRelationInput
     merchant?: MerchantOrderByWithRelationInput
     refunds?: RefundOrderByRelationAggregateInput
@@ -68948,6 +72113,8 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableFilter<"Transaction"> | Date | string | null
     stripeChargeId?: StringNullableFilter<"Transaction"> | string | null
+    provider?: EnumPaymentProviderNullableFilter<"Transaction"> | $Enums.PaymentProvider | null
+    providerChargeId?: StringNullableFilter<"Transaction"> | string | null
     paymentIntent?: XOR<PaymentIntentScalarRelationFilter, PaymentIntentWhereInput>
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
     refunds?: RefundListRelationFilter
@@ -68990,6 +72157,8 @@ export namespace Prisma {
     createdAt?: SortOrder
     processedAt?: SortOrderInput | SortOrder
     stripeChargeId?: SortOrderInput | SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerChargeId?: SortOrderInput | SortOrder
     _count?: TransactionCountOrderByAggregateInput
     _avg?: TransactionAvgOrderByAggregateInput
     _max?: TransactionMaxOrderByAggregateInput
@@ -69035,6 +72204,8 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
     stripeChargeId?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
+    provider?: EnumPaymentProviderNullableWithAggregatesFilter<"Transaction"> | $Enums.PaymentProvider | null
+    providerChargeId?: StringNullableWithAggregatesFilter<"Transaction"> | string | null
   }
 
   export type ProductWhereInput = {
@@ -69428,6 +72599,8 @@ export namespace Prisma {
     notes?: StringNullableFilter<"Refund"> | string | null
     environment?: EnumEnvironmentFilter<"Refund"> | $Enums.Environment
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
+    provider?: EnumPaymentProviderNullableFilter<"Refund"> | $Enums.PaymentProvider | null
+    providerRefundId?: StringNullableFilter<"Refund"> | string | null
     stripeRefundId?: StringNullableFilter<"Refund"> | string | null
     processedAt?: DateTimeNullableFilter<"Refund"> | Date | string | null
     createdAt?: DateTimeFilter<"Refund"> | Date | string
@@ -69444,6 +72617,8 @@ export namespace Prisma {
     notes?: SortOrderInput | SortOrder
     environment?: SortOrder
     status?: SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerRefundId?: SortOrderInput | SortOrder
     stripeRefundId?: SortOrderInput | SortOrder
     processedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -69464,6 +72639,8 @@ export namespace Prisma {
     notes?: StringNullableFilter<"Refund"> | string | null
     environment?: EnumEnvironmentFilter<"Refund"> | $Enums.Environment
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
+    provider?: EnumPaymentProviderNullableFilter<"Refund"> | $Enums.PaymentProvider | null
+    providerRefundId?: StringNullableFilter<"Refund"> | string | null
     processedAt?: DateTimeNullableFilter<"Refund"> | Date | string | null
     createdAt?: DateTimeFilter<"Refund"> | Date | string
     transaction?: XOR<TransactionScalarRelationFilter, TransactionWhereInput>
@@ -69479,6 +72656,8 @@ export namespace Prisma {
     notes?: SortOrderInput | SortOrder
     environment?: SortOrder
     status?: SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerRefundId?: SortOrderInput | SortOrder
     stripeRefundId?: SortOrderInput | SortOrder
     processedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -69501,6 +72680,8 @@ export namespace Prisma {
     notes?: StringNullableWithAggregatesFilter<"Refund"> | string | null
     environment?: EnumEnvironmentWithAggregatesFilter<"Refund"> | $Enums.Environment
     status?: EnumRefundStatusWithAggregatesFilter<"Refund"> | $Enums.RefundStatus
+    provider?: EnumPaymentProviderNullableWithAggregatesFilter<"Refund"> | $Enums.PaymentProvider | null
+    providerRefundId?: StringNullableWithAggregatesFilter<"Refund"> | string | null
     stripeRefundId?: StringNullableWithAggregatesFilter<"Refund"> | string | null
     processedAt?: DateTimeNullableWithAggregatesFilter<"Refund"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Refund"> | Date | string
@@ -69518,6 +72699,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"Dispute"> | $Enums.Environment
     status?: EnumDisputeStatusFilter<"Dispute"> | $Enums.DisputeStatus
     stripeDisputeId?: StringNullableFilter<"Dispute"> | string | null
+    provider?: EnumPaymentProviderNullableFilter<"Dispute"> | $Enums.PaymentProvider | null
+    providerDisputeId?: StringNullableFilter<"Dispute"> | string | null
+    merchantResponse?: StringNullableFilter<"Dispute"> | string | null
+    evidenceIds?: StringNullableListFilter<"Dispute">
+    respondedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
+    reviewStartedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
+    reviewStartedBy?: StringNullableFilter<"Dispute"> | string | null
     createdAt?: DateTimeFilter<"Dispute"> | Date | string
     resolvedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
     transaction?: XOR<TransactionScalarRelationFilter, TransactionWhereInput>
@@ -69533,6 +72721,13 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     stripeDisputeId?: SortOrderInput | SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerDisputeId?: SortOrderInput | SortOrder
+    merchantResponse?: SortOrderInput | SortOrder
+    evidenceIds?: SortOrder
+    respondedAt?: SortOrderInput | SortOrder
+    reviewStartedAt?: SortOrderInput | SortOrder
+    reviewStartedBy?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrderInput | SortOrder
     transaction?: TransactionOrderByWithRelationInput
@@ -69542,6 +72737,7 @@ export namespace Prisma {
   export type DisputeWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     stripeDisputeId?: string
+    providerDisputeId?: string
     AND?: DisputeWhereInput | DisputeWhereInput[]
     OR?: DisputeWhereInput[]
     NOT?: DisputeWhereInput | DisputeWhereInput[]
@@ -69551,11 +72747,17 @@ export namespace Prisma {
     reason?: StringFilter<"Dispute"> | string
     environment?: EnumEnvironmentFilter<"Dispute"> | $Enums.Environment
     status?: EnumDisputeStatusFilter<"Dispute"> | $Enums.DisputeStatus
+    provider?: EnumPaymentProviderNullableFilter<"Dispute"> | $Enums.PaymentProvider | null
+    merchantResponse?: StringNullableFilter<"Dispute"> | string | null
+    evidenceIds?: StringNullableListFilter<"Dispute">
+    respondedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
+    reviewStartedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
+    reviewStartedBy?: StringNullableFilter<"Dispute"> | string | null
     createdAt?: DateTimeFilter<"Dispute"> | Date | string
     resolvedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
     transaction?: XOR<TransactionScalarRelationFilter, TransactionWhereInput>
     merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
-  }, "id" | "stripeDisputeId">
+  }, "id" | "stripeDisputeId" | "providerDisputeId">
 
   export type DisputeOrderByWithAggregationInput = {
     id?: SortOrder
@@ -69566,6 +72768,13 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     stripeDisputeId?: SortOrderInput | SortOrder
+    provider?: SortOrderInput | SortOrder
+    providerDisputeId?: SortOrderInput | SortOrder
+    merchantResponse?: SortOrderInput | SortOrder
+    evidenceIds?: SortOrder
+    respondedAt?: SortOrderInput | SortOrder
+    reviewStartedAt?: SortOrderInput | SortOrder
+    reviewStartedBy?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrderInput | SortOrder
     _count?: DisputeCountOrderByAggregateInput
@@ -69587,6 +72796,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentWithAggregatesFilter<"Dispute"> | $Enums.Environment
     status?: EnumDisputeStatusWithAggregatesFilter<"Dispute"> | $Enums.DisputeStatus
     stripeDisputeId?: StringNullableWithAggregatesFilter<"Dispute"> | string | null
+    provider?: EnumPaymentProviderNullableWithAggregatesFilter<"Dispute"> | $Enums.PaymentProvider | null
+    providerDisputeId?: StringNullableWithAggregatesFilter<"Dispute"> | string | null
+    merchantResponse?: StringNullableWithAggregatesFilter<"Dispute"> | string | null
+    evidenceIds?: StringNullableListFilter<"Dispute">
+    respondedAt?: DateTimeNullableWithAggregatesFilter<"Dispute"> | Date | string | null
+    reviewStartedAt?: DateTimeNullableWithAggregatesFilter<"Dispute"> | Date | string | null
+    reviewStartedBy?: StringNullableWithAggregatesFilter<"Dispute"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Dispute"> | Date | string
     resolvedAt?: DateTimeNullableWithAggregatesFilter<"Dispute"> | Date | string | null
   }
@@ -70803,30 +74019,42 @@ export namespace Prisma {
     OR?: SupportTicketWhereInput[]
     NOT?: SupportTicketWhereInput | SupportTicketWhereInput[]
     id?: StringFilter<"SupportTicket"> | string
-    userId?: StringFilter<"SupportTicket"> | string
+    userId?: StringNullableFilter<"SupportTicket"> | string | null
     merchantId?: StringNullableFilter<"SupportTicket"> | string | null
+    requesterEmail?: StringNullableFilter<"SupportTicket"> | string | null
+    requesterName?: StringNullableFilter<"SupportTicket"> | string | null
     category?: StringFilter<"SupportTicket"> | string
     subject?: StringFilter<"SupportTicket"> | string
     message?: StringFilter<"SupportTicket"> | string
     status?: EnumSupportTicketStatusFilter<"SupportTicket"> | $Enums.SupportTicketStatus
     priority?: EnumSupportTicketPriorityFilter<"SupportTicket"> | $Enums.SupportTicketPriority
+    ipAddress?: StringNullableFilter<"SupportTicket"> | string | null
+    userAgent?: StringNullableFilter<"SupportTicket"> | string | null
     createdAt?: DateTimeFilter<"SupportTicket"> | Date | string
     updatedAt?: DateTimeFilter<"SupportTicket"> | Date | string
     resolvedAt?: DateTimeNullableFilter<"SupportTicket"> | Date | string | null
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+    merchant?: XOR<MerchantNullableScalarRelationFilter, MerchantWhereInput> | null
   }
 
   export type SupportTicketOrderByWithRelationInput = {
     id?: SortOrder
-    userId?: SortOrder
+    userId?: SortOrderInput | SortOrder
     merchantId?: SortOrderInput | SortOrder
+    requesterEmail?: SortOrderInput | SortOrder
+    requesterName?: SortOrderInput | SortOrder
     category?: SortOrder
     subject?: SortOrder
     message?: SortOrder
     status?: SortOrder
     priority?: SortOrder
+    ipAddress?: SortOrderInput | SortOrder
+    userAgent?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     resolvedAt?: SortOrderInput | SortOrder
+    user?: UserOrderByWithRelationInput
+    merchant?: MerchantOrderByWithRelationInput
   }
 
   export type SupportTicketWhereUniqueInput = Prisma.AtLeast<{
@@ -70834,27 +74062,37 @@ export namespace Prisma {
     AND?: SupportTicketWhereInput | SupportTicketWhereInput[]
     OR?: SupportTicketWhereInput[]
     NOT?: SupportTicketWhereInput | SupportTicketWhereInput[]
-    userId?: StringFilter<"SupportTicket"> | string
+    userId?: StringNullableFilter<"SupportTicket"> | string | null
     merchantId?: StringNullableFilter<"SupportTicket"> | string | null
+    requesterEmail?: StringNullableFilter<"SupportTicket"> | string | null
+    requesterName?: StringNullableFilter<"SupportTicket"> | string | null
     category?: StringFilter<"SupportTicket"> | string
     subject?: StringFilter<"SupportTicket"> | string
     message?: StringFilter<"SupportTicket"> | string
     status?: EnumSupportTicketStatusFilter<"SupportTicket"> | $Enums.SupportTicketStatus
     priority?: EnumSupportTicketPriorityFilter<"SupportTicket"> | $Enums.SupportTicketPriority
+    ipAddress?: StringNullableFilter<"SupportTicket"> | string | null
+    userAgent?: StringNullableFilter<"SupportTicket"> | string | null
     createdAt?: DateTimeFilter<"SupportTicket"> | Date | string
     updatedAt?: DateTimeFilter<"SupportTicket"> | Date | string
     resolvedAt?: DateTimeNullableFilter<"SupportTicket"> | Date | string | null
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+    merchant?: XOR<MerchantNullableScalarRelationFilter, MerchantWhereInput> | null
   }, "id">
 
   export type SupportTicketOrderByWithAggregationInput = {
     id?: SortOrder
-    userId?: SortOrder
+    userId?: SortOrderInput | SortOrder
     merchantId?: SortOrderInput | SortOrder
+    requesterEmail?: SortOrderInput | SortOrder
+    requesterName?: SortOrderInput | SortOrder
     category?: SortOrder
     subject?: SortOrder
     message?: SortOrder
     status?: SortOrder
     priority?: SortOrder
+    ipAddress?: SortOrderInput | SortOrder
+    userAgent?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     resolvedAt?: SortOrderInput | SortOrder
@@ -70868,16 +74106,186 @@ export namespace Prisma {
     OR?: SupportTicketScalarWhereWithAggregatesInput[]
     NOT?: SupportTicketScalarWhereWithAggregatesInput | SupportTicketScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"SupportTicket"> | string
-    userId?: StringWithAggregatesFilter<"SupportTicket"> | string
+    userId?: StringNullableWithAggregatesFilter<"SupportTicket"> | string | null
     merchantId?: StringNullableWithAggregatesFilter<"SupportTicket"> | string | null
+    requesterEmail?: StringNullableWithAggregatesFilter<"SupportTicket"> | string | null
+    requesterName?: StringNullableWithAggregatesFilter<"SupportTicket"> | string | null
     category?: StringWithAggregatesFilter<"SupportTicket"> | string
     subject?: StringWithAggregatesFilter<"SupportTicket"> | string
     message?: StringWithAggregatesFilter<"SupportTicket"> | string
     status?: EnumSupportTicketStatusWithAggregatesFilter<"SupportTicket"> | $Enums.SupportTicketStatus
     priority?: EnumSupportTicketPriorityWithAggregatesFilter<"SupportTicket"> | $Enums.SupportTicketPriority
+    ipAddress?: StringNullableWithAggregatesFilter<"SupportTicket"> | string | null
+    userAgent?: StringNullableWithAggregatesFilter<"SupportTicket"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"SupportTicket"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"SupportTicket"> | Date | string
     resolvedAt?: DateTimeNullableWithAggregatesFilter<"SupportTicket"> | Date | string | null
+  }
+
+  export type OutboxEventWhereInput = {
+    AND?: OutboxEventWhereInput | OutboxEventWhereInput[]
+    OR?: OutboxEventWhereInput[]
+    NOT?: OutboxEventWhereInput | OutboxEventWhereInput[]
+    id?: StringFilter<"OutboxEvent"> | string
+    type?: StringFilter<"OutboxEvent"> | string
+    aggregateId?: StringFilter<"OutboxEvent"> | string
+    aggregateType?: StringFilter<"OutboxEvent"> | string
+    topic?: StringFilter<"OutboxEvent"> | string
+    payload?: JsonFilter<"OutboxEvent">
+    status?: EnumOutboxStatusFilter<"OutboxEvent"> | $Enums.OutboxStatus
+    attempts?: IntFilter<"OutboxEvent"> | number
+    lastError?: StringNullableFilter<"OutboxEvent"> | string | null
+    publishedAt?: DateTimeNullableFilter<"OutboxEvent"> | Date | string | null
+    createdAt?: DateTimeFilter<"OutboxEvent"> | Date | string
+  }
+
+  export type OutboxEventOrderByWithRelationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    aggregateId?: SortOrder
+    aggregateType?: SortOrder
+    topic?: SortOrder
+    payload?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    lastError?: SortOrderInput | SortOrder
+    publishedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OutboxEventWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: OutboxEventWhereInput | OutboxEventWhereInput[]
+    OR?: OutboxEventWhereInput[]
+    NOT?: OutboxEventWhereInput | OutboxEventWhereInput[]
+    type?: StringFilter<"OutboxEvent"> | string
+    aggregateId?: StringFilter<"OutboxEvent"> | string
+    aggregateType?: StringFilter<"OutboxEvent"> | string
+    topic?: StringFilter<"OutboxEvent"> | string
+    payload?: JsonFilter<"OutboxEvent">
+    status?: EnumOutboxStatusFilter<"OutboxEvent"> | $Enums.OutboxStatus
+    attempts?: IntFilter<"OutboxEvent"> | number
+    lastError?: StringNullableFilter<"OutboxEvent"> | string | null
+    publishedAt?: DateTimeNullableFilter<"OutboxEvent"> | Date | string | null
+    createdAt?: DateTimeFilter<"OutboxEvent"> | Date | string
+  }, "id">
+
+  export type OutboxEventOrderByWithAggregationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    aggregateId?: SortOrder
+    aggregateType?: SortOrder
+    topic?: SortOrder
+    payload?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    lastError?: SortOrderInput | SortOrder
+    publishedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: OutboxEventCountOrderByAggregateInput
+    _avg?: OutboxEventAvgOrderByAggregateInput
+    _max?: OutboxEventMaxOrderByAggregateInput
+    _min?: OutboxEventMinOrderByAggregateInput
+    _sum?: OutboxEventSumOrderByAggregateInput
+  }
+
+  export type OutboxEventScalarWhereWithAggregatesInput = {
+    AND?: OutboxEventScalarWhereWithAggregatesInput | OutboxEventScalarWhereWithAggregatesInput[]
+    OR?: OutboxEventScalarWhereWithAggregatesInput[]
+    NOT?: OutboxEventScalarWhereWithAggregatesInput | OutboxEventScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"OutboxEvent"> | string
+    type?: StringWithAggregatesFilter<"OutboxEvent"> | string
+    aggregateId?: StringWithAggregatesFilter<"OutboxEvent"> | string
+    aggregateType?: StringWithAggregatesFilter<"OutboxEvent"> | string
+    topic?: StringWithAggregatesFilter<"OutboxEvent"> | string
+    payload?: JsonWithAggregatesFilter<"OutboxEvent">
+    status?: EnumOutboxStatusWithAggregatesFilter<"OutboxEvent"> | $Enums.OutboxStatus
+    attempts?: IntWithAggregatesFilter<"OutboxEvent"> | number
+    lastError?: StringNullableWithAggregatesFilter<"OutboxEvent"> | string | null
+    publishedAt?: DateTimeNullableWithAggregatesFilter<"OutboxEvent"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"OutboxEvent"> | Date | string
+  }
+
+  export type AdyenEmergencyRefundWhereInput = {
+    AND?: AdyenEmergencyRefundWhereInput | AdyenEmergencyRefundWhereInput[]
+    OR?: AdyenEmergencyRefundWhereInput[]
+    NOT?: AdyenEmergencyRefundWhereInput | AdyenEmergencyRefundWhereInput[]
+    id?: StringFilter<"AdyenEmergencyRefund"> | string
+    paymentIntentId?: StringFilter<"AdyenEmergencyRefund"> | string
+    merchantId?: StringFilter<"AdyenEmergencyRefund"> | string
+    pspReference?: StringFilter<"AdyenEmergencyRefund"> | string
+    amount?: DecimalFilter<"AdyenEmergencyRefund"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"AdyenEmergencyRefund"> | $Enums.Currency
+    refundSuccess?: BoolFilter<"AdyenEmergencyRefund"> | boolean
+    providerRefundId?: StringNullableFilter<"AdyenEmergencyRefund"> | string | null
+    failureReason?: StringNullableFilter<"AdyenEmergencyRefund"> | string | null
+    createdAt?: DateTimeFilter<"AdyenEmergencyRefund"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+  }
+
+  export type AdyenEmergencyRefundOrderByWithRelationInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    merchantId?: SortOrder
+    pspReference?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    refundSuccess?: SortOrder
+    providerRefundId?: SortOrderInput | SortOrder
+    failureReason?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    merchant?: MerchantOrderByWithRelationInput
+  }
+
+  export type AdyenEmergencyRefundWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: AdyenEmergencyRefundWhereInput | AdyenEmergencyRefundWhereInput[]
+    OR?: AdyenEmergencyRefundWhereInput[]
+    NOT?: AdyenEmergencyRefundWhereInput | AdyenEmergencyRefundWhereInput[]
+    paymentIntentId?: StringFilter<"AdyenEmergencyRefund"> | string
+    merchantId?: StringFilter<"AdyenEmergencyRefund"> | string
+    pspReference?: StringFilter<"AdyenEmergencyRefund"> | string
+    amount?: DecimalFilter<"AdyenEmergencyRefund"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"AdyenEmergencyRefund"> | $Enums.Currency
+    refundSuccess?: BoolFilter<"AdyenEmergencyRefund"> | boolean
+    providerRefundId?: StringNullableFilter<"AdyenEmergencyRefund"> | string | null
+    failureReason?: StringNullableFilter<"AdyenEmergencyRefund"> | string | null
+    createdAt?: DateTimeFilter<"AdyenEmergencyRefund"> | Date | string
+    merchant?: XOR<MerchantScalarRelationFilter, MerchantWhereInput>
+  }, "id">
+
+  export type AdyenEmergencyRefundOrderByWithAggregationInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    merchantId?: SortOrder
+    pspReference?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    refundSuccess?: SortOrder
+    providerRefundId?: SortOrderInput | SortOrder
+    failureReason?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: AdyenEmergencyRefundCountOrderByAggregateInput
+    _avg?: AdyenEmergencyRefundAvgOrderByAggregateInput
+    _max?: AdyenEmergencyRefundMaxOrderByAggregateInput
+    _min?: AdyenEmergencyRefundMinOrderByAggregateInput
+    _sum?: AdyenEmergencyRefundSumOrderByAggregateInput
+  }
+
+  export type AdyenEmergencyRefundScalarWhereWithAggregatesInput = {
+    AND?: AdyenEmergencyRefundScalarWhereWithAggregatesInput | AdyenEmergencyRefundScalarWhereWithAggregatesInput[]
+    OR?: AdyenEmergencyRefundScalarWhereWithAggregatesInput[]
+    NOT?: AdyenEmergencyRefundScalarWhereWithAggregatesInput | AdyenEmergencyRefundScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"AdyenEmergencyRefund"> | string
+    paymentIntentId?: StringWithAggregatesFilter<"AdyenEmergencyRefund"> | string
+    merchantId?: StringWithAggregatesFilter<"AdyenEmergencyRefund"> | string
+    pspReference?: StringWithAggregatesFilter<"AdyenEmergencyRefund"> | string
+    amount?: DecimalWithAggregatesFilter<"AdyenEmergencyRefund"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyWithAggregatesFilter<"AdyenEmergencyRefund"> | $Enums.Currency
+    refundSuccess?: BoolWithAggregatesFilter<"AdyenEmergencyRefund"> | boolean
+    providerRefundId?: StringNullableWithAggregatesFilter<"AdyenEmergencyRefund"> | string | null
+    failureReason?: StringNullableWithAggregatesFilter<"AdyenEmergencyRefund"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"AdyenEmergencyRefund"> | Date | string
   }
 
   export type EarlyAccessRequestCreateInput = {
@@ -70987,6 +74395,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -71009,6 +74419,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -71031,6 +74443,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -71053,6 +74467,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -71075,6 +74491,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -71093,6 +74511,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -71111,6 +74531,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -71132,6 +74554,7 @@ export namespace Prisma {
     devices?: DeviceCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -71146,6 +74569,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetUncheckedCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -71160,6 +74584,7 @@ export namespace Prisma {
     devices?: DeviceUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -71174,6 +74599,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUncheckedUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -72044,6 +75470,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -72054,8 +75483,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -72074,6 +75505,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateInput = {
@@ -72125,6 +75558,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -72135,8 +75571,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -72154,6 +75592,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUpdateInput = {
@@ -72204,6 +75644,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -72214,8 +75657,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -72234,6 +75679,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateInput = {
@@ -72285,6 +75732,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -72295,8 +75745,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -72314,6 +75766,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantCreateManyInput = {
@@ -72365,6 +75819,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -72375,8 +75832,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -72429,6 +75888,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -72439,8 +75901,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -72494,6 +75958,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -72504,8 +75971,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -73298,6 +76767,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -73334,6 +76804,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -73360,6 +76831,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73396,6 +76868,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73427,6 +76900,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -73450,6 +76924,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73478,6 +76953,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -73491,6 +76967,7 @@ export namespace Prisma {
   export type CustomerSubscriptionCreateInput = {
     id?: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -73528,6 +77005,7 @@ export namespace Prisma {
     merchantId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -73559,6 +77037,7 @@ export namespace Prisma {
   export type CustomerSubscriptionUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -73596,6 +77075,7 @@ export namespace Prisma {
     merchantId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -73630,6 +77110,7 @@ export namespace Prisma {
     merchantId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -73659,6 +77140,7 @@ export namespace Prisma {
   export type CustomerSubscriptionUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -73691,6 +77173,7 @@ export namespace Prisma {
     merchantId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -74042,6 +77525,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
@@ -74084,6 +77569,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
@@ -74122,6 +77609,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
@@ -74164,6 +77653,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
@@ -74204,6 +77695,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
   }
 
   export type TransactionUpdateManyMutationInput = {
@@ -74239,6 +77732,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TransactionUncheckedUpdateManyInput = {
@@ -74276,6 +77771,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ProductCreateInput = {
@@ -74730,6 +78227,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -74746,6 +78245,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -74758,6 +78259,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74774,6 +78277,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74788,6 +78293,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -74800,6 +78307,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74814,6 +78323,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74826,6 +78337,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
     transaction: TransactionCreateNestedOneWithoutDisputeInput
@@ -74841,6 +78359,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -74852,6 +78377,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     transaction?: TransactionUpdateOneRequiredWithoutDisputeNestedInput
@@ -74867,6 +78399,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -74880,6 +78419,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -74891,6 +78437,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -74904,6 +78457,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -76316,27 +79876,35 @@ export namespace Prisma {
 
   export type SupportTicketCreateInput = {
     id?: string
-    userId: string
-    merchantId?: string | null
+    requesterEmail?: string | null
+    requesterName?: string | null
     category: string
     subject: string
     message: string
     status?: $Enums.SupportTicketStatus
     priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     resolvedAt?: Date | string | null
+    user?: UserCreateNestedOneWithoutSupportTicketsInput
+    merchant?: MerchantCreateNestedOneWithoutSupportTicketsInput
   }
 
   export type SupportTicketUncheckedCreateInput = {
     id?: string
-    userId: string
+    userId?: string | null
     merchantId?: string | null
+    requesterEmail?: string | null
+    requesterName?: string | null
     category: string
     subject: string
     message: string
     status?: $Enums.SupportTicketStatus
     priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     resolvedAt?: Date | string | null
@@ -76344,27 +79912,35 @@ export namespace Prisma {
 
   export type SupportTicketUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
-    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
     category?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     message?: StringFieldUpdateOperationsInput | string
     status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
     priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    user?: UserUpdateOneWithoutSupportTicketsNestedInput
+    merchant?: MerchantUpdateOneWithoutSupportTicketsNestedInput
   }
 
   export type SupportTicketUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
     merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
     category?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     message?: StringFieldUpdateOperationsInput | string
     status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
     priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -76372,13 +79948,17 @@ export namespace Prisma {
 
   export type SupportTicketCreateManyInput = {
     id?: string
-    userId: string
+    userId?: string | null
     merchantId?: string | null
+    requesterEmail?: string | null
+    requesterName?: string | null
     category: string
     subject: string
     message: string
     status?: $Enums.SupportTicketStatus
     priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     resolvedAt?: Date | string | null
@@ -76386,13 +79966,15 @@ export namespace Prisma {
 
   export type SupportTicketUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
-    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
     category?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     message?: StringFieldUpdateOperationsInput | string
     status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
     priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -76400,16 +79982,208 @@ export namespace Prisma {
 
   export type SupportTicketUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
     merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
     category?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     message?: StringFieldUpdateOperationsInput | string
     status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
     priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type OutboxEventCreateInput = {
+    id?: string
+    type: string
+    aggregateId: string
+    aggregateType: string
+    topic: string
+    payload: JsonNullValueInput | InputJsonValue
+    status?: $Enums.OutboxStatus
+    attempts?: number
+    lastError?: string | null
+    publishedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type OutboxEventUncheckedCreateInput = {
+    id?: string
+    type: string
+    aggregateId: string
+    aggregateType: string
+    topic: string
+    payload: JsonNullValueInput | InputJsonValue
+    status?: $Enums.OutboxStatus
+    attempts?: number
+    lastError?: string | null
+    publishedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type OutboxEventUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    aggregateId?: StringFieldUpdateOperationsInput | string
+    aggregateType?: StringFieldUpdateOperationsInput | string
+    topic?: StringFieldUpdateOperationsInput | string
+    payload?: JsonNullValueInput | InputJsonValue
+    status?: EnumOutboxStatusFieldUpdateOperationsInput | $Enums.OutboxStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    lastError?: NullableStringFieldUpdateOperationsInput | string | null
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OutboxEventUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    aggregateId?: StringFieldUpdateOperationsInput | string
+    aggregateType?: StringFieldUpdateOperationsInput | string
+    topic?: StringFieldUpdateOperationsInput | string
+    payload?: JsonNullValueInput | InputJsonValue
+    status?: EnumOutboxStatusFieldUpdateOperationsInput | $Enums.OutboxStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    lastError?: NullableStringFieldUpdateOperationsInput | string | null
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OutboxEventCreateManyInput = {
+    id?: string
+    type: string
+    aggregateId: string
+    aggregateType: string
+    topic: string
+    payload: JsonNullValueInput | InputJsonValue
+    status?: $Enums.OutboxStatus
+    attempts?: number
+    lastError?: string | null
+    publishedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type OutboxEventUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    aggregateId?: StringFieldUpdateOperationsInput | string
+    aggregateType?: StringFieldUpdateOperationsInput | string
+    topic?: StringFieldUpdateOperationsInput | string
+    payload?: JsonNullValueInput | InputJsonValue
+    status?: EnumOutboxStatusFieldUpdateOperationsInput | $Enums.OutboxStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    lastError?: NullableStringFieldUpdateOperationsInput | string | null
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OutboxEventUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    aggregateId?: StringFieldUpdateOperationsInput | string
+    aggregateType?: StringFieldUpdateOperationsInput | string
+    topic?: StringFieldUpdateOperationsInput | string
+    payload?: JsonNullValueInput | InputJsonValue
+    status?: EnumOutboxStatusFieldUpdateOperationsInput | $Enums.OutboxStatus
+    attempts?: IntFieldUpdateOperationsInput | number
+    lastError?: NullableStringFieldUpdateOperationsInput | string | null
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdyenEmergencyRefundCreateInput = {
+    id?: string
+    paymentIntentId: string
+    pspReference: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency: $Enums.Currency
+    refundSuccess: boolean
+    providerRefundId?: string | null
+    failureReason?: string | null
+    createdAt?: Date | string
+    merchant: MerchantCreateNestedOneWithoutAdyenEmergencyRefundsInput
+  }
+
+  export type AdyenEmergencyRefundUncheckedCreateInput = {
+    id?: string
+    paymentIntentId: string
+    merchantId: string
+    pspReference: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency: $Enums.Currency
+    refundSuccess: boolean
+    providerRefundId?: string | null
+    failureReason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type AdyenEmergencyRefundUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    pspReference?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    refundSuccess?: BoolFieldUpdateOperationsInput | boolean
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    failureReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneRequiredWithoutAdyenEmergencyRefundsNestedInput
+  }
+
+  export type AdyenEmergencyRefundUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    pspReference?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    refundSuccess?: BoolFieldUpdateOperationsInput | boolean
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    failureReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdyenEmergencyRefundCreateManyInput = {
+    id?: string
+    paymentIntentId: string
+    merchantId: string
+    pspReference: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency: $Enums.Currency
+    refundSuccess: boolean
+    providerRefundId?: string | null
+    failureReason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type AdyenEmergencyRefundUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    pspReference?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    refundSuccess?: BoolFieldUpdateOperationsInput | boolean
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    failureReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdyenEmergencyRefundUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    merchantId?: StringFieldUpdateOperationsInput | string
+    pspReference?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    refundSuccess?: BoolFieldUpdateOperationsInput | boolean
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    failureReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -76626,6 +80400,8 @@ export namespace Prisma {
     defaultCurrency?: SortOrder
     isActive?: SortOrder
     emailVerified?: SortOrder
+    isDemo?: SortOrder
+    demoExpiresAt?: SortOrder
     twoFactorSecret?: SortOrder
     twoFactorEnabled?: SortOrder
     resetToken?: SortOrder
@@ -76644,6 +80420,8 @@ export namespace Prisma {
     defaultCurrency?: SortOrder
     isActive?: SortOrder
     emailVerified?: SortOrder
+    isDemo?: SortOrder
+    demoExpiresAt?: SortOrder
     twoFactorSecret?: SortOrder
     twoFactorEnabled?: SortOrder
     resetToken?: SortOrder
@@ -76662,6 +80440,8 @@ export namespace Prisma {
     defaultCurrency?: SortOrder
     isActive?: SortOrder
     emailVerified?: SortOrder
+    isDemo?: SortOrder
+    demoExpiresAt?: SortOrder
     twoFactorSecret?: SortOrder
     twoFactorEnabled?: SortOrder
     resetToken?: SortOrder
@@ -76757,6 +80537,12 @@ export namespace Prisma {
     none?: AuditLogWhereInput
   }
 
+  export type SupportTicketListRelationFilter = {
+    every?: SupportTicketWhereInput
+    some?: SupportTicketWhereInput
+    none?: SupportTicketWhereInput
+  }
+
   export type SessionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -76770,6 +80556,10 @@ export namespace Prisma {
   }
 
   export type AuditLogOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SupportTicketOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -77322,6 +81112,28 @@ export namespace Prisma {
     not?: NestedDecimalNullableFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string | null
   }
 
+  export type EnumRoutingModeFilter<$PrismaModel = never> = {
+    equals?: $Enums.RoutingMode | EnumRoutingModeFieldRefInput<$PrismaModel>
+    in?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRoutingModeFilter<$PrismaModel> | $Enums.RoutingMode
+  }
+
+  export type EnumPaymentProviderNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentProvider | EnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    in?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumPaymentProviderNullableFilter<$PrismaModel> | $Enums.PaymentProvider | null
+  }
+
+  export type EnumPaymentProviderNullableListFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    has?: $Enums.PaymentProvider | EnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    hasEvery?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel>
+    hasSome?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
   export type EnumStripeOnboardingStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.StripeOnboardingStatus | EnumStripeOnboardingStatusFieldRefInput<$PrismaModel>
     in?: $Enums.StripeOnboardingStatus[] | ListEnumStripeOnboardingStatusFieldRefInput<$PrismaModel>
@@ -77442,6 +81254,12 @@ export namespace Prisma {
     none?: NotificationWhereInput
   }
 
+  export type AdyenEmergencyRefundListRelationFilter = {
+    every?: AdyenEmergencyRefundWhereInput
+    some?: AdyenEmergencyRefundWhereInput
+    none?: AdyenEmergencyRefundWhereInput
+  }
+
   export type TransactionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -77502,6 +81320,10 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type AdyenEmergencyRefundOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type MerchantCountOrderByAggregateInput = {
     id?: SortOrder
     userId?: SortOrder
@@ -77551,6 +81373,9 @@ export namespace Prisma {
     logoUrl?: SortOrder
     brandColor?: SortOrder
     supportEmail?: SortOrder
+    providerRoutingMode?: SortOrder
+    preferredProvider?: SortOrder
+    enabledProviders?: SortOrder
     stripeConnectedAccountId?: SortOrder
     stripeOnboardingStatus?: SortOrder
     stripeChargesEnabled?: SortOrder
@@ -77561,8 +81386,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: SortOrder
     stripeRequirementsErrors?: SortOrder
     stripeDisabledReason?: SortOrder
+    adyenMerchantAccount?: SortOrder
     payoutBankLast4?: SortOrder
     payoutBankName?: SortOrder
+    isDemo?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77622,6 +81449,8 @@ export namespace Prisma {
     logoUrl?: SortOrder
     brandColor?: SortOrder
     supportEmail?: SortOrder
+    providerRoutingMode?: SortOrder
+    preferredProvider?: SortOrder
     stripeConnectedAccountId?: SortOrder
     stripeOnboardingStatus?: SortOrder
     stripeChargesEnabled?: SortOrder
@@ -77629,8 +81458,10 @@ export namespace Prisma {
     stripeTransfersEnabled?: SortOrder
     stripeDetailsSubmitted?: SortOrder
     stripeDisabledReason?: SortOrder
+    adyenMerchantAccount?: SortOrder
     payoutBankLast4?: SortOrder
     payoutBankName?: SortOrder
+    isDemo?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77683,6 +81514,8 @@ export namespace Prisma {
     logoUrl?: SortOrder
     brandColor?: SortOrder
     supportEmail?: SortOrder
+    providerRoutingMode?: SortOrder
+    preferredProvider?: SortOrder
     stripeConnectedAccountId?: SortOrder
     stripeOnboardingStatus?: SortOrder
     stripeChargesEnabled?: SortOrder
@@ -77690,8 +81523,10 @@ export namespace Prisma {
     stripeTransfersEnabled?: SortOrder
     stripeDetailsSubmitted?: SortOrder
     stripeDisabledReason?: SortOrder
+    adyenMerchantAccount?: SortOrder
     payoutBankLast4?: SortOrder
     payoutBankName?: SortOrder
+    isDemo?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77763,6 +81598,26 @@ export namespace Prisma {
     _sum?: NestedDecimalNullableFilter<$PrismaModel>
     _min?: NestedDecimalNullableFilter<$PrismaModel>
     _max?: NestedDecimalNullableFilter<$PrismaModel>
+  }
+
+  export type EnumRoutingModeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RoutingMode | EnumRoutingModeFieldRefInput<$PrismaModel>
+    in?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRoutingModeWithAggregatesFilter<$PrismaModel> | $Enums.RoutingMode
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRoutingModeFilter<$PrismaModel>
+    _max?: NestedEnumRoutingModeFilter<$PrismaModel>
+  }
+
+  export type EnumPaymentProviderNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentProvider | EnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    in?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumPaymentProviderNullableWithAggregatesFilter<$PrismaModel> | $Enums.PaymentProvider | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumPaymentProviderNullableFilter<$PrismaModel>
+    _max?: NestedEnumPaymentProviderNullableFilter<$PrismaModel>
   }
 
   export type EnumStripeOnboardingStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -78366,6 +82221,7 @@ export namespace Prisma {
     subscriptionId?: SortOrder
     stripePaymentIntentId?: SortOrder
     stripeClientSecret?: SortOrder
+    adyenPspReference?: SortOrder
     riskSnapshot?: SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrder
@@ -78397,6 +82253,7 @@ export namespace Prisma {
     subscriptionId?: SortOrder
     stripePaymentIntentId?: SortOrder
     stripeClientSecret?: SortOrder
+    adyenPspReference?: SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrder
     processingStartedAt?: SortOrder
@@ -78423,6 +82280,7 @@ export namespace Prisma {
     subscriptionId?: SortOrder
     stripePaymentIntentId?: SortOrder
     stripeClientSecret?: SortOrder
+    adyenPspReference?: SortOrder
     expiresAt?: SortOrder
     confirmedAt?: SortOrder
     processingStartedAt?: SortOrder
@@ -78491,6 +82349,7 @@ export namespace Prisma {
     merchantId?: SortOrder
     paymentActorId?: SortOrder
     customerRef?: SortOrder
+    customerEmail?: SortOrder
     amount?: SortOrder
     currency?: SortOrder
     interval?: SortOrder
@@ -78529,6 +82388,7 @@ export namespace Prisma {
     merchantId?: SortOrder
     paymentActorId?: SortOrder
     customerRef?: SortOrder
+    customerEmail?: SortOrder
     amount?: SortOrder
     currency?: SortOrder
     interval?: SortOrder
@@ -78560,6 +82420,7 @@ export namespace Prisma {
     merchantId?: SortOrder
     paymentActorId?: SortOrder
     customerRef?: SortOrder
+    customerEmail?: SortOrder
     amount?: SortOrder
     currency?: SortOrder
     interval?: SortOrder
@@ -78897,6 +82758,8 @@ export namespace Prisma {
     createdAt?: SortOrder
     processedAt?: SortOrder
     stripeChargeId?: SortOrder
+    provider?: SortOrder
+    providerChargeId?: SortOrder
   }
 
   export type TransactionAvgOrderByAggregateInput = {
@@ -78943,6 +82806,8 @@ export namespace Prisma {
     createdAt?: SortOrder
     processedAt?: SortOrder
     stripeChargeId?: SortOrder
+    provider?: SortOrder
+    providerChargeId?: SortOrder
   }
 
   export type TransactionMinOrderByAggregateInput = {
@@ -78979,6 +82844,8 @@ export namespace Prisma {
     createdAt?: SortOrder
     processedAt?: SortOrder
     stripeChargeId?: SortOrder
+    provider?: SortOrder
+    providerChargeId?: SortOrder
   }
 
   export type TransactionSumOrderByAggregateInput = {
@@ -79368,6 +83235,8 @@ export namespace Prisma {
     notes?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    provider?: SortOrder
+    providerRefundId?: SortOrder
     stripeRefundId?: SortOrder
     processedAt?: SortOrder
     createdAt?: SortOrder
@@ -79386,6 +83255,8 @@ export namespace Prisma {
     notes?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    provider?: SortOrder
+    providerRefundId?: SortOrder
     stripeRefundId?: SortOrder
     processedAt?: SortOrder
     createdAt?: SortOrder
@@ -79400,6 +83271,8 @@ export namespace Prisma {
     notes?: SortOrder
     environment?: SortOrder
     status?: SortOrder
+    provider?: SortOrder
+    providerRefundId?: SortOrder
     stripeRefundId?: SortOrder
     processedAt?: SortOrder
     createdAt?: SortOrder
@@ -79435,6 +83308,13 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     stripeDisputeId?: SortOrder
+    provider?: SortOrder
+    providerDisputeId?: SortOrder
+    merchantResponse?: SortOrder
+    evidenceIds?: SortOrder
+    respondedAt?: SortOrder
+    reviewStartedAt?: SortOrder
+    reviewStartedBy?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
   }
@@ -79452,6 +83332,12 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     stripeDisputeId?: SortOrder
+    provider?: SortOrder
+    providerDisputeId?: SortOrder
+    merchantResponse?: SortOrder
+    respondedAt?: SortOrder
+    reviewStartedAt?: SortOrder
+    reviewStartedBy?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
   }
@@ -79465,6 +83351,12 @@ export namespace Prisma {
     environment?: SortOrder
     status?: SortOrder
     stripeDisputeId?: SortOrder
+    provider?: SortOrder
+    providerDisputeId?: SortOrder
+    merchantResponse?: SortOrder
+    respondedAt?: SortOrder
+    reviewStartedAt?: SortOrder
+    reviewStartedBy?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
   }
@@ -80416,11 +84308,15 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     merchantId?: SortOrder
+    requesterEmail?: SortOrder
+    requesterName?: SortOrder
     category?: SortOrder
     subject?: SortOrder
     message?: SortOrder
     status?: SortOrder
     priority?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     resolvedAt?: SortOrder
@@ -80430,11 +84326,15 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     merchantId?: SortOrder
+    requesterEmail?: SortOrder
+    requesterName?: SortOrder
     category?: SortOrder
     subject?: SortOrder
     message?: SortOrder
     status?: SortOrder
     priority?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     resolvedAt?: SortOrder
@@ -80444,11 +84344,15 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     merchantId?: SortOrder
+    requesterEmail?: SortOrder
+    requesterName?: SortOrder
     category?: SortOrder
     subject?: SortOrder
     message?: SortOrder
     status?: SortOrder
     priority?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     resolvedAt?: SortOrder
@@ -80472,6 +84376,118 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumSupportTicketPriorityFilter<$PrismaModel>
     _max?: NestedEnumSupportTicketPriorityFilter<$PrismaModel>
+  }
+
+  export type EnumOutboxStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.OutboxStatus | EnumOutboxStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOutboxStatusFilter<$PrismaModel> | $Enums.OutboxStatus
+  }
+
+  export type OutboxEventCountOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    aggregateId?: SortOrder
+    aggregateType?: SortOrder
+    topic?: SortOrder
+    payload?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    lastError?: SortOrder
+    publishedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OutboxEventAvgOrderByAggregateInput = {
+    attempts?: SortOrder
+  }
+
+  export type OutboxEventMaxOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    aggregateId?: SortOrder
+    aggregateType?: SortOrder
+    topic?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    lastError?: SortOrder
+    publishedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OutboxEventMinOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    aggregateId?: SortOrder
+    aggregateType?: SortOrder
+    topic?: SortOrder
+    status?: SortOrder
+    attempts?: SortOrder
+    lastError?: SortOrder
+    publishedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type OutboxEventSumOrderByAggregateInput = {
+    attempts?: SortOrder
+  }
+
+  export type EnumOutboxStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.OutboxStatus | EnumOutboxStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOutboxStatusWithAggregatesFilter<$PrismaModel> | $Enums.OutboxStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumOutboxStatusFilter<$PrismaModel>
+    _max?: NestedEnumOutboxStatusFilter<$PrismaModel>
+  }
+
+  export type AdyenEmergencyRefundCountOrderByAggregateInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    merchantId?: SortOrder
+    pspReference?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    refundSuccess?: SortOrder
+    providerRefundId?: SortOrder
+    failureReason?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdyenEmergencyRefundAvgOrderByAggregateInput = {
+    amount?: SortOrder
+  }
+
+  export type AdyenEmergencyRefundMaxOrderByAggregateInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    merchantId?: SortOrder
+    pspReference?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    refundSuccess?: SortOrder
+    providerRefundId?: SortOrder
+    failureReason?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdyenEmergencyRefundMinOrderByAggregateInput = {
+    id?: SortOrder
+    paymentIntentId?: SortOrder
+    merchantId?: SortOrder
+    pspReference?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    refundSuccess?: SortOrder
+    providerRefundId?: SortOrder
+    failureReason?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdyenEmergencyRefundSumOrderByAggregateInput = {
+    amount?: SortOrder
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -80694,6 +84710,13 @@ export namespace Prisma {
     connect?: AuditLogWhereUniqueInput | AuditLogWhereUniqueInput[]
   }
 
+  export type SupportTicketCreateNestedManyWithoutUserInput = {
+    create?: XOR<SupportTicketCreateWithoutUserInput, SupportTicketUncheckedCreateWithoutUserInput> | SupportTicketCreateWithoutUserInput[] | SupportTicketUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutUserInput | SupportTicketCreateOrConnectWithoutUserInput[]
+    createMany?: SupportTicketCreateManyUserInputEnvelope
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+  }
+
   export type MerchantUncheckedCreateNestedOneWithoutUserInput = {
     create?: XOR<MerchantCreateWithoutUserInput, MerchantUncheckedCreateWithoutUserInput>
     connectOrCreate?: MerchantCreateOrConnectWithoutUserInput
@@ -80732,6 +84755,13 @@ export namespace Prisma {
     connectOrCreate?: AuditLogCreateOrConnectWithoutUserInput | AuditLogCreateOrConnectWithoutUserInput[]
     createMany?: AuditLogCreateManyUserInputEnvelope
     connect?: AuditLogWhereUniqueInput | AuditLogWhereUniqueInput[]
+  }
+
+  export type SupportTicketUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<SupportTicketCreateWithoutUserInput, SupportTicketUncheckedCreateWithoutUserInput> | SupportTicketCreateWithoutUserInput[] | SupportTicketUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutUserInput | SupportTicketCreateOrConnectWithoutUserInput[]
+    createMany?: SupportTicketCreateManyUserInputEnvelope
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
   }
 
   export type MerchantUpdateOneWithoutUserNestedInput = {
@@ -80810,6 +84840,20 @@ export namespace Prisma {
     deleteMany?: AuditLogScalarWhereInput | AuditLogScalarWhereInput[]
   }
 
+  export type SupportTicketUpdateManyWithoutUserNestedInput = {
+    create?: XOR<SupportTicketCreateWithoutUserInput, SupportTicketUncheckedCreateWithoutUserInput> | SupportTicketCreateWithoutUserInput[] | SupportTicketUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutUserInput | SupportTicketCreateOrConnectWithoutUserInput[]
+    upsert?: SupportTicketUpsertWithWhereUniqueWithoutUserInput | SupportTicketUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: SupportTicketCreateManyUserInputEnvelope
+    set?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    disconnect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    delete?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    update?: SupportTicketUpdateWithWhereUniqueWithoutUserInput | SupportTicketUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: SupportTicketUpdateManyWithWhereWithoutUserInput | SupportTicketUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
+  }
+
   export type MerchantUncheckedUpdateOneWithoutUserNestedInput = {
     create?: XOR<MerchantCreateWithoutUserInput, MerchantUncheckedCreateWithoutUserInput>
     connectOrCreate?: MerchantCreateOrConnectWithoutUserInput
@@ -80884,6 +84928,20 @@ export namespace Prisma {
     update?: AuditLogUpdateWithWhereUniqueWithoutUserInput | AuditLogUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: AuditLogUpdateManyWithWhereWithoutUserInput | AuditLogUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: AuditLogScalarWhereInput | AuditLogScalarWhereInput[]
+  }
+
+  export type SupportTicketUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<SupportTicketCreateWithoutUserInput, SupportTicketUncheckedCreateWithoutUserInput> | SupportTicketCreateWithoutUserInput[] | SupportTicketUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutUserInput | SupportTicketCreateOrConnectWithoutUserInput[]
+    upsert?: SupportTicketUpsertWithWhereUniqueWithoutUserInput | SupportTicketUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: SupportTicketCreateManyUserInputEnvelope
+    set?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    disconnect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    delete?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    update?: SupportTicketUpdateWithWhereUniqueWithoutUserInput | SupportTicketUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: SupportTicketUpdateManyWithWhereWithoutUserInput | SupportTicketUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
   }
 
   export type GlobalUserCreateNestedOneWithoutAdminProfileInput = {
@@ -81136,6 +85194,10 @@ export namespace Prisma {
     set: string[]
   }
 
+  export type MerchantCreateenabledProvidersInput = {
+    set: $Enums.PaymentProvider[]
+  }
+
   export type UserCreateNestedOneWithoutMerchantInput = {
     create?: XOR<UserCreateWithoutMerchantInput, UserUncheckedCreateWithoutMerchantInput>
     connectOrCreate?: UserCreateOrConnectWithoutMerchantInput
@@ -81247,6 +85309,20 @@ export namespace Prisma {
     connect?: NotificationWhereUniqueInput | NotificationWhereUniqueInput[]
   }
 
+  export type SupportTicketCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<SupportTicketCreateWithoutMerchantInput, SupportTicketUncheckedCreateWithoutMerchantInput> | SupportTicketCreateWithoutMerchantInput[] | SupportTicketUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutMerchantInput | SupportTicketCreateOrConnectWithoutMerchantInput[]
+    createMany?: SupportTicketCreateManyMerchantInputEnvelope
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+  }
+
+  export type AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<AdyenEmergencyRefundCreateWithoutMerchantInput, AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput> | AdyenEmergencyRefundCreateWithoutMerchantInput[] | AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput | AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput[]
+    createMany?: AdyenEmergencyRefundCreateManyMerchantInputEnvelope
+    connect?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+  }
+
   export type TransactionUncheckedCreateNestedManyWithoutMerchantInput = {
     create?: XOR<TransactionCreateWithoutMerchantInput, TransactionUncheckedCreateWithoutMerchantInput> | TransactionCreateWithoutMerchantInput[] | TransactionUncheckedCreateWithoutMerchantInput[]
     connectOrCreate?: TransactionCreateOrConnectWithoutMerchantInput | TransactionCreateOrConnectWithoutMerchantInput[]
@@ -81352,6 +85428,20 @@ export namespace Prisma {
     connect?: NotificationWhereUniqueInput | NotificationWhereUniqueInput[]
   }
 
+  export type SupportTicketUncheckedCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<SupportTicketCreateWithoutMerchantInput, SupportTicketUncheckedCreateWithoutMerchantInput> | SupportTicketCreateWithoutMerchantInput[] | SupportTicketUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutMerchantInput | SupportTicketCreateOrConnectWithoutMerchantInput[]
+    createMany?: SupportTicketCreateManyMerchantInputEnvelope
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+  }
+
+  export type AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput = {
+    create?: XOR<AdyenEmergencyRefundCreateWithoutMerchantInput, AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput> | AdyenEmergencyRefundCreateWithoutMerchantInput[] | AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput | AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput[]
+    createMany?: AdyenEmergencyRefundCreateManyMerchantInputEnvelope
+    connect?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+  }
+
   export type MerchantUpdatewebhookEventsInput = {
     set?: string[]
     push?: string | string[]
@@ -81383,6 +85473,19 @@ export namespace Prisma {
     decrement?: Decimal | DecimalJsLike | number | string
     multiply?: Decimal | DecimalJsLike | number | string
     divide?: Decimal | DecimalJsLike | number | string
+  }
+
+  export type EnumRoutingModeFieldUpdateOperationsInput = {
+    set?: $Enums.RoutingMode
+  }
+
+  export type NullableEnumPaymentProviderFieldUpdateOperationsInput = {
+    set?: $Enums.PaymentProvider | null
+  }
+
+  export type MerchantUpdateenabledProvidersInput = {
+    set?: $Enums.PaymentProvider[]
+    push?: $Enums.PaymentProvider | $Enums.PaymentProvider[]
   }
 
   export type EnumStripeOnboardingStatusFieldUpdateOperationsInput = {
@@ -81607,6 +85710,34 @@ export namespace Prisma {
     deleteMany?: NotificationScalarWhereInput | NotificationScalarWhereInput[]
   }
 
+  export type SupportTicketUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<SupportTicketCreateWithoutMerchantInput, SupportTicketUncheckedCreateWithoutMerchantInput> | SupportTicketCreateWithoutMerchantInput[] | SupportTicketUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutMerchantInput | SupportTicketCreateOrConnectWithoutMerchantInput[]
+    upsert?: SupportTicketUpsertWithWhereUniqueWithoutMerchantInput | SupportTicketUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: SupportTicketCreateManyMerchantInputEnvelope
+    set?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    disconnect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    delete?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    update?: SupportTicketUpdateWithWhereUniqueWithoutMerchantInput | SupportTicketUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: SupportTicketUpdateManyWithWhereWithoutMerchantInput | SupportTicketUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
+  }
+
+  export type AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<AdyenEmergencyRefundCreateWithoutMerchantInput, AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput> | AdyenEmergencyRefundCreateWithoutMerchantInput[] | AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput | AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput[]
+    upsert?: AdyenEmergencyRefundUpsertWithWhereUniqueWithoutMerchantInput | AdyenEmergencyRefundUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: AdyenEmergencyRefundCreateManyMerchantInputEnvelope
+    set?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    disconnect?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    delete?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    connect?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    update?: AdyenEmergencyRefundUpdateWithWhereUniqueWithoutMerchantInput | AdyenEmergencyRefundUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: AdyenEmergencyRefundUpdateManyWithWhereWithoutMerchantInput | AdyenEmergencyRefundUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: AdyenEmergencyRefundScalarWhereInput | AdyenEmergencyRefundScalarWhereInput[]
+  }
+
   export type TransactionUncheckedUpdateManyWithoutMerchantNestedInput = {
     create?: XOR<TransactionCreateWithoutMerchantInput, TransactionUncheckedCreateWithoutMerchantInput> | TransactionCreateWithoutMerchantInput[] | TransactionUncheckedCreateWithoutMerchantInput[]
     connectOrCreate?: TransactionCreateOrConnectWithoutMerchantInput | TransactionCreateOrConnectWithoutMerchantInput[]
@@ -81815,6 +85946,34 @@ export namespace Prisma {
     update?: NotificationUpdateWithWhereUniqueWithoutMerchantInput | NotificationUpdateWithWhereUniqueWithoutMerchantInput[]
     updateMany?: NotificationUpdateManyWithWhereWithoutMerchantInput | NotificationUpdateManyWithWhereWithoutMerchantInput[]
     deleteMany?: NotificationScalarWhereInput | NotificationScalarWhereInput[]
+  }
+
+  export type SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<SupportTicketCreateWithoutMerchantInput, SupportTicketUncheckedCreateWithoutMerchantInput> | SupportTicketCreateWithoutMerchantInput[] | SupportTicketUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: SupportTicketCreateOrConnectWithoutMerchantInput | SupportTicketCreateOrConnectWithoutMerchantInput[]
+    upsert?: SupportTicketUpsertWithWhereUniqueWithoutMerchantInput | SupportTicketUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: SupportTicketCreateManyMerchantInputEnvelope
+    set?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    disconnect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    delete?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+    update?: SupportTicketUpdateWithWhereUniqueWithoutMerchantInput | SupportTicketUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: SupportTicketUpdateManyWithWhereWithoutMerchantInput | SupportTicketUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
+  }
+
+  export type AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput = {
+    create?: XOR<AdyenEmergencyRefundCreateWithoutMerchantInput, AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput> | AdyenEmergencyRefundCreateWithoutMerchantInput[] | AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput[]
+    connectOrCreate?: AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput | AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput[]
+    upsert?: AdyenEmergencyRefundUpsertWithWhereUniqueWithoutMerchantInput | AdyenEmergencyRefundUpsertWithWhereUniqueWithoutMerchantInput[]
+    createMany?: AdyenEmergencyRefundCreateManyMerchantInputEnvelope
+    set?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    disconnect?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    delete?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    connect?: AdyenEmergencyRefundWhereUniqueInput | AdyenEmergencyRefundWhereUniqueInput[]
+    update?: AdyenEmergencyRefundUpdateWithWhereUniqueWithoutMerchantInput | AdyenEmergencyRefundUpdateWithWhereUniqueWithoutMerchantInput[]
+    updateMany?: AdyenEmergencyRefundUpdateManyWithWhereWithoutMerchantInput | AdyenEmergencyRefundUpdateManyWithWhereWithoutMerchantInput[]
+    deleteMany?: AdyenEmergencyRefundScalarWhereInput | AdyenEmergencyRefundScalarWhereInput[]
   }
 
   export type MerchantCreateNestedOneWithoutPayoutsInput = {
@@ -83017,6 +87176,10 @@ export namespace Prisma {
     update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutRefundsInput, MerchantUpdateWithoutRefundsInput>, MerchantUncheckedUpdateWithoutRefundsInput>
   }
 
+  export type DisputeCreateevidenceIdsInput = {
+    set: string[]
+  }
+
   export type TransactionCreateNestedOneWithoutDisputeInput = {
     create?: XOR<TransactionCreateWithoutDisputeInput, TransactionUncheckedCreateWithoutDisputeInput>
     connectOrCreate?: TransactionCreateOrConnectWithoutDisputeInput
@@ -83031,6 +87194,11 @@ export namespace Prisma {
 
   export type EnumDisputeStatusFieldUpdateOperationsInput = {
     set?: $Enums.DisputeStatus
+  }
+
+  export type DisputeUpdateevidenceIdsInput = {
+    set?: string[]
+    push?: string | string[]
   }
 
   export type TransactionUpdateOneRequiredWithoutDisputeNestedInput = {
@@ -83225,12 +87393,62 @@ export namespace Prisma {
     set?: $Enums.RevenueLedgerStatus
   }
 
+  export type UserCreateNestedOneWithoutSupportTicketsInput = {
+    create?: XOR<UserCreateWithoutSupportTicketsInput, UserUncheckedCreateWithoutSupportTicketsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutSupportTicketsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type MerchantCreateNestedOneWithoutSupportTicketsInput = {
+    create?: XOR<MerchantCreateWithoutSupportTicketsInput, MerchantUncheckedCreateWithoutSupportTicketsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutSupportTicketsInput
+    connect?: MerchantWhereUniqueInput
+  }
+
   export type EnumSupportTicketStatusFieldUpdateOperationsInput = {
     set?: $Enums.SupportTicketStatus
   }
 
   export type EnumSupportTicketPriorityFieldUpdateOperationsInput = {
     set?: $Enums.SupportTicketPriority
+  }
+
+  export type UserUpdateOneWithoutSupportTicketsNestedInput = {
+    create?: XOR<UserCreateWithoutSupportTicketsInput, UserUncheckedCreateWithoutSupportTicketsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutSupportTicketsInput
+    upsert?: UserUpsertWithoutSupportTicketsInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutSupportTicketsInput, UserUpdateWithoutSupportTicketsInput>, UserUncheckedUpdateWithoutSupportTicketsInput>
+  }
+
+  export type MerchantUpdateOneWithoutSupportTicketsNestedInput = {
+    create?: XOR<MerchantCreateWithoutSupportTicketsInput, MerchantUncheckedCreateWithoutSupportTicketsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutSupportTicketsInput
+    upsert?: MerchantUpsertWithoutSupportTicketsInput
+    disconnect?: MerchantWhereInput | boolean
+    delete?: MerchantWhereInput | boolean
+    connect?: MerchantWhereUniqueInput
+    update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutSupportTicketsInput, MerchantUpdateWithoutSupportTicketsInput>, MerchantUncheckedUpdateWithoutSupportTicketsInput>
+  }
+
+  export type EnumOutboxStatusFieldUpdateOperationsInput = {
+    set?: $Enums.OutboxStatus
+  }
+
+  export type MerchantCreateNestedOneWithoutAdyenEmergencyRefundsInput = {
+    create?: XOR<MerchantCreateWithoutAdyenEmergencyRefundsInput, MerchantUncheckedCreateWithoutAdyenEmergencyRefundsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutAdyenEmergencyRefundsInput
+    connect?: MerchantWhereUniqueInput
+  }
+
+  export type MerchantUpdateOneRequiredWithoutAdyenEmergencyRefundsNestedInput = {
+    create?: XOR<MerchantCreateWithoutAdyenEmergencyRefundsInput, MerchantUncheckedCreateWithoutAdyenEmergencyRefundsInput>
+    connectOrCreate?: MerchantCreateOrConnectWithoutAdyenEmergencyRefundsInput
+    upsert?: MerchantUpsertWithoutAdyenEmergencyRefundsInput
+    connect?: MerchantWhereUniqueInput
+    update?: XOR<XOR<MerchantUpdateToOneWithWhereWithoutAdyenEmergencyRefundsInput, MerchantUpdateWithoutAdyenEmergencyRefundsInput>, MerchantUncheckedUpdateWithoutAdyenEmergencyRefundsInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -83534,6 +87752,20 @@ export namespace Prisma {
     not?: NestedDecimalNullableFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string | null
   }
 
+  export type NestedEnumRoutingModeFilter<$PrismaModel = never> = {
+    equals?: $Enums.RoutingMode | EnumRoutingModeFieldRefInput<$PrismaModel>
+    in?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRoutingModeFilter<$PrismaModel> | $Enums.RoutingMode
+  }
+
+  export type NestedEnumPaymentProviderNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentProvider | EnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    in?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumPaymentProviderNullableFilter<$PrismaModel> | $Enums.PaymentProvider | null
+  }
+
   export type NestedEnumStripeOnboardingStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.StripeOnboardingStatus | EnumStripeOnboardingStatusFieldRefInput<$PrismaModel>
     in?: $Enums.StripeOnboardingStatus[] | ListEnumStripeOnboardingStatusFieldRefInput<$PrismaModel>
@@ -83601,6 +87833,26 @@ export namespace Prisma {
     _sum?: NestedDecimalNullableFilter<$PrismaModel>
     _min?: NestedDecimalNullableFilter<$PrismaModel>
     _max?: NestedDecimalNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumRoutingModeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RoutingMode | EnumRoutingModeFieldRefInput<$PrismaModel>
+    in?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RoutingMode[] | ListEnumRoutingModeFieldRefInput<$PrismaModel>
+    not?: NestedEnumRoutingModeWithAggregatesFilter<$PrismaModel> | $Enums.RoutingMode
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRoutingModeFilter<$PrismaModel>
+    _max?: NestedEnumRoutingModeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumPaymentProviderNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PaymentProvider | EnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    in?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.PaymentProvider[] | ListEnumPaymentProviderFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumPaymentProviderNullableWithAggregatesFilter<$PrismaModel> | $Enums.PaymentProvider | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumPaymentProviderNullableFilter<$PrismaModel>
+    _max?: NestedEnumPaymentProviderNullableFilter<$PrismaModel>
   }
 
   export type NestedEnumStripeOnboardingStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -84293,6 +88545,23 @@ export namespace Prisma {
     _max?: NestedEnumSupportTicketPriorityFilter<$PrismaModel>
   }
 
+  export type NestedEnumOutboxStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.OutboxStatus | EnumOutboxStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOutboxStatusFilter<$PrismaModel> | $Enums.OutboxStatus
+  }
+
+  export type NestedEnumOutboxStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.OutboxStatus | EnumOutboxStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OutboxStatus[] | ListEnumOutboxStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumOutboxStatusWithAggregatesFilter<$PrismaModel> | $Enums.OutboxStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumOutboxStatusFilter<$PrismaModel>
+    _max?: NestedEnumOutboxStatusFilter<$PrismaModel>
+  }
+
   export type AdminProfileCreateWithoutUserInput = {
     id?: string
     role: $Enums.AdminRole
@@ -84555,6 +88824,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -84565,8 +88837,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionCreateNestedManyWithoutMerchantInput
@@ -84584,6 +88858,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutUserInput = {
@@ -84634,6 +88910,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -84644,8 +88923,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -84663,6 +88944,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutUserInput = {
@@ -84825,6 +89108,50 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type SupportTicketCreateWithoutUserInput = {
+    id?: string
+    requesterEmail?: string | null
+    requesterName?: string | null
+    category: string
+    subject: string
+    message: string
+    status?: $Enums.SupportTicketStatus
+    priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    resolvedAt?: Date | string | null
+    merchant?: MerchantCreateNestedOneWithoutSupportTicketsInput
+  }
+
+  export type SupportTicketUncheckedCreateWithoutUserInput = {
+    id?: string
+    merchantId?: string | null
+    requesterEmail?: string | null
+    requesterName?: string | null
+    category: string
+    subject: string
+    message: string
+    status?: $Enums.SupportTicketStatus
+    priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    resolvedAt?: Date | string | null
+  }
+
+  export type SupportTicketCreateOrConnectWithoutUserInput = {
+    where: SupportTicketWhereUniqueInput
+    create: XOR<SupportTicketCreateWithoutUserInput, SupportTicketUncheckedCreateWithoutUserInput>
+  }
+
+  export type SupportTicketCreateManyUserInputEnvelope = {
+    data: SupportTicketCreateManyUserInput | SupportTicketCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type MerchantUpsertWithoutUserInput = {
     update: XOR<MerchantUpdateWithoutUserInput, MerchantUncheckedUpdateWithoutUserInput>
     create: XOR<MerchantCreateWithoutUserInput, MerchantUncheckedCreateWithoutUserInput>
@@ -84884,6 +89211,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -84894,8 +89224,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUpdateManyWithoutMerchantNestedInput
@@ -84913,6 +89245,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutUserInput = {
@@ -84963,6 +89297,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -84973,8 +89310,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -84992,6 +89331,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type CustomerUpsertWithoutUserInput = {
@@ -85150,6 +89491,43 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"AuditLog"> | Date | string
   }
 
+  export type SupportTicketUpsertWithWhereUniqueWithoutUserInput = {
+    where: SupportTicketWhereUniqueInput
+    update: XOR<SupportTicketUpdateWithoutUserInput, SupportTicketUncheckedUpdateWithoutUserInput>
+    create: XOR<SupportTicketCreateWithoutUserInput, SupportTicketUncheckedCreateWithoutUserInput>
+  }
+
+  export type SupportTicketUpdateWithWhereUniqueWithoutUserInput = {
+    where: SupportTicketWhereUniqueInput
+    data: XOR<SupportTicketUpdateWithoutUserInput, SupportTicketUncheckedUpdateWithoutUserInput>
+  }
+
+  export type SupportTicketUpdateManyWithWhereWithoutUserInput = {
+    where: SupportTicketScalarWhereInput
+    data: XOR<SupportTicketUpdateManyMutationInput, SupportTicketUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type SupportTicketScalarWhereInput = {
+    AND?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
+    OR?: SupportTicketScalarWhereInput[]
+    NOT?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
+    id?: StringFilter<"SupportTicket"> | string
+    userId?: StringNullableFilter<"SupportTicket"> | string | null
+    merchantId?: StringNullableFilter<"SupportTicket"> | string | null
+    requesterEmail?: StringNullableFilter<"SupportTicket"> | string | null
+    requesterName?: StringNullableFilter<"SupportTicket"> | string | null
+    category?: StringFilter<"SupportTicket"> | string
+    subject?: StringFilter<"SupportTicket"> | string
+    message?: StringFilter<"SupportTicket"> | string
+    status?: EnumSupportTicketStatusFilter<"SupportTicket"> | $Enums.SupportTicketStatus
+    priority?: EnumSupportTicketPriorityFilter<"SupportTicket"> | $Enums.SupportTicketPriority
+    ipAddress?: StringNullableFilter<"SupportTicket"> | string | null
+    userAgent?: StringNullableFilter<"SupportTicket"> | string | null
+    createdAt?: DateTimeFilter<"SupportTicket"> | Date | string
+    updatedAt?: DateTimeFilter<"SupportTicket"> | Date | string
+    resolvedAt?: DateTimeNullableFilter<"SupportTicket"> | Date | string | null
+  }
+
   export type GlobalUserCreateWithoutAdminProfileInput = {
     id: string
     email: string
@@ -85159,6 +89537,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85180,6 +89560,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85217,6 +89599,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85238,6 +89622,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85259,6 +89645,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85280,6 +89668,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85317,6 +89707,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85338,6 +89730,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85359,6 +89753,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85380,6 +89776,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85417,6 +89815,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85438,6 +89838,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85459,6 +89861,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85480,6 +89884,8 @@ export namespace Prisma {
     defaultCurrency: $Enums.Currency
     isActive?: boolean
     emailVerified?: boolean
+    isDemo?: boolean
+    demoExpiresAt?: Date | string | null
     twoFactorSecret?: string | null
     twoFactorEnabled?: boolean
     resetToken?: string | null
@@ -85517,6 +89923,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85538,6 +89946,8 @@ export namespace Prisma {
     defaultCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     isActive?: BoolFieldUpdateOperationsInput | boolean
     emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    demoExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
     resetToken?: NullableStringFieldUpdateOperationsInput | string | null
@@ -85561,6 +89971,7 @@ export namespace Prisma {
     devices?: DeviceCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -85574,6 +89985,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetUncheckedCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -85630,6 +90042,7 @@ export namespace Prisma {
     devices?: DeviceUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -85643,6 +90056,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUncheckedUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type DeviceUpsertWithoutSessionsInput = {
@@ -85689,6 +90103,7 @@ export namespace Prisma {
     sessions?: SessionCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutDevicesInput = {
@@ -85702,6 +90117,7 @@ export namespace Prisma {
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetUncheckedCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutDevicesInput = {
@@ -85761,6 +90177,7 @@ export namespace Prisma {
     sessions?: SessionUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutDevicesInput = {
@@ -85774,6 +90191,7 @@ export namespace Prisma {
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUncheckedUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type SessionUpsertWithWhereUniqueWithoutDeviceInput = {
@@ -86014,6 +90432,7 @@ export namespace Prisma {
     sessions?: SessionCreateNestedManyWithoutUserInput
     devices?: DeviceCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPasswordResetsInput = {
@@ -86027,6 +90446,7 @@ export namespace Prisma {
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     devices?: DeviceUncheckedCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPasswordResetsInput = {
@@ -86056,6 +90476,7 @@ export namespace Prisma {
     sessions?: SessionUpdateManyWithoutUserNestedInput
     devices?: DeviceUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPasswordResetsInput = {
@@ -86069,6 +90490,7 @@ export namespace Prisma {
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     devices?: DeviceUncheckedUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutMerchantInput = {
@@ -86082,6 +90504,7 @@ export namespace Prisma {
     devices?: DeviceCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutMerchantInput = {
@@ -86095,6 +90518,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetUncheckedCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutMerchantInput = {
@@ -86135,6 +90559,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookCreateNestedManyWithoutTransactionInput
@@ -86175,6 +90601,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
@@ -86203,6 +90631,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -86237,6 +90666,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -86263,6 +90693,7 @@ export namespace Prisma {
   export type CustomerSubscriptionCreateWithoutMerchantInput = {
     id?: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -86298,6 +90729,7 @@ export namespace Prisma {
     planId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -86401,6 +90833,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -86415,6 +90849,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -86605,6 +91041,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
     transaction: TransactionCreateNestedOneWithoutDisputeInput
@@ -86618,6 +91061,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -86820,6 +91270,84 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type SupportTicketCreateWithoutMerchantInput = {
+    id?: string
+    requesterEmail?: string | null
+    requesterName?: string | null
+    category: string
+    subject: string
+    message: string
+    status?: $Enums.SupportTicketStatus
+    priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    resolvedAt?: Date | string | null
+    user?: UserCreateNestedOneWithoutSupportTicketsInput
+  }
+
+  export type SupportTicketUncheckedCreateWithoutMerchantInput = {
+    id?: string
+    userId?: string | null
+    requesterEmail?: string | null
+    requesterName?: string | null
+    category: string
+    subject: string
+    message: string
+    status?: $Enums.SupportTicketStatus
+    priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    resolvedAt?: Date | string | null
+  }
+
+  export type SupportTicketCreateOrConnectWithoutMerchantInput = {
+    where: SupportTicketWhereUniqueInput
+    create: XOR<SupportTicketCreateWithoutMerchantInput, SupportTicketUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type SupportTicketCreateManyMerchantInputEnvelope = {
+    data: SupportTicketCreateManyMerchantInput | SupportTicketCreateManyMerchantInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type AdyenEmergencyRefundCreateWithoutMerchantInput = {
+    id?: string
+    paymentIntentId: string
+    pspReference: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency: $Enums.Currency
+    refundSuccess: boolean
+    providerRefundId?: string | null
+    failureReason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput = {
+    id?: string
+    paymentIntentId: string
+    pspReference: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency: $Enums.Currency
+    refundSuccess: boolean
+    providerRefundId?: string | null
+    failureReason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type AdyenEmergencyRefundCreateOrConnectWithoutMerchantInput = {
+    where: AdyenEmergencyRefundWhereUniqueInput
+    create: XOR<AdyenEmergencyRefundCreateWithoutMerchantInput, AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type AdyenEmergencyRefundCreateManyMerchantInputEnvelope = {
+    data: AdyenEmergencyRefundCreateManyMerchantInput | AdyenEmergencyRefundCreateManyMerchantInput[]
+    skipDuplicates?: boolean
+  }
+
   export type UserUpsertWithoutMerchantInput = {
     update: XOR<UserUpdateWithoutMerchantInput, UserUncheckedUpdateWithoutMerchantInput>
     create: XOR<UserCreateWithoutMerchantInput, UserUncheckedCreateWithoutMerchantInput>
@@ -86842,6 +91370,7 @@ export namespace Prisma {
     devices?: DeviceUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutMerchantInput = {
@@ -86855,6 +91384,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUncheckedUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type TransactionUpsertWithWhereUniqueWithoutMerchantInput = {
@@ -86911,6 +91441,8 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Transaction"> | Date | string
     processedAt?: DateTimeNullableFilter<"Transaction"> | Date | string | null
     stripeChargeId?: StringNullableFilter<"Transaction"> | string | null
+    provider?: EnumPaymentProviderNullableFilter<"Transaction"> | $Enums.PaymentProvider | null
+    providerChargeId?: StringNullableFilter<"Transaction"> | string | null
   }
 
   export type PaymentIntentUpsertWithWhereUniqueWithoutMerchantInput = {
@@ -86950,6 +91482,7 @@ export namespace Prisma {
     subscriptionId?: StringNullableFilter<"PaymentIntent"> | string | null
     stripePaymentIntentId?: StringNullableFilter<"PaymentIntent"> | string | null
     stripeClientSecret?: StringNullableFilter<"PaymentIntent"> | string | null
+    adyenPspReference?: StringNullableFilter<"PaymentIntent"> | string | null
     riskSnapshot?: JsonNullableFilter<"PaymentIntent">
     expiresAt?: DateTimeFilter<"PaymentIntent"> | Date | string
     confirmedAt?: DateTimeNullableFilter<"PaymentIntent"> | Date | string | null
@@ -86985,6 +91518,7 @@ export namespace Prisma {
     merchantId?: StringFilter<"CustomerSubscription"> | string
     paymentActorId?: StringNullableFilter<"CustomerSubscription"> | string | null
     customerRef?: StringNullableFilter<"CustomerSubscription"> | string | null
+    customerEmail?: StringNullableFilter<"CustomerSubscription"> | string | null
     amount?: DecimalFilter<"CustomerSubscription"> | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFilter<"CustomerSubscription"> | $Enums.Currency
     interval?: EnumBillingIntervalFilter<"CustomerSubscription"> | $Enums.BillingInterval
@@ -87082,6 +91616,8 @@ export namespace Prisma {
     notes?: StringNullableFilter<"Refund"> | string | null
     environment?: EnumEnvironmentFilter<"Refund"> | $Enums.Environment
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
+    provider?: EnumPaymentProviderNullableFilter<"Refund"> | $Enums.PaymentProvider | null
+    providerRefundId?: StringNullableFilter<"Refund"> | string | null
     stripeRefundId?: StringNullableFilter<"Refund"> | string | null
     processedAt?: DateTimeNullableFilter<"Refund"> | Date | string | null
     createdAt?: DateTimeFilter<"Refund"> | Date | string
@@ -87259,6 +91795,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFilter<"Dispute"> | $Enums.Environment
     status?: EnumDisputeStatusFilter<"Dispute"> | $Enums.DisputeStatus
     stripeDisputeId?: StringNullableFilter<"Dispute"> | string | null
+    provider?: EnumPaymentProviderNullableFilter<"Dispute"> | $Enums.PaymentProvider | null
+    providerDisputeId?: StringNullableFilter<"Dispute"> | string | null
+    merchantResponse?: StringNullableFilter<"Dispute"> | string | null
+    evidenceIds?: StringNullableListFilter<"Dispute">
+    respondedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
+    reviewStartedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
+    reviewStartedBy?: StringNullableFilter<"Dispute"> | string | null
     createdAt?: DateTimeFilter<"Dispute"> | Date | string
     resolvedAt?: DateTimeNullableFilter<"Dispute"> | Date | string | null
   }
@@ -87429,6 +91972,54 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Notification"> | Date | string
   }
 
+  export type SupportTicketUpsertWithWhereUniqueWithoutMerchantInput = {
+    where: SupportTicketWhereUniqueInput
+    update: XOR<SupportTicketUpdateWithoutMerchantInput, SupportTicketUncheckedUpdateWithoutMerchantInput>
+    create: XOR<SupportTicketCreateWithoutMerchantInput, SupportTicketUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type SupportTicketUpdateWithWhereUniqueWithoutMerchantInput = {
+    where: SupportTicketWhereUniqueInput
+    data: XOR<SupportTicketUpdateWithoutMerchantInput, SupportTicketUncheckedUpdateWithoutMerchantInput>
+  }
+
+  export type SupportTicketUpdateManyWithWhereWithoutMerchantInput = {
+    where: SupportTicketScalarWhereInput
+    data: XOR<SupportTicketUpdateManyMutationInput, SupportTicketUncheckedUpdateManyWithoutMerchantInput>
+  }
+
+  export type AdyenEmergencyRefundUpsertWithWhereUniqueWithoutMerchantInput = {
+    where: AdyenEmergencyRefundWhereUniqueInput
+    update: XOR<AdyenEmergencyRefundUpdateWithoutMerchantInput, AdyenEmergencyRefundUncheckedUpdateWithoutMerchantInput>
+    create: XOR<AdyenEmergencyRefundCreateWithoutMerchantInput, AdyenEmergencyRefundUncheckedCreateWithoutMerchantInput>
+  }
+
+  export type AdyenEmergencyRefundUpdateWithWhereUniqueWithoutMerchantInput = {
+    where: AdyenEmergencyRefundWhereUniqueInput
+    data: XOR<AdyenEmergencyRefundUpdateWithoutMerchantInput, AdyenEmergencyRefundUncheckedUpdateWithoutMerchantInput>
+  }
+
+  export type AdyenEmergencyRefundUpdateManyWithWhereWithoutMerchantInput = {
+    where: AdyenEmergencyRefundScalarWhereInput
+    data: XOR<AdyenEmergencyRefundUpdateManyMutationInput, AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantInput>
+  }
+
+  export type AdyenEmergencyRefundScalarWhereInput = {
+    AND?: AdyenEmergencyRefundScalarWhereInput | AdyenEmergencyRefundScalarWhereInput[]
+    OR?: AdyenEmergencyRefundScalarWhereInput[]
+    NOT?: AdyenEmergencyRefundScalarWhereInput | AdyenEmergencyRefundScalarWhereInput[]
+    id?: StringFilter<"AdyenEmergencyRefund"> | string
+    paymentIntentId?: StringFilter<"AdyenEmergencyRefund"> | string
+    merchantId?: StringFilter<"AdyenEmergencyRefund"> | string
+    pspReference?: StringFilter<"AdyenEmergencyRefund"> | string
+    amount?: DecimalFilter<"AdyenEmergencyRefund"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"AdyenEmergencyRefund"> | $Enums.Currency
+    refundSuccess?: BoolFilter<"AdyenEmergencyRefund"> | boolean
+    providerRefundId?: StringNullableFilter<"AdyenEmergencyRefund"> | string | null
+    failureReason?: StringNullableFilter<"AdyenEmergencyRefund"> | string | null
+    createdAt?: DateTimeFilter<"AdyenEmergencyRefund"> | Date | string
+  }
+
   export type MerchantCreateWithoutPayoutsInput = {
     id?: string
     businessName: string
@@ -87477,6 +92068,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -87487,8 +92081,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -87506,6 +92102,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutPayoutsInput = {
@@ -87557,6 +92155,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -87567,8 +92168,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -87585,6 +92188,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutPayoutsInput = {
@@ -87651,6 +92256,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -87661,8 +92269,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -87680,6 +92290,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutPayoutsInput = {
@@ -87731,6 +92343,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -87741,8 +92356,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -87759,6 +92376,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantCreateWithoutKycSubmissionsInput = {
@@ -87809,6 +92428,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -87819,8 +92441,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -87838,6 +92462,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutKycSubmissionsInput = {
@@ -87889,6 +92515,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -87899,8 +92528,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -87917,6 +92548,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutKycSubmissionsInput = {
@@ -87983,6 +92616,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -87993,8 +92629,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -88012,6 +92650,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutKycSubmissionsInput = {
@@ -88063,6 +92703,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -88073,8 +92716,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -88091,6 +92736,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantCreateWithoutDocumentsInput = {
@@ -88141,6 +92788,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -88151,8 +92801,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -88170,6 +92822,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutDocumentsInput = {
@@ -88221,6 +92875,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -88231,8 +92888,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -88249,6 +92908,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutDocumentsInput = {
@@ -88315,6 +92976,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -88325,8 +92989,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -88344,6 +93010,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutDocumentsInput = {
@@ -88395,6 +93063,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -88405,8 +93076,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -88423,6 +93096,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type PaymentIntentCreateWithoutPaymentActorInput = {
@@ -88438,6 +93113,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -88472,6 +93148,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -88498,6 +93175,7 @@ export namespace Prisma {
   export type CustomerSubscriptionCreateWithoutPaymentActorInput = {
     id?: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -88533,6 +93211,7 @@ export namespace Prisma {
     planId: string
     merchantId: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -88750,6 +93429,7 @@ export namespace Prisma {
     devices?: DeviceCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutCustomerInput = {
@@ -88763,6 +93443,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetUncheckedCreateNestedManyWithoutUserInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutCustomerInput = {
@@ -88792,6 +93473,7 @@ export namespace Prisma {
     devices?: DeviceUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCustomerInput = {
@@ -88805,6 +93487,7 @@ export namespace Prisma {
     devices?: DeviceUncheckedUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUncheckedUpdateManyWithoutUserNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type MerchantCreateWithoutPaymentIntentsInput = {
@@ -88855,6 +93538,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -88865,8 +93551,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -88884,6 +93572,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutPaymentIntentsInput = {
@@ -88935,6 +93625,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -88945,8 +93638,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -88963,6 +93658,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutPaymentIntentsInput = {
@@ -89024,6 +93721,7 @@ export namespace Prisma {
   export type CustomerSubscriptionCreateWithoutPaymentIntentsInput = {
     id?: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -89060,6 +93758,7 @@ export namespace Prisma {
     merchantId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -89125,6 +93824,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookCreateNestedManyWithoutTransactionInput
@@ -89165,6 +93866,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
@@ -89392,6 +94095,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -89402,8 +94108,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -89421,6 +94129,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutPaymentIntentsInput = {
@@ -89472,6 +94182,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -89482,8 +94195,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -89500,6 +94215,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type PaymentActorUpsertWithoutPaymentIntentsInput = {
@@ -89573,6 +94290,7 @@ export namespace Prisma {
   export type CustomerSubscriptionUpdateWithoutPaymentIntentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -89609,6 +94327,7 @@ export namespace Prisma {
     merchantId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -89680,6 +94399,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUpdateManyWithoutTransactionNestedInput
@@ -89720,6 +94441,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
@@ -90008,6 +94731,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -90018,8 +94744,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -90037,6 +94765,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutSubscriptionsInput = {
@@ -90088,6 +94818,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -90098,8 +94831,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -90116,6 +94851,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutSubscriptionsInput = {
@@ -90231,6 +94968,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -90265,6 +95003,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -90406,6 +95145,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -90416,8 +95158,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -90435,6 +95179,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutSubscriptionsInput = {
@@ -90486,6 +95232,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -90496,8 +95245,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -90514,6 +95265,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type PaymentActorUpsertWithoutSubscriptionsInput = {
@@ -90653,6 +95406,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -90663,8 +95419,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -90682,6 +95440,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutInvoiceInput = {
@@ -90733,6 +95493,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -90743,8 +95506,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -90761,6 +95526,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutInvoiceInput = {
@@ -90771,6 +95538,7 @@ export namespace Prisma {
   export type CustomerSubscriptionCreateWithoutInvoicesInput = {
     id?: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -90807,6 +95575,7 @@ export namespace Prisma {
     merchantId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -90852,6 +95621,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -90887,6 +95657,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -90963,6 +95734,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -90973,8 +95747,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -90992,6 +95768,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutInvoiceInput = {
@@ -91043,6 +95821,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -91053,8 +95834,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -91071,6 +95854,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type CustomerSubscriptionUpsertWithoutInvoicesInput = {
@@ -91087,6 +95872,7 @@ export namespace Prisma {
   export type CustomerSubscriptionUpdateWithoutInvoicesInput = {
     id?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -91123,6 +95909,7 @@ export namespace Prisma {
     merchantId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -91174,6 +95961,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -91209,6 +95997,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -91339,6 +96128,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -91349,8 +96141,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -91368,6 +96162,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutSubscriptionPlanInput = {
@@ -91419,6 +96215,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -91429,8 +96228,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -91447,6 +96248,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutSubscriptionPlanInput = {
@@ -91457,6 +96260,7 @@ export namespace Prisma {
   export type CustomerSubscriptionCreateWithoutPlanInput = {
     id?: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -91492,6 +96296,7 @@ export namespace Prisma {
     merchantId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -91671,6 +96476,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -91681,8 +96489,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -91700,6 +96510,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutSubscriptionPlanInput = {
@@ -91751,6 +96563,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -91761,8 +96576,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -91779,6 +96596,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type CustomerSubscriptionUpsertWithWhereUniqueWithoutPlanInput = {
@@ -91810,6 +96629,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -91845,6 +96665,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -91910,6 +96731,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -91920,8 +96744,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -91939,6 +96765,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutTransactionsInput = {
@@ -91990,6 +96818,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -92000,8 +96831,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
@@ -92018,6 +96851,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutTransactionsInput = {
@@ -92032,6 +96867,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -92046,6 +96883,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -92112,6 +96951,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
     merchant: MerchantCreateNestedOneWithoutDisputeInput
@@ -92125,6 +96971,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -92163,6 +97016,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -92198,6 +97052,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -92269,6 +97124,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -92279,8 +97137,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -92298,6 +97158,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutTransactionsInput = {
@@ -92349,6 +97211,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -92359,8 +97224,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
@@ -92377,6 +97244,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type RefundUpsertWithWhereUniqueWithoutTransactionInput = {
@@ -92475,6 +97344,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -92485,8 +97357,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -92504,6 +97378,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutProductsInput = {
@@ -92555,6 +97431,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -92565,8 +97444,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -92583,6 +97464,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutProductsInput = {
@@ -92645,6 +97528,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -92679,6 +97563,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -92819,6 +97704,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -92829,8 +97717,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -92848,6 +97738,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutProductsInput = {
@@ -92899,6 +97791,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -92909,8 +97804,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -92927,6 +97824,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type ProductPriceUpsertWithWhereUniqueWithoutProductInput = {
@@ -93041,6 +97940,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -93075,6 +97975,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -93260,6 +98161,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     webhooks?: WebhookCreateNestedManyWithoutTransactionInput
@@ -93301,6 +98204,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
   }
@@ -93358,6 +98263,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -93368,8 +98276,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -93387,6 +98297,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutRefundsInput = {
@@ -93438,6 +98350,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -93448,8 +98363,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -93466,6 +98383,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutRefundsInput = {
@@ -93517,6 +98436,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     webhooks?: WebhookUpdateManyWithoutTransactionNestedInput
@@ -93558,6 +98479,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
   }
@@ -93621,6 +98544,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -93631,8 +98557,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -93650,6 +98578,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutRefundsInput = {
@@ -93701,6 +98631,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -93711,8 +98644,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -93729,6 +98664,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type TransactionCreateWithoutDisputeInput = {
@@ -93764,6 +98701,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
@@ -93805,6 +98744,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     webhooks?: WebhookUncheckedCreateNestedManyWithoutTransactionInput
   }
@@ -93862,6 +98803,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -93872,8 +98816,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -93891,6 +98837,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutDisputeInput = {
@@ -93942,6 +98890,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -93952,8 +98903,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -93970,6 +98923,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutDisputeInput = {
@@ -94021,6 +98976,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
@@ -94062,6 +99019,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
   }
@@ -94125,6 +99084,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -94135,8 +99097,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -94154,6 +99118,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutDisputeInput = {
@@ -94205,6 +99171,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -94215,8 +99184,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -94233,6 +99204,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type PaymentIntentCreateWithoutRiskScoreInput = {
@@ -94248,6 +99221,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -94283,6 +99257,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -94375,6 +99350,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94410,6 +99386,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94527,6 +99504,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -94537,8 +99517,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -94556,6 +99538,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutWebhooksInput = {
@@ -94607,6 +99591,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -94617,8 +99604,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -94635,6 +99624,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutWebhooksInput = {
@@ -94675,6 +99666,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     paymentIntent: PaymentIntentCreateNestedOneWithoutTransactionInput
     merchant: MerchantCreateNestedOneWithoutTransactionsInput
     refunds?: RefundCreateNestedManyWithoutTransactionInput
@@ -94716,6 +99709,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
     refunds?: RefundUncheckedCreateNestedManyWithoutTransactionInput
     dispute?: DisputeUncheckedCreateNestedManyWithoutTransactionInput
   }
@@ -94784,6 +99779,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -94794,8 +99792,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -94813,6 +99813,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutWebhooksInput = {
@@ -94864,6 +99866,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -94874,8 +99879,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -94892,6 +99899,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type TransactionUpsertWithoutWebhooksInput = {
@@ -94938,6 +99947,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     merchant?: MerchantUpdateOneRequiredWithoutTransactionsNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
@@ -94979,6 +99990,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
   }
@@ -95031,6 +100044,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -95041,8 +100057,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -95060,6 +100078,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutApiKeysInput = {
@@ -95111,6 +100131,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -95121,8 +100144,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -95139,6 +100164,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutApiKeysInput = {
@@ -95205,6 +100232,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -95215,8 +100245,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -95234,6 +100266,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutApiKeysInput = {
@@ -95285,6 +100319,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -95295,8 +100332,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -95313,6 +100352,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantCreateWithoutBalanceLogsInput = {
@@ -95363,6 +100404,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -95373,8 +100417,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -95392,6 +100438,8 @@ export namespace Prisma {
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
     notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutBalanceLogsInput = {
@@ -95443,6 +100491,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -95453,8 +100504,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -95471,6 +100524,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutBalanceLogsInput = {
@@ -95537,6 +100592,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -95547,8 +100605,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -95566,6 +100626,8 @@ export namespace Prisma {
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutBalanceLogsInput = {
@@ -95617,6 +100679,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -95627,8 +100692,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -95645,6 +100712,8 @@ export namespace Prisma {
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantCreateWithoutNotificationsInput = {
@@ -95695,6 +100764,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -95705,8 +100777,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutMerchantInput
@@ -95724,6 +100798,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
     payouts?: PayoutCreateNestedManyWithoutMerchantInput
     products?: ProductCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantUncheckedCreateWithoutNotificationsInput = {
@@ -95775,6 +100851,9 @@ export namespace Prisma {
     logoUrl?: string | null
     brandColor?: string | null
     supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: string | null
     stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: boolean
@@ -95785,8 +100864,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
     payoutBankLast4?: string | null
     payoutBankName?: string | null
+    isDemo?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
@@ -95803,6 +100884,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
     payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
     products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
   }
 
   export type MerchantCreateOrConnectWithoutNotificationsInput = {
@@ -95869,6 +100952,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -95879,8 +100965,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutMerchantNestedInput
@@ -95898,6 +100986,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
     payouts?: PayoutUpdateManyWithoutMerchantNestedInput
     products?: ProductUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
   }
 
   export type MerchantUncheckedUpdateWithoutNotificationsInput = {
@@ -95949,6 +101039,9 @@ export namespace Prisma {
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     brandColor?: NullableStringFieldUpdateOperationsInput | string | null
     supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
     stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
     stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -95959,8 +101052,10 @@ export namespace Prisma {
     stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
     stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
     stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
     payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
@@ -95977,6 +101072,8 @@ export namespace Prisma {
     invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
     payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
     products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type UserCreateWithoutAuditLogsInput = {
@@ -95990,6 +101087,7 @@ export namespace Prisma {
     sessions?: SessionCreateNestedManyWithoutUserInput
     devices?: DeviceCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -96003,6 +101101,7 @@ export namespace Prisma {
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     devices?: DeviceUncheckedCreateNestedManyWithoutUserInput
     passwordResets?: PasswordResetUncheckedCreateNestedManyWithoutUserInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -96032,6 +101131,7 @@ export namespace Prisma {
     sessions?: SessionUpdateManyWithoutUserNestedInput
     devices?: DeviceUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -96045,6 +101145,799 @@ export namespace Prisma {
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     devices?: DeviceUncheckedUpdateManyWithoutUserNestedInput
     passwordResets?: PasswordResetUncheckedUpdateManyWithoutUserNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutSupportTicketsInput = {
+    id: string
+    role: $Enums.UserRole
+    lastLoginAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant?: MerchantCreateNestedOneWithoutUserInput
+    customer?: CustomerCreateNestedOneWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    devices?: DeviceCreateNestedManyWithoutUserInput
+    passwordResets?: PasswordResetCreateNestedManyWithoutUserInput
+    auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutSupportTicketsInput = {
+    id: string
+    role: $Enums.UserRole
+    lastLoginAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    merchant?: MerchantUncheckedCreateNestedOneWithoutUserInput
+    customer?: CustomerUncheckedCreateNestedOneWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    devices?: DeviceUncheckedCreateNestedManyWithoutUserInput
+    passwordResets?: PasswordResetUncheckedCreateNestedManyWithoutUserInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutSupportTicketsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutSupportTicketsInput, UserUncheckedCreateWithoutSupportTicketsInput>
+  }
+
+  export type MerchantCreateWithoutSupportTicketsInput = {
+    id?: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    displayName?: string | null
+    logoUrl?: string | null
+    brandColor?: string | null
+    supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: string | null
+    stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: boolean
+    stripePayoutsEnabled?: boolean
+    stripeTransfersEnabled?: boolean
+    stripeDetailsSubmitted?: boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
+    payoutBankLast4?: string | null
+    payoutBankName?: string | null
+    isDemo?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutMerchantInput
+    transactions?: TransactionCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
+    refunds?: RefundCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
+    payouts?: PayoutCreateNestedManyWithoutMerchantInput
+    products?: ProductCreateNestedManyWithoutMerchantInput
+    notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantUncheckedCreateWithoutSupportTicketsInput = {
+    id?: string
+    userId: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    displayName?: string | null
+    logoUrl?: string | null
+    brandColor?: string | null
+    supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: string | null
+    stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: boolean
+    stripePayoutsEnabled?: boolean
+    stripeTransfersEnabled?: boolean
+    stripeDetailsSubmitted?: boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
+    payoutBankLast4?: string | null
+    payoutBankName?: string | null
+    isDemo?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
+    payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
+    products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
+    notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantCreateOrConnectWithoutSupportTicketsInput = {
+    where: MerchantWhereUniqueInput
+    create: XOR<MerchantCreateWithoutSupportTicketsInput, MerchantUncheckedCreateWithoutSupportTicketsInput>
+  }
+
+  export type UserUpsertWithoutSupportTicketsInput = {
+    update: XOR<UserUpdateWithoutSupportTicketsInput, UserUncheckedUpdateWithoutSupportTicketsInput>
+    create: XOR<UserCreateWithoutSupportTicketsInput, UserUncheckedCreateWithoutSupportTicketsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutSupportTicketsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutSupportTicketsInput, UserUncheckedUpdateWithoutSupportTicketsInput>
+  }
+
+  export type UserUpdateWithoutSupportTicketsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUpdateOneWithoutUserNestedInput
+    customer?: CustomerUpdateOneWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    devices?: DeviceUpdateManyWithoutUserNestedInput
+    passwordResets?: PasswordResetUpdateManyWithoutUserNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutSupportTicketsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    lastLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    merchant?: MerchantUncheckedUpdateOneWithoutUserNestedInput
+    customer?: CustomerUncheckedUpdateOneWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    devices?: DeviceUncheckedUpdateManyWithoutUserNestedInput
+    passwordResets?: PasswordResetUncheckedUpdateManyWithoutUserNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type MerchantUpsertWithoutSupportTicketsInput = {
+    update: XOR<MerchantUpdateWithoutSupportTicketsInput, MerchantUncheckedUpdateWithoutSupportTicketsInput>
+    create: XOR<MerchantCreateWithoutSupportTicketsInput, MerchantUncheckedCreateWithoutSupportTicketsInput>
+    where?: MerchantWhereInput
+  }
+
+  export type MerchantUpdateToOneWithWhereWithoutSupportTicketsInput = {
+    where?: MerchantWhereInput
+    data: XOR<MerchantUpdateWithoutSupportTicketsInput, MerchantUncheckedUpdateWithoutSupportTicketsInput>
+  }
+
+  export type MerchantUpdateWithoutSupportTicketsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    brandColor?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripePayoutsEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeTransfersEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeDetailsSubmitted?: BoolFieldUpdateOperationsInput | boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutMerchantNestedInput
+    transactions?: TransactionUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
+    payouts?: PayoutUpdateManyWithoutMerchantNestedInput
+    products?: ProductUpdateManyWithoutMerchantNestedInput
+    notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantUncheckedUpdateWithoutSupportTicketsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    brandColor?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripePayoutsEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeTransfersEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeDetailsSubmitted?: BoolFieldUpdateOperationsInput | boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
+    payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
+    products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
+    notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    adyenEmergencyRefunds?: AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantCreateWithoutAdyenEmergencyRefundsInput = {
+    id?: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    displayName?: string | null
+    logoUrl?: string | null
+    brandColor?: string | null
+    supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: string | null
+    stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: boolean
+    stripePayoutsEnabled?: boolean
+    stripeTransfersEnabled?: boolean
+    stripeDetailsSubmitted?: boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
+    payoutBankLast4?: string | null
+    payoutBankName?: string | null
+    isDemo?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutMerchantInput
+    transactions?: TransactionCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanCreateNestedManyWithoutMerchantInput
+    refunds?: RefundCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceCreateNestedManyWithoutMerchantInput
+    payouts?: PayoutCreateNestedManyWithoutMerchantInput
+    products?: ProductCreateNestedManyWithoutMerchantInput
+    notifications?: NotificationCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantUncheckedCreateWithoutAdyenEmergencyRefundsInput = {
+    id?: string
+    userId: string
+    businessName: string
+    businessCountry: $Enums.SupportedCountry
+    businessType?: string | null
+    businessEmail?: string | null
+    businessPhone?: string | null
+    limitedLive?: boolean
+    isSuspended?: boolean
+    suspendedAt?: Date | string | null
+    suspendedReason?: string | null
+    webhookUrlTest?: string | null
+    webhookUrlLive?: string | null
+    webhookSecretTest?: string | null
+    webhookSecretLive?: string | null
+    webhookEvents?: MerchantCreatewebhookEventsInput | string[]
+    webhookVerifiedTest?: boolean
+    webhookVerifiedLive?: boolean
+    webhooksPaused?: boolean
+    webhooksPausedAt?: Date | string | null
+    webhooksPausedBy?: string | null
+    verificationTokenTest?: string | null
+    verificationExpiresAtTest?: Date | string | null
+    verificationTokenLive?: string | null
+    verificationExpiresAtLive?: Date | string | null
+    liveBalance?: Decimal | DecimalJsLike | number | string
+    testBalance?: Decimal | DecimalJsLike | number | string
+    heldBalance?: Decimal | DecimalJsLike | number | string
+    liveCurrency?: $Enums.Currency
+    testCurrency?: $Enums.Currency
+    kycStatus?: $Enums.KYCStatus
+    verifiedAt?: Date | string | null
+    tier?: $Enums.MerchantTier
+    previousTier?: $Enums.MerchantTier | null
+    flaggedReason?: string | null
+    flaggedBy?: string | null
+    flaggedAt?: Date | string | null
+    payoutsHeld?: boolean
+    payoutsHeldAt?: Date | string | null
+    payoutsHeldBy?: string | null
+    payoutsHeldReason?: string | null
+    isVerified?: boolean
+    autoWithdraw?: boolean
+    withdrawThreshold?: Decimal | DecimalJsLike | number | string | null
+    displayName?: string | null
+    logoUrl?: string | null
+    brandColor?: string | null
+    supportEmail?: string | null
+    providerRoutingMode?: $Enums.RoutingMode
+    preferredProvider?: $Enums.PaymentProvider | null
+    enabledProviders?: MerchantCreateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: string | null
+    stripeOnboardingStatus?: $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: boolean
+    stripePayoutsEnabled?: boolean
+    stripeTransfersEnabled?: boolean
+    stripeDetailsSubmitted?: boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: string | null
+    adyenMerchantAccount?: string | null
+    payoutBankLast4?: string | null
+    payoutBankName?: string | null
+    isDemo?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    transactions?: TransactionUncheckedCreateNestedManyWithoutMerchantInput
+    paymentIntents?: PaymentIntentUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptions?: CustomerSubscriptionUncheckedCreateNestedManyWithoutMerchantInput
+    subscriptionPlan?: SubscriptionPlanUncheckedCreateNestedManyWithoutMerchantInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutMerchantInput
+    webhooks?: WebhookUncheckedCreateNestedManyWithoutMerchantInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutMerchantInput
+    kycSubmissions?: KYCSubmissionUncheckedCreateNestedManyWithoutMerchantInput
+    balanceLogs?: BalanceLogUncheckedCreateNestedManyWithoutMerchantInput
+    dispute?: DisputeUncheckedCreateNestedManyWithoutMerchantInput
+    documents?: MerchantDocumentUncheckedCreateNestedManyWithoutMerchantInput
+    invoice?: SubscriptionInvoiceUncheckedCreateNestedManyWithoutMerchantInput
+    payouts?: PayoutUncheckedCreateNestedManyWithoutMerchantInput
+    products?: ProductUncheckedCreateNestedManyWithoutMerchantInput
+    notifications?: NotificationUncheckedCreateNestedManyWithoutMerchantInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutMerchantInput
+  }
+
+  export type MerchantCreateOrConnectWithoutAdyenEmergencyRefundsInput = {
+    where: MerchantWhereUniqueInput
+    create: XOR<MerchantCreateWithoutAdyenEmergencyRefundsInput, MerchantUncheckedCreateWithoutAdyenEmergencyRefundsInput>
+  }
+
+  export type MerchantUpsertWithoutAdyenEmergencyRefundsInput = {
+    update: XOR<MerchantUpdateWithoutAdyenEmergencyRefundsInput, MerchantUncheckedUpdateWithoutAdyenEmergencyRefundsInput>
+    create: XOR<MerchantCreateWithoutAdyenEmergencyRefundsInput, MerchantUncheckedCreateWithoutAdyenEmergencyRefundsInput>
+    where?: MerchantWhereInput
+  }
+
+  export type MerchantUpdateToOneWithWhereWithoutAdyenEmergencyRefundsInput = {
+    where?: MerchantWhereInput
+    data: XOR<MerchantUpdateWithoutAdyenEmergencyRefundsInput, MerchantUncheckedUpdateWithoutAdyenEmergencyRefundsInput>
+  }
+
+  export type MerchantUpdateWithoutAdyenEmergencyRefundsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    brandColor?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripePayoutsEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeTransfersEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeDetailsSubmitted?: BoolFieldUpdateOperationsInput | boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutMerchantNestedInput
+    transactions?: TransactionUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUpdateManyWithoutMerchantNestedInput
+    payouts?: PayoutUpdateManyWithoutMerchantNestedInput
+    products?: ProductUpdateManyWithoutMerchantNestedInput
+    notifications?: NotificationUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutMerchantNestedInput
+  }
+
+  export type MerchantUncheckedUpdateWithoutAdyenEmergencyRefundsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    businessName?: StringFieldUpdateOperationsInput | string
+    businessCountry?: EnumSupportedCountryFieldUpdateOperationsInput | $Enums.SupportedCountry
+    businessType?: NullableStringFieldUpdateOperationsInput | string | null
+    businessEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    businessPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    limitedLive?: BoolFieldUpdateOperationsInput | boolean
+    isSuspended?: BoolFieldUpdateOperationsInput | boolean
+    suspendedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    suspendedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookUrlLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretTest?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookSecretLive?: NullableStringFieldUpdateOperationsInput | string | null
+    webhookEvents?: MerchantUpdatewebhookEventsInput | string[]
+    webhookVerifiedTest?: BoolFieldUpdateOperationsInput | boolean
+    webhookVerifiedLive?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPaused?: BoolFieldUpdateOperationsInput | boolean
+    webhooksPausedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    webhooksPausedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationTokenTest?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtTest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationTokenLive?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationExpiresAtLive?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    liveBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    testBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    heldBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    liveCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    testCurrency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tier?: EnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier
+    previousTier?: NullableEnumMerchantTierFieldUpdateOperationsInput | $Enums.MerchantTier | null
+    flaggedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    flaggedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeld?: BoolFieldUpdateOperationsInput | boolean
+    payoutsHeldAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    payoutsHeldBy?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutsHeldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    autoWithdraw?: BoolFieldUpdateOperationsInput | boolean
+    withdrawThreshold?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    brandColor?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    providerRoutingMode?: EnumRoutingModeFieldUpdateOperationsInput | $Enums.RoutingMode
+    preferredProvider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    enabledProviders?: MerchantUpdateenabledProvidersInput | $Enums.PaymentProvider[]
+    stripeConnectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeOnboardingStatus?: EnumStripeOnboardingStatusFieldUpdateOperationsInput | $Enums.StripeOnboardingStatus
+    stripeChargesEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripePayoutsEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeTransfersEnabled?: BoolFieldUpdateOperationsInput | boolean
+    stripeDetailsSubmitted?: BoolFieldUpdateOperationsInput | boolean
+    stripeRequirementsDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsEventuallyDue?: NullableJsonNullValueInput | InputJsonValue
+    stripeRequirementsErrors?: NullableJsonNullValueInput | InputJsonValue
+    stripeDisabledReason?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenMerchantAccount?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankLast4?: NullableStringFieldUpdateOperationsInput | string | null
+    payoutBankName?: NullableStringFieldUpdateOperationsInput | string | null
+    isDemo?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactions?: TransactionUncheckedUpdateManyWithoutMerchantNestedInput
+    paymentIntents?: PaymentIntentUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptions?: CustomerSubscriptionUncheckedUpdateManyWithoutMerchantNestedInput
+    subscriptionPlan?: SubscriptionPlanUncheckedUpdateManyWithoutMerchantNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutMerchantNestedInput
+    webhooks?: WebhookUncheckedUpdateManyWithoutMerchantNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutMerchantNestedInput
+    kycSubmissions?: KYCSubmissionUncheckedUpdateManyWithoutMerchantNestedInput
+    balanceLogs?: BalanceLogUncheckedUpdateManyWithoutMerchantNestedInput
+    dispute?: DisputeUncheckedUpdateManyWithoutMerchantNestedInput
+    documents?: MerchantDocumentUncheckedUpdateManyWithoutMerchantNestedInput
+    invoice?: SubscriptionInvoiceUncheckedUpdateManyWithoutMerchantNestedInput
+    payouts?: PayoutUncheckedUpdateManyWithoutMerchantNestedInput
+    products?: ProductUncheckedUpdateManyWithoutMerchantNestedInput
+    notifications?: NotificationUncheckedUpdateManyWithoutMerchantNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutMerchantNestedInput
   }
 
   export type AdminSessionCreateManyUserInput = {
@@ -96160,6 +102053,23 @@ export namespace Prisma {
     userAgent?: string | null
     metadata?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
+  }
+
+  export type SupportTicketCreateManyUserInput = {
+    id?: string
+    merchantId?: string | null
+    requesterEmail?: string | null
+    requesterName?: string | null
+    category: string
+    subject: string
+    message: string
+    status?: $Enums.SupportTicketStatus
+    priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    resolvedAt?: Date | string | null
   }
 
   export type SessionUpdateWithoutUserInput = {
@@ -96293,6 +102203,57 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type SupportTicketUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    message?: StringFieldUpdateOperationsInput | string
+    status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
+    priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    merchant?: MerchantUpdateOneWithoutSupportTicketsNestedInput
+  }
+
+  export type SupportTicketUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    message?: StringFieldUpdateOperationsInput | string
+    status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
+    priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type SupportTicketUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    merchantId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    message?: StringFieldUpdateOperationsInput | string
+    status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
+    priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
   export type SessionCreateManyDeviceInput = {
     id?: string
     userId: string
@@ -96395,6 +102356,8 @@ export namespace Prisma {
     createdAt?: Date | string
     processedAt?: Date | string | null
     stripeChargeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerChargeId?: string | null
   }
 
   export type PaymentIntentCreateManyMerchantInput = {
@@ -96414,6 +102377,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -96429,6 +102393,7 @@ export namespace Prisma {
     planId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -96486,6 +102451,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -96563,6 +102530,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -96633,6 +102607,35 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type SupportTicketCreateManyMerchantInput = {
+    id?: string
+    userId?: string | null
+    requesterEmail?: string | null
+    requesterName?: string | null
+    category: string
+    subject: string
+    message: string
+    status?: $Enums.SupportTicketStatus
+    priority?: $Enums.SupportTicketPriority
+    ipAddress?: string | null
+    userAgent?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    resolvedAt?: Date | string | null
+  }
+
+  export type AdyenEmergencyRefundCreateManyMerchantInput = {
+    id?: string
+    paymentIntentId: string
+    pspReference: string
+    amount: Decimal | DecimalJsLike | number | string
+    currency: $Enums.Currency
+    refundSuccess: boolean
+    providerRefundId?: string | null
+    failureReason?: string | null
+    createdAt?: Date | string
+  }
+
   export type TransactionUpdateWithoutMerchantInput = {
     id?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -96666,6 +102669,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntent?: PaymentIntentUpdateOneRequiredWithoutTransactionNestedInput
     refunds?: RefundUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUpdateManyWithoutTransactionNestedInput
@@ -96706,6 +102711,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
     refunds?: RefundUncheckedUpdateManyWithoutTransactionNestedInput
     webhooks?: WebhookUncheckedUpdateManyWithoutTransactionNestedInput
     dispute?: DisputeUncheckedUpdateManyWithoutTransactionNestedInput
@@ -96745,6 +102752,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     stripeChargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerChargeId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type PaymentIntentUpdateWithoutMerchantInput = {
@@ -96760,6 +102769,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -96794,6 +102804,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -96824,6 +102835,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -96837,6 +102849,7 @@ export namespace Prisma {
   export type CustomerSubscriptionUpdateWithoutMerchantInput = {
     id?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -96872,6 +102885,7 @@ export namespace Prisma {
     planId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -96905,6 +102919,7 @@ export namespace Prisma {
     planId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -97009,6 +103024,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97023,6 +103040,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97036,6 +103055,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97240,6 +103261,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     transaction?: TransactionUpdateOneRequiredWithoutDisputeNestedInput
@@ -97253,6 +103281,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -97265,6 +103300,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -97473,6 +103515,93 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type SupportTicketUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    message?: StringFieldUpdateOperationsInput | string
+    status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
+    priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    user?: UserUpdateOneWithoutSupportTicketsNestedInput
+  }
+
+  export type SupportTicketUncheckedUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    message?: StringFieldUpdateOperationsInput | string
+    status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
+    priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type SupportTicketUncheckedUpdateManyWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    requesterName?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    message?: StringFieldUpdateOperationsInput | string
+    status?: EnumSupportTicketStatusFieldUpdateOperationsInput | $Enums.SupportTicketStatus
+    priority?: EnumSupportTicketPriorityFieldUpdateOperationsInput | $Enums.SupportTicketPriority
+    ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type AdyenEmergencyRefundUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    pspReference?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    refundSuccess?: BoolFieldUpdateOperationsInput | boolean
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    failureReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdyenEmergencyRefundUncheckedUpdateWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    pspReference?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    refundSuccess?: BoolFieldUpdateOperationsInput | boolean
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    failureReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdyenEmergencyRefundUncheckedUpdateManyWithoutMerchantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    pspReference?: StringFieldUpdateOperationsInput | string
+    amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    refundSuccess?: BoolFieldUpdateOperationsInput | boolean
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    failureReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type PaymentIntentCreateManyPaymentActorInput = {
     id?: string
     merchantId: string
@@ -97490,6 +103619,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -97505,6 +103635,7 @@ export namespace Prisma {
     planId: string
     merchantId: string
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -97573,6 +103704,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97607,6 +103739,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97637,6 +103770,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97650,6 +103784,7 @@ export namespace Prisma {
   export type CustomerSubscriptionUpdateWithoutPaymentActorInput = {
     id?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -97685,6 +103820,7 @@ export namespace Prisma {
     planId?: StringFieldUpdateOperationsInput | string
     merchantId?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -97718,6 +103854,7 @@ export namespace Prisma {
     planId?: StringFieldUpdateOperationsInput | string
     merchantId?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -97865,6 +104002,7 @@ export namespace Prisma {
     paymentType?: $Enums.PaymentType
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -97939,6 +104077,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97973,6 +104112,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98003,6 +104143,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98018,6 +104159,7 @@ export namespace Prisma {
     merchantId: string
     paymentActorId?: string | null
     customerRef?: string | null
+    customerEmail?: string | null
     amount: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     interval: $Enums.BillingInterval
@@ -98047,6 +104189,7 @@ export namespace Prisma {
   export type CustomerSubscriptionUpdateWithoutPlanInput = {
     id?: StringFieldUpdateOperationsInput | string
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -98082,6 +104225,7 @@ export namespace Prisma {
     merchantId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -98115,6 +104259,7 @@ export namespace Prisma {
     merchantId?: StringFieldUpdateOperationsInput | string
     paymentActorId?: NullableStringFieldUpdateOperationsInput | string | null
     customerRef?: NullableStringFieldUpdateOperationsInput | string | null
+    customerEmail?: NullableStringFieldUpdateOperationsInput | string | null
     amount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     interval?: EnumBillingIntervalFieldUpdateOperationsInput | $Enums.BillingInterval
@@ -98149,6 +104294,8 @@ export namespace Prisma {
     notes?: string | null
     environment: $Enums.Environment
     status?: $Enums.RefundStatus
+    provider?: $Enums.PaymentProvider | null
+    providerRefundId?: string | null
     stripeRefundId?: string | null
     processedAt?: Date | string | null
     createdAt?: Date | string
@@ -98179,6 +104326,13 @@ export namespace Prisma {
     environment: $Enums.Environment
     status: $Enums.DisputeStatus
     stripeDisputeId?: string | null
+    provider?: $Enums.PaymentProvider | null
+    providerDisputeId?: string | null
+    merchantResponse?: string | null
+    evidenceIds?: DisputeCreateevidenceIdsInput | string[]
+    respondedAt?: Date | string | null
+    reviewStartedAt?: Date | string | null
+    reviewStartedBy?: string | null
     createdAt?: Date | string
     resolvedAt?: Date | string | null
   }
@@ -98190,6 +104344,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -98204,6 +104360,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -98217,6 +104375,8 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -98280,6 +104440,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     merchant?: MerchantUpdateOneRequiredWithoutDisputeNestedInput
@@ -98293,6 +104460,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -98305,6 +104479,13 @@ export namespace Prisma {
     environment?: EnumEnvironmentFieldUpdateOperationsInput | $Enums.Environment
     status?: EnumDisputeStatusFieldUpdateOperationsInput | $Enums.DisputeStatus
     stripeDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: NullableEnumPaymentProviderFieldUpdateOperationsInput | $Enums.PaymentProvider | null
+    providerDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    merchantResponse?: NullableStringFieldUpdateOperationsInput | string | null
+    evidenceIds?: DisputeUpdateevidenceIdsInput | string[]
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewStartedBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resolvedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -98340,6 +104521,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -98432,6 +104614,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98466,6 +104649,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98496,6 +104680,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98594,6 +104779,7 @@ export namespace Prisma {
     subscriptionId?: string | null
     stripePaymentIntentId?: string | null
     stripeClientSecret?: string | null
+    adyenPspReference?: string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     confirmedAt?: Date | string | null
@@ -98640,6 +104826,7 @@ export namespace Prisma {
     paymentType?: EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98674,6 +104861,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98704,6 +104892,7 @@ export namespace Prisma {
     subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
     stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     stripeClientSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    adyenPspReference?: NullableStringFieldUpdateOperationsInput | string | null
     riskSnapshot?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     confirmedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
