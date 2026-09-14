@@ -5,7 +5,7 @@ import { KafkaProducer } from "../kafka/producer";
 import { CreatePaymentIntentInput, PaymentFailureCode, PublicPaymentIntentDTO } from "../types/payment.types";
 import { SupportedCountry } from "@shared/domain/country/country.config";
 import { StripeService } from "@shared/domain/payments/stripe.service";
-import { Stripe } from "stripe/cjs/stripe.core";
+import type { Event } from "stripe";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 import { ProductService } from "./product.service";
 import { PaymentProvider } from "@shared/generated/prisma";
@@ -117,7 +117,7 @@ export declare class PaymentService {
         refusalReason?: string;
         adyenEventId: string;
     }): Promise<void>;
-    handleStripeWebhookEvent(event: Stripe.Event): Promise<void>;
+    handleStripeWebhookEvent(event: Event): Promise<void>;
     updateProviderSettings(merchantId: string, merchantUserId: string, input: {
         providerRoutingMode?: RoutingMode;
         preferredProvider?: PaymentProvider | null;

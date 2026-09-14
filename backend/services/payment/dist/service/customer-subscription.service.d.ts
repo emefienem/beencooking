@@ -33,17 +33,17 @@ export declare class CustomerSubscriptionService {
         startDate?: Date;
     }): Promise<{
         subscription: {
-            id: string;
             merchantId: string;
+            id: string;
             amount: Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
             metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
             createdAt: Date;
+            paymentActorId: string | null;
+            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
             updatedAt: Date;
-            planId: string;
             trialEndDate: Date | null;
             customerRef: string | null;
             customerEmail: string | null;
@@ -62,7 +62,7 @@ export declare class CustomerSubscriptionService {
             pausedAt: Date | null;
             pausedReason: string | null;
             pauseResumesAt: Date | null;
-            paymentActorId: string | null;
+            planId: string;
         };
         invoice: any;
         paymentIntent: null;
@@ -71,17 +71,17 @@ export declare class CustomerSubscriptionService {
         trialEndDate: Date | null;
     } | {
         subscription: {
-            id: string;
             merchantId: string;
+            id: string;
             amount: Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
             metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
             createdAt: Date;
+            paymentActorId: string | null;
+            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
             updatedAt: Date;
-            planId: string;
             trialEndDate: Date | null;
             customerRef: string | null;
             customerEmail: string | null;
@@ -100,7 +100,7 @@ export declare class CustomerSubscriptionService {
             pausedAt: Date | null;
             pausedReason: string | null;
             pauseResumesAt: Date | null;
-            paymentActorId: string | null;
+            planId: string;
         };
         invoice: any;
         paymentIntent: {
@@ -126,17 +126,17 @@ export declare class CustomerSubscriptionService {
         requiresAction: boolean;
         trial: boolean;
         subscription: {
-            id: string;
             merchantId: string;
+            id: string;
             amount: Decimal;
             currency: import("@shared/generated/prisma").$Enums.Currency;
-            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
             metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
             status: import("@shared/generated/prisma").$Enums.SubscriptionStatus;
             createdAt: Date;
+            paymentActorId: string | null;
+            interval: import("@shared/generated/prisma").$Enums.BillingInterval;
             updatedAt: Date;
-            planId: string;
             trialEndDate: Date | null;
             customerRef: string | null;
             customerEmail: string | null;
@@ -155,7 +155,7 @@ export declare class CustomerSubscriptionService {
             pausedAt: Date | null;
             pausedReason: string | null;
             pauseResumesAt: Date | null;
-            paymentActorId: string | null;
+            planId: string;
         };
         invoice: any;
         paymentIntent: {
@@ -186,15 +186,15 @@ export declare class CustomerSubscriptionService {
     }): Promise<any>;
     private processSavedPaymentMethod;
     markInvoicePaid(merchantUserId: string, invoiceId: string, paymentIntentId: string): Promise<{
-        id: string;
         merchantId: string;
+        id: string;
         amount: Decimal;
         currency: import("@shared/generated/prisma").$Enums.Currency;
         metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         status: import("@shared/generated/prisma").$Enums.InvoiceStatus;
         createdAt: Date;
-        updatedAt: Date;
         subscriptionId: string;
+        updatedAt: Date;
         paymentIntentId: string | null;
         dueDate: Date;
         paidAt: Date | null;

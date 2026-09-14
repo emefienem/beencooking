@@ -44,7 +44,7 @@ import { SupportedCountry } from "@shared/domain/country/country.config";
 import { inferDeviceType } from "@shared/utils/helper";
 import { SystemFlagGuard } from "@shared/guard/system.flag.guard";
 import { StripeService } from "@shared/domain/payments/stripe.service";
-import { Stripe } from "stripe/cjs/stripe.core";
+import type { Event, PaymentIntent } from "stripe";
 import { PaymentEventService } from "@shared/domain/payments/payment.event.service";
 import { ProductService } from "./product.service";
 import { PaymentProvider } from "@shared/generated/prisma";
@@ -2574,7 +2574,7 @@ export class PaymentService {
     }
   }
 
-  async handleStripeWebhookEvent(event: Stripe.Event) {
+  async handleStripeWebhookEvent(event: Event) {
     if (
       event.type !== "payment_intent.succeeded" &&
       event.type !== "payment_intent.payment_failed" &&
@@ -2593,7 +2593,7 @@ export class PaymentService {
       return;
     }
 
-    const pi = event.data.object as Stripe.PaymentIntent;
+    const pi = event.data.object as PaymentIntent;
     const internalId = pi.metadata?.ebinumPaymentIntentId;
     if (!internalId) {
       Logger.warn("Stripe webhook missing ebinumPaymentIntentId metadata", {
