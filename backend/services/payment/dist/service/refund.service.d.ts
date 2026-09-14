@@ -26,9 +26,9 @@ export declare class RefundService {
             merchantId: string;
             environment: import("@shared/generated/prisma").$Enums.Environment;
             createdAt: Date;
-            transactionId: string;
             processedAt: Date | null;
             provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
+            transactionId: string;
             reason: string;
             notes: string | null;
             providerRefundId: string | null;

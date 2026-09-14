@@ -1,4 +1,4 @@
-import { PaymentFinalizationOutcome } from "src/types/payment.types";
+import { PaymentFinalizationOutcome } from "../types/payment.types";
 export interface PaymentEvent {
     id: string;
     type: string;
