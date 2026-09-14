@@ -1,15 +1,3 @@
-// {
-//   "extends": "../../tsconfig.json",
-//   "compilerOptions": {
-//     "outDir": "dist",
-//     "rootDir": "src",
-//     "composite": true
-//   },
-//   "include": ["src", "../../shared/src/domain/webhook/webhook.signer.ts"],
-//   "exclude": ["node_modules", "dist"],
-//   "references": [{ "path": "../../shared" }]
-// }
-
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
@@ -17,7 +5,7 @@
     "rootDir": "src",
     "composite": true,
 
-    "baseUrl": ".",
+    // "baseUrl": ".",
     "paths": {
       "@shared/*": ["../../shared/src/*"]
     }

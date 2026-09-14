@@ -5,7 +5,7 @@
     "rootDir": "src",
     "composite": true,
 
-    "baseUrl": ".",
+    // "baseUrl": ".",
     "paths": {
       "@shared/*": ["../../shared/src/*"]
     }
