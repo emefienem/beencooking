@@ -18,10 +18,10 @@ export declare class NotificationService {
         createdAt: Date;
         environment: import("@shared/generated/prisma").$Enums.Environment | null;
         merchantId: string;
+        metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         type: import("@shared/generated/prisma").$Enums.NotificationType;
         title: string;
         body: string;
-        metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         read: boolean;
         readAt: Date | null;
     }>;
@@ -35,10 +35,10 @@ export declare class NotificationService {
         createdAt: Date;
         environment: import("@shared/generated/prisma").$Enums.Environment | null;
         merchantId: string;
+        metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         type: import("@shared/generated/prisma").$Enums.NotificationType;
         title: string;
         body: string;
-        metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         read: boolean;
         readAt: Date | null;
     }[]>;
@@ -49,10 +49,10 @@ export declare class NotificationService {
         createdAt: Date;
         environment: import("@shared/generated/prisma").$Enums.Environment | null;
         merchantId: string;
+        metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         type: import("@shared/generated/prisma").$Enums.NotificationType;
         title: string;
         body: string;
-        metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         read: boolean;
         readAt: Date | null;
     }>;

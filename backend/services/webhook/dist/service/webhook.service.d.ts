@@ -26,12 +26,13 @@ export declare class WebhookService {
     private deliverWebhook;
     processRetries(): Promise<void>;
     getWebhookStatus(webhookId: string, userId: string): Promise<{
-        id: string;
         merchantId: string;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        id: string;
+        createdAt: Date;
         transactionId: string | null;
         event: string;
         payload: import("@shared/generated/prisma/runtime/library").JsonValue;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.WebhookStatus;
         attempts: number;
         maxAttempts: number;
@@ -40,15 +41,15 @@ export declare class WebhookService {
         succeededAt: Date | null;
         response: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         errorMessage: string | null;
-        createdAt: Date;
     } | null>;
     getMerchantWebhooks(merchantId: string, userId: string, limit?: number): Promise<{
-        id: string;
         merchantId: string;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        id: string;
+        createdAt: Date;
         transactionId: string | null;
         event: string;
         payload: import("@shared/generated/prisma/runtime/library").JsonValue;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         status: import("@shared/generated/prisma").$Enums.WebhookStatus;
         attempts: number;
         maxAttempts: number;
@@ -57,7 +58,6 @@ export declare class WebhookService {
         succeededAt: Date | null;
         response: import("@shared/generated/prisma/runtime/library").JsonValue | null;
         errorMessage: string | null;
-        createdAt: Date;
     }[]>;
     retryWebhook(webhookId: string, userId: string): Promise<void>;
     sendPaymentSucceeded(transactionId: string, environment: Environment): Promise<void>;

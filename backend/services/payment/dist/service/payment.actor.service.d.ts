@@ -65,17 +65,17 @@ export declare class PaymentActorService {
     getActorHistory(actorId: string): Promise<({
         paymentIntents: {
             id: string;
-            status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
-            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             merchantId: string;
-            currency: import("@shared/generated/prisma").$Enums.Currency;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
-            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-            createdAt: Date;
-            paymentActorId: string | null;
             productId: string | null;
             productPriceId: string | null;
             description: string | null;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
+            currency: import("@shared/generated/prisma").$Enums.Currency;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+            status: import("@shared/generated/prisma").$Enums.PaymentIntentStatus;
+            createdAt: Date;
+            paymentActorId: string | null;
             paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod | null;
             merchantCustomerRef: string | null;
             paymentType: import("@shared/generated/prisma").$Enums.PaymentType;
@@ -96,13 +96,13 @@ export declare class PaymentActorService {
         createdAt: Date;
         updatedAt: Date;
         riskScore: number;
-        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         ipAddress: string | null;
+        riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel;
         userAgent: string | null;
+        country: string | null;
         deviceFingerprint: string | null;
         bankAccountHash: string | null;
         senderNameHash: string | null;
-        country: string | null;
         totalPaid: import("@shared/generated/prisma/runtime/library").Decimal;
         transactionCount: number;
         firstSeenAt: Date;

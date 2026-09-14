@@ -16,65 +16,65 @@ export declare class ProductService {
         imageUrl?: string;
     }): Promise<{
         id: string;
-        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         merchantId: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         name: string;
+        description: string | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         imageUrl: string | null;
     }>;
     getProducts(merchantId: string, environment: Environment, includeArchived?: boolean): Promise<({
         prices: {
+            type: import("@shared/generated/prisma").$Enums.PriceType;
             id: string;
-            amount: Decimal;
             merchantId: string;
-            currency: import("@shared/generated/prisma").$Enums.Currency;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
-            interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
-            createdAt: Date;
             productId: string;
+            amount: Decimal;
+            currency: import("@shared/generated/prisma").$Enums.Currency;
+            interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
             setupFee: Decimal | null;
             trialPeriodDays: number | null;
-            type: import("@shared/generated/prisma").$Enums.PriceType;
+            createdAt: Date;
             isActive: boolean;
         }[];
     } & {
         id: string;
-        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         merchantId: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         name: string;
+        description: string | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         imageUrl: string | null;
     })[]>;
     getProduct(productId: string, merchantId: string, environment: Environment): Promise<{
         prices: {
+            type: import("@shared/generated/prisma").$Enums.PriceType;
             id: string;
-            amount: Decimal;
             merchantId: string;
-            currency: import("@shared/generated/prisma").$Enums.Currency;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
-            interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
-            createdAt: Date;
             productId: string;
+            amount: Decimal;
+            currency: import("@shared/generated/prisma").$Enums.Currency;
+            interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
             setupFee: Decimal | null;
             trialPeriodDays: number | null;
-            type: import("@shared/generated/prisma").$Enums.PriceType;
+            createdAt: Date;
             isActive: boolean;
         }[];
     } & {
         id: string;
-        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         merchantId: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         name: string;
+        description: string | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         imageUrl: string | null;
     }>;
     updateProduct(productId: string, merchantId: string, environment: Environment, input: Partial<{
@@ -84,24 +84,24 @@ export declare class ProductService {
         status: ProductStatus;
     }>): Promise<{
         id: string;
-        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         merchantId: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         name: string;
+        description: string | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         imageUrl: string | null;
     }>;
     archiveProduct(productId: string, merchantId: string, environment: Environment): Promise<{
         id: string;
-        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         merchantId: string;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
         name: string;
+        description: string | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
+        status: import("@shared/generated/prisma").$Enums.ProductStatus;
         createdAt: Date;
         updatedAt: Date;
-        description: string | null;
         imageUrl: string | null;
     }>;
     createPrice(input: {
@@ -115,31 +115,31 @@ export declare class ProductService {
         trialPeriodDays?: number;
         setupFee?: number;
     }): Promise<{
+        type: import("@shared/generated/prisma").$Enums.PriceType;
         id: string;
-        amount: Decimal;
         merchantId: string;
-        currency: import("@shared/generated/prisma").$Enums.Currency;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
-        interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
-        createdAt: Date;
         productId: string;
+        amount: Decimal;
+        currency: import("@shared/generated/prisma").$Enums.Currency;
+        interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
         setupFee: Decimal | null;
         trialPeriodDays: number | null;
-        type: import("@shared/generated/prisma").$Enums.PriceType;
+        createdAt: Date;
         isActive: boolean;
     }>;
     deactivatePrice(priceId: string, merchantId: string): Promise<{
+        type: import("@shared/generated/prisma").$Enums.PriceType;
         id: string;
-        amount: Decimal;
         merchantId: string;
-        currency: import("@shared/generated/prisma").$Enums.Currency;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
-        interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
-        createdAt: Date;
         productId: string;
+        amount: Decimal;
+        currency: import("@shared/generated/prisma").$Enums.Currency;
+        interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
         setupFee: Decimal | null;
         trialPeriodDays: number | null;
-        type: import("@shared/generated/prisma").$Enums.PriceType;
+        createdAt: Date;
         isActive: boolean;
     }>;
     /** Used internally by payment/subscription creation to validate + snapshot
@@ -147,27 +147,27 @@ export declare class ProductService {
     resolvePriceForUse(priceId: string, merchantId: string, environment: Environment, expectedType: PriceType): Promise<{
         product: {
             id: string;
-            status: import("@shared/generated/prisma").$Enums.ProductStatus;
             merchantId: string;
-            environment: import("@shared/generated/prisma").$Enums.Environment;
             name: string;
+            description: string | null;
+            environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.ProductStatus;
             createdAt: Date;
             updatedAt: Date;
-            description: string | null;
             imageUrl: string | null;
         };
     } & {
+        type: import("@shared/generated/prisma").$Enums.PriceType;
         id: string;
-        amount: Decimal;
         merchantId: string;
-        currency: import("@shared/generated/prisma").$Enums.Currency;
-        environment: import("@shared/generated/prisma").$Enums.Environment;
-        interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
-        createdAt: Date;
         productId: string;
+        amount: Decimal;
+        currency: import("@shared/generated/prisma").$Enums.Currency;
+        interval: import("@shared/generated/prisma").$Enums.BillingInterval | null;
+        environment: import("@shared/generated/prisma").$Enums.Environment;
         setupFee: Decimal | null;
         trialPeriodDays: number | null;
-        type: import("@shared/generated/prisma").$Enums.PriceType;
+        createdAt: Date;
         isActive: boolean;
     }>;
 }

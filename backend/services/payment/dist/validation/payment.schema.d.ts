@@ -36,8 +36,8 @@ export declare const transactionQuerySchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodEnum<{
         PENDING: "PENDING";
         FAILED: "FAILED";
-        REFUNDED: "REFUNDED";
         PROCESSING: "PROCESSING";
+        REFUNDED: "REFUNDED";
         COMPLETED: "COMPLETED";
     }>>;
     startDate: z.ZodOptional<z.ZodString>;

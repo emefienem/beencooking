@@ -5,6 +5,6 @@ export declare const GlobalPrisma: PrismaClient<{
             url: string | undefined;
         };
     };
-    log: ("warn" | "error")[];
-}, "warn" | "error", import("../generated/prisma/runtime/library").DefaultArgs>;
+    log: ("error" | "warn")[];
+}, "error" | "warn", import("../generated/prisma/runtime/library").DefaultArgs>;
 //# sourceMappingURL=global-prisma.d.ts.map

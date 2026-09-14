@@ -1,17 +1,6 @@
-// backend/shared/src/types/express.d.ts
-import { ApiKeyEnvironment, Merchant } from "../generated/prisma";
-import {
-  loginSchema,
-  registerSchema,
-} from "../../services/auth/src/validation/auth.schema";
-import { createPaymentIntentSchema } from "../../services/payment/src/payment.schema";
-import { z } from "zod";
+// backend/shared/src/types/express.ts
+import { ApiKeyEnvironment } from "../generated/prisma";
 import { MerchantMode } from "@shared/domain/environment/merchant.mode";
-
-// infer types from the schemas
-type RegisterInput = z.infer<typeof registerSchema>;
-type LoginInput = z.infer<typeof loginSchema>;
-type CreatePaymentIntentInput = z.infer<typeof createPaymentIntentSchema>;
 
 declare global {
   namespace Express {
@@ -38,7 +27,7 @@ declare global {
       };
       correlationId?: string;
       requestId?: string;
-      validated?: RegisterInput | LoginInput | CreatePaymentIntentInput | any;
+      validated?: unknown;
       pathEnvironment: "test" | "live";
       environment?: ApiKeyEnvironment;
       merchantMode?: MerchantMode;

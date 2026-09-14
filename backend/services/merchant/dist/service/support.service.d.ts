@@ -29,9 +29,9 @@ export declare class SupportService {
         merchantId: string | null;
         status: import("@shared/generated/prisma").$Enums.SupportTicketStatus;
         requesterEmail: string | null;
-        requesterName: string | null;
         category: string;
         subject: string;
+        requesterName: string | null;
         priority: import("@shared/generated/prisma").$Enums.SupportTicketPriority;
         ipAddress: string | null;
         userAgent: string | null;
@@ -46,9 +46,9 @@ export declare class SupportService {
         merchantId: string | null;
         status: import("@shared/generated/prisma").$Enums.SupportTicketStatus;
         requesterEmail: string | null;
-        requesterName: string | null;
         category: string;
         subject: string;
+        requesterName: string | null;
         priority: import("@shared/generated/prisma").$Enums.SupportTicketPriority;
         ipAddress: string | null;
         userAgent: string | null;

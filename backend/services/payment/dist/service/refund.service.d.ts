@@ -21,21 +21,21 @@ export declare class RefundService {
     createRefund(input: RefundPaymentInput, pathEnvironment: "test" | "live"): Promise<{
         refund: {
             id: string;
-            status: import("@shared/generated/prisma").$Enums.RefundStatus;
-            amount: Decimal;
             merchantId: string;
+            amount: Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            status: import("@shared/generated/prisma").$Enums.RefundStatus;
             createdAt: Date;
-            processedAt: Date | null;
-            provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
+            provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
             notes: string | null;
+            processedAt: Date | null;
             providerRefundId: string | null;
             stripeRefundId: string | null;
         };
         refundAmount: number;
-        status: "SUCCEEDED" | "PENDING";
+        status: "PENDING" | "SUCCEEDED";
         provider: import("@shared/generated/prisma").$Enums.PaymentProvider;
     }>;
     /**

@@ -27,6 +27,7 @@ export declare class AdminService {
         offset?: number;
     }): Promise<{
         requests: {
+            message: string | null;
             id: string;
             email: string;
             companyName: string | null;
@@ -36,7 +37,6 @@ export declare class AdminService {
             currentPaymentProvider: string | null;
             biggestPaymentChallenge: string | null;
             monthlyPaymentVolume: string | null;
-            message: string | null;
             createdAt: Date;
         }[];
         total: number;
@@ -286,10 +286,11 @@ export declare class AdminService {
         data: {
             id: string;
             createdAt: Date;
-            merchantId: string;
-            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            merchantId: string;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            resolvedAt: Date | null;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
@@ -300,7 +301,6 @@ export declare class AdminService {
             respondedAt: Date | null;
             reviewStartedAt: Date | null;
             reviewStartedBy: string | null;
-            resolvedAt: Date | null;
         };
         message: string;
     }>;
@@ -312,8 +312,14 @@ export declare class AdminService {
             transaction: {
                 id: string;
                 createdAt: Date;
-                paymentIntentId: string;
+                riskScore: number | null;
+                ipAddress: string | null;
+                userAgent: string | null;
+                environment: import("@shared/generated/prisma").$Enums.Environment;
                 merchantId: string;
+                metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
+                status: import("@shared/generated/prisma").$Enums.TransactionStatus;
+                paymentIntentId: string;
                 paymentActorId: string | null;
                 amount: import("@shared/generated/prisma/runtime/library").Decimal;
                 fee: import("@shared/generated/prisma/runtime/library").Decimal;
@@ -323,8 +329,6 @@ export declare class AdminService {
                 originalAmount: import("@shared/generated/prisma/runtime/library").Decimal | null;
                 originalCurrency: import("@shared/generated/prisma").$Enums.Currency | null;
                 exchangeRate: import("@shared/generated/prisma/runtime/library").Decimal | null;
-                environment: import("@shared/generated/prisma").$Enums.Environment;
-                status: import("@shared/generated/prisma").$Enums.TransactionStatus;
                 paymentMethod: import("@shared/generated/prisma").$Enums.PaymentMethod;
                 paymentType: import("@shared/generated/prisma").$Enums.PaymentType;
                 cardLast4: string | null;
@@ -335,13 +339,9 @@ export declare class AdminService {
                 isFraud: boolean | null;
                 fraudLabeledAt: Date | null;
                 fraudLabeledBy: string | null;
-                riskScore: number | null;
                 riskLevel: import("@shared/generated/prisma").$Enums.RiskLevel | null;
                 failureReason: string | null;
                 failureCode: string | null;
-                metadata: import("@shared/generated/prisma/runtime/library").JsonValue | null;
-                ipAddress: string | null;
-                userAgent: string | null;
                 processedAt: Date | null;
                 stripeChargeId: string | null;
                 provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
@@ -350,10 +350,11 @@ export declare class AdminService {
         } & {
             id: string;
             createdAt: Date;
-            merchantId: string;
-            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            merchantId: string;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            resolvedAt: Date | null;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
@@ -364,7 +365,6 @@ export declare class AdminService {
             respondedAt: Date | null;
             reviewStartedAt: Date | null;
             reviewStartedBy: string | null;
-            resolvedAt: Date | null;
         };
         message: string;
         alreadyResolved: true;
@@ -372,10 +372,11 @@ export declare class AdminService {
         data: {
             id: string;
             createdAt: Date;
-            merchantId: string;
-            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             environment: import("@shared/generated/prisma").$Enums.Environment;
+            merchantId: string;
             status: import("@shared/generated/prisma").$Enums.DisputeStatus;
+            resolvedAt: Date | null;
+            amount: import("@shared/generated/prisma/runtime/library").Decimal;
             provider: import("@shared/generated/prisma").$Enums.PaymentProvider | null;
             transactionId: string;
             reason: string;
@@ -386,7 +387,6 @@ export declare class AdminService {
             respondedAt: Date | null;
             reviewStartedAt: Date | null;
             reviewStartedBy: string | null;
-            resolvedAt: Date | null;
         };
         message: string;
         alreadyResolved: false;

@@ -44,9 +44,9 @@ export declare class PayoutService {
     finalizePayoutFromWebhook(stripeEventId: string, stripePayout: Stripe.Payout, connectedAccountId: string): Promise<void>;
     getPayouts(userId: string, merchantId: string, pathEnvironment: "test" | "live"): Promise<{
         id: string;
-        status: import("@shared/generated/prisma").$Enums.PayoutStatus;
         amount: Decimal;
         currency: import("@shared/generated/prisma").$Enums.Currency;
+        status: import("@shared/generated/prisma").$Enums.PayoutStatus;
         failureReason: string | null;
         initiatedAt: Date;
         completedAt: Date | null;
