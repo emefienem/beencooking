@@ -107,24 +107,17 @@ export default function AppRoutes() {
         <Route path="settings/profile" element={<ProfilePage />} />
         <Route path="settings/security" element={<SecurityPage />} />
 
-        {!IS_DEMO && (
-          <>
-            <Route path="settings/kyc" element={<KYCPage />} />
-            <Route path="settings/payout" element={<PayoutsHistoryPage />} />
-            <Route
-              path="settings/provider"
-              element={<ProviderRoutingSettings />}
-            />
-            <Route
-              path="settings/payouts/complete"
-              element={<PayoutOnboardingCompletePage />}
-            />
-            <Route
-              path="settings/payouts/refresh"
-              element={<PayoutOnboardingRefreshPage />}
-            />
-          </>
-        )}
+        <Route path="settings/kyc" element={<KYCPage />} />
+        <Route path="settings/payout" element={<PayoutsHistoryPage />} />
+        <Route path="settings/provider" element={<ProviderRoutingSettings />} />
+        <Route
+          path="settings/payouts/complete"
+          element={<PayoutOnboardingCompletePage />}
+        />
+        <Route
+          path="settings/payouts/refresh"
+          element={<PayoutOnboardingRefreshPage />}
+        />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
