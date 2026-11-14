@@ -22,7 +22,7 @@
     "build:payment": "npm run build:auth && cd services/payment && npm run build",
     "build:analytics": "npm run build:shared && cd services/analytics && npm run build",
     "build:admin": "npm run build:shared && cd services/admin && npm run build",
-    "build:webhook": "npm run build:shared && cd services/webhook && npm run build",
+    "build:webhook": "npm run build:auth && cd services/webhook && npm run build",
     "build:email": "npm run build:shared && cd services/email && npm run build"
   },
   "dependencies": {
